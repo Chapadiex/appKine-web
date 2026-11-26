@@ -36,23 +36,38 @@
 @if (eligiendoCaso()) {
   <section class="tarjeta paso-caso" aria-labelledby="titulo-caso">
     @if (casos().length === 1) {
-      <h2 id="titulo-caso">¿Seguimos con este caso?</h2>
-      <p class="ayuda">
-        El paciente tiene un caso clínico activo. Si esta atención es parte de ese tratamiento,
-        seguí con él; si es otro problema, creá un diagnóstico nuevo.
-      </p>
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Seguimos con este caso?</h2>
+        <app-ayuda titulo="¿Seguimos con este caso?">
+          <p>
+            El paciente tiene un caso clínico activo. Si esta atención es parte de ese tratamiento,
+            seguí con él; si es otro problema, creá un diagnóstico nuevo.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
     } @else if (casos().length > 1) {
-      <h2 id="titulo-caso">¿Con qué caso seguimos?</h2>
-      <p class="ayuda">
-        El paciente tiene varios casos clínicos activos. Elegí de cuál tratamiento es esta atención,
-        o creá un diagnóstico nuevo.
-      </p>
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Con qué caso seguimos?</h2>
+        <app-ayuda titulo="¿Con qué caso seguimos?">
+          <p>
+            El paciente tiene varios casos clínicos activos. Elegí de cuál tratamiento es esta
+            atención, o creá un diagnóstico nuevo.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
     } @else {
-      <h2 id="titulo-caso">¿Querés crear un diagnóstico?</h2>
-      <p class="ayuda">
-        El paciente no tiene un diagnóstico (caso clínico) activo. Si lo creás ahora, esta atención
-        y las siguientes quedan dentro de ese tratamiento.
-      </p>
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Querés crear un diagnóstico?</h2>
+        <app-ayuda titulo="¿Querés crear un diagnóstico?">
+          <p>
+            El paciente no tiene un diagnóstico (caso clínico) activo. Si lo creás ahora, esta
+            atención y las siguientes quedan dentro de ese tratamiento.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
     }
 
     @if (casos().length > 0) {
