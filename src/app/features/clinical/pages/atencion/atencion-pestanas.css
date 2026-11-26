@@ -248,3 +248,20 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: var(--esp-5);
 }
+
+.paso-caso__nuevo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--esp-5) var(--esp-6);
+  max-width: 52rem;
+  margin-bottom: var(--esp-6);
+}
+
+.paso-caso__nuevo .campo label {
+  font-size: var(--tipo-base);
+}
+
+.paso-caso__nuevo .campo input {
+  min-height: 3rem;
+  font-size: var(--tipo-base);
+}

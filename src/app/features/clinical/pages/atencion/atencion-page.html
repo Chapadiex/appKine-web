@@ -30,58 +30,139 @@
 
 <!--
   El caso se elige ANTES de iniciar: iniciar es idempotente y solo toma el caso al crear la sesion.
-  Si el paciente no tiene casos activos esta seccion no aparece y la atencion arranca sola. Con la
+  Sin casos activos pregunta si se crea el diagnostico (caso); sin hc:write arranca sola. Con la
   atencion abierta el caso se puede cambiar desde la tarjeta de la atencion.
 -->
 @if (eligiendoCaso()) {
   <section class="tarjeta paso-caso" aria-labelledby="titulo-caso">
-    <h2 id="titulo-caso">Antes de empezar: caso clínico</h2>
-    <p class="ayuda">
-      El paciente tiene casos clínicos activos. Elegí a cuál pertenece esta atención, o seguí sin
-      caso. Mientras la atención siga abierta lo vas a poder cambiar; una vez cerrada, no.
-    </p>
-    <fieldset class="opciones-tarjeta">
-      <legend>Caso de esta atención</legend>
-      @for (caso of casos(); track caso.id) {
-        <label class="opcion-radio">
+    @if (casos().length === 1) {
+      <h2 id="titulo-caso">¿Seguimos con este caso?</h2>
+      <p class="ayuda">
+        El paciente tiene un caso clínico activo. Si esta atención es parte de ese tratamiento,
+        seguí con él; si es otro problema, creá un diagnóstico nuevo.
+      </p>
+    } @else if (casos().length > 1) {
+      <h2 id="titulo-caso">¿Con qué caso seguimos?</h2>
+      <p class="ayuda">
+        El paciente tiene varios casos clínicos activos. Elegí de cuál tratamiento es esta atención,
+        o creá un diagnóstico nuevo.
+      </p>
+    } @else {
+      <h2 id="titulo-caso">¿Querés crear un diagnóstico?</h2>
+      <p class="ayuda">
+        El paciente no tiene un diagnóstico (caso clínico) activo. Si lo creás ahora, esta atención
+        y las siguientes quedan dentro de ese tratamiento.
+      </p>
+    }
+
+    @if (casos().length > 0) {
+      <fieldset class="opciones-tarjeta">
+        <legend>Caso de esta atención</legend>
+        @for (caso of casos(); track caso.id) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="caso"
+              [value]="caso.id"
+              [checked]="casoElegido() === caso.id"
+              (change)="elegirCaso($any($event.target).value)"
+            />
+            Seguir con {{ rotuloDeCaso(caso) }}
+          </label>
+        }
+        @if (puedeAbrirCaso()) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="caso"
+              value="nuevo"
+              [checked]="creandoCaso()"
+              (change)="elegirCaso('nuevo')"
+            />
+            Crear un diagnóstico nuevo
+          </label>
+        }
+        @if (!requiereCaso()) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="caso"
+              value=""
+              [checked]="casoElegido() === null && !creandoCaso()"
+              (change)="elegirCaso('')"
+            />
+            Sin caso
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (creandoCaso()) {
+      <div class="paso-caso__nuevo">
+        <div class="campo">
+          <label for="caso-diagnostico">Diagnóstico presuntivo</label>
           <input
-            type="radio"
-            name="caso"
-            [value]="caso.id"
-            [checked]="casoElegido() === caso.id"
-            (change)="elegirCaso($any($event.target).value)"
+            id="caso-diagnostico"
+            type="text"
+            maxlength="500"
+            placeholder="Ej.: Lumbalgia mecánica"
+            [value]="diagnosticoNuevo()"
+            (input)="diagnosticoNuevo.set($any($event.target).value)"
           />
-          {{ rotuloDeCaso(caso) }}
-        </label>
-      }
-      @if (!requiereCaso()) {
-        <label class="opcion-radio">
+        </div>
+        <div class="campo">
+          <label for="caso-objetivo"
+            >Objetivo terapéutico <span class="opcional">(opcional)</span></label
+          >
           <input
-            type="radio"
-            name="caso"
-            value=""
-            [checked]="casoElegido() === null"
-            (change)="elegirCaso('')"
+            id="caso-objetivo"
+            type="text"
+            maxlength="500"
+            placeholder="Ej.: Volver a correr sin dolor"
+            [value]="objetivoNuevo()"
+            (input)="objetivoNuevo.set($any($event.target).value)"
           />
-          Sin caso
-        </label>
-      }
-    </fieldset>
-    @if (requiereCaso()) {
+        </div>
+      </div>
+    }
+
+    @if (errorDelCaso(); as mensaje) {
+      <p class="aviso-irreversible" role="alert">{{ mensaje }}</p>
+    } @else if (requiereCaso() && casos().length > 0 && !creandoCaso()) {
       <p class="aviso-irreversible">
         Esta prestación exige un caso clínico: elegí uno para poder iniciar.
       </p>
     }
+
     <div class="pie-tarjeta">
-      <a class="boton boton--secundario" routerLink="/agenda"> Volver a la agenda </a>
-      <button
-        type="button"
-        class="boton"
-        [disabled]="requiereCaso() && casoElegido() === null"
-        (click)="iniciar()"
-      >
-        Iniciar atención
-      </button>
+      @if (casos().length === 0 && !requiereCaso()) {
+        <button type="button" class="boton boton--secundario" (click)="iniciar()">
+          Seguir sin diagnóstico
+        </button>
+      }
+      <a class="boton boton--secundario" routerLink="/agenda">Volver a la agenda</a>
+      @if (casos().length === 0 && !creandoCaso()) {
+        <button type="button" class="boton" (click)="elegirCaso('nuevo')">
+          Sí, crear diagnóstico
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="boton"
+          [disabled]="
+            abriendoCaso() || (requiereCaso() && casoElegido() === null && !creandoCaso())
+          "
+          (click)="confirmarCaso()"
+        >
+          {{
+            creandoCaso()
+              ? confirmarDuplicado()
+                ? 'Crear igual e iniciar'
+                : 'Crear diagnóstico e iniciar'
+              : 'Iniciar atención'
+          }}
+        </button>
+      }
     </div>
   </section>
 }

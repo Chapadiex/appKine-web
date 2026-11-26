@@ -5,6 +5,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
@@ -601,7 +602,7 @@ describe('AtencionPage', () => {
 
     // Nada se inicio todavia: el caso solo cuenta al crear la sesion.
     httpMock.expectNone(esIniciar());
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
     expect(texto(fixture)).not.toContain('Caso 3');
     const elegido = fixture.nativeElement.querySelector(
       'input[name="caso"]:checked',
@@ -617,6 +618,46 @@ describe('AtencionPage', () => {
 
     expect(texto(fixture)).toContain('Caso 1');
     expect(texto(fixture)).not.toContain('conserva el caso con el que empezó');
+  });
+
+  it('sin casos activos pregunta si se crea el diagnóstico, lo crea y empieza dentro de él', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockReturnValue(true);
+    const fixture = crearSinMontar();
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === TURNO_URL)
+      .flush({ id: TURNO, personaId: PERSONA, ofertaId: 4 });
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === DATOS_ADMIN)
+      .flush({ personaId: PERSONA, historiaClinicaId: 70, tieneHistoriaClinica: true, casos: [] });
+    for (const r of httpMock.match((p) => p.method === 'GET' && p.url.endsWith('/ofertas'))) {
+      r.flush([{ id: 4, requiereCasoClinico: false }]);
+    }
+    await estabilizar(fixture);
+
+    httpMock.expectNone(esIniciar());
+    expect(texto(fixture)).toContain('¿Querés crear un diagnóstico?');
+    apretar(fixture, 'Sí, crear diagnóstico');
+    await estabilizar(fixture);
+
+    // Sin diagnóstico no sale nada.
+    apretar(fixture, 'Crear diagnóstico e iniciar');
+    expect(texto(fixture)).toContain('Escribí el diagnóstico presuntivo');
+    httpMock.expectNone((p) => p.method === 'POST');
+
+    const campo = fixture.nativeElement.querySelector('#caso-diagnostico') as HTMLInputElement;
+    campo.value = 'Lumbalgia mecánica';
+    campo.dispatchEvent(new Event('input'));
+    apretar(fixture, 'Crear diagnóstico e iniciar');
+    const alta = httpMock.expectOne((p) => p.method === 'POST' && p.url.includes('/70/casos'));
+    expect(alta.request.body).toEqual({ diagnosticoPresuntivo: 'Lumbalgia mecánica', ofertaId: 4 });
+    alta.flush({ id: 55, numeroCaso: 1, estado: 'ACTIVO', ofertaId: 4 });
+    await estabilizar(fixture);
+
+    const inicio = httpMock.expectOne(esIniciar());
+    expect(inicio.request.params.get('casoId')).toBe('55');
+    inicio.flush({ ...ABIERTA, casoId: 55 });
+    await estabilizar(fixture);
+    responderBloques();
   });
 
   it('"Sin caso" inicia sin casoId', async () => {
@@ -664,7 +705,7 @@ describe('AtencionPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('ya no está activo');
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
   });
 
   it('si no se pueden leer los casos, inicia igual sin caso', async () => {
@@ -887,7 +928,7 @@ describe('AtencionPage', () => {
       await estabilizar(fixture);
 
       httpMock.expectNone(esIniciar());
-      expect(texto(fixture)).not.toContain('Antes de empezar: caso clínico');
+      expect(texto(fixture)).not.toContain('Caso de esta atención');
     });
 
     it('si el turno se dio para un caso no lo vuelve a preguntar', async () => {
@@ -896,7 +937,7 @@ describe('AtencionPage', () => {
       responderTurno({ casoId: 31 });
       await estabilizar(fixture);
 
-      expect(texto(fixture)).not.toContain('Antes de empezar: caso clínico');
+      expect(texto(fixture)).not.toContain('Caso de esta atención');
       httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
       await estabilizar(fixture);
       responderBloques();
@@ -1092,7 +1133,7 @@ describe('AtencionPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('exige un caso clínico');
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
     expect(fixture.nativeElement.querySelector('input[name="caso"][value=""]')).toBeNull();
 
     apretarRadio(fixture, '31');

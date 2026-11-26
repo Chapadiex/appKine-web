@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, map, of, switchMap } from 'rxjs';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Chips, OpcionChip } from '../../../../shared/components/chips/chips';
@@ -50,7 +50,14 @@ import { Sesion } from '../../../../api/generated/model/sesion';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
-import { PERMISO_SESION_REASSIGN, PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
+import {
+  PERMISO_HC_WRITE,
+  PERMISO_SESION_REASSIGN,
+  PERMISO_TURNO_MANAGE,
+} from '../../../../core/models/permisos';
+import { CasosApi } from '../../casos/casos-api';
+import { traducirErrorCaso } from '../../casos/casos-errors';
+import { HistoriaClinicaApi } from '../../services/historia-clinica-api';
 import { ProfesionalElegible } from '../../services/clinical-api';
 import {
   ASISTENCIAS,
@@ -215,6 +222,8 @@ export class AtencionPage {
   });
 
   private readonly api = inject(ClinicalApi);
+  private readonly casosApi = inject(CasosApi);
+  private readonly historiasApi = inject(HistoriaClinicaApi);
   private readonly avisos = inject(AvisosStore);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -305,6 +314,20 @@ export class AtencionPage {
   private ofertaConsultada: number | null = null;
   /** Paciente del turno, para enlazar a su historia cuando hace falta abrir un caso. */
   protected readonly personaDelTurno = signal<number | null>(null);
+
+  // --- Abrir un caso desde la atencion ---------------------------------------------------
+  /** `true` con la opcion "Abrir un caso nuevo" elegida (o sin casos activos). */
+  protected readonly creandoCaso = signal(false);
+  protected readonly diagnosticoNuevo = signal('');
+  protected readonly objetivoNuevo = signal('');
+  protected readonly abriendoCaso = signal(false);
+  protected readonly errorDelCaso = signal<string | null>(null);
+  /** El backend avisó posible duplicado: el siguiente intento lo confirma. */
+  protected readonly confirmarDuplicado = signal(false);
+  /** Abrir un caso es `hc:write`: sin el permiso no se ofrece, y el backend decide igual. */
+  protected readonly puedeAbrirCaso = computed(() => this.permisos.tiene(PERMISO_HC_WRITE));
+  private historiaDelTurno: number | null = null;
+  private ofertaDelTurno: number | null = null;
 
   // --- Reemplazo del profesional (DP-43, U-24) -------------------------------------------
   /** Solo el `CONSULTORIO_ADMIN` lo tiene. Ocultar el boton es UX: el backend responde 403. */
@@ -531,18 +554,27 @@ export class AtencionPage {
 
     this.limpiarApertura();
     this.api.casosDelTurno(consultorioId, turnoId).subscribe((delTurno) => {
-      const { ofertaId, personaId, sesionId, casoId, casos } = delTurno;
+      const { ofertaId, personaId, sesionId, casoId, casos, historiaClinicaId } = delTurno;
       this.casos.set(casos);
       this.personaDelTurno.set(personaId ?? null);
+      this.historiaDelTurno = historiaClinicaId ?? null;
+      this.ofertaDelTurno = ofertaId ?? null;
       // Lo que el turno ya sabe no se pregunta: si ya tiene atencion se abre esa, y si se dio para un
       // caso, la atencion es de ese caso (TURNO - Tecnico §39 y §40).
       if (sesionId !== undefined) {
         this.abrirSesion(consultorioId, sesionId);
         return;
       }
-      if (casos.length === 0 || casos.some((caso) => caso.id === casoId)) {
+      if (casos.some((caso) => caso.id === casoId)) {
         this.iniciar();
         return;
+      }
+      if (casos.length === 0) {
+        if (!this.puedeAbrirCaso() || personaId === undefined || ofertaId === undefined) {
+          this.iniciar();
+          return;
+        }
+        // Se pregunta si quiere crear el diagnostico: no se abre el formulario de entrada.
       }
       // Se sugiere el caso de la misma oferta solo si es uno: con dos, elegir por el profesional
       // seria adivinar de cual de los dos tratamientos es esta sesion.
@@ -604,13 +636,83 @@ export class AtencionPage {
     this.casoIgnorado.set(false);
     this.requiereCaso.set(false);
     this.ofertaConsultada = null;
+    this.creandoCaso.set(false);
+    this.diagnosticoNuevo.set('');
+    this.objetivoNuevo.set('');
+    this.errorDelCaso.set(null);
+    this.historiaDelTurno = null;
+    this.confirmarDuplicado.set(false);
+    this.ofertaDelTurno = null;
     this.personaDelTurno.set(null);
     this.reemplazando.set(false);
   }
 
   protected elegirCaso(valor: string): void {
+    this.creandoCaso.set(valor === 'nuevo');
     const id = Number(valor);
     this.casoElegido.set(Number.isFinite(id) && id > 0 ? id : null);
+  }
+
+  /** El boton principal del paso: con caso nuevo, primero lo abre y despues inicia en el. */
+  protected confirmarCaso(): void {
+    if (!this.creandoCaso()) {
+      this.iniciar();
+      return;
+    }
+    const diagnostico = this.diagnosticoNuevo().trim();
+    const personaId = this.personaDelTurno();
+    const ofertaId = this.ofertaDelTurno;
+    if (!diagnostico) {
+      this.errorDelCaso.set('Escribí el diagnóstico presuntivo para crearlo.');
+      return;
+    }
+    if (personaId === null || ofertaId === null) {
+      return;
+    }
+    this.abriendoCaso.set(true);
+    this.errorDelCaso.set(null);
+    const objetivo = this.objetivoNuevo().trim();
+    const historia$ =
+      this.historiaDelTurno !== null
+        ? of(this.historiaDelTurno)
+        : this.historiasApi
+            .abrir(personaId, JUSTIFICACION_DEL_TURNO)
+            .pipe(map((historia) => historia.id ?? null));
+    historia$
+      .pipe(
+        switchMap((historiaId) => {
+          if (historiaId === null) {
+            throw new Error('Sin historia clínica');
+          }
+          this.historiaDelTurno = historiaId;
+          return this.casosApi.abrir(
+            historiaId,
+            {
+              diagnosticoPresuntivo: diagnostico,
+              ofertaId,
+              ...(objetivo ? { objetivoTerapeutico: objetivo } : {}),
+              ...(this.confirmarDuplicado() ? { confirmaPosibleDuplicado: true } : {}),
+            },
+            JUSTIFICACION_DEL_TURNO,
+          );
+        }),
+      )
+      .subscribe({
+        next: (caso) => {
+          this.abriendoCaso.set(false);
+          this.creandoCaso.set(false);
+          this.casos.update((lista) => [...lista, caso as CasoAdministrativoResponse]);
+          this.casoElegido.set(caso.id ?? null);
+          this.avisos.exito('Diagnóstico creado');
+          this.iniciar();
+        },
+        error: (error: unknown) => {
+          this.abriendoCaso.set(false);
+          const traducido = traducirErrorCaso(error);
+          this.errorDelCaso.set(traducido.mensaje);
+          this.confirmarDuplicado.set(traducido.causa === 'posible-duplicado');
+        },
+      });
   }
 
   /**
@@ -1398,3 +1500,9 @@ const TONO_DE_EVOLUCION: Record<GuardarEvaluacionEvolucionEnum, OpcionChip['tono
   [GuardarEvaluacionEvolucionEnum.PEOR]: 'peor',
   [GuardarEvaluacionEvolucionEnum.SIN_REFERENCIA]: 'neutro',
 };
+
+/**
+ * Motivo de acceso (DP-03) al abrir la historia o un caso desde la atencion de un turno: lo que se
+ * hace es exactamente eso, y queda auditado con ese texto.
+ */
+const JUSTIFICACION_DEL_TURNO = 'Atención del turno: abrir caso clínico';
