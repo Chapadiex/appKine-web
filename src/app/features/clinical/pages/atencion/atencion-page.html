@@ -90,7 +90,7 @@
           </label>
         }
         @if (puedeAbrirCaso()) {
-          <label class="opcion-radio paso-caso__opcion">
+          <label class="opcion-radio paso-caso__opcion paso-caso__opcion--nueva">
             <input
               type="radio"
               name="caso"
@@ -99,11 +99,9 @@
               (change)="elegirCaso('nuevo')"
             />
             <span class="paso-caso__tarjeta">
-              <span class="paso-caso__titulo">
-                <app-icono nombre="agregar" />
-                Crear diagnóstico nuevo
-              </span>
-              <span class="paso-caso__dato">Otro problema, otro tratamiento</span>
+              <span class="paso-caso__mas"><app-icono nombre="agregar" /></span>
+              <span class="paso-caso__titulo">Nuevo diagnóstico</span>
+              <span class="paso-caso__dato">Para otro problema</span>
             </span>
           </label>
         }
