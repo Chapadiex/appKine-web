@@ -548,6 +548,17 @@ export class AtencionPage {
       // seria adivinar de cual de los dos tratamientos es esta sesion.
       const deLaOferta = casos.filter((caso) => caso.ofertaId === ofertaId);
       this.casoElegido.set(deLaOferta.length === 1 ? (deLaOferta[0].id ?? null) : null);
+      // Si la oferta exige caso, "Sin caso" no se ofrece desde el principio: evita el 409 al iniciar.
+      if (ofertaId !== undefined && this.ofertaConsultada !== ofertaId) {
+        this.ofertaConsultada = ofertaId;
+        this.api.requiereCasoClinico(consultorioId, ofertaId).subscribe((requiere) => {
+          this.requiereCaso.update((antes) => antes || requiere);
+          // Exige caso y hay uno solo: se elige solo, no hay nada que adivinar.
+          if (requiere && casos.length === 1 && this.casoElegido() === null) {
+            this.casoElegido.set(casos[0].id ?? null);
+          }
+        });
+      }
       this.abriendo.set(false);
       this.eligiendoCaso.set(true);
     });
@@ -641,6 +652,11 @@ export class AtencionPage {
           this.requiereCaso.set(true);
           if (this.casos().length > 0) {
             this.eligiendoCaso.set(true);
+            // El aviso del paso ya lo explica: sin el error rojo repetido abajo.
+            this.error.set(null);
+            if (this.casos().length === 1) {
+              this.casoElegido.set(this.casos()[0].id ?? null);
+            }
           }
         }
       },
