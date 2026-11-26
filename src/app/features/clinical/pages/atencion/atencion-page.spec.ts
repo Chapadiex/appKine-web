@@ -660,6 +660,36 @@ describe('AtencionPage', () => {
     responderBloques();
   });
 
+  it('cada caso muestra su diagnóstico, leído con el motivo de la atención', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockReturnValue(true);
+    const fixture = crearSinMontar();
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === TURNO_URL)
+      .flush({ id: TURNO, personaId: PERSONA, ofertaId: 4 });
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === DATOS_ADMIN)
+      .flush({
+        personaId: PERSONA,
+        historiaClinicaId: 70,
+        tieneHistoriaClinica: true,
+        casos: [CASO_RODILLA, CASO_HOMBRO],
+      });
+    for (const r of httpMock.match((p) => p.method === 'GET' && p.url.endsWith('/ofertas'))) {
+      r.flush([]);
+    }
+    const lectura = httpMock.expectOne((p) => p.method === 'GET' && p.url.includes('/70/casos'));
+    expect(lectura.request.headers.get('X-Justificacion-Acceso')).toBe(
+      'Atención del turno: elegir caso clínico',
+    );
+    lectura.flush([
+      { id: 31, numeroCaso: 1, diagnosticoPresuntivo: 'Esguince de rodilla' },
+      { id: 32, numeroCaso: 2 },
+    ]);
+    await estabilizar(fixture);
+
+    expect(texto(fixture)).toContain('Esguince de rodilla');
+  });
+
   it('"Sin caso" inicia sin casoId', async () => {
     const fixture = crearSinMontar();
     responderCasos([CASO_RODILLA]);

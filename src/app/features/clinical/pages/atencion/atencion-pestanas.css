@@ -309,3 +309,10 @@
   font-size: var(--tipo-base);
   color: var(--color-texto-suave);
 }
+
+.paso-caso__diagnostico {
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}

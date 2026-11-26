@@ -52,6 +52,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import {
+  PERMISO_HC_READ,
   PERMISO_HC_WRITE,
   PERMISO_SESION_REASSIGN,
   PERMISO_TURNO_MANAGE,
@@ -330,6 +331,8 @@ export class AtencionPage {
   protected readonly confirmarDuplicado = signal(false);
   /** Abrir un caso es `hc:write`: sin el permiso no se ofrece, y el backend decide igual. */
   protected readonly puedeAbrirCaso = computed(() => this.permisos.tiene(PERMISO_HC_WRITE));
+  /** Diagnostico presuntivo de cada caso activo, por id: se lee aparte porque es contenido clinico. */
+  protected readonly diagnosticos = signal<ReadonlyMap<number, string>>(new Map());
   private historiaDelTurno: number | null = null;
   private ofertaDelTurno: number | null = null;
 
@@ -595,6 +598,7 @@ export class AtencionPage {
           }
         });
       }
+      this.leerDiagnosticos(historiaClinicaId, casos.length);
       this.abriendo.set(false);
       this.eligiendoCaso.set(true);
     });
@@ -646,6 +650,7 @@ export class AtencionPage {
     this.errorDelCaso.set(null);
     this.historiaDelTurno = null;
     this.confirmarDuplicado.set(false);
+    this.diagnosticos.set(new Map());
     this.ofertaDelTurno = null;
     this.personaDelTurno.set(null);
     this.reemplazando.set(false);
@@ -655,6 +660,27 @@ export class AtencionPage {
     this.creandoCaso.set(valor === 'nuevo');
     const id = Number(valor);
     this.casoElegido.set(Number.isFinite(id) && id > 0 ? id : null);
+  }
+
+  /**
+   * El diagnostico de cada caso, para elegir sabiendo de que tratamiento se trata. Es una lectura
+   * clinica auditada con su motivo (DP-03); si no hay permiso o falla, las tarjetas siguen sin el.
+   */
+  private leerDiagnosticos(historiaId: number | undefined, cantidad: number): void {
+    if (historiaId === undefined || cantidad === 0 || !this.permisos.tiene(PERMISO_HC_READ)) {
+      return;
+    }
+    this.casosApi.listar(historiaId, JUSTIFICACION_AL_ELEGIR).subscribe({
+      next: (casos) =>
+        this.diagnosticos.set(
+          new Map(
+            casos
+              .filter((caso) => caso.id !== undefined && !!caso.diagnosticoPresuntivo)
+              .map((caso) => [caso.id!, caso.diagnosticoPresuntivo!] as const),
+          ),
+        ),
+      error: () => undefined,
+    });
   }
 
   /** El boton principal del paso: con caso nuevo, primero lo abre y despues inicia en el. */
@@ -1512,3 +1538,6 @@ const TONO_DE_EVOLUCION: Record<GuardarEvaluacionEvolucionEnum, OpcionChip['tono
  * hace es exactamente eso, y queda auditado con ese texto.
  */
 const JUSTIFICACION_DEL_TURNO = 'Atención del turno: abrir caso clínico';
+
+/** Motivo de acceso al leer el diagnostico de los casos para elegir con cual seguir (DP-03). */
+const JUSTIFICACION_AL_ELEGIR = 'Atención del turno: elegir caso clínico';

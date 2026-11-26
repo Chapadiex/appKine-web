@@ -72,6 +72,9 @@
                 <app-icono nombre="documento" />
                 Caso {{ caso.numeroCaso }}
               </span>
+              @if (diagnosticos().get(caso.id!); as diagnostico) {
+                <span class="paso-caso__diagnostico">{{ diagnostico }}</span>
+              }
               @if (fechaDeCaso(caso); as fecha) {
                 <span class="paso-caso__dato">
                   <app-icono nombre="calendario" />
