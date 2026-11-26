@@ -316,3 +316,34 @@
   color: var(--color-texto);
   overflow-wrap: anywhere;
 }
+
+/* Tarjeta de caso: cabecera con número y fecha, el diagnóstico debajo. */
+.paso-caso__tarjeta {
+  flex: 1;
+}
+
+.paso-caso__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-5);
+  padding-bottom: var(--esp-3);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.paso-caso__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-secundaria);
+  font-size: var(--tipo-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-texto-suave);
+}
+
+.paso-caso .paso-caso__opcion:has(input:checked) .paso-caso__fecha {
+  background: var(--color-superficie);
+}

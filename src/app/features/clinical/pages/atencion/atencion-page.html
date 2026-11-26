@@ -68,22 +68,23 @@
               (change)="elegirCaso($any($event.target).value)"
             />
             <span class="paso-caso__tarjeta">
-              <span class="paso-caso__titulo">
-                <app-icono nombre="documento" />
-                Caso {{ caso.numeroCaso }}
+              <span class="paso-caso__cabecera">
+                <span class="paso-caso__titulo">
+                  <app-icono nombre="documento" />
+                  Caso {{ caso.numeroCaso }}
+                </span>
+                @if (fechaDeCaso(caso); as fecha) {
+                  <span
+                    class="paso-caso__fecha"
+                    [title]="'Abierto el ' + fecha + ' a las ' + horaDeCaso(caso)"
+                  >
+                    <app-icono nombre="calendario" />
+                    {{ fecha }}
+                  </span>
+                }
               </span>
               @if (diagnosticos().get(caso.id!); as diagnostico) {
                 <span class="paso-caso__diagnostico">{{ diagnostico }}</span>
-              }
-              @if (fechaDeCaso(caso); as fecha) {
-                <span class="paso-caso__dato">
-                  <app-icono nombre="calendario" />
-                  {{ fecha }}
-                </span>
-                <span class="paso-caso__dato">
-                  <app-icono nombre="horarios" />
-                  {{ horaDeCaso(caso) }} h
-                </span>
               }
             </span>
           </label>
