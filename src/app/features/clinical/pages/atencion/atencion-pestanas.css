@@ -265,3 +265,47 @@
   min-height: 3rem;
   font-size: var(--tipo-base);
 }
+
+/* Cada opción del paso es una tarjeta: radio a la izquierda, contenido apilado y centrado. */
+.paso-caso .paso-caso__opcion {
+  align-items: center;
+  gap: var(--esp-6);
+  min-height: 6.5rem;
+  padding: var(--esp-6) var(--esp-7);
+  border-width: var(--borde-medio);
+}
+
+.paso-caso .paso-caso__opcion:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--color-acento);
+}
+
+.paso-caso .paso-caso__opcion input[type='radio'] {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+}
+
+.paso-caso__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.paso-caso__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-semi);
+  color: var(--color-texto);
+}
+
+.paso-caso__dato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--tipo-base);
+  color: var(--color-texto-suave);
+}

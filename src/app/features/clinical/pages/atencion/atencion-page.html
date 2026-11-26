@@ -59,7 +59,7 @@
       <fieldset class="opciones-tarjeta">
         <legend>Caso de esta atención</legend>
         @for (caso of casos(); track caso.id) {
-          <label class="opcion-radio">
+          <label class="opcion-radio paso-caso__opcion">
             <input
               type="radio"
               name="caso"
@@ -67,11 +67,26 @@
               [checked]="casoElegido() === caso.id"
               (change)="elegirCaso($any($event.target).value)"
             />
-            Seguir con {{ rotuloDeCaso(caso) }}
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__titulo">
+                <app-icono nombre="documento" />
+                Caso {{ caso.numeroCaso }}
+              </span>
+              @if (fechaDeCaso(caso); as fecha) {
+                <span class="paso-caso__dato">
+                  <app-icono nombre="calendario" />
+                  {{ fecha }}
+                </span>
+                <span class="paso-caso__dato">
+                  <app-icono nombre="horarios" />
+                  {{ horaDeCaso(caso) }} h
+                </span>
+              }
+            </span>
           </label>
         }
         @if (puedeAbrirCaso()) {
-          <label class="opcion-radio">
+          <label class="opcion-radio paso-caso__opcion">
             <input
               type="radio"
               name="caso"
@@ -79,11 +94,17 @@
               [checked]="creandoCaso()"
               (change)="elegirCaso('nuevo')"
             />
-            Crear un diagnóstico nuevo
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__titulo">
+                <app-icono nombre="agregar" />
+                Crear diagnóstico nuevo
+              </span>
+              <span class="paso-caso__dato">Otro problema, otro tratamiento</span>
+            </span>
           </label>
         }
         @if (!requiereCaso()) {
-          <label class="opcion-radio">
+          <label class="opcion-radio paso-caso__opcion">
             <input
               type="radio"
               name="caso"
@@ -91,7 +112,13 @@
               [checked]="casoElegido() === null && !creandoCaso()"
               (change)="elegirCaso('')"
             />
-            Sin caso
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__titulo">
+                <app-icono nombre="cerrar" />
+                Sin caso
+              </span>
+              <span class="paso-caso__dato">Atención suelta, fuera de un tratamiento</span>
+            </span>
           </label>
         }
       </fieldset>

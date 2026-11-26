@@ -236,3 +236,24 @@ export function notasDelBorrador(borrador: string | undefined | null): string {
     return borrador;
   }
 }
+
+/** "24 de octubre de 2026": la fecha de apertura del caso, para la tarjeta del paso de caso. */
+export function fechaDeCaso(caso: CasoAdministrativoResponse): string {
+  return parteDelInstante(caso.abiertoEn, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** "18:51": la hora de apertura del caso. */
+export function horaDeCaso(caso: CasoAdministrativoResponse): string {
+  return parteDelInstante(caso.abiertoEn, { hour: '2-digit', minute: '2-digit' });
+}
+
+function parteDelInstante(
+  instante: string | undefined,
+  formato: Intl.DateTimeFormatOptions,
+): string {
+  const fecha = instante ? new Date(instante) : null;
+  if (fecha === null || Number.isNaN(fecha.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat('es-AR', formato).format(fecha);
+}

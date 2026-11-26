@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { Subscription, map, of, switchMap } from 'rxjs';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -76,6 +77,8 @@ import {
   notasDelBorrador,
   resumenDePrevia,
   rotuloDeCaso,
+  fechaDeCaso,
+  horaDeCaso,
 } from '../../models/etiquetas-de-atencion';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -196,6 +199,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Alerta,
     Ayuda,
     RouterLink,
+    Icono,
     MedicionesDeSesion,
     TratamientosDeSesion,
     ConfirmacionConMotivo,
@@ -775,6 +779,8 @@ export class AtencionPage {
   }
 
   protected readonly rotuloDeCaso = rotuloDeCaso;
+  protected readonly fechaDeCaso = fechaDeCaso;
+  protected readonly horaDeCaso = horaDeCaso;
 
   protected elegirCasoNuevo(valor: string): void {
     const id = Number(valor);
