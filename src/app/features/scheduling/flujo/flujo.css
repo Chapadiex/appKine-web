@@ -646,3 +646,11 @@ a.flujo__secundario {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Botones del detalle del turno: un poco más altos, con ícono a la izquierda del texto. */
+.flujo__acciones-grilla > .boton,
+.flujo__seccion--peligro > .boton {
+  min-height: 2.875rem;
+  gap: var(--esp-3);
+  font-size: var(--tipo-base);
+}

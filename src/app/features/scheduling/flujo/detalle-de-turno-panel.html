@@ -236,6 +236,7 @@
                     [disabled]="enviando()"
                     (click)="marcarPresente()"
                   >
+                    <app-icono nombre="perfil" />
                     Paciente presente
                   </button>
                   @if (actual.estado === 'RESERVADO') {
@@ -245,17 +246,20 @@
                       [disabled]="enviando()"
                       (click)="confirmarTurno()"
                     >
+                      <app-icono nombre="tilde" />
                       Confirmar
                     </button>
                   }
                 }
                 @if (cerrado()) {
                   <button type="button" class="boton" (click)="buscarNuevoTurno()">
+                    <app-icono nombre="buscar" />
                     Buscar nuevo turno
                   </button>
                 }
                 @if (atendido()) {
                   <button type="button" class="boton" (click)="programarProxima()">
+                    <app-icono nombre="calendario" />
                     Programar próxima sesión
                   </button>
                 }
@@ -267,17 +271,20 @@
                     [class]="enElCentro() || enAtencion() ? 'boton' : 'boton boton--secundario'"
                     (click)="iniciarAtencion()"
                   >
+                    <app-icono nombre="operacion" />
                     {{ enAtencion() ? 'Abrir la atención' : 'Iniciar atención' }}
                   </button>
                 }
                 @if (atendido()) {
                   <button type="button" class="boton boton--secundario" (click)="iniciarAtencion()">
+                    <app-icono nombre="ojo" />
                     Ver la atención
                   </button>
                 }
               </ng-container>
               @if (puedeMarcarAusente() && puedeOperar()) {
                 <button type="button" class="boton boton--secundario" (click)="abrir('ausente')">
+                  <app-icono nombre="advertencia" />
                   Marcar ausente
                 </button>
               }
@@ -294,9 +301,11 @@
                   class="boton boton--secundario"
                   (click)="abrir('reprogramar')"
                 >
+                  <app-icono nombre="horarios" />
                   Reprogramar
                 </button>
                 <button type="button" class="boton boton--secundario" (click)="abrir('trasladar')">
+                  <app-icono nombre="sede" />
                   Cambiar de sede
                 </button>
               }
@@ -307,10 +316,12 @@
                   class="boton boton--secundario"
                   (click)="agregarSobreturno()"
                 >
+                  <app-icono nombre="agregar" />
                   Agregar sobreturno
                 </button>
               }
               <button type="button" class="boton boton--secundario" (click)="abrir('historial')">
+                <app-icono nombre="repetir" />
                 Ver historial
               </button>
               <button
@@ -318,6 +329,7 @@
                 class="boton boton--secundario"
                 (click)="irA(['/pacientes', actual.personaId ?? 0])"
               >
+                <app-icono nombre="pacientes" />
                 Ver paciente
               </button>
               @if (operativo()?.casoId) {
@@ -327,6 +339,7 @@
                   class="boton boton--secundario"
                   (click)="irA(rutaDelCaso())"
                 >
+                  <app-icono nombre="documento" />
                   Ver caso
                 </button>
               }
@@ -346,6 +359,7 @@
                     ])
                   "
                 >
+                  <app-icono nombre="capas" />
                   Ver plan
                 </button>
               }
@@ -355,6 +369,7 @@
                   class="boton boton--secundario"
                   (click)="irA(['/agenda', 'series', serie])"
                 >
+                  <app-icono nombre="calendario" />
                   Ver la serie
                 </button>
               }
@@ -365,6 +380,7 @@
           @if (puedeCancelar() && puedeOperar()) {
             <section class="flujo__seccion flujo__seccion--peligro" aria-label="Cancelación">
               <button type="button" class="boton boton--peligro" (click)="abrir('cancelar')">
+                <app-icono nombre="cerrar" />
                 Cancelar turno
               </button>
             </section>
