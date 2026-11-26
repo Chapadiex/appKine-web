@@ -250,23 +250,11 @@
   gap: var(--esp-5);
 }
 
-.paso-caso .opciones-tarjeta > legend {
-  width: 100%;
-  text-align: center;
-}
-
-.paso-caso h2,
-.paso-caso > .ayuda {
-  margin-inline: auto;
-  text-align: center;
-}
-
 .paso-caso__nuevo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: var(--esp-5) var(--esp-6);
   max-width: 52rem;
-  margin-inline: auto;
   margin-bottom: var(--esp-6);
 }
 
