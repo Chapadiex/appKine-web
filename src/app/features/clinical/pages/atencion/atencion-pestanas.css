@@ -713,3 +713,12 @@
 .atencion__panel--notas .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
   display: none;
 }
+
+/* Notas compactas: el campo sin margen debajo y la tarjeta con poco relleno al pie. */
+.atencion__panel--notas > app-texto-opcional {
+  margin-bottom: 0;
+}
+
+.atencion--continua > .atencion__panel--notas {
+  padding-bottom: var(--esp-4);
+}

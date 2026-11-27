@@ -41,6 +41,7 @@ export class GlobosDeAyuda {
     this.documento.addEventListener('focusout', this.alSalir, true);
     this.documento.addEventListener('keydown', this.alTeclear, true);
     this.documento.addEventListener('scroll', this.ocultar, true);
+    this.documento.addEventListener('mousemove', this.alMover, { capture: true, passive: true });
   }
 
   private detener(): void {
@@ -50,6 +51,7 @@ export class GlobosDeAyuda {
     this.documento.removeEventListener('focusout', this.alSalir, true);
     this.documento.removeEventListener('keydown', this.alTeclear, true);
     this.documento.removeEventListener('scroll', this.ocultar, true);
+    this.documento.removeEventListener('mousemove', this.alMover, true);
     this.ocultar();
     this.globo?.remove();
   }
@@ -78,6 +80,20 @@ export class GlobosDeAyuda {
       return;
     }
     this.ocultar();
+  };
+
+  /**
+   * Un botón que se deshabilita con el mouse encima no dispara mouseout: si el mouse ya está sobre
+   * otra cosa y el elemento no tiene el foco, el globo se cierra igual.
+   */
+  private readonly alMover = (evento: MouseEvent): void => {
+    const actual = this.actual;
+    if (actual === null || this.documento.activeElement === actual) {
+      return;
+    }
+    if (!(evento.target instanceof Node) || !actual.contains(evento.target)) {
+      this.ocultar();
+    }
   };
 
   private readonly alTeclear = (evento: KeyboardEvent): void => {
