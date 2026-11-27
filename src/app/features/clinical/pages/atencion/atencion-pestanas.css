@@ -786,3 +786,13 @@
     animation: none;
   }
 }
+
+/*
+ * Tratamiento y examen no llevan relleno propio: su tarjeta interna es la que se ve y tiene que
+ * llegar al alto de la fila (la regla de relleno de todas las tarjetas los alcanzaba y quedaban más
+ * cortos que la evaluación).
+ */
+.atencion--continua > .atencion__panel.atencion__panel--tratamiento,
+.atencion--continua > .atencion__panel.atencion__panel--mediciones {
+  padding: 0;
+}
