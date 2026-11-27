@@ -111,10 +111,11 @@
  */
 .atencion--continua {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
-    'evaluacion evaluacion tratamiento tratamiento'
-    'mediciones mediciones notas cierre';
+    'evaluacion tratamiento'
+    'mediciones notas'
+    'mediciones cierre';
   gap: var(--esp-6);
   align-items: start;
 }
@@ -586,4 +587,76 @@
 
 .atencion__panel--cierre .aviso-irreversible {
   font-size: var(--tipo-xs);
+}
+
+/*
+ * Notas y cierre en un mismo sector (27/11/2026): el cierre va pegado debajo de las notas y, mientras
+ * se edita, en una sola fila: «Cierre», la asistencia y «Cerrar la atención» a la derecha. Lo que
+ * aparece al elegir «Vino» (nota, tolerancia, conducta) baja debajo, a todo el ancho.
+ */
+@media (min-width: 64.01rem) {
+  .atencion--continua > .atencion__panel--notas {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .atencion--continua > .atencion__panel--cierre {
+    margin-top: calc(-1 * var(--esp-6));
+    border-top-style: dashed;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
+
+.atencion__panel--cierre:has(> fieldset) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+  padding-block: var(--esp-4);
+}
+
+.atencion__panel--cierre:has(> fieldset) > * {
+  flex-basis: 100%;
+  order: 3;
+}
+
+.atencion__panel--cierre:has(> fieldset) > .atencion__titulo-panel {
+  flex-basis: auto;
+  order: 0;
+  margin: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano {
+  display: flex;
+  flex-basis: auto;
+  align-items: center;
+  gap: var(--esp-4);
+  order: 1;
+  margin: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano > legend {
+  float: left;
+  margin: 0;
+  padding: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano > .campo__error {
+  flex-basis: 100%;
+}
+
+.atencion__panel--cierre > .pie-tarjeta {
+  flex-basis: auto;
+  order: 2;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+}
+
+/* El pie de las notas (sólo «Último guardado») sin su línea: la separación la da el cierre. */
+.atencion__panel--notas .pie-tarjeta {
+  margin-top: var(--esp-2);
+  padding-top: 0;
+  border-top: 0;
 }

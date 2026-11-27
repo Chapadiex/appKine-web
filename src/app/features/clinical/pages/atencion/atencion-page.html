@@ -838,14 +838,22 @@
           </p>
         }
 
-        <p class="aviso-irreversible">
+        <!-- El aviso de lo irreversible va en el globo del botón y lo lee el lector de pantalla. -->
+        <p class="visualmente-oculto" id="aviso-cierre">
           Cerrar le asigna a esta sesión su número dentro de la historia clínica del paciente, y la
-          deja sin poder editarse: después sólo se corrige con una enmienda.
-          <b>No cobra nada</b>: lo económico se maneja aparte.
+          deja sin poder editarse: después sólo se corrige con una enmienda. No cobra nada: lo
+          económico se maneja aparte.
         </p>
 
         <div class="pie-tarjeta">
-          <button type="button" class="boton" [disabled]="cerrando()" (click)="cerrar()">
+          <button
+            type="button"
+            class="boton"
+            title="Cerrar le asigna su número en la historia clínica y la deja sin poder editarse (después, sólo con una enmienda). No cobra nada."
+            aria-describedby="aviso-cierre"
+            [disabled]="cerrando()"
+            (click)="cerrar()"
+          >
             Cerrar la atención
           </button>
         </div>
