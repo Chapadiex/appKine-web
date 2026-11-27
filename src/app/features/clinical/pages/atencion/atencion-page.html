@@ -73,10 +73,8 @@
             este paciente", que es como el profesional la cuenta.
           -->
           <div>
-            <dt>Número de sesión</dt>
-            <dd>
-              <b>Sesión número {{ atencion.numeroSesion }}</b> de este paciente
-            </dd>
+            <dt>Sesión del paciente</dt>
+            <dd>N.º {{ atencion.numeroSesion }}</dd>
           </div>
         }
 
@@ -510,11 +508,13 @@
             <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
           </p>
         }
-        <!-- El micrófono rojo a la derecha del título, como en la ficha de ingreso. -->
-        <app-dictado-de-evaluacion
-          (aplicar)="aplicarDictado($event)"
-          (problema)="avisarDictado($event)"
-        />
+        <!-- El micrófono rojo a la derecha del título, como en la ficha de ingreso; no en lectura. -->
+        @if (!cerrada() || enmendando()) {
+          <app-dictado-de-evaluacion
+            (aplicar)="aplicarDictado($event)"
+            (problema)="avisarDictado($event)"
+          />
+        }
       </div>
 
       <fieldset class="grupo-plano">

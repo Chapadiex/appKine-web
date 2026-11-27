@@ -482,7 +482,7 @@ describe('AtencionPage', () => {
     expect(rotulosDeBoton(fixture)).not.toContain('Cerrar la atención');
 
     // El correlativo por historia clinica es lo que el profesional cuenta.
-    expect(texto(fixture)).toContain('Sesión número 8');
+    expect(texto(fixture)).toContain('N.º 8');
     // Y el resultado, ademas, es un aviso global (UX-12).
     const [aviso] = TestBed.inject(AvisosStore).avisos();
     expect(aviso?.titulo).toBe('Atención cerrada');
@@ -560,7 +560,7 @@ describe('AtencionPage', () => {
         ':disabled',
       ),
     ).toBe(true);
-    expect(texto(fixture)).toContain('Sesión número 8');
+    expect(texto(fixture)).toContain('N.º 8');
   });
 
   it('un 409 sesion-cerrada al guardar relee y pasa a lectura, sin ofrecer reintentar', async () => {
@@ -590,7 +590,7 @@ describe('AtencionPage', () => {
         ':disabled',
       ),
     ).toBe(true);
-    expect(texto(fixture)).toContain('Sesión número 8');
+    expect(texto(fixture)).toContain('N.º 8');
     expect(rotulosDeBoton(fixture)).not.toContain('Reintentar');
   });
 

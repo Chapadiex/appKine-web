@@ -667,16 +667,6 @@
  * dentro de cada una. El cierre es lo único que se estira, hacia abajo, al elegir «Vino».
  */
 @media (min-width: 64.01rem) {
-  .atencion--continua {
-    --alto-fila-1: 24.5rem;
-  }
-
-  .atencion--continua > .atencion__panel--evaluacion,
-  .atencion--continua > .atencion__panel--tratamiento {
-    height: var(--alto-fila-1);
-    overflow-y: auto;
-  }
-
   /* El examen físico mide lo que su contenido (la tabla ya se limita a tres filas): no estira la
      fila de las notas y el cierre. */
   .atencion--continua > .atencion__panel--mediciones {
@@ -894,4 +884,55 @@
 
 .atencion__cierre-lectura--ancho {
   flex-basis: 100%;
+}
+
+/*
+ * Que la fila del título nunca empuje la página de costado: los datos y las acciones bajan de línea
+ * cuando no entran (pantallas angostas o con zoom).
+ */
+:host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+}
+
+:host
+  ::ng-deep
+  app-cabecera-de-pagina
+  .cabecera-pagina__principal:has(.atencion__acciones-cabecera) {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.atencion__acciones-cabecera {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/*
+ * Letra más chica en toda la atención (27/11/2026), para que entre en la pantalla: se achican los
+ * tamaños de la escala tipográfica sólo dentro de esta página (también en sus paneles laterales).
+ */
+:host {
+  --tipo-xs: 0.75rem;
+  --tipo-sm: 0.8125rem;
+  --tipo-md: 0.84375rem;
+  --tipo-base: 0.875rem;
+  --tipo-lg: 0.9375rem;
+  --tipo-xl: 1.0625rem;
+  font-size: var(--tipo-base);
+}
+
+@media (pointer: fine) {
+  :host {
+    --alto-control: 2.25rem;
+    --alto-tocable: 1.875rem;
+  }
+}
+
+@media (min-width: 64.01rem) {
+  .atencion--continua > .atencion__panel--mediciones {
+    height: 19.5rem;
+  }
 }
