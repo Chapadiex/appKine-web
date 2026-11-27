@@ -105,14 +105,31 @@
 }
 
 /*
- * Atención en pestañas (modo táctil, 16/11/2026). Cabecera fija con los datos y "Cerrar ▸", la
- * fila de pestañas y un panel que scrollea por dentro: la página entra entera en una tablet
- * apaisada (1024×768) y el botón de cierre nunca queda fuera de la vista.
+ * La atención en una sola pantalla (27/11/2026): la cabecera fija con los datos y "Cerrar ▸", y
+ * debajo cada parte en su tarjeta. Mediciones y tratamiento van lado a lado en pantalla ancha;
+ * todo lo demás ocupa el ancho entero.
  */
-.atencion--pestanas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
+.atencion--continua {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.atencion--continua > * {
+  grid-column: 1 / -1;
+}
+
+.atencion--continua > .atencion__panel--mediciones,
+.atencion--continua > .atencion__panel--tratamiento {
+  grid-column: auto;
+}
+
+@media (max-width: 64rem) {
+  .atencion--continua > .atencion__panel--mediciones,
+  .atencion--continua > .atencion__panel--tratamiento {
+    grid-column: 1 / -1;
+  }
 }
 
 .atencion__cabecera {
@@ -167,19 +184,14 @@
   min-height: var(--alto-tocable);
 }
 
-/*
- * El panel activo usa el alto que queda: 100dvh menos la barra superior, la cabecera de la página,
- * la de la atención y las pestañas. Lo que no entra scrollea dentro del panel, no la página.
- */
+/* Cada parte de la atención es una tarjeta; la página scrollea entera, como cualquier otra. */
 .atencion__panel {
-  max-height: calc(100dvh - var(--atencion-reservado, 18rem));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--esp-2) var(--esp-1) var(--esp-4);
-}
-
-.atencion__panel[hidden] {
-  display: none;
+  min-width: 0;
+  padding: var(--esp-6) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  scroll-margin-top: 6rem;
 }
 
 .atencion__fila-titulo {
@@ -191,8 +203,12 @@
 }
 
 .atencion__titulo-panel {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tipo-lg);
+}
+
+.atencion__fila-titulo .atencion__titulo-panel {
   margin: 0;
-  font-size: var(--tipo-md);
 }
 
 .atencion__panel .pie-tarjeta {
@@ -203,11 +219,9 @@
   margin-bottom: var(--esp-4);
 }
 
-/* En pantalla angosta (teléfono) el panel no se encierra: scrollea la página como siempre. */
 @media (max-width: 40rem) {
   .atencion__panel {
-    max-height: none;
-    overflow: visible;
+    padding: var(--esp-5);
   }
 }
 

@@ -323,11 +323,11 @@
 
 @if (sesion(); as atencion) {
   <!--
-    Modo táctil (16/11/2026): la atención en cinco pestañas que entran sin scroll de página en una
-    tablet apaisada. Las pestañas no navegan: los paneles ocultos siguen en el DOM, así lo escrito en
-    uno no se pierde al pasar a otro. Una atención cerrada muestra las mismas pestañas en lectura.
+    La atención en una sola pantalla (27/11/2026): evaluación, mediciones y tratamiento, notas y
+    cierre, una debajo de la otra y en orden, sin pestañas. Una atención cerrada se ve igual, en
+    lectura.
   -->
-  <div class="atencion atencion--pestanas">
+  <div class="atencion atencion--continua">
     <header class="atencion__cabecera" aria-labelledby="titulo-atencion">
       <div class="atencion__resumen">
         <h2 id="titulo-atencion">
@@ -565,19 +565,11 @@
       }
     }
 
-    <app-pestanas-internas
-      etiqueta="Partes de la atención"
-      [pestanas]="pestanas()"
-      [(activa)]="pestanaActiva"
-    />
-
     <!-- 1. Evaluación -->
     <section
-      class="atencion__panel"
-      role="tabpanel"
+      class="atencion__panel atencion__panel--evaluacion"
       id="panel-evaluacion"
-      aria-labelledby="pestana-evaluacion"
-      [hidden]="pestanaActiva() !== 'evaluacion'"
+      aria-label="Evaluación"
     >
       @if (cerrada()) {
         <p class="aviso-irreversible">
@@ -731,11 +723,9 @@
     <!-- 2. Mediciones y 3. Tratamiento: los bloques de siempre, cada uno en su panel. -->
     @if (bloques(); as b) {
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--mediciones"
         id="panel-mediciones"
-        aria-labelledby="pestana-mediciones"
-        [hidden]="pestanaActiva() !== 'mediciones'"
+        aria-label="Mediciones"
       >
         @if (cerrada()) {
           <app-mediciones-de-sesion
@@ -752,11 +742,9 @@
         }
       </section>
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--tratamiento"
         id="panel-tratamiento"
-        aria-labelledby="pestana-tratamiento"
-        [hidden]="pestanaActiva() !== 'tratamiento'"
+        aria-label="Tratamiento"
       >
         @if (cerrada()) {
           <app-tratamientos-de-sesion
@@ -781,33 +769,24 @@
       </section>
     } @else {
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--mediciones"
         id="panel-mediciones"
-        aria-labelledby="pestana-mediciones"
-        [hidden]="pestanaActiva() !== 'mediciones'"
+        aria-label="Mediciones"
       >
         <p class="estado estado--vacio">Sin mediciones para mostrar.</p>
       </section>
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--tratamiento"
         id="panel-tratamiento"
-        aria-labelledby="pestana-tratamiento"
-        [hidden]="pestanaActiva() !== 'tratamiento'"
+        aria-label="Tratamiento"
       >
         <p class="estado estado--vacio">Sin tratamientos para mostrar.</p>
       </section>
     }
 
     <!-- 4. Notas -->
-    <section
-      class="atencion__panel"
-      role="tabpanel"
-      id="panel-notas"
-      aria-labelledby="pestana-notas"
-      [hidden]="pestanaActiva() !== 'notas'"
-    >
+    <section class="atencion__panel atencion__panel--notas" id="panel-notas" aria-label="Notas">
+      <h3 class="atencion__titulo-panel">Notas</h3>
       @if (cerrada()) {
         @if (notasDelBorrador(atencion.borrador); as notasGuardadas) {
           <pre class="comparacion">{{ notasGuardadas }}</pre>
@@ -848,13 +827,8 @@
       5. Cierre (AKINE-06.05). Dos obligatorios y nada más: la asistencia siempre, y la nota SOLO si
       el paciente vino. Todo lo demás es opcional porque lo es.
     -->
-    <section
-      class="atencion__panel"
-      role="tabpanel"
-      id="panel-cierre"
-      aria-labelledby="pestana-cierre"
-      [hidden]="pestanaActiva() !== 'cierre'"
-    >
+    <section class="atencion__panel atencion__panel--cierre" id="panel-cierre" aria-label="Cierre">
+      <h3 class="atencion__titulo-panel">Cierre</h3>
       @if (cerrada()) {
         @if (atencion.cierre; as cierre) {
           <dl class="datos-atencion">

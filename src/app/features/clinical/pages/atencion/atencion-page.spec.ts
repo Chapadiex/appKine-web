@@ -521,21 +521,16 @@ describe('AtencionPage', () => {
     expect(texto(fixture)).toContain('Alta');
   });
 
-  it('cambiar de pestaña conserva lo escrito', async () => {
+  it('muestra todas las partes de la atención a la vez, sin pestañas', async () => {
     const fixture = await montar();
-    escribirEn(fixture, '#atencion-objetivo', 'Ganar rango de hombro');
-    fixture.detectChanges();
-
-    apretar(fixture, 'Notas');
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector<HTMLElement>('#panel-evaluacion')?.hidden).toBe(true);
-    expect(raiz.querySelector<HTMLElement>('#panel-notas')?.hidden).toBe(false);
 
-    apretar(fixture, 'Evaluación');
-    expect(raiz.querySelector<HTMLElement>('#panel-evaluacion')?.hidden).toBe(false);
-    expect(raiz.querySelector<HTMLInputElement>('#atencion-objetivo')?.value).toBe(
-      'Ganar rango de hombro',
-    );
+    for (const parte of ['evaluacion', 'mediciones', 'tratamiento', 'notas', 'cierre']) {
+      const panel = raiz.querySelector<HTMLElement>(`#panel-${parte}`);
+      expect(panel, parte).not.toBeNull();
+      expect(panel?.hidden, parte).toBe(false);
+    }
+    expect(raiz.querySelector('[role="tab"]')).toBeNull();
   });
 
   it('una sesión que ya venia cerrada se abre directamente en lectura', async () => {

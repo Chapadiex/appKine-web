@@ -2,7 +2,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -22,10 +21,6 @@ import { OPCIONES_DE_ZONA } from '../../models/zonas-del-cuerpo';
 import { Escala } from '../../../../shared/components/escala/escala';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
-import {
-  PestanaInterna,
-  PestanasInternas,
-} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 
 import { ClinicalApi } from '../../services/clinical-api';
 import { MedicionesDeSesion } from '../../components/mediciones-de-sesion/mediciones-de-sesion';
@@ -215,9 +210,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Escala,
     Segmentado,
     TextoOpcional,
-    PestanasInternas,
   ],
-  host: { '(window:resize)': 'ajustarAltoDelPanel()' },
   templateUrl: './atencion-page.html',
   styleUrls: ['../../atencion.css', './atencion-pestanas.css'],
 })
@@ -255,24 +248,6 @@ export class AtencionPage {
   protected readonly tolerancias = TOLERANCIAS;
   protected readonly conductas = CONDUCTAS;
 
-  // --- Modo táctil (16/11/2026): la atención en cinco pestañas, todo lo que se elige con un toque.
-  /** La pestaña visible. Las otras quedan en el DOM, ocultas: lo escrito en ellas no se pierde. */
-  protected readonly pestanaActiva = signal<PestanaDeAtencion>('evaluacion');
-  protected readonly pestanas = computed<readonly PestanaInterna[]>(() => [
-    {
-      id: 'evaluacion',
-      etiqueta: 'Evaluación',
-      conDatos:
-        this.dolorEva() !== null ||
-        this.evolucion() !== null ||
-        this.dolorZona() !== '' ||
-        this.objetivoSesion() !== '',
-    },
-    { id: 'mediciones', etiqueta: 'Mediciones' },
-    { id: 'tratamiento', etiqueta: 'Tratamiento' },
-    { id: 'notas', etiqueta: 'Notas', conDatos: this.notas().trim() !== '' },
-    { id: 'cierre', etiqueta: 'Cierre', conDatos: this.asistencia() !== null },
-  ]);
   protected readonly opcionesDeModo: readonly OpcionChip[] = [
     { valor: GuardarEvaluacionModoEnum.RAPIDA, etiqueta: 'Sesión rápida' },
     { valor: GuardarEvaluacionModoEnum.COMPLETA, etiqueta: 'Evaluación completa' },
@@ -505,12 +480,6 @@ export class AtencionPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    afterRenderEffect(() => {
-      this.pestanaActiva();
-      this.sesion();
-      this.error();
-      this.ajustarAltoDelPanel();
-    });
     effect(() => {
       // Depende de la ruta y del contexto: cambiar de sede invalida el turno, que es de la
       // sede anterior.
@@ -1488,25 +1457,11 @@ export class AtencionPage {
     return typeof valor === 'string' ? valor : '';
   }
 
-  /**
-   * El panel activo ocupa lo que queda de la ventana hasta el padding inferior del contenido: así la
-   * página no scrollea en una tablet. Se mide porque lo de arriba (caso, avisos, la gestión plegada)
-   * cambia de alto según la atención.
-   */
-  protected ajustarAltoDelPanel(): void {
-    const host = this.host.nativeElement;
-    const panel = host.querySelector<HTMLElement>('.atencion__panel:not([hidden])');
-    if (!panel) {
-      return;
-    }
-    const arriba = panel.getBoundingClientRect().top + window.scrollY;
-    const main = host.closest('main');
-    const abajo = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-    host.style.setProperty('--atencion-reservado', `${Math.ceil(arriba + abajo)}px`);
-  }
-
+  /** "Cerrar ▸" de la cabecera: lleva al cierre, que ahora esta al final de la misma pantalla. */
   protected irACierre(): void {
-    this.pestanaActiva.set('cierre');
+    this.host.nativeElement
+      .querySelector('#panel-cierre')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected cambiarModo(completa: boolean): void {
@@ -1593,8 +1548,6 @@ function textoOAusente(valor: string): string | undefined {
 function enfocarDespuesDePintar(selector: string): void {
   setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus());
 }
-
-type PestanaDeAtencion = 'evaluacion' | 'mediciones' | 'tratamiento' | 'notas' | 'cierre';
 
 const TONO_DE_EVOLUCION: Record<GuardarEvaluacionEvolucionEnum, OpcionChip['tono']> = {
   [GuardarEvaluacionEvolucionEnum.MEJOR]: 'mejor',
