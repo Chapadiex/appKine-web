@@ -348,3 +348,34 @@
   padding: 0;
   justify-content: center;
 }
+
+/*
+ * Zona del tratamiento más ancha (27/11/2026): el campo muestra lo elegido sin cortarse y la lista
+ * se abre en dos columnas, más cómoda de tocar.
+ */
+.carga-medicion--tratamiento .combo-multiple {
+  min-width: 10rem;
+}
+
+.carga-medicion--tratamiento .combo-multiple__panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-1) var(--esp-4);
+  min-width: 18rem;
+  padding: var(--esp-3) var(--esp-4);
+}
+
+.carga-medicion--tratamiento .combo-multiple__panel input[type='text'] {
+  grid-column: 1 / -1;
+}
+
+.carga-medicion--tratamiento .combo-multiple .combo-multiple__opcion {
+  font-size: var(--tipo-base);
+  padding-block: var(--esp-2);
+}
+
+@media (min-width: 64.01rem) {
+  .carga-medicion--tratamiento {
+    grid-template-columns: minmax(10rem, 1fr) minmax(10rem, auto) auto auto auto;
+  }
+}
