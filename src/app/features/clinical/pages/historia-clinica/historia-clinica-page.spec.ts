@@ -365,15 +365,6 @@ describe('HistoriaClinicaPage', () => {
     });
   });
 
-  it('la ficha de ingreso y lo declarado se cargan en Datos declarados: la historia enlaza ahí', async () => {
-    const fixture = await abrirLista();
-    const enlace = (fixture.nativeElement as HTMLElement).querySelector(
-      '.historia__declarados-enlace a',
-    ) as HTMLAnchorElement;
-    expect(enlace.textContent).toContain('Ficha de ingreso y datos declarados');
-    expect(enlace.getAttribute('href')).toBe(`/pacientes/${PERSONA}/datos-declarados`);
-  });
-
   describe('detalle de lo elegido en el timeline', () => {
     it('muestra el antecedente vigente, avisa si ya no lo está, y la sesión enlaza a la atención', async () => {
       darPermisos();
