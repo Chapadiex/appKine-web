@@ -252,9 +252,9 @@
 
 .paso-caso__nuevo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 26rem));
+  justify-content: center;
   gap: var(--esp-5) var(--esp-6);
-  max-width: 52rem;
   margin-bottom: var(--esp-6);
 }
 
@@ -262,7 +262,11 @@
   font-size: var(--tipo-base);
 }
 
-.paso-caso__nuevo .campo input {
+/* Los dos campos del mismo alto: el buscador trae su propio input con la lupa. */
+.paso-caso__nuevo .campo input,
+.paso-caso__nuevo .buscador-con-alta__campo input {
+  box-sizing: border-box;
+  block-size: 3rem;
   min-height: 3rem;
   font-size: var(--tipo-base);
 }
