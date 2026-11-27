@@ -368,6 +368,7 @@ export class SessionService {
       organizationName: contexto.organizationName ?? `Organización ${organizationId}`,
       consultorioId,
       consultorioName: contexto.consultorioName,
+      soloPago: contexto.sinAcceso === true ? true : undefined,
     };
     // La rehidratacion solo completa nombres: no es un cambio de contexto y no invalida lo que
     // las features ya cargaron con el (ver TenantContextStore.renombrar).

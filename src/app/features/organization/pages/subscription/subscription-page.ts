@@ -15,6 +15,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { TerminosPendientesStore } from '../../../../core/services/terminos-pendientes.store';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { PlanResponse } from '../../../../api/generated/model/plan-response';
+import { PagoDeSuscripcion } from '../../components/pago-de-suscripcion/pago-de-suscripcion';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
@@ -93,6 +94,7 @@ const HECHOS_A_REVISAR = 20;
     Alerta,
     Icono,
     PedidoDeCambioDePlan,
+    PagoDeSuscripcion,
   ],
   templateUrl: './subscription-page.html',
   styleUrl: '../../organization.css',

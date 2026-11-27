@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
+import { PERMISO_TENANT_UPDATE } from '../../core/models/permisos';
 import { ContratacionStore } from '../../core/services/contratacion.store';
+import { PermissionsStore } from '../../core/services/permissions.store';
 import { Icono } from '../../shared/components/icono/icono';
 
 /**
@@ -24,7 +27,7 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
  */
 @Component({
   selector: 'app-franja-de-prueba',
-  imports: [Icono],
+  imports: [Icono, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (contratacion.pruebaVencida()) {
@@ -62,7 +65,11 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
               <strong>Tu suscripción vence el {{ fecha(cobro.venceEl) }}</strong>
               ({{ enDias(cobro.diasParaVencer) }}). Si no se renueva, el centro queda en sólo
               lectura y después se cierra.
-              <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              @if (puedePagar()) {
+                <a class="franja__enlace" routerLink="/organizacion/suscripcion">Pagar</a>
+              } @else {
+                <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              }
             </span>
           </p>
         }
@@ -72,7 +79,11 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
             <span>
               <strong>Tu suscripción venció el {{ fecha(cobro.venceEl) }}.</strong>
               Seguís operando unos días más; después el centro queda en sólo lectura.
-              <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              @if (puedePagar()) {
+                <a class="franja__enlace" routerLink="/organizacion/suscripcion">Pagar</a>
+              } @else {
+                <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              }
             </span>
           </p>
         }
@@ -85,7 +96,11 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
               @if (cobro.cierreEl) {
                 El acceso se cierra el {{ fecha(cobro.cierreEl) }}.
               }
-              <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              @if (puedePagar()) {
+                <a class="franja__enlace" routerLink="/organizacion/suscripcion">Pagar</a>
+              } @else {
+                <a class="franja__enlace" [href]="pago">Avisanos tu pago</a>
+              }
             </span>
           </p>
         }
@@ -124,6 +139,10 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
 })
 export class FranjaDePrueba {
   protected readonly contratacion = inject(ContratacionStore);
+  private readonly permisos = inject(PermissionsStore);
+
+  /** Quien administra el centro paga desde la aplicacion (27/11/2026); el resto, avisa por correo. */
+  protected readonly puedePagar = computed(() => this.permisos.tiene(PERMISO_TENANT_UPDATE));
 
   /** Mientras no haya cobro online, contratar es escribirle a la plataforma. */
   protected readonly contacto = 'mailto:hola@akine.app?subject=Quiero%20contratar%20AKINE';

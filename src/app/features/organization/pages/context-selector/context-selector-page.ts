@@ -148,7 +148,9 @@ export class ContextSelectorPage {
   protected readonly saliendo = signal(false);
 
   /** Centros cerrados por falta de pago (`sinAcceso`): se muestran con el motivo, sin elegirse. */
-  protected readonly sinAcceso = signal<readonly { id: number; nombre: string }[]>([]);
+  protected readonly sinAcceso = signal<
+    readonly { id: number; nombre: string; contexto: TenantContext | null }[]
+  >([]);
   protected readonly motivoSinAcceso = 'Sin acceso: suscripción cerrada por falta de pago';
 
   /** Dos letras para el cuadrado del centro: "Consultorio Centro" → "CC". */
@@ -246,6 +248,30 @@ export class ContextSelectorPage {
   }
 
   /**
+   * Entra a un centro sin acceso solo para pagar (27/11/2026): el contexto alcanza unicamente las
+   * operaciones de pago y el `contextGuard` lo confina a Suscripcion. Si la cuenta no administra el
+   * centro, el servidor responde 404 y se explica quien puede pagar.
+   */
+  protected pagar(contexto: TenantContext): void {
+    const consultorioId = contexto.consultorioId;
+    if (consultorioId === undefined) return;
+    this.aviso.set(null);
+    this.session.seleccionarContexto(contexto.organizationId, consultorioId).subscribe({
+      next: () => {
+        this.router.navigateByUrl('/organizacion/suscripcion').catch(() => undefined);
+      },
+      error: (error: unknown) => {
+        const es404 = error instanceof AkineHttpError && !error.esDeRed && error.status === 404;
+        this.aviso.set(
+          es404
+            ? 'Solo el administrador del centro puede pagar la suscripción.'
+            : 'No pudimos abrir el pago. Probá de nuevo.',
+        );
+      },
+    });
+  }
+
+  /**
    * Camino de vuelta, saneado para que la pantalla no sirva de redireccion abierta.
    *
    * <p>El nombre del parametro y el sanitizado salen de `core/`: quien escribe el destino es
@@ -337,11 +363,14 @@ export class ContextSelectorPage {
     // Cobro mensual (contrato 0.191.0): un centro cerrado por falta de pago llega marcado
     // `sinAcceso` para explicar el motivo. No se puede elegir —el canje lo rechazaria—, asi que va
     // aparte, una vez por centro aunque tenga varias sedes.
-    const cerrados = new Map<number, string>();
+    const cerrados = new Map<number, { nombre: string; contexto: TenantContext | null }>();
     for (const elemento of respuesta) {
       if (elemento.sinAcceso === true) {
-        if (elemento.organizationId !== undefined) {
-          cerrados.set(elemento.organizationId, elemento.organizationName ?? 'Centro');
+        if (elemento.organizationId !== undefined && !cerrados.has(elemento.organizationId)) {
+          cerrados.set(elemento.organizationId, {
+            nombre: elemento.organizationName ?? 'Centro',
+            contexto: this.aContexto(elemento),
+          });
         }
         continue;
       }
@@ -354,7 +383,9 @@ export class ContextSelectorPage {
       }
     }
     if (preseleccionado !== null) utilizables.unshift(preseleccionado);
-    this.sinAcceso.set([...cerrados.entries()].map(([id, nombre]) => ({ id, nombre })));
+    this.sinAcceso.set(
+      [...cerrados.entries()].map(([id, { nombre, contexto }]) => ({ id, nombre, contexto })),
+    );
 
     if (utilizables.length === 0) {
       this.estado.set({ tipo: 'vacio' });

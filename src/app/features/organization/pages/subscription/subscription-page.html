@@ -185,6 +185,11 @@
     </section>
   }
 
+  <!-- Pagar con Mercado Pago (27/11/2026): lo ve quien administra el centro; apagado, no se muestra. -->
+  @if (estado().tipo === 'listo' && puedePedirCambio() && orgId(); as org) {
+    <app-pago-de-suscripcion [orgId]="org" />
+  }
+
   <!-- Pedir subir o bajar de plan; la plataforma lo aprueba o lo rechaza (25/11/2026). -->
   @if (estado().tipo === 'listo' && puedePedirCambio() && orgId(); as org) {
     <app-pedido-de-cambio-de-plan [orgId]="org" [catalogo]="catalogo()" [usos]="limites()" />

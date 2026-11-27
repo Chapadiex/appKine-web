@@ -1,0 +1,137 @@
+@if (disponible()) {
+  <section class="tarjeta" aria-labelledby="titulo-pago" data-testid="pago-de-suscripcion">
+    <div class="tarjeta__cabecera">
+      <h2 id="titulo-pago">Pagar la suscripción</h2>
+    </div>
+
+    <!-- Estado del intento al que volvio el usuario: sale del servidor, no de la URL. -->
+    @if (intento(); as i) {
+      @switch (i.estado) {
+        @case ('APROBADO') {
+          <app-alerta tipo="exito" titulo="Pago aprobado">
+            <p data-testid="pago-aprobado">
+              Acreditamos {{ i.meses }} {{ i.meses === 1 ? 'mes' : 'meses' }}.
+              @if (pagadoHasta(); as hasta) {
+                Tu suscripción está paga hasta el <b>{{ hasta | date: 'dd/MM/yyyy' }}</b>.
+              }
+            </p>
+          </app-alerta>
+        }
+        @case ('RECHAZADO') {
+          <app-alerta tipo="error" titulo="El pago fue rechazado">
+            <p data-testid="pago-rechazado">No se cobró nada.</p>
+            <p class="alerta__acciones">
+              <button type="button" class="boton boton--secundario" (click)="reintentar()">
+                Reintentar
+              </button>
+            </p>
+          </app-alerta>
+        }
+        @case ('VENCIDO') {
+          <app-alerta tipo="advertencia" titulo="El pago venció">
+            <p class="alerta__acciones">
+              <button type="button" class="boton boton--secundario" (click)="reintentar()">
+                Reintentar
+              </button>
+            </p>
+          </app-alerta>
+        }
+        @case ('DEVUELTO') {
+          <app-alerta tipo="advertencia" titulo="El pago fue devuelto">
+            <p>Si necesitás ayuda, comunicate con AKINE.</p>
+          </app-alerta>
+        }
+        @default {
+          <app-alerta tipo="info" titulo="Pendiente de acreditación">
+            <p data-testid="pago-pendiente">
+              @if (confirmando()) {
+                Todavía estamos confirmando tu pago con Mercado Pago. Cuando se acredite, la
+                suscripción se actualiza sola; podés volver más tarde.
+              } @else {
+                Estamos confirmando tu pago…
+              }
+            </p>
+          </app-alerta>
+        }
+      }
+    }
+
+    @if (sinPrecios()) {
+      <p class="estado estado--vacio" data-testid="pago-no-disponible">{{ textoSinPago }}</p>
+    } @else {
+      <p class="ayuda">Elegí por cuántos meses querés pagar. Los precios incluyen IVA.</p>
+
+      <div class="pago__meses" role="group" aria-label="Meses a pagar">
+        @for (m of mesesRapidos; track m) {
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [attr.aria-pressed]="meses() === m"
+            (click)="elegir(m)"
+          >
+            {{ m }} {{ m === 1 ? 'mes' : 'meses' }}
+          </button>
+        }
+        <label class="pago__libre">
+          <span>Otra cantidad (1 a 12)</span>
+          <input
+            type="number"
+            min="1"
+            max="12"
+            step="1"
+            [value]="meses()"
+            (change)="elegir($any($event.target).valueAsNumber)"
+          />
+        </label>
+      </div>
+
+      @if (cotizacion(); as c) {
+        <dl class="datos-en-filas" aria-label="Desglose del pago">
+          @for (l of lineas(); track $index) {
+            <dt>{{ l.etiqueta }}</dt>
+            <dd>{{ l.importe }} por mes</dd>
+          }
+          @if ((c.descuento ?? 0) > 0) {
+            <dt>Descuento ({{ c.porcentajeDescuento }} %)</dt>
+            <dd>− {{ pesos(c.descuento) }}</dd>
+          }
+          <dt>Total por {{ c.meses }} {{ c.meses === 1 ? 'mes' : 'meses' }}</dt>
+          <dd>
+            <strong data-testid="pago-total">{{ pesos(c.total) }}</strong> · IVA incluido
+          </dd>
+        </dl>
+      }
+
+      @if (error(); as e) {
+        <app-alerta tipo="error" titulo="No pudimos completar la operación">
+          <p>{{ e }}</p>
+        </app-alerta>
+      }
+
+      <p class="acciones">
+        <button
+          type="button"
+          class="boton"
+          [disabled]="pagando() || cotizando() || cotizacion() === null"
+          (click)="pagar()"
+        >
+          {{ pagando() ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago' }}
+        </button>
+      </p>
+    }
+
+    @if (historial().length > 0) {
+      <h3 class="pago__subtitulo">Pagos anteriores</h3>
+      <ul class="pago__historial">
+        @for (h of historial(); track h.intentoId) {
+          <li>
+            <span>{{ h.creadoEn | date: 'dd/MM/yyyy' }}</span>
+            <span>{{ h.meses }} {{ h.meses === 1 ? 'mes' : 'meses' }}</span>
+            <span>{{ pesos(h.total) }}</span>
+            <span class="marca-estado">{{ h.estado }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
