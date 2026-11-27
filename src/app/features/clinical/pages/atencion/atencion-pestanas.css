@@ -526,3 +526,30 @@
   border: 0;
   background: none;
 }
+
+/*
+ * Las dos tarjetas de cada fila del mismo alto (27/11/2026): evaluación con tratamiento, examen
+ * físico con notas. El bloque de examen o tratamiento estira su tarjeta hasta el alto de la fila.
+ */
+.atencion--continua {
+  align-items: stretch;
+}
+
+.atencion__panel--mediciones,
+.atencion__panel--tratamiento {
+  display: flex;
+  flex-direction: column;
+}
+
+.atencion__panel--mediciones > *,
+.atencion__panel--tratamiento > * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.atencion__panel--mediciones > * ::ng-deep > .tarjeta,
+.atencion__panel--tratamiento > * ::ng-deep > .tarjeta {
+  flex: 1;
+  margin: 0;
+}
