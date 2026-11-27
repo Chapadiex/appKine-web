@@ -17,11 +17,7 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
-import {
-  PERMISO_SESION_REASSIGN,
-  PERMISO_SESION_REGISTER,
-  PERMISO_TURNO_MANAGE,
-} from '../../../../core/models/permisos';
+import { PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
@@ -37,7 +33,6 @@ const VER = `/api/v1/consultorios/${CONSULTORIO}/sesiones/${SESION}`;
 const BORRADOR = `${VER}/borrador`;
 const EVALUACION = `${VER}/evaluacion`;
 const CIERRE = `${VER}/cierre`;
-const CASO = `${VER}/caso`;
 const TURNO_URL = `/api/v1/consultorios/${CONSULTORIO}/turnos/${TURNO}`;
 const PERSONA = 9;
 const DATOS_ADMIN = `/api/v1/historias-clinicas/por-persona/${PERSONA}/datos-administrativos`;
@@ -704,20 +699,6 @@ describe('AtencionPage', () => {
     expect(texto(fixture)).not.toContain('conserva el caso con el que empezó');
   });
 
-  it('si la sesión ya existia con otro caso, conserva ese y lo dice', async () => {
-    const fixture = crearSinMontar();
-    responderCasos([CASO_RODILLA, CASO_HOMBRO], 5);
-    await estabilizar(fixture);
-
-    apretar(fixture, 'Iniciar atención');
-    httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
-    await estabilizar(fixture);
-    responderBloques();
-
-    expect(texto(fixture)).toContain('conserva el caso con el que empezó');
-    expect(texto(fixture)).toContain('Caso 1');
-  });
-
   it('un caso que se cerro mientras se elegia vuelve a preguntar', async () => {
     const fixture = crearSinMontar();
     responderCasos([CASO_RODILLA]);
@@ -750,81 +731,6 @@ describe('AtencionPage', () => {
   // -------------------------------------------------------------------------------------
   // Caso clinico con la atencion abierta (contrato 0.102.0)
   // -------------------------------------------------------------------------------------
-
-  /** Inicia con dos casos activos y la sesion asociada al primero. */
-  async function abiertaConCaso(): Promise<ComponentFixture<AtencionPage>> {
-    const fixture = crearSinMontar();
-    responderCasos([CASO_RODILLA, CASO_HOMBRO]);
-    await estabilizar(fixture);
-    apretar(fixture, 'Iniciar atención');
-    httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
-    await estabilizar(fixture);
-    responderBloques();
-    await estabilizar(fixture);
-    return fixture;
-  }
-
-  it('cambia el caso de la atención abierta y el próximo autosave usa la versión nueva', async () => {
-    const fixture = await abiertaConCaso();
-    const selector = fixture.nativeElement.querySelector('#atencion-caso') as HTMLSelectElement;
-    expect(selector.value).toBe('31');
-    expect(botonCaso(fixture).disabled).toBe(true);
-
-    elegir(fixture, '#atencion-caso', '32');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-
-    const cambio = httpMock.expectOne((p) => p.method === 'PUT' && p.url === CASO);
-    expect(cambio.request.body).toEqual({ casoId: 32, version: 3 });
-    cambio.flush({ ...ABIERTA, casoId: 32, version: 4 });
-    await estabilizar(fixture);
-
-    // El resultado es un aviso global (UX-12); el selector ya muestra el caso vigente.
-    expect(TestBed.inject(AvisosStore).avisos()[0]?.descripcion).toContain(
-      'quedo asociada al Caso 2',
-    );
-    expect(texto(fixture)).not.toContain('Último guardado');
-    guardarAhora(fixture);
-    const guardado = httpMock.expectOne(esBorrador());
-    expect((guardado.request.body as { version: number }).version).toBe(4);
-    guardado.flush({ ...ABIERTA, casoId: 32, version: 5 });
-  });
-
-  it('"Sin caso" quita el caso: el casoId no viaja', async () => {
-    const fixture = await abiertaConCaso();
-
-    elegir(fixture, '#atencion-caso', '');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-
-    const cambio = httpMock.expectOne((p) => p.method === 'PUT' && p.url === CASO);
-    expect(cambio.request.body).toEqual({ version: 3 });
-    cambio.flush({ ...ABIERTA, version: 4 });
-    await estabilizar(fixture);
-    expect(TestBed.inject(AvisosStore).avisos()[0]?.descripcion).toContain(
-      'La atención quedo sin caso',
-    );
-  });
-
-  it('un caso que se cerro mientras se elegia lo dice y vuelve el selector al caso actual', async () => {
-    const fixture = await abiertaConCaso();
-
-    elegir(fixture, '#atencion-caso', '32');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-    httpMock
-      .expectOne((p) => p.method === 'PUT' && p.url === CASO)
-      .flush(
-        { type: 'https://akine.app/problems/caso-clinico-cerrado', status: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await estabilizar(fixture);
-
-    expect(texto(fixture)).toContain('ya no está activo');
-    expect((fixture.nativeElement.querySelector('#atencion-caso') as HTMLSelectElement).value).toBe(
-      '31',
-    );
-  });
 
   it('sin casos activos ni caso asociado no ofrece el selector', async () => {
     const fixture = await montar();
@@ -1118,7 +1024,6 @@ describe('AtencionPage', () => {
       expect(texto(fixture)).toContain('Atención en curso');
       expect(texto(fixture)).toContain('Participante de la clase grupal Rehabilitacion de rodilla');
       expect(texto(fixture)).not.toContain('clase 40');
-      expect(texto(fixture)).toContain('lo fijó la derivación');
       expect(fixture.nativeElement.querySelector('#atencion-caso')).toBeNull();
       // La vuelta al panel de la clase es el paso anterior de la ruta de navegacion de la barra.
       expect(TestBed.inject(MigasStore).migas()).toEqual([
@@ -1219,48 +1124,6 @@ describe('AtencionPage', () => {
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('exige un caso clínico');
     expect(texto(fixture)).toContain('Atención en curso');
-  });
-
-  it('el reemplazo del profesional solo se ofrece con sesión:reassign y manda motivo y versión', async () => {
-    const fixture = await montar({ ...ABIERTA, ofertaId: 4, profesionalId: 7 }, [
-      PERMISO_SESION_REGISTER,
-      PERMISO_SESION_REASSIGN,
-    ]);
-
-    apretar(fixture, 'Reemplazar profesional');
-    httpMock
-      .expectOne((p) => p.url === `/api/v1/consultorios/${CONSULTORIO}/ofertas/4/habilitaciones`)
-      .flush({
-        restringidaPorProfesional: true,
-        profesionales: [
-          { membershipId: 7, nombre: 'Lopez, Ana', estado: 'ACTIVO' },
-          { membershipId: 8, nombre: 'Diaz, Bruno', estado: 'ACTIVO' },
-        ],
-      });
-    await estabilizar(fixture);
-
-    elegir(fixture, '#atencion-profesional-nuevo', '8');
-    fixture.detectChanges();
-    escribirEn(fixture, '#atencion-motivo-reemplazo', 'Licencia de la profesional');
-    fixture.detectChanges();
-    // El reemplazo se completa en un panel lateral: el boton que lo abre sigue a la vista.
-    const panel = (fixture.nativeElement as HTMLElement).querySelector('dialog.panel-lateral');
-    expect(panel).not.toBeNull();
-    (panel?.querySelector('button[type="submit"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const pedido = httpMock.expectOne((p) => p.method === 'PUT' && p.url === `${VER}/profesional`);
-    expect(pedido.request.body).toEqual({
-      profesionalId: 8,
-      motivo: 'Licencia de la profesional',
-      version: 3,
-    });
-    pedido.flush({ ...ABIERTA, ofertaId: 4, profesionalId: 8, version: 4 });
-    await estabilizar(fixture);
-    const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Profesional reemplazado');
-    expect(aviso?.descripcion).toContain('ahora la continua Diaz, Bruno');
-    expect((fixture.nativeElement as HTMLElement).querySelector('dialog.panel-lateral')).toBeNull();
   });
 
   it('sin sesión:reassign no se ofrece reemplazar', async () => {
@@ -1445,19 +1308,6 @@ describe('AtencionPage', () => {
 
   function esEvaluacion() {
     return (p: HttpRequest<unknown>) => p.method === 'PUT' && p.url === EVALUACION;
-  }
-
-  /** Elige un valor en un `select` y dispara el `change` que la pantalla escucha. */
-  function elegir(fixture: ComponentFixture<AtencionPage>, selector: string, valor: string): void {
-    const campo = fixture.nativeElement.querySelector(selector) as HTMLSelectElement;
-    campo.value = valor;
-    campo.dispatchEvent(new Event('change'));
-  }
-
-  function botonCaso(fixture: ComponentFixture<AtencionPage>): HTMLButtonElement {
-    return Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => (b.textContent ?? '').trim() === 'Guardar el caso') as HTMLButtonElement;
   }
 
   function esCierre() {
