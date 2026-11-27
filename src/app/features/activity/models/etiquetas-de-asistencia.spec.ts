@@ -64,7 +64,7 @@ describe('etiquetas-de-asistencia', () => {
     expect(etiquetaDeEstadoDeClase('X')).toBe('Sin estado');
     expect(etiquetaDeEstadoDeInscripcion('LISTA_ESPERA')).toBe('En lista de espera');
     expect(etiquetaDeEstadoDeInscripcion(undefined)).toBe('Sin estado');
-    expect(etiquetaDeEvento('CORRECCION')).toBe('Correccion');
+    expect(etiquetaDeEvento('CORRECCION')).toBe('Corrección');
     expect(etiquetaDeEvento(undefined)).toBe('Evento');
     expect(nombreDeParticipante(SIN_MARCAR)).toBe('Gomez, Ana');
     expect(nombreDeParticipante(EN_ESPERA)).toBe('Inscripción 3');

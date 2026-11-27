@@ -287,3 +287,18 @@
 .contador--sin-resolver app-icono {
   color: var(--color-aviso);
 }
+
+/*
+ * Historial en el globo (27/11/2026): sin desborde de costado (la celda de acciones no parte
+ * líneas) y en letra chica, una línea por cambio.
+ */
+.historial {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: var(--tipo-xs);
+  white-space: normal;
+}
+
+.historial li + li {
+  margin-top: var(--esp-1);
+}

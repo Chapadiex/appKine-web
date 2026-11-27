@@ -52,7 +52,7 @@ export function etiquetaDeEstadoDeInscripcion(estado: string | undefined): strin
 
 const TIPOS_DE_EVENTO: Readonly<Record<string, string>> = {
   REGISTRO: 'Registro',
-  CORRECCION: 'Correccion',
+  CORRECCION: 'Corrección',
 };
 
 export function etiquetaDeEvento(tipo: string | undefined): string {
@@ -200,5 +200,8 @@ export function descripcionDeEvento(evento: {
   const cambio = evento.resultadoAnterior
     ? `${etiquetaDeResultado(evento.resultadoAnterior)} a ${nuevo}`
     : nuevo;
-  return evento.motivo ? `${cambio} — motivo: ${evento.motivo}` : cambio;
+  // El motivo fijo de la pantalla no agrega nada: sólo se muestra uno escrito por alguien.
+  return evento.motivo && evento.motivo !== MOTIVO_DE_CORRECCION
+    ? `${cambio} — motivo: ${evento.motivo}`
+    : cambio;
 }
