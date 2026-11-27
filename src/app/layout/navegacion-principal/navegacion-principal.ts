@@ -181,7 +181,12 @@ export class NavegacionPrincipal {
 
   constructor() {
     effect(() => {
-      if (this.hayContexto() && !this.tenant.soloPago() && !this.permisos.cargados()) {
+      if (
+        this.hayContexto() &&
+        !this.session.restaurando() &&
+        !this.tenant.soloPago() &&
+        !this.permisos.cargados()
+      ) {
         this.permisos.asegurarCargados();
       }
     });

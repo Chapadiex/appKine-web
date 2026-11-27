@@ -44,7 +44,10 @@ describe('FuncionesIaStore', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApi(''),
-        { provide: SessionService, useValue: { estado: signal('activa') } },
+        {
+          provide: SessionService,
+          useValue: { estado: signal('activa'), restaurando: signal(false) },
+        },
       ],
     });
     tenant = TestBed.inject(TenantContextStore);

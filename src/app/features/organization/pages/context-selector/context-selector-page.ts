@@ -261,7 +261,10 @@ export class ContextSelectorPage {
     this.aviso.set(null);
     this.session.seleccionarContexto(contexto.organizationId, consultorioId).subscribe({
       next: () => {
-        this.router.navigateByUrl('/organizacion/suscripcion').catch(() => undefined);
+        this.router
+          .navigateByUrl('/organizacion/suscripcion')
+          .catch(() => undefined)
+          .finally(() => (this.pagando = false));
       },
       error: (error: unknown) => {
         this.pagando = false;

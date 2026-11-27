@@ -70,6 +70,11 @@ export class MarcaStore {
       // Cualquier cambio de contexto o de sesion invalida la marca en pantalla.
       this.tenant.contextEpoch();
       this.session.estado();
+      // En la recarga de la pagina el contexto es provisorio hasta rehidratar los nombres (y con
+      // ellos si el centro esta sin acceso): se espera a que termine para leer una sola vez.
+      if (this.session.restaurando()) {
+        return;
+      }
       untracked(() => this.recargar());
     });
   }
