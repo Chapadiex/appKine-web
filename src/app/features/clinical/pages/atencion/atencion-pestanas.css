@@ -553,3 +553,14 @@
   flex: 1;
   margin: 0;
 }
+
+/* Sin aire sobrante al pie de cada parte: lo último no suma margen debajo. */
+.atencion__panel {
+  padding-bottom: var(--esp-5);
+}
+
+.atencion__panel > :last-child,
+.atencion__panel > .grilla-12:last-child,
+.atencion__panel > .grilla-12:last-child > .campo {
+  margin-bottom: 0;
+}
