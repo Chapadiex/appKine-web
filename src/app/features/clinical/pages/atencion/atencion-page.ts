@@ -696,6 +696,50 @@ export class AtencionPage {
     });
   }
 
+  /** El caso activo de la misma actividad del turno: el que hace saltar el posible duplicado. */
+  protected casoDeLaMismaActividad(): CasoAdministrativoResponse | null {
+    return this.casos().find((caso) => caso.ofertaId === this.ofertaDelTurno) ?? null;
+  }
+
+  /**
+   * Ante el posible duplicado: cierra el caso anterior de la misma actividad y abre el nuevo. El
+   * cierre lleva motivo y la version leida en el momento (RF-M10-006), y queda en su historial.
+   */
+  protected reemplazarCaso(): void {
+    const anterior = this.casoDeLaMismaActividad();
+    if (anterior?.id === undefined) {
+      this.confirmarCaso();
+      return;
+    }
+    const id = anterior.id;
+    this.abriendoCaso.set(true);
+    this.errorDelCaso.set(null);
+    this.casosApi
+      .ver(id, JUSTIFICACION_DEL_TURNO)
+      .pipe(
+        switchMap((caso) =>
+          this.casosApi.cerrar(
+            id,
+            'Se reemplaza por un diagnóstico nuevo desde la atención',
+            caso.version ?? 0,
+            JUSTIFICACION_DEL_TURNO,
+          ),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.casos.update((lista) => lista.filter((caso) => caso.id !== id));
+          this.confirmarDuplicado.set(false);
+          this.abriendoCaso.set(false);
+          this.confirmarCaso();
+        },
+        error: (error: unknown) => {
+          this.abriendoCaso.set(false);
+          this.errorDelCaso.set(traducirErrorCaso(error).mensaje);
+        },
+      });
+  }
+
   /** El boton principal del paso: con caso nuevo, primero lo abre y despues inicia en el. */
   protected confirmarCaso(): void {
     if (!this.creandoCaso()) {

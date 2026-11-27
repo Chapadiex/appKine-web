@@ -168,7 +168,35 @@
       </div>
     }
 
-    @if (errorDelCaso(); as mensaje) {
+    @if (confirmarDuplicado() && casoDeLaMismaActividad(); as anterior) {
+      <div class="paso-caso__duplicado" role="alert">
+        <p>
+          Ya hay un caso activo de esta actividad: <b>Caso {{ anterior.numeroCaso }}</b>
+          @if (diagnosticos().get(anterior.id!); as diagnostico) {
+            ({{ diagnostico }})
+          }
+          . ¿Lo cerrás y empezás con el diagnóstico nuevo, o seguís con los dos abiertos?
+        </p>
+        <div class="paso-caso__duplicado-acciones">
+          <button
+            type="button"
+            class="boton"
+            [disabled]="abriendoCaso()"
+            (click)="reemplazarCaso()"
+          >
+            Cerrar Caso {{ anterior.numeroCaso }} y crear el nuevo
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="abriendoCaso()"
+            (click)="confirmarCaso()"
+          >
+            Mantener los dos
+          </button>
+        </div>
+      </div>
+    } @else if (errorDelCaso(); as mensaje) {
       <p class="aviso-irreversible" role="alert">{{ mensaje }}</p>
     } @else if (requiereCaso() && casos().length > 0 && !creandoCaso()) {
       <p class="aviso-irreversible">
@@ -187,7 +215,7 @@
         <button type="button" class="boton" (click)="elegirCaso('nuevo')">
           Sí, crear diagnóstico
         </button>
-      } @else {
+      } @else if (!(confirmarDuplicado() && casoDeLaMismaActividad())) {
         <button
           type="button"
           class="boton"

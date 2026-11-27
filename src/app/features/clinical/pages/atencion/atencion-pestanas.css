@@ -397,3 +397,27 @@
 .paso-caso__opcion--nueva .paso-caso__titulo {
   color: var(--color-acento);
 }
+
+/* Posible duplicado: el aviso con las dos salidas, cerrar el anterior o mantener los dos. */
+.paso-caso__duplicado {
+  display: grid;
+  gap: var(--esp-5);
+  max-width: 52rem;
+  margin: 0 auto var(--esp-6);
+  padding: var(--esp-6) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  font-size: var(--tipo-base);
+}
+
+.paso-caso__duplicado p {
+  margin: 0;
+}
+
+.paso-caso__duplicado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+}
