@@ -823,9 +823,12 @@
             subtitulo="Todo lo de este panel es opcional."
             (cerrar)="cierreAbierto.set(false)"
           >
-            <div class="fila-de-chips">
-              <fieldset class="grupo-plano">
-                <legend>Tolerancia <span class="campo__opcional">(opcional)</span></legend>
+            <div class="cierre-panel">
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="exito" />
+                  Tolerancia <span class="campo__opcional">(opcional)</span>
+                </legend>
                 <app-chips
                   etiqueta="Tolerancia"
                   [opciones]="tolerancias"
@@ -833,8 +836,12 @@
                   (valorChange)="elegirTolerancia(texto($event))"
                 />
               </fieldset>
-              <fieldset class="grupo-plano">
-                <legend>Próxima conducta <span class="campo__opcional">(opcional)</span></legend>
+
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="calendario" />
+                  Próxima conducta <span class="campo__opcional">(opcional)</span>
+                </legend>
                 <app-chips
                   etiqueta="Próxima conducta"
                   [opciones]="conductas"
@@ -842,25 +849,40 @@
                   (valorChange)="elegirConducta(texto($event))"
                 />
               </fieldset>
-            </div>
 
-            <div class="grilla-12">
-              <app-texto-opcional
-                class="campo campo--12"
-                idCampo="cierre-respuesta"
-                etiqueta="Respuesta al tratamiento"
-                [valor]="respuestaTratamiento()"
-                (valorChange)="respuestaTratamiento.set($event)"
-              />
-              <app-texto-opcional
-                class="campo campo--12"
-                idCampo="cierre-indicaciones"
-                etiqueta="Indicaciones"
-                descripcion="Lo que el paciente se lleva."
-                [maxlength]="1000"
-                [valor]="indicaciones()"
-                (valorChange)="indicaciones.set($event)"
-              />
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="documento" />
+                  Respuesta al tratamiento <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="cierre-respuesta"
+                  etiqueta="Respuesta al tratamiento"
+                  [multilinea]="true"
+                  [filas]="2"
+                  [valor]="respuestaTratamiento()"
+                  (valorChange)="respuestaTratamiento.set($event)"
+                />
+              </div>
+
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="info" />
+                  Indicaciones <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="cierre-indicaciones"
+                  etiqueta="Indicaciones"
+                  descripcion="Lo que el paciente se lleva."
+                  [multilinea]="true"
+                  [filas]="2"
+                  [maxlength]="1000"
+                  [valor]="indicaciones()"
+                  (valorChange)="indicaciones.set($event)"
+                />
+              </div>
             </div>
             <p class="aviso-irreversible">
               Cerrar le asigna a esta sesión su número en la historia clínica y la deja sin poder

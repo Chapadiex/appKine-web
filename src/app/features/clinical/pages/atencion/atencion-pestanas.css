@@ -796,3 +796,52 @@
 .atencion--continua > .atencion__panel.atencion__panel--mediciones {
   padding: 0;
 }
+
+/* Panel lateral del cierre: un bloque por fila, títulos con ícono y aire entre bloques. */
+.cierre-panel {
+  display: grid;
+  gap: var(--esp-9);
+  margin-block: var(--esp-4) var(--esp-9);
+}
+
+.cierre-panel__grupo {
+  display: grid;
+  gap: var(--esp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cierre-panel__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  color: var(--color-texto);
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.cierre-panel__titulo app-icono {
+  color: var(--color-accion-fondo);
+}
+
+.cierre-panel__campo {
+  margin: 0;
+}
+
+/* El rótulo propio del campo queda para el lector de pantalla: el título con ícono es el visible. */
+:host ::ng-deep .cierre-panel__campo .texto-opcional__etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:host ::ng-deep .cierre-panel .chips-tactiles {
+  gap: var(--esp-4);
+}
