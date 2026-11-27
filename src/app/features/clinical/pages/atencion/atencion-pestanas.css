@@ -714,3 +714,45 @@
 .atencion__panel--notas .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
   display: none;
 }
+
+/*
+ * Sin scroll de página en pantalla ancha (27/11/2026): la grilla ocupa exactamente lo que queda de
+ * la ventana debajo de la cabecera (lo mide el componente en --atencion-arriba). Las dos filas se
+ * reparten ese alto y cada tarjeta desplaza por dentro lo que no le entra. Reemplaza a los altos
+ * fijos de antes. Espacios más chicos para que entre más.
+ */
+@media (min-width: 64.01rem) {
+  .atencion--continua {
+    height: calc(100dvh - var(--atencion-arriba, 12rem));
+    min-height: 30rem;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--esp-4);
+  }
+
+  .atencion--continua > .atencion__panel {
+    min-height: 0;
+    padding-block: var(--esp-4);
+  }
+
+  .atencion--continua > .atencion__panel--evaluacion,
+  .atencion--continua > .atencion__panel--tratamiento,
+  .atencion--continua > .atencion__panel--mediciones,
+  .atencion--continua > .atencion__panel--notas {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .atencion--continua > .atencion__panel--mediciones {
+    align-self: stretch;
+  }
+
+  .atencion--continua > .atencion__panel--mediciones,
+  .atencion--continua > .atencion__panel--tratamiento {
+    padding-block: 0;
+  }
+
+  .atencion--continua > .atencion__panel--cierre {
+    margin-top: calc(-1 * var(--esp-4));
+    padding-block: var(--esp-3);
+  }
+}

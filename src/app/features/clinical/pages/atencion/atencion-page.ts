@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -211,6 +212,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Segmentado,
     TextoOpcional,
   ],
+  host: { '(window:resize)': 'medirAltoDisponible()' },
   templateUrl: './atencion-page.html',
   styleUrls: ['../../atencion.css', './atencion-pestanas.css'],
 })
@@ -495,6 +497,12 @@ export class AtencionPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
+    // Sin scroll de página (27/11/2026): la grilla mide lo que queda de la ventana debajo de ella.
+    afterRenderEffect(() => {
+      this.sesion();
+      this.error();
+      this.medirAltoDisponible();
+    });
     effect(() => {
       // Depende de la ruta y del contexto: cambiar de sede invalida el turno, que es de la
       // sede anterior.
@@ -1520,6 +1528,23 @@ export class AtencionPage {
   /** De un grupo de chips de elección única al texto que esperan los métodos de siempre. */
   protected texto(valor: string | readonly string[] | null): string {
     return typeof valor === 'string' ? valor : '';
+  }
+
+  /**
+   * Deja en `--atencion-arriba` cuánto ocupa todo lo que está por encima de la grilla de la
+   * atención (barra superior, cabecera, avisos) más el relleno inferior del contenido: la grilla usa
+   * el resto de la ventana y la página no scrollea. Se mide porque lo de arriba cambia de alto.
+   */
+  protected medirAltoDisponible(): void {
+    const host = this.host.nativeElement;
+    const grilla = host.querySelector<HTMLElement>('.atencion--continua');
+    if (!grilla) {
+      return;
+    }
+    const arriba = grilla.getBoundingClientRect().top + window.scrollY;
+    const main = host.closest('main');
+    const abajo = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+    host.style.setProperty('--atencion-arriba', `${Math.ceil(arriba + abajo)}px`);
   }
 
   /** "Cerrar ▸" de la cabecera: lleva al cierre, que ahora esta al final de la misma pantalla. */
