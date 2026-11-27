@@ -699,7 +699,7 @@
  * no es un bloque aparte de la grilla.
  */
 .atencion__cierre {
-  margin-top: var(--esp-4);
+  margin-top: var(--esp-3);
   padding-top: var(--esp-4);
   border-top: var(--borde-fino) solid var(--color-borde);
   scroll-margin-top: 6rem;
@@ -710,12 +710,8 @@
   flex-direction: column;
 }
 
-.atencion__panel--notas > .atencion__cierre {
-  margin-top: auto;
-}
-
 .atencion__panel--notas > app-texto-opcional {
-  margin-bottom: var(--esp-4);
+  margin-bottom: 0;
 }
 
 /* Título de las notas con su «?» y la línea debajo, como los de examen físico y tratamiento. */
