@@ -116,3 +116,14 @@
   background: var(--color-seleccion);
   color: var(--color-acento);
 }
+
+/* Con ícono: ícono y etiqueta en línea. El elegido no repite el tilde: el ícono ya lo marca. */
+.chip-tactil:has(app-icono) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.chip-tactil:has(app-icono)[aria-pressed='true']::before {
+  content: none;
+}

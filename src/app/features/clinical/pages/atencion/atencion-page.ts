@@ -245,8 +245,26 @@ export class AtencionPage {
   protected readonly lateralidades = LATERALIDADES;
   protected readonly zonas = ZONAS_SUGERIDAS;
   protected readonly asistencias = ASISTENCIAS;
-  protected readonly tolerancias = TOLERANCIAS;
-  protected readonly conductas = CONDUCTAS;
+  /** Tolerancia con color e ícono (27/11/2026): buena en verde, regular en amarillo, mala en rojo. */
+  protected readonly tolerancias: readonly OpcionChip[] = TOLERANCIAS.map((o) => ({
+    ...o,
+    ...(o.valor === 'BUENA'
+      ? { tono: 'mejor', icono: 'exito' }
+      : o.valor === 'REGULAR'
+        ? { tono: 'igual', icono: 'advertencia' }
+        : { tono: 'peor', icono: 'error' }),
+  }));
+  /** Próxima conducta con ícono; el alta en verde y la reevaluación en amarillo. */
+  protected readonly conductas: readonly OpcionChip[] = CONDUCTAS.map((o) => ({
+    ...o,
+    ...(o.valor === 'CONTINUA'
+      ? { etiqueta: 'Continúa el tratamiento', tono: 'neutro', icono: 'repetir' }
+      : o.valor === 'ALTA'
+        ? { tono: 'mejor', icono: 'tilde' }
+        : o.valor === 'DERIVA'
+          ? { tono: 'neutro', icono: 'derecha' }
+          : { etiqueta: 'Reevalúa', tono: 'igual', icono: 'buscar' }),
+  }));
 
   protected readonly opcionesDeModo: readonly OpcionChip[] = [
     { valor: GuardarEvaluacionModoEnum.RAPIDA, etiqueta: 'Sesión rápida' },
