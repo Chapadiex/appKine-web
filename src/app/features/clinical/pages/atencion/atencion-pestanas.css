@@ -264,7 +264,7 @@
 
 /* Los dos campos del mismo alto: el buscador trae su propio input con la lupa. */
 .paso-caso__nuevo .campo input,
-.paso-caso__nuevo .buscador-con-alta__campo input {
+.paso-caso__nuevo ::ng-deep .buscador-con-alta__campo input {
   box-sizing: border-box;
   block-size: 3rem;
   min-height: 3rem;
