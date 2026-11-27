@@ -67,6 +67,19 @@
             @if (duracion(); as minutos) {
               <span class="flujo__secundario">{{ minutos }}</span>
             }
+            @if (enlaceDeCalendario(); as calendario) {
+              <span class="flujo__secundario">
+                <a class="flujo__enlace" [href]="calendario" target="_blank" rel="noopener">
+                  Agregar a Google Calendar<span class="visualmente-oculto">
+                    (se abre en otra pestaña)</span
+                  >
+                </a>
+                ·
+                <button type="button" class="flujo__enlace" (click)="copiarEnlaceDeCalendario()">
+                  Copiar enlace para el paciente
+                </button>
+              </span>
+            }
           </dd>
         </div>
         <div class="flujo__grupo">

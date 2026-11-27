@@ -38,6 +38,7 @@ import { Alerta } from '../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../shared/components/panel-lateral/panel-lateral';
+import { enlaceAgregarAGoogleCalendar } from '../../../shared/utils/enlace-de-calendario';
 import { enlaceComoLlegar } from '../../../shared/utils/enlaces-de-mapa';
 import { PermisoDirective } from '../../../shared/directives/permiso.directive';
 import {
@@ -173,6 +174,44 @@ export class DetalleDeTurnoPanel implements OnInit {
           : null,
     };
   });
+
+  /**
+   * "Agregar a Google Calendar" (26/11/2026): el mismo enlace que recibe el paciente en el correo,
+   * para abrirlo o copiarlo y mandárselo. Sólo mientras el turno sigue reservado o confirmado.
+   */
+  protected readonly enlaceDeCalendario = computed(() => {
+    const turno = this.turno();
+    if (!turno?.inicio || !turno.fin || !this.vivo()) {
+      return null;
+    }
+    const sede = this.sede();
+    return enlaceAgregarAGoogleCalendar({
+      titulo: ['Turno', turno.ofertaNombre && `de ${turno.ofertaNombre}`, sede && `- ${sede}`]
+        .filter(Boolean)
+        .join(' '),
+      inicio: turno.inicio,
+      fin: turno.fin,
+      lugar: this.comoLlegar()?.direccion ?? (sede ? `Sede ${sede}` : null),
+      detalle: 'Si no podés asistir, avisale al centro con anticipación.',
+    });
+  });
+
+  protected async copiarEnlaceDeCalendario(): Promise<void> {
+    const enlace = this.enlaceDeCalendario();
+    if (enlace === null) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(enlace);
+      this.avisos.exito('Enlace copiado', {
+        descripcion: 'Mandáselo al paciente para que agende el turno en su Google Calendar.',
+      });
+    } catch {
+      this.avisos.error('No pudimos copiar el enlace', {
+        descripcion: 'Abrilo con "Agregar a Google Calendar" y copialo desde el navegador.',
+      });
+    }
+  }
 
   protected readonly eventos = signal<readonly EventoDeTurno[]>([]);
   protected readonly leyendoHistorial = signal(false);
