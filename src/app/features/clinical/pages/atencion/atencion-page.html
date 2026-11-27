@@ -108,6 +108,16 @@
           [valor]="modo()"
           (valorChange)="cambiarModo($event === 'COMPLETA')"
         />
+        <button
+          type="button"
+          class="boton boton--secundario atencion__guardar"
+          title="Guarda la evaluación y las notas"
+          [disabled]="guardando() || tratamientoEnVuelo()"
+          (click)="guardarTodo()"
+        >
+          <app-icono nombre="tilde" />
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
         <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
           Cerrar ▸
         </button>
@@ -556,17 +566,6 @@
             />
           }
         </div>
-
-        <div class="pie-tarjeta">
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="guardando() || tratamientoEnVuelo()"
-            (click)="guardarEvaluacion()"
-          >
-            Guardar evaluación
-          </button>
-        </div>
       }
     </section>
 
@@ -661,14 +660,6 @@
               ✓ Último guardado: {{ cuando }}
             </p>
           }
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="guardando() || tratamientoEnVuelo()"
-            (click)="guardarBorrador()"
-          >
-            Guardar ahora
-          </button>
         </div>
       }
     </section>

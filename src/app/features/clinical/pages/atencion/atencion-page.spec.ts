@@ -270,7 +270,7 @@ describe('AtencionPage', () => {
   it('validation-error explica la escala y la lateralidad sin zona', async () => {
     const fixture = await montar();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     httpMock.expectOne(esEvaluacion()).flush(
       {
         type: 'https://akine.app/problems/validation-error',
@@ -316,7 +316,7 @@ describe('AtencionPage', () => {
   it('guarda la evaluación con todos los campos clínicos vacios', async () => {
     const fixture = await montar();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     const cuerpo = pedido.request.body as Record<string, unknown>;
 
@@ -359,7 +359,7 @@ describe('AtencionPage', () => {
     fixture.nativeElement.querySelector('#atencion-zona').dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['dolorLateralidad']).toBe('NO_APLICA');
 
@@ -382,7 +382,7 @@ describe('AtencionPage', () => {
       (fixture.nativeElement.querySelector('#atencion-objetivo') as HTMLInputElement).value,
     ).toBe('Reducir dolor en flexion');
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['modo']).toBe('COMPLETA');
     pedido.flush({ ...ABIERTA, version: 4 });
@@ -395,7 +395,7 @@ describe('AtencionPage', () => {
     apretar(fixture, '6');
     apretar(fixture, '6');
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['dolorEva']).toBeUndefined();
     pedido.flush({ ...ABIERTA, version: 4 });
@@ -516,6 +516,22 @@ describe('AtencionPage', () => {
     // En lectura se muestra el rotulo y no el valor crudo del enum: "ALTA" a secas no dice nada.
     expect(texto(fixture)).toContain('Regular');
     expect(texto(fixture)).toContain('Alta');
+  });
+
+  it('un solo «Guardar» guarda la evaluación y después las notas, con la versión nueva', async () => {
+    const fixture = await montar();
+    escribirNotas(fixture, 'Notas para guardar');
+    apretar(fixture, 'Guardar');
+
+    const evaluacion = httpMock.expectOne(esEvaluacion());
+    httpMock.expectNone(esBorrador());
+    evaluacion.flush({ ...ABIERTA, version: 4 });
+    await estabilizar(fixture);
+
+    const borrador = httpMock.expectOne(esBorrador());
+    expect(borrador.request.body).toEqual(expect.objectContaining({ version: 4 }));
+    borrador.flush({ ...ABIERTA, version: 5 });
+    await estabilizar(fixture);
   });
 
   it('muestra todas las partes de la atención a la vez, sin pestañas', async () => {
@@ -1254,8 +1270,15 @@ describe('AtencionPage', () => {
     campo.dispatchEvent(new Event('input'));
   }
 
+  /** Cada guardado por separado: el botón único «Guardar» los encadena (ver su propio test). */
   function guardarAhora(fixture: ComponentFixture<AtencionPage>): void {
-    apretar(fixture, 'Guardar ahora');
+    fixture.componentInstance['guardarBorrador']();
+    fixture.detectChanges();
+  }
+
+  function guardarLaEvaluacion(fixture: ComponentFixture<AtencionPage>): void {
+    fixture.componentInstance['guardarEvaluacion']();
+    fixture.detectChanges();
   }
 
   function apretar(fixture: ComponentFixture<AtencionPage>, rotulo: string): void {

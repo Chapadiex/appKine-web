@@ -1152,7 +1152,15 @@ export class AtencionPage {
    * dato cargado, y "no lo cargue" tiene que seguir siendo distinguible de "lo cargue vacio"
    * —que es el mismo motivo por el que `NO_APLICA` existe—.
    */
-  protected guardarEvaluacion(): void {
+  /**
+   * El único «Guardar» de la pantalla (27/11/2026): la evaluación y después las notas. En serie y no
+   * a la vez, porque las dos escrituras llevan la versión de la sesión y chocarían.
+   */
+  protected guardarTodo(): void {
+    this.guardarEvaluacion(true);
+  }
+
+  protected guardarEvaluacion(conNotas = false): void {
     const consultorioId = this.tenantContext.consultorioId();
     const sesionId = this.sesion()?.id;
     if (consultorioId === null || sesionId === undefined) {
@@ -1181,7 +1189,9 @@ export class AtencionPage {
       next: (sesion) => {
         this.guardando.set(false);
         this.adoptarSoloVersion(sesion);
-        if (notasPendientes) {
+        if (conNotas) {
+          this.guardarBorrador();
+        } else if (notasPendientes) {
           this.programarAutosave();
         }
       },

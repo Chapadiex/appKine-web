@@ -515,3 +515,14 @@
 .atencion__acciones-cabecera .atencion__ir-a-cierre {
   margin: 0;
 }
+
+/*
+ * Examen físico y tratamiento ya traen su propia tarjeta: el panel no agrega otra alrededor, así no
+ * queda una tarjeta dentro de otra.
+ */
+.atencion__panel.atencion__panel--mediciones,
+.atencion__panel.atencion__panel--tratamiento {
+  padding: 0;
+  border: 0;
+  background: none;
+}
