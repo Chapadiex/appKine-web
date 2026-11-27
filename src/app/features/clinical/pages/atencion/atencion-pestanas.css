@@ -755,3 +755,34 @@
 .atencion--continua > .atencion__panel {
   padding-bottom: calc(var(--esp-5) - 1px);
 }
+
+/*
+ * Falta un dato para cerrar (27/11/2026): sin cartel que rompa la fila. Se marca el control con un
+ * borde rojo sutil y un latido corto; el mensaje lo lee el lector de pantalla.
+ */
+:host ::ng-deep .atencion__falta .segmentado-tactil,
+:host ::ng-deep .atencion__falta textarea {
+  border-color: var(--color-peligro);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-peligro) 18%, transparent);
+  animation: falta 360ms ease;
+}
+
+@keyframes falta {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .atencion__falta .segmentado-tactil,
+  :host ::ng-deep .atencion__falta textarea {
+    animation: none;
+  }
+}

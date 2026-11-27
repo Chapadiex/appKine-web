@@ -658,6 +658,7 @@
       } @else {
         <app-texto-opcional
           class="campo atencion__notas-campo"
+          [class.atencion__falta]="avisoCierre() === 'nota' && faltaNota()"
           idCampo="atencion-notas"
           etiqueta="Notas de la sesión"
           [multilinea]="true"
@@ -765,13 +766,15 @@
           >
             <legend>Asistencia</legend>
             <app-segmentado
+              [class.atencion__falta]="avisoCierre() === 'asistencia'"
+              title="Falta decir si el paciente vino"
               etiqueta="Asistencia"
               [opciones]="asistencias"
               [valor]="asistencia()"
               (valorChange)="elegirAsistencia($event ?? '')"
             />
             @if (avisoCierre() === 'asistencia') {
-              <p class="campo__error" id="cierre-asistencia-error">
+              <p class="visualmente-oculto" role="alert" id="cierre-asistencia-error">
                 Falta decir si el paciente vino. Sin eso no se sabe si hubo prestación, y es lo
                 único que el cierre siempre necesita.
               </p>
@@ -781,7 +784,7 @@
           @if (presente()) {
             <!-- La nota de cierre son las Notas de la atención (27/11/2026): no se escribe dos veces. -->
             @if (avisoCierre() === 'nota' && faltaNota()) {
-              <p class="campo__error" id="cierre-nota-error">
+              <p class="visualmente-oculto" role="alert" id="cierre-nota-error">
                 El paciente vino: escribí en Notas qué se hizo en la sesión. Es lo que queda como
                 nota de cierre.
               </p>
