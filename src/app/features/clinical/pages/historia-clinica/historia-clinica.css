@@ -735,3 +735,19 @@ button.timeline__boton:focus-visible {
 .sesiones__hace {
   font-size: var(--tipo-xs);
 }
+
+/* El título de cada sesión es informativo: chico y sin negrita fuerte, como un rótulo. */
+.sesiones__titulo {
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto-suave);
+}
+
+/* Tablas de la historia (casos clínicos) con letra más chica. */
+.tabla {
+  font-size: var(--tipo-sm);
+}
+
+.tabla th {
+  font-size: var(--tipo-xs);
+}
