@@ -264,12 +264,11 @@ describe('MedicionesDeSesion', () => {
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
   });
 
-  it('la tabla ordena por medida, lleva el pie estandar y el formulario va en la grilla de 12 (UX-14)', async () => {
+  it('la tabla ordena por medida, muestra todas las filas sin páginas y el formulario va en una fila', async () => {
     const fixture = await montar();
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector('.paginacion-pie__resumen')?.textContent).toContain(
-      'Mostrando 1–3 de 3',
-    );
+    expect(raiz.querySelector('.paginacion-pie__resumen')).toBeNull();
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(3);
 
     const medida = raiz.querySelector('th.tabla__columna-ordenable button') as HTMLButtonElement;
     medida.click();

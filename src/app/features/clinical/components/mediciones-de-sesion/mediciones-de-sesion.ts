@@ -40,7 +40,6 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
-import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 
 /** Causas que no son de este bloque sino de la atencion entera: las resuelve la pantalla. */
@@ -83,7 +82,6 @@ import {
     ColumnaOrdenable,
     EstadoVacio,
     Icono,
-    PieDeTabla,
     Chips,
     NumeroConPasos,
     Segmentado,
@@ -217,6 +215,8 @@ export class MedicionesDeSesion {
    * queda el del servidor, que es el del catalogo.
    */
   protected readonly tabla = tablaLocal(this.medidas, {
+    // Sin páginas (27/11/2026): todas las filas en la tabla, que muestra tres y scrollea.
+    porPagina: 500,
     columnas: {
       medida: (medida) => medida.nombre,
       lado: (medida) => ladoLegible(medida.lateralidad),
