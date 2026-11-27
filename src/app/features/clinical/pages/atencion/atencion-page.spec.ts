@@ -860,7 +860,10 @@ describe('AtencionPage', () => {
     const enlaces = Array.from(
       fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
     ).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
-    expect(enlaces).toContainEqual(['Versiones', `/atencion/sesiones/${SESION}/versiones`]);
+    const versiones = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[aria-label="Versiones"]',
+    );
+    expect(versiones?.getAttribute('href')).toBe(`/atencion/sesiones/${SESION}/versiones`);
     // Enmendar abre el panel lateral de la enmienda, en la misma pantalla.
     expect(rotulosDeBoton(fixture)).toContain('Enmendar');
     expect(texto(fixture)).toContain('Enmendada');
@@ -1162,7 +1165,7 @@ describe('AtencionPage', () => {
     const fixture = await montar({ ...CERRADA, enmendableHasta: '2026-10-15T12:48:00Z' });
     const enmendar = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => (b.textContent ?? '').trim() === 'Enmendar');
+    ).find((b) => b.getAttribute('aria-label') === 'Enmendar');
     expect(enmendar?.getAttribute('data-globo') ?? enmendar?.title).toContain(
       'Se puede enmendar hasta',
     );
@@ -1298,7 +1301,7 @@ describe('AtencionPage', () => {
   function apretar(fixture: ComponentFixture<AtencionPage>, rotulo: string): void {
     const boton = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => (b.textContent ?? '').trim().startsWith(rotulo));
+    ).find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(rotulo));
     if (boton === undefined) {
       throw new Error(`No hay ningún botón rotulado "${rotulo}".`);
     }
@@ -1357,6 +1360,6 @@ describe('AtencionPage', () => {
   function rotulosDeBoton(fixture: ComponentFixture<AtencionPage>): string[] {
     return Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).map((boton) => (boton.textContent ?? '').trim());
+    ).map((boton) => (boton.getAttribute('aria-label') ?? boton.textContent ?? '').trim());
   }
 });

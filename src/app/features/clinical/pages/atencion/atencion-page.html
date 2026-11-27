@@ -128,26 +128,29 @@
         </button>
       } @else {
         <a
-          class="boton boton--secundario"
+          class="boton boton--secundario atencion__boton-icono"
+          aria-label="Versiones"
+          title="Ver las versiones de esta atención"
           [routerLink]="['/atencion', 'sesiones', atencion.id, 'versiones']"
         >
           <app-icono nombre="capas" />
-          Versiones
         </a>
         @if (puedeProgramar()) {
           <button
             type="button"
-            class="boton boton--secundario"
+            class="boton boton--secundario atencion__boton-icono"
+            aria-label="Programar próxima sesión"
+            title="Programar próxima sesión"
             [disabled]="leyendoProximaSesion()"
             (click)="programarProximaSesion()"
           >
             <app-icono nombre="calendario" />
-            Programar próxima sesión
           </button>
         }
         <button
           type="button"
-          class="boton"
+          class="boton atencion__boton-icono"
+          aria-label="Enmendar"
           [disabled]="enmendando()"
           [title]="
             atencion.enmendableHasta
@@ -157,7 +160,6 @@
           (click)="abrirEnmienda()"
         >
           <app-icono nombre="documento" />
-          Enmendar
         </button>
       }
     </div>

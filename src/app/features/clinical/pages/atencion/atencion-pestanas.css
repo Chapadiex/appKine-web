@@ -975,3 +975,22 @@
 .atencion__resumen-lectura--ancho {
   flex-basis: 100%;
 }
+
+/* Acciones de la atención cerrada: sólo el ícono, el nombre va en el globo de ayuda. */
+.atencion__boton-icono {
+  inline-size: var(--alto-control, 2.5rem);
+  padding-inline: 0;
+  justify-content: center;
+}
+
+/* En pantalla ancha, título, datos y acciones en una sola fila: no bajan de línea. */
+@media (min-width: 64.01rem) {
+  :host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+    flex-wrap: nowrap;
+  }
+
+  .atencion__acciones-cabecera {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+}
