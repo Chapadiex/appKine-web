@@ -45,6 +45,13 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    // Pagos con Mercado Pago de los centros (27/11/2026).
+    path: 'pagos',
+    loadComponent: () => import('./pages/pagos/pagos-page').then((m) => m.PagosPage),
+    title: 'AKINE - Pagos',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     // Alta de un centro; con `?solicitud=<id>` aprueba un pedido de prueba.
     path: 'centros/nuevo',
     loadComponent: () =>

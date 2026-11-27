@@ -7,13 +7,18 @@ import { SessionService } from './session.service';
 
 /** Los numeros que la barra lateral de la consola de plataforma muestra en insignias. */
 export type ContadorDePlataforma =
-  'centros-activos' | 'pedidos-pendientes' | 'solicitudes-pendientes' | 'cambios-pendientes';
+  | 'centros-activos'
+  | 'pedidos-pendientes'
+  | 'solicitudes-pendientes'
+  | 'cambios-pendientes'
+  | 'pagos-a-revisar';
 
 interface Contadores {
   readonly epoca: number;
   readonly centrosActivos: number | null;
   readonly pedidosPendientes: number | null;
   readonly cambiosPendientes: number | null;
+  readonly pagosARevisar: number | null;
   readonly solicitudesPendientes: number | null;
 }
 
@@ -60,6 +65,11 @@ export class ContadoresDePlataformaStore {
     () => this.vigente()?.cambiosPendientes ?? null,
   );
 
+  /** Pagos con Mercado Pago a revisar por la plataforma (27/11/2026). */
+  readonly pagosARevisar: Signal<number | null> = computed(
+    () => this.vigente()?.pagosARevisar ?? null,
+  );
+
   readonly solicitudesPendientes: Signal<number | null> = computed(
     () => this.vigente()?.solicitudesPendientes ?? null,
   );
@@ -78,6 +88,8 @@ export class ContadoresDePlataformaStore {
         return this.solicitudesPendientes();
       case 'cambios-pendientes':
         return this.cambiosPendientes();
+      case 'pagos-a-revisar':
+        return this.pagosARevisar();
     }
   }
 
@@ -121,15 +133,22 @@ export class ContadoresDePlataformaStore {
     centrosActivos: number | null;
     pedidosPendientes: number | null;
     cambiosPendientes: number | null;
+    pagosARevisar: number | null;
   }> {
     return this.plataforma.getPanelDePlataforma().pipe(
       map((panel) => ({
         centrosActivos: panel.centros?.activos ?? null,
         pedidosPendientes: panel.pedidosPendientes ?? null,
         cambiosPendientes: panel.cambiosDePlanPendientes ?? null,
+        pagosARevisar: panel.pagosARevisar ?? null,
       })),
       catchError(() =>
-        of({ centrosActivos: null, pedidosPendientes: null, cambiosPendientes: null }),
+        of({
+          centrosActivos: null,
+          pedidosPendientes: null,
+          cambiosPendientes: null,
+          pagosARevisar: null,
+        }),
       ),
     );
   }

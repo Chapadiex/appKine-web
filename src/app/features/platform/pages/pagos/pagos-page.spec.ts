@@ -1,0 +1,108 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+
+import { PagosPage } from './pagos-page';
+import { provideApi } from '../../../../api/generated/provide-api';
+import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { ContadoresDePlataformaStore } from '../../../../core/services/contadores-de-plataforma.store';
+
+const LISTADO = '/api/v1/platform/pagos';
+
+const pago = (referencia: string, estado = 'A_REVISAR') => ({
+  referencia,
+  estado,
+  nombreCentro: 'Centro Sintético',
+  planCode: 'BASE',
+  meses: 3,
+  total: 30000,
+  creadoEn: '2026-11-27T12:00:00Z',
+});
+
+const pagina = (content: unknown[]) => ({
+  content,
+  page: 0,
+  size: 10,
+  totalPages: 1,
+  totalElements: content.length,
+  aRevisar: content.length,
+});
+
+type Pagina = Record<string, (...args: unknown[]) => unknown>;
+
+/** Las dos acciones de un pago a revisar y el 409 de una suscripción suspendida. */
+describe('PagosPage', () => {
+  let httpMock: HttpTestingController;
+  const refrescar = vi.fn();
+
+  async function abrir(): Promise<ComponentFixture<PagosPage>> {
+    const fixture = TestBed.createComponent(PagosPage);
+    fixture.detectChanges();
+    httpMock
+      .expectOne((r) => r.url === LISTADO)
+      .flush(pagina([pago('ref-1'), pago('ref-2', 'APROBADO')]));
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  beforeEach(async () => {
+    refrescar.mockReset();
+    await TestBed.configureTestingModule({
+      imports: [PagosPage],
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideApi(''),
+        { provide: ContadoresDePlataformaStore, useValue: { refrescar, valor: () => null } },
+      ],
+    }).compileComponents();
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('registra el cobro, relee la bandeja y refresca el contador', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+    expect(fixture.nativeElement.textContent).toContain('A revisar');
+    expect(p['total'](pago('x'))).toContain('30.000,00');
+
+    p['registrarCobro'](pago('ref-1'));
+    const req = httpMock.expectOne(`${LISTADO}/ref-1/registrar-cobro`);
+    expect(req.request.method).toBe('POST');
+    req.flush(pago('ref-1', 'APROBADO'));
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+    expect(refrescar).toHaveBeenCalled();
+  });
+
+  it('con la suscripción suspendida explica que hay que reactivar el centro', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+
+    p['registrarCobro'](pago('ref-1'));
+    httpMock
+      .expectOne(`${LISTADO}/ref-1/registrar-cobro`)
+      .flush(
+        { type: 'conflict', title: 'Conflicto', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([pago('ref-1')]));
+    expect(refrescar).not.toHaveBeenCalled();
+  });
+
+  it('resuelve sin cobro mandando la nota', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+
+    p['abrirResolucion'](pago('ref-1'));
+    p['resolverSinCobro']('Devuelto por fuera de la plataforma');
+    const req = httpMock.expectOne(`${LISTADO}/ref-1/resolver`);
+    expect(req.request.body).toEqual({ nota: 'Devuelto por fuera de la plataforma' });
+    req.flush(pago('ref-1', 'RECHAZADO'));
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+    expect(refrescar).toHaveBeenCalled();
+  });
+});

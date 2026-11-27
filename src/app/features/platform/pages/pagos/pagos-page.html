@@ -1,0 +1,192 @@
+<app-cabecera-de-pagina titulo="Pagos">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Pagos con Mercado Pago de los centros. Un pago a revisar es plata aprobada que no pasó a cobro
+      sola, por ejemplo porque el centro estaba suspendido: registrá el cobro o resolvelo sin cobro
+      con una nota. Los importes son en pesos, IVA incluido.
+    </p>
+  </app-ayuda>
+
+  @if (aRevisar(); as cantidad) {
+    <span class="marca-estado marca-estado--aviso">{{ textoARevisar(cantidad) }}</span>
+  }
+
+  <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
+</app-cabecera-de-pagina>
+
+<section class="tarjeta" aria-label="Bandeja de pagos">
+  <form (submit)="$event.preventDefault(); buscar()">
+    <app-filtros
+      [activos]="filtrosAvanzadosActivos()"
+      [resultados]="paginaDePagos()?.total ?? null"
+      [unidad]="['pago', 'pagos']"
+      limpiable
+      (limpiar)="limpiarFiltros()"
+    >
+      <div class="campo" filtro-principal>
+        <label class="visualmente-oculto" for="pagos-busqueda">Centro o referencia</label>
+        <div class="campo-busqueda">
+          <app-icono class="campo-busqueda__icono" nombre="buscar" />
+          <input
+            id="pagos-busqueda"
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar por centro o referencia"
+            [value]="busqueda()"
+            (input)="busqueda.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+      <button filtro-frecuente type="submit" class="boton boton--secundario">Buscar pagos</button>
+      <div class="campo">
+        <label for="pagos-filtro-estado">Estado</label>
+        <select
+          id="pagos-filtro-estado"
+          [value]="filtroDeEstado()"
+          (change)="filtroDeEstado.set($any($event.target).value); buscar()"
+        >
+          <option value="">Todos</option>
+          <option value="A_REVISAR">A revisar</option>
+          <option value="PENDIENTE">Pendientes</option>
+          <option value="APROBADO">Aprobados</option>
+          <option value="RECHAZADO">Rechazados</option>
+          <option value="VENCIDO">Vencidos</option>
+          <option value="DEVUELTO">Devueltos</option>
+          <option value="CREADO">Creados</option>
+        </select>
+      </div>
+    </app-filtros>
+  </form>
+
+  <div aria-live="polite">
+    @switch (listado().tipo) {
+      @case ('cargando') {
+        <p class="estado estado--cargando">Buscando pagos&hellip;</p>
+      }
+      @case ('error') {
+        <app-alerta tipo="error" titulo="No pudimos leer los pagos">
+          <p>{{ errorDeListado()?.mensaje }}</p>
+          <p class="alerta__acciones">
+            <button type="button" class="boton" (click)="buscar()">Reintentar</button>
+          </p>
+        </app-alerta>
+      }
+    }
+    @if (paginaDePagos(); as p) {
+      @if (p.pagos.length === 0 && !hayFiltros()) {
+        <app-estado-vacio
+          titulo="Todavía no hay pagos."
+          texto="Cuando un centro pague su suscripción con Mercado Pago, aparece acá."
+        />
+      } @else if (p.pagos.length === 0) {
+        <app-estado-vacio
+          titulo="Ningún pago coincide con la búsqueda."
+          texto="Probá con otra búsqueda o filtros."
+        >
+          <button type="button" class="boton boton--secundario" (click)="limpiarFiltros()">
+            Limpiar filtros
+          </button>
+        </app-estado-vacio>
+      } @else {
+        <div class="tabla-scroll" tabindex="0" role="region" aria-label="Pagos de los centros">
+          <table class="tabla">
+            <caption class="visualmente-oculto">
+              Pagos de los centros, del más reciente al más viejo, con el centro y la fecha, el
+              plan, el total con IVA incluido y el estado.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="descending">Centro y fecha</th>
+                <th scope="col">Plan</th>
+                <th scope="col">Total (IVA incluido)</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pago of p.pagos; track pago.referencia) {
+                <tr>
+                  <th scope="row">
+                    {{ pago.nombreCentro }}
+                    <span class="pedido__dato-secundario">{{ fecha(pago.creadoEn) }}</span>
+                  </th>
+                  <td>
+                    {{ pago.planCode }} · {{ meses(pago.meses) }}
+                    <span class="pedido__dato-secundario pago__referencia">{{
+                      pago.referencia
+                    }}</span>
+                  </td>
+                  <td>{{ total(pago) }}</td>
+                  <td>
+                    <span [class]="'marca-estado ' + marca(pago.estado).clase">
+                      @if (pago.estado === 'A_REVISAR') {
+                        <app-icono nombre="advertencia" />
+                      }
+                      {{ marca(pago.estado).texto }}
+                    </span>
+                    @if (pago.estado === 'A_REVISAR' && pago.motivoRevision) {
+                      <span class="pedido__dato-secundario">{{ pago.motivoRevision }}</span>
+                    }
+                  </td>
+                  <td class="tabla__acciones">
+                    @if (pago.estado === 'A_REVISAR') {
+                      <app-acciones-de-fila [de]="'el pago de ' + pago.nombreCentro">
+                        <button
+                          principal
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [disabled]="enviando()"
+                          (click)="registrarCobro(pago)"
+                        >
+                          Registrar el cobro
+                        </button>
+                        <button type="button" (click)="abrirResolucion(pago)">
+                          Resolver sin cobro
+                        </button>
+                      </app-acciones-de-fila>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-paginacion
+          [paginaActual]="p.pagina"
+          [totalPaginas]="p.totalPaginas"
+          [total]="p.total"
+          [porPagina]="porPagina()"
+          etiqueta="Páginas de pagos"
+          (cambioDePagina)="irAPagina($event)"
+          (cambioDePorPagina)="cambiarPorPagina($event)"
+        />
+      }
+    }
+  </div>
+</section>
+
+@if (resolviendo(); as pago) {
+  <app-panel-lateral
+    titulo="Resolver sin cobro"
+    [subtitulo]="pago.nombreCentro ?? 'Pago a revisar'"
+    (cerrar)="cerrarResolucion()"
+  >
+    @if (errorAccion(); as mensaje) {
+      <app-alerta tipo="error" titulo="No pudimos resolver el pago">
+        <p>{{ mensaje }}</p>
+      </app-alerta>
+    }
+    <app-confirmacion-con-motivo
+      idCampo="pago-nota"
+      titulo="Resolver sin cobro"
+      [mostrarTitulo]="false"
+      etiqueta="Nota"
+      ayuda="Queda auditada. Hasta 200 caracteres."
+      textoError="La nota es obligatoria."
+      textoConfirmar="Resolver sin cobro"
+      [enviando]="enviando()"
+      (confirmado)="resolverSinCobro($event)"
+      (cancelado)="cerrarResolucion()"
+    />
+  </app-panel-lateral>
+}

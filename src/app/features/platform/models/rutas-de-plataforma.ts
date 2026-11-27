@@ -25,6 +25,9 @@ export const RUTA_PEDIDOS_DE_PRUEBA_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/ped
 /** Pedidos de cambio de plan de los centros (25/11/2026). */
 export const RUTA_CAMBIOS_DE_PLAN_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/cambios-de-plan`;
 
+/** Pagos con Mercado Pago de los centros (27/11/2026). */
+export const RUTA_PAGOS_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/pagos`;
+
 /** Alta de un centro desde la plataforma; con `?solicitud=<id>` aprueba un pedido de prueba. */
 export const RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/centros/nuevo`;
 export const RUTA_INICIO_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/inicio`;

@@ -1,0 +1,4 @@
+/* Pago a revisar: el aviso lleva icono y texto, no solo color (27/11/2026). */
+.pago__referencia {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,247 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
+
+import { PagosDeLaPlataformaService } from '../../../../api/generated/api/pagos-de-la-plataforma.service';
+import { ListarPagosDePlataformaRequestParams } from '../../../../api/generated/api/pagos-de-la-plataforma.serviceInterface';
+import { IntentoDePagoDePlataformaResponse } from '../../../../api/generated/model/intento-de-pago-de-plataforma-response';
+import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
+import { AvisosStore } from '../../../../core/services/avisos.store';
+import { ContadoresDePlataformaStore } from '../../../../core/services/contadores-de-plataforma.store';
+import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
+import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
+import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
+import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import { Filtros } from '../../../../shared/components/filtros/filtros';
+import { Icono } from '../../../../shared/components/icono/icono';
+import {
+  FILAS_POR_PAGINA_INICIAL,
+  Paginacion,
+} from '../../../../shared/components/paginacion/paginacion';
+import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
+import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
+import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
+import { formatearInstante } from '../../../../shared/utils/instantes';
+import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
+import {
+  ETIQUETA_PESTANAS_DE_PLATAFORMA,
+  PESTANAS_DE_CENTROS,
+} from '../../models/pestanas-de-plataforma';
+
+type EstadoDelPago = NonNullable<ListarPagosDePlataformaRequestParams['estado']>;
+
+const MAX_NOTA = 200;
+
+interface PaginaDePagos {
+  readonly pagos: readonly IntentoDePagoDePlataformaResponse[];
+  readonly pagina: number;
+  readonly totalPaginas: number;
+  readonly total: number;
+}
+
+type Listado =
+  | { readonly tipo: 'cargando' }
+  | ({ readonly tipo: 'listo' } & PaginaDePagos)
+  | { readonly tipo: 'error'; readonly error: ErrorContratacion };
+
+const MARCA: Readonly<Record<string, { clase: string; texto: string }>> = {
+  CREADO: { clase: 'marca-estado--neutra', texto: 'Creado' },
+  PENDIENTE: { clase: 'marca-estado--info', texto: 'Pendiente' },
+  APROBADO: { clase: 'marca-estado--activa', texto: 'Aprobado' },
+  RECHAZADO: { clase: 'marca-estado--revocada', texto: 'Rechazado' },
+  VENCIDO: { clase: 'marca-estado--neutra', texto: 'Vencido' },
+  A_REVISAR: { clase: 'marca-estado--aviso', texto: 'A revisar' },
+  DEVUELTO: { clase: 'marca-estado--neutra', texto: 'Devuelto' },
+};
+
+/**
+ * Bandeja de pagos con Mercado Pago de los centros (27/11/2026, contrato 0.200.0).
+ *
+ * <p>Un pago `A_REVISAR` es plata aprobada que no pudo pasar a cobro sola (por ejemplo, el centro
+ * estaba suspendido). La plataforma lo registra como cobro o lo resuelve sin cobro con una nota.
+ */
+@Component({
+  selector: 'app-pagos-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AccionesDeFila,
+    Alerta,
+    Ayuda,
+    CabeceraDePagina,
+    ConfirmacionConMotivo,
+    EstadoVacio,
+    Filtros,
+    Icono,
+    Paginacion,
+    PanelLateral,
+    Pestanas,
+  ],
+  templateUrl: './pagos-page.html',
+  styleUrls: ['../pedidos-de-prueba/pedidos-de-prueba-page.css', './pagos-page.css'],
+})
+export class PagosPage {
+  private readonly api = inject(PagosDeLaPlataformaService);
+  private readonly avisos = inject(AvisosStore);
+  private readonly contadores = inject(ContadoresDePlataformaStore);
+
+  protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
+  protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
+
+  protected readonly busqueda = signal('');
+  protected readonly filtroDeEstado = signal<EstadoDelPago | ''>('');
+  protected readonly filtrosAvanzadosActivos = computed(() => Number(this.filtroDeEstado() !== ''));
+  protected readonly porPagina = signal<number>(FILAS_POR_PAGINA_INICIAL);
+  protected readonly listado = signal<Listado>({ tipo: 'cargando' });
+  protected readonly aRevisar = signal<number | null>(null);
+  protected readonly hayFiltros = signal(false);
+
+  protected readonly resolviendo = signal<IntentoDePagoDePlataformaResponse | null>(null);
+  protected readonly enviando = signal(false);
+  protected readonly errorAccion = signal<string | null>(null);
+
+  private filtroAplicado: Pick<ListarPagosDePlataformaRequestParams, 'q' | 'estado'> = {};
+  private paginaActual = 0;
+  private pedidoDeListado: Subscription | null = null;
+
+  protected readonly paginaDePagos = computed<PaginaDePagos | null>(() => {
+    const listado = this.listado();
+    return listado.tipo === 'listo' ? listado : null;
+  });
+  protected readonly errorDeListado = computed(() => {
+    const listado = this.listado();
+    return listado.tipo === 'error' ? listado.error : null;
+  });
+
+  constructor() {
+    this.listar(0);
+  }
+
+  protected buscar(): void {
+    const q = this.busqueda().trim();
+    const estado = this.filtroDeEstado();
+    this.filtroAplicado = {
+      ...(q === '' ? {} : { q }),
+      ...(estado === '' ? {} : { estado }),
+    };
+    this.hayFiltros.set(q !== '' || estado !== '');
+    this.listar(0);
+  }
+
+  protected limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.filtroDeEstado.set('');
+    this.buscar();
+  }
+
+  protected cambiarPorPagina(cantidad: number): void {
+    this.porPagina.set(cantidad);
+    this.listar(0);
+  }
+
+  protected irAPagina(pagina: number): void {
+    this.listar(pagina);
+  }
+
+  protected registrarCobro(pago: IntentoDePagoDePlataformaResponse): void {
+    if (pago.referencia === undefined || this.enviando()) return;
+    this.enviando.set(true);
+    this.api.registrarCobroDePago({ referencia: pago.referencia }).subscribe({
+      next: () => this.resuelto(`Se registró el cobro de ${pago.nombreCentro ?? 'el centro'}.`),
+      error: (error: unknown) => {
+        this.enviando.set(false);
+        this.avisos.error('No se registró el cobro', { descripcion: this.mensajeDeError(error) });
+        this.listar(this.paginaActual);
+      },
+    });
+  }
+
+  protected abrirResolucion(pago: IntentoDePagoDePlataformaResponse): void {
+    this.resolviendo.set(pago);
+    this.errorAccion.set(null);
+  }
+
+  protected cerrarResolucion(): void {
+    this.resolviendo.set(null);
+    this.errorAccion.set(null);
+  }
+
+  protected resolverSinCobro(nota: string): void {
+    const pago = this.resolviendo();
+    if (pago?.referencia === undefined || this.enviando()) return;
+    if (nota.length > MAX_NOTA) {
+      this.errorAccion.set(`La nota admite hasta ${MAX_NOTA} caracteres.`);
+      return;
+    }
+    this.enviando.set(true);
+    this.errorAccion.set(null);
+    this.api
+      .resolverPagoSinCobro({ referencia: pago.referencia, resolverPagoRequest: { nota } })
+      .subscribe({
+        next: () =>
+          this.resuelto(`El pago de ${pago.nombreCentro ?? 'el centro'} quedó resuelto sin cobro.`),
+        error: (error: unknown) => {
+          this.enviando.set(false);
+          this.errorAccion.set(this.mensajeDeError(error));
+        },
+      });
+  }
+
+  protected marca(estado: string | undefined): { clase: string; texto: string } {
+    return MARCA[estado ?? ''] ?? { clase: 'marca-estado--neutra', texto: 'Sin dato' };
+  }
+
+  protected total(pago: IntentoDePagoDePlataformaResponse): string {
+    return pago.total === undefined ? 'Sin dato' : `$ ${formatearImporte(pago.total)}`;
+  }
+
+  protected meses(cantidad: number | undefined): string {
+    return cantidad === 1 ? '1 mes' : `${cantidad ?? '?'} meses`;
+  }
+
+  protected fecha(instante: string | undefined): string {
+    return formatearInstante(instante) ?? 'Sin fecha';
+  }
+
+  protected textoARevisar(cantidad: number): string {
+    return cantidad === 1 ? '1 a revisar' : `${cantidad} a revisar`;
+  }
+
+  private mensajeDeError(error: unknown): string {
+    if (error instanceof AkineHttpError && error.status === 409) {
+      return 'Reactivá el centro antes de registrar el cobro.';
+    }
+    return traducirErrorContratacion(error, 'lectura').mensaje;
+  }
+
+  private resuelto(descripcion: string): void {
+    this.enviando.set(false);
+    this.avisos.exito('Pago resuelto', { descripcion });
+    this.cerrarResolucion();
+    this.contadores.refrescar();
+    this.listar(this.paginaActual);
+  }
+
+  private listar(pagina: number): void {
+    this.paginaActual = pagina;
+    this.listado.set({ tipo: 'cargando' });
+    this.pedidoDeListado?.unsubscribe();
+    this.pedidoDeListado = this.api
+      .listarPagosDePlataforma({ ...this.filtroAplicado, page: pagina, size: this.porPagina() })
+      .subscribe({
+        next: (respuesta) => {
+          const pagos = respuesta.content ?? [];
+          this.aRevisar.set(respuesta.aRevisar ?? null);
+          this.listado.set({
+            tipo: 'listo',
+            pagos,
+            pagina: respuesta.page ?? pagina,
+            totalPaginas: respuesta.totalPages ?? 1,
+            total: respuesta.totalElements ?? pagos.length,
+          });
+        },
+        error: (error: unknown) =>
+          this.listado.set({ tipo: 'error', error: traducirErrorContratacion(error, 'lectura') }),
+      });
+  }
+}

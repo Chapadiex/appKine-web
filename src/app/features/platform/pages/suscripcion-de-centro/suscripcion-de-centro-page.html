@@ -390,6 +390,12 @@
                 <li>
                   <span class="cobro__periodo">{{ periodoDeCobro(cobro) }}</span>
                   <span class="cobro__detalle">
+                    <span class="marca-estado marca-estado--neutra" data-testid="cobro-origen">{{
+                      origenDeCobro(cobro)
+                    }}</span>
+                    @if (cobro.total !== null && cobro.total !== undefined) {
+                      <b data-testid="cobro-total">{{ totalDeCobro(cobro) }}</b> ·
+                    }
                     Registrado el {{ fechaDeFin(cobro.registradoEn) }}
                     @if (cobro.nota) {
                       · {{ cobro.nota }}
