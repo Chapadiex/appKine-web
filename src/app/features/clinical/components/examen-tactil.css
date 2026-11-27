@@ -5,7 +5,7 @@
 }
 
 .carga-medicion__valor {
-  flex: 0 1 7.5rem;
+  flex: 0 0 auto;
 }
 
 .carga-medicion__texto,
@@ -30,11 +30,11 @@
 
 /* Tratamiento con el mismo diseño que la medicion (13/11/2026). */
 .carga-medicion--tratamiento {
-  grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1.2fr) auto minmax(4.5rem, 6rem) auto;
+  grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1.2fr) auto auto auto;
 }
 
 .carga-medicion--tratamiento {
-  grid-template-columns: minmax(12rem, 2fr) auto minmax(4.5rem, 6rem) auto;
+  grid-template-columns: minmax(12rem, 2fr) auto auto auto;
 }
 
 .baja-en-fila {
@@ -51,7 +51,7 @@
 
 /* Zona como combo multiple al lado de la practica (13/11/2026). */
 .carga-medicion--tratamiento {
-  grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1.5fr) auto minmax(4.5rem, 6rem) auto;
+  grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1.5fr) auto auto auto;
 }
 
 .campo__rotulo {
