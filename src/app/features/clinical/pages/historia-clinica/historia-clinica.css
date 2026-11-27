@@ -730,3 +730,8 @@ button.timeline__boton:focus-visible {
   padding-inline: 0;
   justify-content: center;
 }
+
+/* «Hoy» o «hace N días» en su propia línea, del mismo tamaño chico que la fecha. */
+.sesiones__hace {
+  font-size: var(--tipo-xs);
+}

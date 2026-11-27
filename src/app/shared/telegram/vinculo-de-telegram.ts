@@ -151,7 +151,11 @@ export class VinculoDeTelegram {
   /** "10:45"; el dato es un instante. */
   protected hora(instante: string | undefined): string {
     return instante
-      ? new Date(instante).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      ? new Date(instante).toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        })
       : '';
   }
 

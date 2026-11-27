@@ -110,7 +110,7 @@ export function horaEnZona(instante: string | undefined, timezone: string): stri
   return new Intl.DateTimeFormat('es-AR', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
     timeZone: zonaValida(timezone),
   }).format(fecha);
 }

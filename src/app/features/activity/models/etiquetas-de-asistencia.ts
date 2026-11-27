@@ -168,7 +168,7 @@ export function horaEnZona(instante: string | undefined, zona: string): string {
   const opciones: Intl.DateTimeFormatOptions = {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   };
   try {
     return new Intl.DateTimeFormat('es-AR', { ...opciones, timeZone: zona || undefined }).format(
