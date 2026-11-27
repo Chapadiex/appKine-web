@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -121,6 +122,9 @@ export class Ayuda {
   /** El icono del boton. `info` para un dato guardado que se consulta (13/11/2026). */
   readonly icono = input<NombreDeIcono>('ayuda');
 
+  /** Avisa cada vez que se abre: para leer el contenido recién cuando alguien lo pide. */
+  readonly abierto = output<void>();
+
   protected readonly abierta = signal(false);
 
   private readonly id = siguienteId++;
@@ -196,6 +200,9 @@ export class Ayuda {
 
   protected alternar(): void {
     this.abierta.update((valor) => !valor);
+    if (this.abierta()) {
+      this.abierto.emit();
+    }
   }
 
   protected cerrar(): void {

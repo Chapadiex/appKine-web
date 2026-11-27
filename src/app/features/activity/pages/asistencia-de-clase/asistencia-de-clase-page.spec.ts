@@ -318,10 +318,9 @@ describe('AsistenciaDeClasePage', () => {
     expect(document.activeElement?.id).toBe('titulo-participantes');
   });
 
-  it('muestra el historial de una asistencia', async () => {
+  it('muestra el historial de una asistencia en un globo, leído al abrirlo', async () => {
     const fixture = await montar('REALIZADA');
-    // Un click de verdad enfoca el boton: es a donde vuelve el foco al cerrar el historial.
-    boton(fixture, 'Historial').focus();
+    httpMock.expectNone(`${BASE}/asistencias/20/historial`);
     boton(fixture, 'Historial').click();
     fixture.detectChanges();
     expect(texto(fixture)).toContain('Cargando el historial');
@@ -338,15 +337,8 @@ describe('AsistenciaDeClasePage', () => {
     ]);
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('Historial de Lopez, Bea');
-    expect(document.activeElement?.getAttribute('aria-labelledby')).toBe('titulo-historial');
     expect(texto(fixture)).toContain('Ausente a Presente');
     expect(texto(fixture)).toContain('motivo: Llego tarde');
-    boton(fixture, 'Cerrar historial').click();
-    fixture.detectChanges();
-    expect(el(fixture).querySelector('#titulo-historial')).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(document.activeElement?.textContent).toContain('Historial');
-    expect(document.activeElement?.tagName).toBe('BUTTON');
   });
 
   it('un historial que falla lo dice', async () => {

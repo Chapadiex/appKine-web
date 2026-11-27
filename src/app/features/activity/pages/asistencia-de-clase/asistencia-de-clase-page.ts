@@ -62,6 +62,7 @@ import { DetalleOperativoRequestParams } from '../../../../api/generated/api/asi
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { Icono } from '../../../../shared/components/icono/icono';
 
@@ -129,6 +130,7 @@ interface Historial {
     ColumnaOrdenable,
     EstadoVacio,
     Alerta,
+    Ayuda,
   ],
   templateUrl: './asistencia-de-clase-page.html',
   styleUrl: '../../asistencia.css',
@@ -449,10 +451,6 @@ export class AsistenciaDeClasePage {
         }
       },
     });
-  }
-
-  protected cerrarHistorial(): void {
-    this.historial.set(null);
   }
 
   // ------------------------------------------------------------------ comun
