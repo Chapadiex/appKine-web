@@ -523,10 +523,15 @@ export class TratamientosDeSesion {
       });
   }
 
+  /**
+   * Quitar un tratamiento cargado (27/11/2026): directo, sin pedir el motivo. La baja sigue siendo
+   * lógica y auditada; el motivo que exige el contrato va fijo.
+   */
   protected pedirBaja(tratamientoId: number | undefined): void {
     this.dandoDeBaja.set(tratamientoId ?? null);
-    this.motivoBaja.set('');
+    this.motivoBaja.set(MOTIVO_DE_QUITAR);
     this.aviso.set('');
+    this.confirmarBaja();
   }
 
   protected cancelarBaja(): void {
@@ -568,7 +573,7 @@ export class TratamientosDeSesion {
           }
           this.tratamientos.update((lista) => lista.filter((t) => t.id !== tratamientoId));
           this.cancelarBaja();
-          this.avisos.exito('Tratamiento dado de baja');
+          this.avisos.exito('Tratamiento quitado');
         },
         error: (error: unknown) => this.fallo(error),
       });
@@ -637,3 +642,6 @@ function textoOAusente(valor: string): string | undefined {
   const limpio = valor.trim();
   return limpio === '' ? undefined : limpio;
 }
+
+/** Motivo de la baja al quitar un tratamiento desde la atención: el contrato lo exige. */
+const MOTIVO_DE_QUITAR = 'Quitado desde la atención';

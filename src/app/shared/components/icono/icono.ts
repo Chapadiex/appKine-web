@@ -34,6 +34,7 @@ const TRAZOS = {
   izquierda: 'M15 5l-7 7 7 7',
   derecha: 'M9 5l7 7-7 7',
   ambos: 'M7 7l-5 5 5 5M17 7l5 5-5 5M2 12h20',
+  papelera: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   orden: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   'orden-asc': 'M8 14l4-4 4 4',
   'orden-desc': 'M8 10l4 4 4-4',

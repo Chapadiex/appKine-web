@@ -250,12 +250,13 @@
                     @if (medida.actual) {
                       <button
                         type="button"
-                        class="boton boton--secundario boton--chico"
+                        class="boton boton--secundario boton--chico quitar-fila"
+                        [title]="'Quitar ' + medida.nombre"
                         [disabled]="guardando()"
                         (click)="quitar(medida)"
                       >
-                        Quitar<span class="visualmente-oculto">
-                          {{ medida.nombre }}, {{ ladoLegible(medida.lateralidad) }}</span
+                        <app-icono nombre="papelera" /><span class="visualmente-oculto"
+                          >Quitar {{ medida.nombre }}, {{ ladoLegible(medida.lateralidad) }}</span
                         >
                       </button>
                     } @else {
