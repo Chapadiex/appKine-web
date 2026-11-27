@@ -330,3 +330,16 @@
 .inicial[data-resultado='AUSENTE'] {
   color: var(--color-peligro-texto);
 }
+
+/* «Corregida N vez» y el reloj del historial juntos, debajo de lo registrado (27/11/2026). */
+.registrado__corregida {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-top: var(--esp-1);
+}
+
+.registrado__corregida ::ng-deep .ayuda-contextual__boton {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}

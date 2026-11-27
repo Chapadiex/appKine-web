@@ -230,9 +230,6 @@
                   @if (admite() && puedeMarcar()) {
                     <th scope="col">Marcar</th>
                   }
-                  <th scope="col" class="tabla__acciones">
-                    <span class="visualmente-oculto">Historial</span>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -250,10 +247,56 @@
                     <td>
                       {{ etiquetaDeResultado(p.asistencia?.resultado) }}
                       @if ((p.asistencia?.correcciones ?? 0) > 0) {
-                        <br /><span class="ayuda"
-                          >Corregida {{ p.asistencia?.correcciones }}
-                          {{ p.asistencia?.correcciones === 1 ? 'vez' : 'veces' }}</span
-                        >
+                        <span class="registrado__corregida">
+                          <span class="ayuda"
+                            >Corregida {{ p.asistencia?.correcciones }}
+                            {{ p.asistencia?.correcciones === 1 ? 'vez' : 'veces' }}</span
+                          >
+                          <!-- El historial en un globo junto al botón, leído al abrirlo (27/11/2026). -->
+                          <app-ayuda
+                            icono="horarios"
+                            [titulo]="'Historial de ' + nombre(p)"
+                            (abierto)="verHistorial(p)"
+                          >
+                            @if (historial(); as h) {
+                              @if (h.asistenciaId === p.asistencia?.id) {
+                                @if (h.error) {
+                                  <p class="estado estado--error">{{ h.error.mensaje }}</p>
+                                } @else if (h.eventos === null) {
+                                  <p class="estado estado--cargando">Cargando el historial…</p>
+                                } @else if (h.eventos.length === 0) {
+                                  <p class="estado estado--vacio">Sin eventos registrados.</p>
+                                } @else {
+                                  <p class="historial__leyenda">P presente · T tarde · A ausente</p>
+                                  <ol class="historial">
+                                    @for (e of h.eventos; track e.id) {
+                                      <li [title]="cambio(e)">
+                                        {{ fechaHora(e.ocurridoEn, zona()) }} ·
+                                        <b>{{ etiquetaDeEvento(e.tipo) }}</b>
+                                        @if (e.resultadoAnterior) {
+                                          <span
+                                            class="inicial"
+                                            [attr.data-resultado]="e.resultadoAnterior"
+                                            >{{ inicial(e.resultadoAnterior) }}</span
+                                          >
+                                          →
+                                        }
+                                        <span
+                                          class="inicial"
+                                          [attr.data-resultado]="e.resultadoNuevo"
+                                          >{{ inicial(e.resultadoNuevo) }}</span
+                                        >
+                                        @if (motivoEscrito(e.motivo); as motivo) {
+                                          · {{ motivo }}
+                                        }
+                                      </li>
+                                    }
+                                  </ol>
+                                }
+                              }
+                            }
+                          </app-ayuda>
+                        </span>
                       }
                     </td>
                     @if (admite() && puedeMarcar()) {
@@ -287,54 +330,6 @@
                         }
                       </td>
                     }
-                    <td class="tabla__acciones">
-                      @if (p.asistencia?.id && (p.asistencia?.correcciones ?? 0) > 0) {
-                        <!-- El historial en un globo junto al botón, leído al abrirlo (27/11/2026). -->
-                        <app-ayuda
-                          icono="horarios"
-                          [titulo]="'Historial de ' + nombre(p)"
-                          (abierto)="verHistorial(p)"
-                        >
-                          @if (historial(); as h) {
-                            @if (h.asistenciaId === p.asistencia?.id) {
-                              @if (h.error) {
-                                <p class="estado estado--error">{{ h.error.mensaje }}</p>
-                              } @else if (h.eventos === null) {
-                                <p class="estado estado--cargando">Cargando el historial…</p>
-                              } @else if (h.eventos.length === 0) {
-                                <p class="estado estado--vacio">Sin eventos registrados.</p>
-                              } @else {
-                                <p class="historial__leyenda">P presente · T tarde · A ausente</p>
-                                <ol class="historial">
-                                  @for (e of h.eventos; track e.id) {
-                                    <li [title]="cambio(e)">
-                                      {{ fechaHora(e.ocurridoEn, zona()) }} ·
-                                      <b>{{ etiquetaDeEvento(e.tipo) }}</b>
-                                      @if (e.resultadoAnterior) {
-                                        <span
-                                          class="inicial"
-                                          [attr.data-resultado]="e.resultadoAnterior"
-                                          >{{ inicial(e.resultadoAnterior) }}</span
-                                        >
-                                        →
-                                      }
-                                      <span
-                                        class="inicial"
-                                        [attr.data-resultado]="e.resultadoNuevo"
-                                        >{{ inicial(e.resultadoNuevo) }}</span
-                                      >
-                                      @if (motivoEscrito(e.motivo); as motivo) {
-                                        · {{ motivo }}
-                                      }
-                                    </li>
-                                  }
-                                </ol>
-                              }
-                            }
-                          }
-                        </app-ayuda>
-                      }
-                    </td>
                   </tr>
                 }
               </tbody>
