@@ -33,6 +33,10 @@ type EstadoDelPago = NonNullable<ListarPagosDePlataformaRequestParams['estado']>
 
 const MAX_NOTA = 200;
 
+export const MENSAJE_CENTRO_SUSPENDIDO = 'Reactivá el centro antes de registrar el cobro.';
+export const MENSAJE_YA_NO_ESTA_A_REVISAR =
+  'El pago ya no está a revisar. Actualizamos la lista para que veas cómo quedó.';
+
 interface PaginaDePagos {
   readonly pagos: readonly IntentoDePagoDePlataformaResponse[];
   readonly pagina: number;
@@ -150,7 +154,7 @@ export class PagosPage {
       next: () => this.resuelto(`Se registró el cobro de ${pago.nombreCentro ?? 'el centro'}.`),
       error: (error: unknown) => {
         this.enviando.set(false);
-        this.avisos.error('No se registró el cobro', { descripcion: this.mensajeDeError(error) });
+        this.avisos.error('No se registró el cobro', { descripcion: this.errorAlRegistrar(error) });
         this.listar(this.paginaActual);
       },
     });
@@ -182,9 +186,26 @@ export class PagosPage {
           this.resuelto(`El pago de ${pago.nombreCentro ?? 'el centro'} quedó resuelto sin cobro.`),
         error: (error: unknown) => {
           this.enviando.set(false);
-          this.errorAccion.set(this.mensajeDeError(error));
+          if (error instanceof AkineHttpError && error.status === 409) {
+            this.avisos.error('No se resolvió el pago', {
+              descripcion: this.errorAlResolver(error),
+            });
+            this.cerrarResolucion();
+            this.listar(this.paginaActual);
+            return;
+          }
+          this.errorAccion.set(this.errorAlResolver(error));
         },
       });
+  }
+
+  /** La nota no pasa de ${MAX_NOTA}: lo que sobra se corta al tipear, y el control se entera. */
+  protected limitarNota(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    if (campo.value.length > MAX_NOTA) {
+      campo.value = campo.value.slice(0, MAX_NOTA);
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   }
 
   protected marca(estado: string | undefined): { clase: string; texto: string } {
@@ -207,11 +228,20 @@ export class PagosPage {
     return cantidad === 1 ? '1 a revisar' : `${cantidad} a revisar`;
   }
 
-  private mensajeDeError(error: unknown): string {
+  /** Un 409 de registrar el cobro es la suscripcion suspendida o cancelada. */
+  private errorAlRegistrar(error: unknown): string {
     if (error instanceof AkineHttpError && error.status === 409) {
-      return 'Reactivá el centro antes de registrar el cobro.';
+      return MENSAJE_CENTRO_SUSPENDIDO;
     }
-    return traducirErrorContratacion(error, 'lectura').mensaje;
+    return traducirErrorContratacion(error, 'descarte').mensaje;
+  }
+
+  /** Un 409 de resolver es que el pago ya no esta a revisar. */
+  private errorAlResolver(error: unknown): string {
+    if (error instanceof AkineHttpError && error.status === 409) {
+      return MENSAJE_YA_NO_ESTA_A_REVISAR;
+    }
+    return traducirErrorContratacion(error, 'descarte').mensaje;
   }
 
   private resuelto(descripcion: string): void {

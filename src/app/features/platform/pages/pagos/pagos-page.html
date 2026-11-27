@@ -177,6 +177,7 @@
       </app-alerta>
     }
     <app-confirmacion-con-motivo
+      (input)="limitarNota($event)"
       idCampo="pago-nota"
       titulo="Resolver sin cobro"
       [mostrarTitulo]="false"

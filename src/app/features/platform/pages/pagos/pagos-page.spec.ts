@@ -4,7 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
-import { PagosPage } from './pagos-page';
+import { MENSAJE_CENTRO_SUSPENDIDO, MENSAJE_YA_NO_ESTA_A_REVISAR, PagosPage } from './pagos-page';
+import { AvisosStore } from '../../../../core/services/avisos.store';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { ContadoresDePlataformaStore } from '../../../../core/services/contadores-de-plataforma.store';
@@ -91,6 +92,26 @@ describe('PagosPage', () => {
       );
     httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([pago('ref-1')]));
     expect(refrescar).not.toHaveBeenCalled();
+    const avisos = TestBed.inject(AvisosStore).avisos();
+    expect(avisos.some((a) => a.descripcion === MENSAJE_CENTRO_SUSPENDIDO)).toBe(true);
+  });
+
+  it('un 409 al resolver dice que el pago ya no está a revisar, no que reactive el centro', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+
+    p['abrirResolucion'](pago('ref-1'));
+    p['resolverSinCobro']('Nota');
+    httpMock
+      .expectOne(`${LISTADO}/ref-1/resolver`)
+      .flush(
+        { type: 'conflict', title: 'Conflicto', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+    const avisos = TestBed.inject(AvisosStore).avisos();
+    expect(avisos.some((a) => a.descripcion === MENSAJE_YA_NO_ESTA_A_REVISAR)).toBe(true);
+    expect(avisos.some((a) => a.descripcion === MENSAJE_CENTRO_SUSPENDIDO)).toBe(false);
   });
 
   it('resuelve sin cobro mandando la nota', async () => {
