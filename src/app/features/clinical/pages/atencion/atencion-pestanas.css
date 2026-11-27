@@ -61,7 +61,8 @@
 /* Lado y evolucion lado a lado (13/11/2026); en pantalla angosta, uno debajo del otro. */
 .fila-de-chips {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* El primer grupo mide lo que sus chips; el segundo toma el resto, para entrar en una fila. */
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
 }
 
