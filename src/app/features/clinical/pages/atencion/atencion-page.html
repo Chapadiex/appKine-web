@@ -171,12 +171,9 @@
     @if (confirmarDuplicado() && casoDeLaMismaActividad(); as anterior) {
       <div class="paso-caso__duplicado" role="alert">
         <p>
-          Ya hay un caso activo de esta actividad: <b>Caso {{ anterior.numeroCaso }}</b>
-          @if (diagnosticos().get(anterior.id!); as diagnostico) {
-            ({{ diagnostico }})
-          }
-          . ¿Lo cerrás y empezás con el diagnóstico nuevo, o seguís con los dos abiertos?
+          Ya hay un caso activo de esta actividad: <b>{{ rotuloDelAnterior(anterior) }}</b>.
         </p>
+        <p>¿Lo cerrás y empezás con el diagnóstico nuevo, o seguís con los dos abiertos?</p>
         <div class="paso-caso__duplicado-acciones">
           <button
             type="button"

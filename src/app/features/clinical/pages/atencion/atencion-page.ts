@@ -696,6 +696,12 @@ export class AtencionPage {
     });
   }
 
+  /** "Caso 2 (Fractura de radio distal)": el caso que choca, con su diagnostico si se pudo leer. */
+  protected rotuloDelAnterior(caso: CasoAdministrativoResponse): string {
+    const diagnostico = caso.id === undefined ? undefined : this.diagnosticos().get(caso.id);
+    return `Caso ${caso.numeroCaso ?? ''}${diagnostico ? ` (${diagnostico})` : ''}`;
+  }
+
   /** El caso activo de la misma actividad del turno: el que hace saltar el posible duplicado. */
   protected casoDeLaMismaActividad(): CasoAdministrativoResponse | null {
     return this.casos().find((caso) => caso.ofertaId === this.ofertaDelTurno) ?? null;
