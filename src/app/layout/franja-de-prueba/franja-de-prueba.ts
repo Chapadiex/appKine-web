@@ -36,7 +36,12 @@ const FECHA = new Intl.DateTimeFormat('es-AR', {
         <span>
           <strong>Tu prueba gratis terminó.</strong>
           El centro quedó en sólo lectura: podés ver y exportar todo, pero no cargar nada nuevo.
-          Para seguir, <a class="franja__enlace" [href]="contacto">escribinos y elegí tu plan</a>.
+          Para seguir,
+          @if (puedePagar()) {
+            <a class="franja__enlace" routerLink="/organizacion/suscripcion">pagá tu plan</a>.
+          } @else {
+            <a class="franja__enlace" [href]="contacto">escribinos y elegí tu plan</a>.
+          }
         </span>
       </p>
     } @else if (contratacion.diasDePrueba(); as dias) {

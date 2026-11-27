@@ -9,13 +9,14 @@ import {
 } from '@angular/router';
 
 import { signal } from '@angular/core';
-import { Observable, isObservable, of } from 'rxjs';
+import { Observable, firstValueFrom, from, isObservable, of } from 'rxjs';
 
 import type { MisTerminosResponse } from '../../api/generated/model/mis-terminos-response';
 import { TerminosPendientesStore } from '../services/terminos-pendientes.store';
 
 import { authGuard } from './auth.guard';
 import { contextGuard } from './context.guard';
+import { primerosPasosGuard } from './primeros-pasos.guard';
 import { DATA_PRECARGA_DE_DATOS } from './tras-restaurar-sesion';
 import { DiaDeLaSede } from '../services/dia-de-la-sede';
 import { SessionService } from '../services/session.service';
@@ -86,6 +87,44 @@ describe('guards de sesión', () => {
       expect(url).toContain('/auth/aceptar-terminos');
       expect(url).toContain('volverA=%2Forganizacion');
       terminos.set({ pendiente: false });
+    });
+  });
+
+  describe('primerosPasosGuard con el centro sin acceso (solo pago)', () => {
+    function entrarSoloPago(): void {
+      // El login descarta los contextos conocidos: se listan y se vuelve a elegir, como el selector.
+      autenticar('pre_context');
+      session.cargarContextos().subscribe();
+      httpMock
+        .expectOne('/api/v1/me/contexts')
+        .flush([
+          { organizationId: 1, consultorioId: 10, organizationName: 'Centro', sinAcceso: true },
+        ]);
+      session.seleccionarContexto(1, 10).subscribe();
+      httpMock.expectOne('/api/v1/auth/context').flush({
+        accessToken: 'jwt-ctx',
+        scope: 'context',
+        organizationId: 1,
+        consultorioId: 10,
+      });
+    }
+
+    it('confina cualquier pantalla a Suscripcion, sin pedir nada al servidor', async () => {
+      entrarSoloPago();
+
+      const resultado = await resolver(correr(primerosPasosGuard, '/agenda'));
+
+      expect(resultado).toBeInstanceOf(UrlTree);
+      expect((resultado as UrlTree).toString()).toBe('/organizacion/suscripcion');
+      // afterEach verifica que no salio ninguna otra peticion (permisos, contratacion).
+    });
+
+    it('deja abrir Suscripcion, tambien con el retorno de Mercado Pago', async () => {
+      entrarSoloPago();
+
+      expect(await resolver(correr(primerosPasosGuard, '/organizacion/suscripcion?pago=abc'))).toBe(
+        true,
+      );
     });
   });
 
@@ -291,7 +330,7 @@ describe('guards de sesión', () => {
   }
 
   function correr(
-    guard: typeof authGuard,
+    guard: typeof authGuard | typeof primerosPasosGuard,
     url: string,
   ): boolean | UrlTree | Promise<boolean | UrlTree> {
     return TestBed.runInInjectionContext(() =>
@@ -299,3 +338,8 @@ describe('guards de sesión', () => {
     ) as boolean | UrlTree;
   }
 });
+
+/** El guard devuelve el resultado directo o diferido segun si la sesion se esta restaurando. */
+function resolver<T>(r: T | Observable<T> | Promise<T>): Promise<T> {
+  return isObservable(r) ? firstValueFrom(r) : firstValueFrom(from(Promise.resolve(r)));
+}

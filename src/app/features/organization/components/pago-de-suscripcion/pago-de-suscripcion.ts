@@ -1,7 +1,29 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { Subscription, timer } from 'rxjs';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  exhaustMap,
+  finalize,
+  switchMap,
+  takeUntil,
+  takeWhile,
+  timer,
+} from 'rxjs';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
 import { CotizacionResponse } from '../../../../api/generated/model/cotizacion-response';
@@ -12,6 +34,8 @@ import {
 } from '../../../../api/generated/model/intento-de-pago-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
+import { SessionService } from '../../../../core/services/session.service';
+import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 
 /** Query param con el que Mercado Pago devuelve al usuario: el intento (`referencia`). */
@@ -31,6 +55,16 @@ const CONCEPTO: Readonly<Record<string, string>> = {
   [LineaResponseConceptoEnum.ADICIONAL]: 'Adicional',
 };
 
+const ESTADO: Readonly<Record<string, string>> = {
+  [IntentoDePagoResponseEstadoEnum.CREADO]: 'Creado',
+  [IntentoDePagoResponseEstadoEnum.PENDIENTE]: 'Pendiente',
+  [IntentoDePagoResponseEstadoEnum.APROBADO]: 'Aprobado',
+  [IntentoDePagoResponseEstadoEnum.RECHAZADO]: 'Rechazado',
+  [IntentoDePagoResponseEstadoEnum.VENCIDO]: 'Vencido',
+  [IntentoDePagoResponseEstadoEnum.A_REVISAR]: 'En revisión',
+  [IntentoDePagoResponseEstadoEnum.DEVUELTO]: 'Devuelto',
+};
+
 /** Estados desde los que el intento ya no cambia solo: se deja de consultar. */
 const TERMINALES: ReadonlySet<string> = new Set([
   IntentoDePagoResponseEstadoEnum.APROBADO,
@@ -39,16 +73,35 @@ const TERMINALES: ReadonlySet<string> = new Set([
   IntentoDePagoResponseEstadoEnum.DEVUELTO,
 ]);
 
+/** Solo se redirige a https en un dominio de Mercado Pago: el `initPoint` viene de la red. */
+const HOST_DE_MERCADO_PAGO = /(^|\.)(mercadopago\.com|mercadopago\.com\.ar|mercadolibre\.com)$/;
+
+export function esInitPointValido(url: string | undefined): url is string {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && HOST_DE_MERCADO_PAGO.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const TEXTO_ACREDITANDO = 'Todavía estamos acreditando el acceso. Probá de nuevo en unos segundos.';
+
 /**
  * Pago de la suscripcion con Mercado Pago Checkout Pro (27/11/2026, contrato 0.200.0): elegir los
  * meses, ver el desglose que cotiza el servidor (el cliente nunca manda montos) y pasar a pagar.
  * Al volver con `?pago=<referencia>` consulta el estado real del intento y nunca el `status` de la
  * URL, que cualquiera puede editar. Si el servidor responde 404 (interruptor apagado) el bloque no
  * se muestra. Lo ve quien tiene `tenant:update` (lo decide la pantalla).
+ *
+ * <p>En modo solo pago (centro sin acceso por falta de pago) no lee nada fuera de las rutas de
+ * pago, y tras la aprobacion ofrece volver a entrar al centro.
  */
 @Component({
   selector: 'app-pago-de-suscripcion',
   imports: [DatePipe, Alerta],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pago-de-suscripcion.html',
   styleUrl: './pago-de-suscripcion.css',
 })
@@ -57,10 +110,15 @@ export class PagoDeSuscripcion {
 
   private readonly api = inject(ContratacionService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
+  private readonly tenant = inject(TenantContextStore);
   private readonly contratacion = inject(ContratacionStore);
+  private readonly destruccion = inject(DestroyRef);
 
   protected readonly mesesRapidos = MESES_RAPIDOS;
   protected readonly textoSinPago = TEXTO_SIN_PAGO_EN_LINEA;
+  protected readonly soloPago = this.tenant.soloPago;
 
   /** `false` cuando el pago en linea esta apagado en el despliegue (404): no se muestra nada. */
   protected readonly disponible = signal(true);
@@ -70,12 +128,17 @@ export class PagoDeSuscripcion {
   protected readonly cotizacion = signal<CotizacionResponse | null>(null);
   protected readonly cotizando = signal(false);
   protected readonly pagando = signal(false);
+  protected readonly entrando = signal(false);
   protected readonly error = signal<string | null>(null);
 
   /** Intento al que volvio el usuario, o `null`. */
   protected readonly intento = signal<IntentoDePagoResponse | null>(null);
+  /** Se esta consultando el intento al que volvio el usuario. */
+  protected readonly siguiendo = signal(false);
   /** Se agoto el minuto de consulta sin un estado definitivo. */
   protected readonly confirmando = signal(false);
+  /** La referencia de la URL no corresponde a ningun pago de este centro. */
+  protected readonly referenciaInvalida = signal(false);
   protected readonly historial = signal<readonly IntentoDePagoResponse[]>([]);
 
   protected readonly lineas = computed(() =>
@@ -89,37 +152,65 @@ export class PagoDeSuscripcion {
 
   /** Clave de la operacion en curso: se reutiliza en el reintento del mismo clic. */
   private clave: string | null = null;
-  private sondeo: Subscription | null = null;
+  /** Numero de la ultima cotizacion pedida: una respuesta de otra se descarta. */
+  private ultimaCotizacion = 0;
+  private destruido = false;
 
   constructor() {
     effect(() => {
       this.orgId();
-      this.cotizar();
-      this.cargarHistorial();
+      // Sin `untracked`, leer `meses()` dentro de `cotizar` volveria a disparar este efecto.
+      untracked(() => {
+        this.cotizar();
+        this.cargarHistorial();
+      });
     });
 
+    this.destruccion.onDestroy(() => (this.destruido = true));
     const referencia = this.ruta.snapshot.queryParamMap.get(PARAM_PAGO);
     if (referencia) {
       this.seguir(referencia);
     }
-    inject(DestroyRef).onDestroy(() => this.sondeo?.unsubscribe());
+  }
+
+  /** Volver con "atras" desde Mercado Pago restaura la pagina con `pagando` colgado. */
+  @HostListener('window:pageshow', ['$event'])
+  protected alMostrarPagina(evento: PageTransitionEvent): void {
+    if (evento.persisted) {
+      this.pagando.set(false);
+    }
   }
 
   protected pesos(valor: number | undefined): string {
     return PESOS.format(valor ?? 0);
   }
 
-  protected elegir(meses: number): void {
+  protected etiquetaDeEstado(estado: string | undefined): string {
+    return ESTADO[estado ?? ''] ?? '';
+  }
+
+  /** Campo libre de meses: siempre escribe de vuelta el valor acotado a 1..12. */
+  protected alCambiarLibre(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const valor = this.elegir(campo.valueAsNumber);
+    campo.value = String(valor);
+  }
+
+  protected elegir(meses: number): number {
     const valor = Math.min(12, Math.max(1, Math.trunc(Number(meses)) || 1));
-    if (valor === this.meses()) return;
-    this.meses.set(valor);
-    // Otra cantidad es otra operacion: no puede reutilizar la clave de la anterior.
-    this.clave = null;
-    this.cotizar();
+    if (valor !== this.meses()) {
+      this.meses.set(valor);
+      // Otra cantidad es otra operacion: no reutiliza la clave ni se paga con el total anterior.
+      this.clave = null;
+      this.cotizacion.set(null);
+      this.cotizar();
+    }
+    return valor;
   }
 
   protected pagar(): void {
-    if (this.pagando()) return;
+    const cotizada = this.cotizacion();
+    if (this.pagando() || cotizada === null || cotizada.meses !== this.meses()) return;
     this.pagando.set(true);
     this.error.set(null);
     this.clave ??= crypto.randomUUID();
@@ -132,11 +223,11 @@ export class PagoDeSuscripcion {
       .subscribe({
         next: (r) => {
           this.clave = null;
-          if (r.initPoint) {
+          if (esInitPointValido(r.initPoint)) {
             window.location.assign(r.initPoint);
           } else {
             this.pagando.set(false);
-            this.error.set('No pudimos iniciar el pago. Probá de nuevo.');
+            this.error.set(TEXTO_SIN_PAGO_EN_LINEA);
           }
         },
         error: (e: unknown) => {
@@ -153,15 +244,51 @@ export class PagoDeSuscripcion {
     this.clave = null;
   }
 
+  /**
+   * Tras aprobarse el pago de un centro sin acceso: relee los contextos y vuelve a elegir el
+   * centro, que ya no viene `sinAcceso` si el acceso se acredito.
+   */
+  protected entrarAlCentro(): void {
+    const contexto = this.tenant.context();
+    const consultorioId = contexto?.consultorioId;
+    if (contexto === null || consultorioId === undefined || this.entrando()) {
+      return;
+    }
+    this.entrando.set(true);
+    this.error.set(null);
+    this.session
+      .cargarContextos()
+      .pipe(
+        switchMap(() => this.session.seleccionarContexto(contexto.organizationId, consultorioId)),
+      )
+      .subscribe({
+        next: () => {
+          this.entrando.set(false);
+          if (this.tenant.soloPago()) {
+            this.error.set(TEXTO_ACREDITANDO);
+          } else {
+            this.router.navigateByUrl('/organizacion').catch(() => undefined);
+          }
+        },
+        error: () => {
+          this.entrando.set(false);
+          this.error.set(TEXTO_ACREDITANDO);
+        },
+      });
+  }
+
   private cotizar(): void {
+    const numero = ++this.ultimaCotizacion;
     this.cotizando.set(true);
     this.api.cotizarSuscripcion({ orgId: this.orgId(), meses: this.meses() }).subscribe({
       next: (c) => {
+        if (numero !== this.ultimaCotizacion) return;
         this.cotizando.set(false);
         this.sinPrecios.set(false);
         this.cotizacion.set(c);
       },
       error: (e: unknown) => {
+        if (numero !== this.ultimaCotizacion) return;
         this.cotizando.set(false);
         this.cotizacion.set(null);
         if (e instanceof AkineHttpError && e.status === 404) {
@@ -185,32 +312,47 @@ export class PagoDeSuscripcion {
     });
   }
 
-  /** Consulta cada 3 s hasta un estado definitivo o hasta un minuto. */
+  /**
+   * Consulta el intento cada 3 s, de a una por vez, hasta un estado definitivo, un 404 (referencia
+   * que no es de este centro) o un minuto. Sin estado definitivo queda "estamos confirmando".
+   */
   private seguir(referencia: string): void {
-    const inicio = Date.now();
-    const vencido = () => Date.now() - inicio >= LIMITE_MS;
-    this.sondeo = timer(0, INTERVALO_MS).subscribe(() => {
-      this.api.verPagoDeSuscripcion({ orgId: this.orgId(), intentoId: referencia }).subscribe({
-        next: (i) => {
+    const parar = new Subject<void>();
+    let terminal = false;
+    this.siguiendo.set(true);
+    timer(0, INTERVALO_MS)
+      .pipe(
+        exhaustMap(() =>
+          this.api.verPagoDeSuscripcion({ orgId: this.orgId(), intentoId: referencia }).pipe(
+            catchError((e: unknown) => {
+              if (e instanceof AkineHttpError && e.status === 404) {
+                this.referenciaInvalida.set(true);
+                parar.next();
+              }
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeWhile((i) => {
           this.intento.set(i);
-          if (TERMINALES.has(i.estado ?? '')) {
-            this.sondeo?.unsubscribe();
-            this.confirmando.set(false);
-            this.contratacion.recargar();
+          terminal = TERMINALES.has(i.estado ?? '');
+          return !terminal;
+        }, true),
+        takeUntil(timer(LIMITE_MS)),
+        takeUntil(parar),
+        takeUntilDestroyed(this.destruccion),
+        finalize(() => {
+          if (this.destruido) return;
+          this.siguiendo.set(false);
+          if (terminal) {
+            if (!this.soloPago()) this.contratacion.recargar();
             this.cargarHistorial();
-          } else if (vencido()) {
-            this.sondeo?.unsubscribe();
+          } else if (!this.referenciaInvalida()) {
             this.confirmando.set(true);
           }
-        },
-        error: () => {
-          if (vencido()) {
-            this.sondeo?.unsubscribe();
-            this.confirmando.set(true);
-          }
-        },
-      });
-    });
+        }),
+      )
+      .subscribe();
   }
 
   private mensajeDeError(e: unknown): string {

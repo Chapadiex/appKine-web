@@ -78,7 +78,7 @@ export class MarcaStore {
   recargar(): void {
     const orgId = this.tenant.organizationId();
     this.adoptar(null);
-    if (orgId === null || this.session.estado() !== 'activa') {
+    if (orgId === null || this.tenant.soloPago() || this.session.estado() !== 'activa') {
       return;
     }
     this.api.getMarcaDeOrganizacion({ orgId }).subscribe({

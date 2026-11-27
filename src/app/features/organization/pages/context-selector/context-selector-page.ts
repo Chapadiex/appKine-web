@@ -146,6 +146,8 @@ export class ContextSelectorPage {
   });
 
   protected readonly saliendo = signal(false);
+  /** Hay un canje para pagar en curso: evita dos clics seguidos en "Pagar". */
+  private pagando = false;
 
   /** Centros cerrados por falta de pago (`sinAcceso`): se muestran con el motivo, sin elegirse. */
   protected readonly sinAcceso = signal<
@@ -254,13 +256,15 @@ export class ContextSelectorPage {
    */
   protected pagar(contexto: TenantContext): void {
     const consultorioId = contexto.consultorioId;
-    if (consultorioId === undefined) return;
+    if (consultorioId === undefined || this.pagando) return;
+    this.pagando = true;
     this.aviso.set(null);
     this.session.seleccionarContexto(contexto.organizationId, consultorioId).subscribe({
       next: () => {
         this.router.navigateByUrl('/organizacion/suscripcion').catch(() => undefined);
       },
       error: (error: unknown) => {
+        this.pagando = false;
         const es404 = error instanceof AkineHttpError && !error.esDeRed && error.status === 404;
         this.aviso.set(
           es404

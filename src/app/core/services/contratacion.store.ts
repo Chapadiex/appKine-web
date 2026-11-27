@@ -108,7 +108,7 @@ export class ContratacionStore {
     const orgId = this.tenant.organizationId();
     this.actual.set(null);
     this.fallo.set(false);
-    if (orgId === null || this.session.estado() !== 'activa') {
+    if (orgId === null || this.tenant.soloPago() || this.session.estado() !== 'activa') {
       return;
     }
     this.api.getContratacionDeOrganizacion({ orgId }).subscribe({

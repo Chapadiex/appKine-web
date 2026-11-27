@@ -4,57 +4,86 @@
       <h2 id="titulo-pago">Pagar la suscripción</h2>
     </div>
 
-    <!-- Estado del intento al que volvio el usuario: sale del servidor, no de la URL. -->
-    @if (intento(); as i) {
-      @switch (i.estado) {
-        @case ('APROBADO') {
-          <app-alerta tipo="exito" titulo="Pago aprobado">
-            <p data-testid="pago-aprobado">
-              Acreditamos {{ i.meses }} {{ i.meses === 1 ? 'mes' : 'meses' }}.
-              @if (pagadoHasta(); as hasta) {
-                Tu suscripción está paga hasta el <b>{{ hasta | date: 'dd/MM/yyyy' }}</b>.
+    <!-- Estado del intento al que volvio el usuario: sale del servidor, no de la URL. Una sola region viva. -->
+    <div aria-live="polite" data-testid="pago-estado">
+      @if (referenciaInvalida()) {
+        <app-alerta tipo="advertencia" titulo="No encontramos ese pago">
+          <p>La referencia no corresponde a ningún pago de este centro.</p>
+        </app-alerta>
+      } @else if (intento(); as i) {
+        @switch (i.estado) {
+          @case ('APROBADO') {
+            <app-alerta tipo="exito" titulo="Pago aprobado">
+              <p data-testid="pago-aprobado">
+                Acreditamos {{ i.meses }} {{ i.meses === 1 ? 'mes' : 'meses' }}.
+                @if (pagadoHasta(); as hasta) {
+                  Tu suscripción está paga hasta el <b>{{ hasta | date: 'dd/MM/yyyy' }}</b>.
+                }
+              </p>
+              @if (soloPago()) {
+                <p class="alerta__acciones">
+                  <button
+                    type="button"
+                    class="boton"
+                    [disabled]="entrando()"
+                    (click)="entrarAlCentro()"
+                  >
+                    Entrar al centro
+                  </button>
+                </p>
               }
-            </p>
-          </app-alerta>
+            </app-alerta>
+          }
+          @case ('RECHAZADO') {
+            <app-alerta tipo="error" titulo="El pago fue rechazado">
+              <p data-testid="pago-rechazado">No se cobró nada.</p>
+              <p class="alerta__acciones">
+                <button type="button" class="boton boton--secundario" (click)="reintentar()">
+                  Reintentar
+                </button>
+              </p>
+            </app-alerta>
+          }
+          @case ('VENCIDO') {
+            <app-alerta tipo="advertencia" titulo="El pago venció">
+              <p class="alerta__acciones">
+                <button type="button" class="boton boton--secundario" (click)="reintentar()">
+                  Reintentar
+                </button>
+              </p>
+            </app-alerta>
+          }
+          @case ('DEVUELTO') {
+            <app-alerta tipo="advertencia" titulo="El pago fue devuelto">
+              <p>Si necesitás ayuda, comunicate con AKINE.</p>
+            </app-alerta>
+          }
+          @default {
+            <app-alerta tipo="info" titulo="Pendiente de acreditación">
+              <p data-testid="pago-pendiente">
+                @if (confirmando()) {
+                  Todavía estamos confirmando tu pago con Mercado Pago. Cuando se acredite, la
+                  suscripción se actualiza sola; podés volver más tarde.
+                } @else {
+                  Estamos confirmando tu pago…
+                }
+              </p>
+            </app-alerta>
+          }
         }
-        @case ('RECHAZADO') {
-          <app-alerta tipo="error" titulo="El pago fue rechazado">
-            <p data-testid="pago-rechazado">No se cobró nada.</p>
-            <p class="alerta__acciones">
-              <button type="button" class="boton boton--secundario" (click)="reintentar()">
-                Reintentar
-              </button>
-            </p>
-          </app-alerta>
-        }
-        @case ('VENCIDO') {
-          <app-alerta tipo="advertencia" titulo="El pago venció">
-            <p class="alerta__acciones">
-              <button type="button" class="boton boton--secundario" (click)="reintentar()">
-                Reintentar
-              </button>
-            </p>
-          </app-alerta>
-        }
-        @case ('DEVUELTO') {
-          <app-alerta tipo="advertencia" titulo="El pago fue devuelto">
-            <p>Si necesitás ayuda, comunicate con AKINE.</p>
-          </app-alerta>
-        }
-        @default {
-          <app-alerta tipo="info" titulo="Pendiente de acreditación">
-            <p data-testid="pago-pendiente">
-              @if (confirmando()) {
-                Todavía estamos confirmando tu pago con Mercado Pago. Cuando se acredite, la
-                suscripción se actualiza sola; podés volver más tarde.
-              } @else {
-                Estamos confirmando tu pago…
-              }
-            </p>
-          </app-alerta>
-        }
+      } @else if (confirmando()) {
+        <app-alerta tipo="info" titulo="Pendiente de acreditación">
+          <p data-testid="pago-pendiente">
+            Todavía estamos confirmando tu pago con Mercado Pago. Cuando se acredite, la suscripción
+            se actualiza sola; podés volver más tarde.
+          </p>
+        </app-alerta>
+      } @else if (siguiendo()) {
+        <app-alerta tipo="info" titulo="Pendiente de acreditación">
+          <p data-testid="pago-pendiente">Estamos confirmando tu pago…</p>
+        </app-alerta>
       }
-    }
+    </div>
 
     @if (sinPrecios()) {
       <p class="estado estado--vacio" data-testid="pago-no-disponible">{{ textoSinPago }}</p>
@@ -80,7 +109,7 @@
             max="12"
             step="1"
             [value]="meses()"
-            (change)="elegir($any($event.target).valueAsNumber)"
+            (change)="alCambiarLibre($event)"
           />
         </label>
       </div>
@@ -128,7 +157,7 @@
             <span>{{ h.creadoEn | date: 'dd/MM/yyyy' }}</span>
             <span>{{ h.meses }} {{ h.meses === 1 ? 'mes' : 'meses' }}</span>
             <span>{{ pesos(h.total) }}</span>
-            <span class="marca-estado">{{ h.estado }}</span>
+            <span class="marca-estado">{{ etiquetaDeEstado(h.estado) }}</span>
           </li>
         }
       </ul>

@@ -79,6 +79,30 @@ describe('SubscriptionPage', () => {
     httpMock.expectNone(() => true);
   });
 
+  it('en un centro sin acceso (solo pago) muestra el pago y no pide nada mas', () => {
+    let catalogos = 0;
+    planes.listPlans = () => {
+      catalogos++;
+      return of([]);
+    };
+    tenantContext.select({
+      organizationId: 1,
+      organizationName: 'Centro',
+      consultorioId: 10,
+      soloPago: true,
+    });
+    const fixture = TestBed.createComponent(SubscriptionPage);
+    fixture.detectChanges();
+
+    // Solo la pantalla de pago: ni suscripcion, ni catalogo, ni historico (todo eso da 404).
+    expect(fixture.nativeElement.querySelector('app-pago-de-suscripcion')).not.toBeNull();
+    expect(catalogos).toBe(0);
+    httpMock.expectNone((r) => r.url === URL_SUSCRIPCION);
+    // Las dos lecturas del propio bloque de pago salen de todas formas.
+    httpMock.expectOne((r) => r.url === `${URL_SUSCRIPCION}/cotizacion`).flush({ meses: 1 });
+    httpMock.expectOne((r) => r.url === `${URL_SUSCRIPCION}/pagos`).flush([]);
+  });
+
   it('muestra el estado de carga antes de la respuesta', () => {
     seleccionar();
     const fixture = TestBed.createComponent(SubscriptionPage);

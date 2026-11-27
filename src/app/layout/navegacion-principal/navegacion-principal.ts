@@ -137,13 +137,16 @@ export class NavegacionPrincipal {
     this.modoPlataforma() ? RUTA_INICIO_DE_PLATAFORMA : RUTA_INICIO,
   );
 
+  /** Centro sin acceso por falta de pago (modo solo pago): no hay pantallas que ofrecer. */
   protected readonly grupos = computed<readonly GrupoDeSecciones[]>(() =>
-    (this.modoPlataforma() ? GRUPOS_DE_PLATAFORMA : GRUPOS)
-      .map((grupo) => ({
-        ...grupo,
-        secciones: grupo.secciones.filter((seccion) => this.visible(seccion)),
-      }))
-      .filter((grupo) => grupo.secciones.length > 0),
+    this.tenant.soloPago()
+      ? []
+      : (this.modoPlataforma() ? GRUPOS_DE_PLATAFORMA : GRUPOS)
+          .map((grupo) => ({
+            ...grupo,
+            secciones: grupo.secciones.filter((seccion) => this.visible(seccion)),
+          }))
+          .filter((grupo) => grupo.secciones.length > 0),
   );
 
   private readonly url = toSignal(
@@ -178,7 +181,7 @@ export class NavegacionPrincipal {
 
   constructor() {
     effect(() => {
-      if (this.hayContexto() && !this.permisos.cargados()) {
+      if (this.hayContexto() && !this.tenant.soloPago() && !this.permisos.cargados()) {
         this.permisos.asegurarCargados();
       }
     });

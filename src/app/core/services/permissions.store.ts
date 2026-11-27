@@ -1,5 +1,5 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
 
 import { MiCuentaService } from '../../api/generated/api/mi-cuenta.service';
 import { TenantContextStore } from './tenant-context.store';
@@ -141,6 +141,9 @@ export class PermissionsStore {
    * aislamiento que este store existe para evitar.
    */
   cargar(): Observable<void> {
+    if (this.tenant.soloPago()) {
+      return of(undefined);
+    }
     const epoca = this.tenant.contextEpoch();
     if (this.peticionEnVuelo !== null && this.peticionEnVuelo.epoca === epoca) {
       return this.peticionEnVuelo.flujo;
@@ -212,7 +215,12 @@ export class PermissionsStore {
    * ocultas, que es la degradacion correcta —la autoridad es el backend, que rechazaria igual—.
    */
   asegurarCargados(): void {
-    if (this.cargados() || this.cargaEnVuelo || !this.tenant.hasContext()) {
+    if (
+      this.cargados() ||
+      this.cargaEnVuelo ||
+      !this.tenant.hasContext() ||
+      this.tenant.soloPago()
+    ) {
       return;
     }
 

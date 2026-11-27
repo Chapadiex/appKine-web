@@ -114,6 +114,9 @@ export class SubscriptionPage {
   protected readonly contratacion = inject(ContratacionStore);
   private readonly tenantContext = inject(TenantContextStore);
 
+  /** Centro sin acceso por falta de pago: solo se puede pagar, el resto de las lecturas da 404. */
+  protected readonly soloPago = this.tenantContext.soloPago;
+
   /**
    * Terminos y condiciones de la cuenta (21/11/2026): version aceptada, cuando y enlace para
    * releerlos. Si la lectura falla, la tarjeta no se muestra.
@@ -255,6 +258,9 @@ export class SubscriptionPage {
       this.tenantContext.contextEpoch();
       untracked(() => this.cargar());
     });
+    if (this.soloPago()) {
+      return;
+    }
     // Si el catalogo no se puede leer, la lista muestra lo que sale de la contratacion.
     this.planes.listPlans().subscribe({
       next: (planes) => this.catalogo.set(planes),
@@ -267,7 +273,7 @@ export class SubscriptionPage {
 
   protected cargar(): void {
     const orgId = this.tenantContext.organizationId();
-    if (orgId === null) {
+    if (orgId === null || this.soloPago()) {
       this.estado.set({ tipo: 'sin-contexto' });
       return;
     }

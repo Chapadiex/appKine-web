@@ -39,7 +39,7 @@ export class SedeActivaStore {
   /** Lee la ficha si no esta leida para este contexto. Idempotente: no repite lecturas. */
   asegurarCargada(): void {
     const epoca = this.tenant.contextEpoch();
-    if (this.vigente() !== null || this.epocaEnVuelo === epoca) {
+    if (this.vigente() !== null || this.epocaEnVuelo === epoca || this.tenant.soloPago()) {
       return;
     }
     const orgId = this.tenant.organizationId();
