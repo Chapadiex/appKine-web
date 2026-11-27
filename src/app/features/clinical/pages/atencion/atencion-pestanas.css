@@ -115,8 +115,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
     'evaluacion tratamiento'
-    'mediciones notas'
-    'mediciones cierre';
+    'mediciones notas';
   gap: var(--esp-6);
   align-items: start;
 }
@@ -142,10 +141,6 @@
   grid-area: notas;
 }
 
-.atencion--continua > .atencion__panel--cierre {
-  grid-area: cierre;
-}
-
 @media (max-width: 64rem) {
   .atencion--continua {
     grid-template-columns: minmax(0, 1fr);
@@ -153,8 +148,7 @@
       'evaluacion'
       'tratamiento'
       'mediciones'
-      'notas'
-      'cierre';
+      'notas';
   }
 }
 
@@ -591,30 +585,16 @@
 }
 
 /*
- * Notas y cierre en un mismo sector (27/11/2026): el cierre va pegado debajo de las notas y, mientras
+ * Notas y cierre en un mismo sector (27/11/2026): el cierre va al final de las notas y, mientras
  * se edita, en una sola fila: «Cierre», la asistencia y «Cerrar la atención» a la derecha. Lo que
  * aparece al elegir «Vino» (nota, tolerancia, conducta) baja debajo, a todo el ancho.
  */
-@media (min-width: 64.01rem) {
-  .atencion--continua > .atencion__panel--notas {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  .atencion--continua > .atencion__panel--cierre {
-    margin-top: calc(-1 * var(--esp-6));
-    border-top-style: dashed;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-}
-
 .atencion__panel--cierre:has(> fieldset) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-3) var(--esp-5);
-  padding-block: var(--esp-4);
+  padding-block: var(--esp-4) 0;
 }
 
 .atencion__panel--cierre:has(> fieldset) > * {
@@ -712,4 +692,28 @@
 /* Sin hueco debajo de las notas: el pie sólo ocupa lugar cuando dice «Último guardado». */
 .atencion__panel--notas .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
   display: none;
+}
+
+/*
+ * El cierre vive dentro de la tarjeta de las notas, al final, separado por una línea (27/11/2026):
+ * no es un bloque aparte de la grilla.
+ */
+.atencion__cierre {
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: var(--borde-fino) solid var(--color-borde);
+  scroll-margin-top: 6rem;
+}
+
+.atencion__panel--notas {
+  display: flex;
+  flex-direction: column;
+}
+
+.atencion__panel--notas > .atencion__cierre {
+  margin-top: auto;
+}
+
+.atencion__panel--notas > app-texto-opcional {
+  margin-bottom: var(--esp-4);
 }
