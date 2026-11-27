@@ -1,0 +1,50 @@
+.precios__titulo {
+  margin: 0 0 var(--esp-2);
+  font-size: 1.125rem;
+}
+
+.precios__subtitulo {
+  margin: var(--esp-4) 0 var(--esp-2);
+  font-size: 1rem;
+}
+
+.precios__nota {
+  margin: 0 0 var(--esp-3);
+  color: var(--color-texto-secundario);
+}
+
+.precios__iva {
+  margin-left: var(--esp-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+.precios__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--esp-3);
+}
+
+.precios__escalon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-2);
+}
+
+.precios__vigencia {
+  max-width: 18rem;
+  margin-top: var(--esp-3);
+}
+
+.precios__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.precios__lista {
+  margin: 0;
+  padding-left: var(--esp-4);
+}

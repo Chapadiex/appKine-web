@@ -70,5 +70,12 @@ export const routes: Routes = [
     title: 'AKINE - Catálogo de financiadores',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
+  {
+    // Precios de la suscripcion y descuentos por meses (27/11/2026, pago con Mercado Pago).
+    path: 'precios',
+    loadComponent: () => import('./pages/precios/precios-page').then((m) => m.PreciosPage),
+    title: 'AKINE - Precios',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
 ];

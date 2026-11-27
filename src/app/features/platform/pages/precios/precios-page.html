@@ -1,0 +1,244 @@
+<app-cabecera-de-pagina titulo="Precios">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Lo que paga cada centro por mes, con <b>IVA incluido</b>: un precio por plan, el segundo
+      servicio y la inteligencia artificial, más el descuento según los meses que pague de una vez.
+      Cambiar precios carga una tanda completa que rige desde la fecha indicada; lo ya pagado no se
+      modifica y la tanda anterior queda en el historial.
+    </p>
+  </app-ayuda>
+  <div cabeceraAcciones>
+    @if (listo() && !editando()) {
+      <button type="button" class="boton" (click)="abrirFormulario()">Cambiar precios</button>
+    }
+  </div>
+
+  <app-pestanas [pestanas]="pestanas" [etiqueta]="etiquetaDePestanas" />
+</app-cabecera-de-pagina>
+
+<div aria-live="polite">
+  @switch (estado().tipo) {
+    @case ('cargando') {
+      <p class="estado estado--cargando">Cargando precios&hellip;</p>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer los precios">
+        <p>{{ errorDeLectura()?.mensaje }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+        </p>
+      </app-alerta>
+    }
+  }
+</div>
+
+@if (listo(); as l) {
+  @if (editando()) {
+    <section class="tarjeta" aria-label="Cambiar precios">
+      <form (submit)="$event.preventDefault(); guardar()">
+        <h2 class="precios__titulo">Tanda nueva</h2>
+        <p class="precios__nota">
+          Cargá todos los precios y todos los escalones: la tanda reemplaza a la anterior completa.
+          Montos en pesos por mes, IVA incluido.
+        </p>
+
+        @if (errorDeEnvio(); as error) {
+          <app-alerta tipo="error" titulo="No pudimos cargar los precios">
+            <p>{{ error.mensaje }}</p>
+          </app-alerta>
+        }
+
+        <div class="precios__rejilla">
+          @for (fila of filasDePrecio(); track fila.rotulo; let i = $index) {
+            <div class="campo">
+              <label [for]="'precio-' + i">{{ fila.rotulo }}</label>
+              <input
+                [id]="'precio-' + i"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0,00"
+                [value]="fila.monto"
+                (input)="cambiarMonto(i, $any($event.target).value)"
+                (blur)="formatearMonto(i)"
+              />
+            </div>
+          }
+        </div>
+
+        <h3 class="precios__subtitulo">Descuento por meses pagados</h3>
+        @for (escalon of filasDeEscalon(); track $index; let i = $index) {
+          <div class="precios__escalon">
+            <div class="campo">
+              <label [for]="'escalon-meses-' + i">Desde (meses)</label>
+              <input
+                [id]="'escalon-meses-' + i"
+                type="number"
+                min="2"
+                max="12"
+                [value]="escalon.mesesDesde"
+                (input)="cambiarEscalon(i, 'mesesDesde', $any($event.target).value)"
+              />
+            </div>
+            <div class="campo">
+              <label [for]="'escalon-porcentaje-' + i">Descuento (%)</label>
+              <input
+                [id]="'escalon-porcentaje-' + i"
+                type="number"
+                min="0"
+                max="50"
+                step="0.01"
+                [value]="escalon.porcentaje"
+                (input)="cambiarEscalon(i, 'porcentaje', $any($event.target).value)"
+              />
+            </div>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [attr.aria-label]="'Quitar el escalón ' + (i + 1)"
+              (click)="quitarEscalon(i)"
+            >
+              Quitar
+            </button>
+          </div>
+        }
+        <p>
+          <button type="button" class="boton boton--secundario" (click)="agregarEscalon()">
+            <app-icono nombre="agregar" />
+            Agregar escalón
+          </button>
+        </p>
+
+        <div class="campo precios__vigencia">
+          <label for="precios-vigente-desde">Rige desde</label>
+          <input
+            id="precios-vigente-desde"
+            type="datetime-local"
+            [value]="vigenteDesde()"
+            (input)="vigenteDesde.set($any($event.target).value)"
+          />
+          <span class="campo__ayuda">Si lo dejás vacío, rige desde ahora.</span>
+        </div>
+
+        <div class="acciones acciones--pie">
+          <button type="button" class="boton boton--secundario" (click)="cancelar()">
+            Cancelar
+          </button>
+          <button type="submit" class="boton" [disabled]="enviando()">
+            {{ enviando() ? 'Guardando…' : 'Cargar precios' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="tarjeta" aria-label="Precios vigentes">
+    <h2 class="precios__titulo">Vigentes <span class="precios__iva">IVA incluido</span></h2>
+    @if ((l.vigentes.precios ?? []).length === 0) {
+      <app-estado-vacio
+        titulo="Todavía no hay precios cargados."
+        texto="Sin precios no se ofrece el pago en línea. Usá «Cambiar precios» para cargar la primera tanda."
+      />
+    } @else {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Precios vigentes">
+        <table class="tabla">
+          <caption class="visualmente-oculto">
+            Precio mensual vigente de cada plan, del segundo servicio y de la inteligencia
+            artificial, con IVA incluido.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Concepto</th>
+              <th scope="col" class="precios__num">Por mes</th>
+              <th scope="col">Rige desde</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (precio of l.vigentes.precios; track $index) {
+              <tr>
+                <th scope="row">{{ rotuloDe(precio.concepto, precio.codigo) }}</th>
+                <td class="precios__num">{{ pesos(precio.montoMensual) }}</td>
+                <td>{{ fecha(precio.vigenteDesde) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if ((l.vigentes.escalones ?? []).length > 0) {
+      <h3 class="precios__subtitulo">Descuento por meses pagados</h3>
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Escalones de descuento">
+        <table class="tabla">
+          <caption class="visualmente-oculto">
+            Descuento que se aplica según los meses que paga el centro de una vez.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Desde</th>
+              <th scope="col" class="precios__num">Descuento</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (escalon of l.vigentes.escalones; track $index) {
+              <tr>
+                <th scope="row">{{ escalon.mesesDesde }} meses</th>
+                <td class="precios__num">{{ escalon.porcentaje }} %</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="tarjeta" aria-label="Historial de precios">
+    <h2 class="precios__titulo">Historial</h2>
+    @if (l.historial.length === 0) {
+      <p class="precios__nota">Todavía no se cargó ninguna tanda.</p>
+    } @else {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tandas de precios">
+        <table class="tabla">
+          <caption class="visualmente-oculto">
+            Tandas de precios cargadas, de la más nueva a la más vieja.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Rige desde</th>
+              <th scope="col">Precios (por mes, IVA incluido)</th>
+              <th scope="col">Descuentos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tanda of l.historial; track $index) {
+              <tr>
+                <th scope="row">{{ fecha(desdeDeLaTanda(tanda)) }}</th>
+                <td>
+                  <ul class="precios__lista">
+                    @for (precio of tanda.precios; track $index) {
+                      <li>
+                        {{ rotuloDe(precio.concepto, precio.codigo) }}:
+                        {{ pesos(precio.montoMensual) }}
+                      </li>
+                    }
+                  </ul>
+                </td>
+                <td>
+                  @if ((tanda.escalones ?? []).length === 0) {
+                    Sin descuentos
+                  } @else {
+                    <ul class="precios__lista">
+                      @for (escalon of tanda.escalones; track $index) {
+                        <li>{{ escalon.mesesDesde }} meses: {{ escalon.porcentaje }} %</li>
+                      }
+                    </ul>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

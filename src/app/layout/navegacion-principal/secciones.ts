@@ -5,6 +5,7 @@ import {
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_INICIO_DE_PLATAFORMA,
   RUTA_PEDIDOS_DE_PRUEBA_DE_PLATAFORMA,
+  RUTA_PRECIOS_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_PLATAFORMA,
   RUTA_SUSCRIPCIONES_DE_PLATAFORMA,
 } from '../../features/platform/models/rutas-de-plataforma';
@@ -367,6 +368,7 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
       },
       { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
       { etiqueta: 'Catálogo de financiadores', ruta: RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA },
+      { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA },
     ],
   },
 ];
