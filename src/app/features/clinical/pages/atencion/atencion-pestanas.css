@@ -689,7 +689,6 @@
 @media (min-width: 64.01rem) {
   .atencion--continua {
     --alto-fila-1: 24.5rem;
-    --alto-fila-2: 19rem;
   }
 
   .atencion--continua > .atencion__panel--evaluacion,
@@ -698,10 +697,10 @@
     overflow-y: auto;
   }
 
+  /* El examen físico mide lo que su contenido (la tabla ya se limita a tres filas): no estira la
+     fila de las notas y el cierre. */
   .atencion--continua > .atencion__panel--mediciones {
-    align-self: start;
-    height: calc(var(--alto-fila-2) + 4.5rem);
-    overflow-y: auto;
+    align-self: stretch;
   }
 
   .atencion__panel--tratamiento > *,
