@@ -548,8 +548,8 @@
   flex-direction: column;
 }
 
-.atencion__panel--mediciones > * ::ng-deep > .tarjeta,
-.atencion__panel--tratamiento > * ::ng-deep > .tarjeta {
+:host ::ng-deep .atencion__panel--mediciones > * > .tarjeta,
+:host ::ng-deep .atencion__panel--tratamiento > * > .tarjeta {
   flex: 1;
   margin: 0;
 }
