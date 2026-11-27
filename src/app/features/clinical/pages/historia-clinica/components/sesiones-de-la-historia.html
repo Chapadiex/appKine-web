@@ -50,11 +50,13 @@
             </span>
           </span>
           <a
-            class="boton boton--secundario boton--chico"
+            class="boton boton--secundario boton--chico sesiones__abrir"
+            title="Abrir la atención"
             [routerLink]="['/atencion/sesiones', sesion.id]"
           >
-            Abrir la atención<span class="visualmente-oculto">
-              del {{ sesion.dia }} de {{ sesion.mes }}</span
+            <app-icono nombre="ojo" />
+            <span class="visualmente-oculto"
+              >Abrir la atención del {{ sesion.dia }} de {{ sesion.mes }}</span
             >
           </a>
         </li>

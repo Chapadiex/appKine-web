@@ -683,3 +683,50 @@ button.timeline__boton:focus-visible {
 .historia__zona {
   grid-column: 1 / -1;
 }
+
+/*
+ * Sesiones en la columna derecha, compactas (27/11/2026): fecha chica, una línea de datos y abrir
+ * con un ícono.
+ */
+@media (min-width: 64rem) {
+  .historia__columnas {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  }
+}
+
+.historia__lateral {
+  position: sticky;
+  top: var(--esp-4);
+}
+
+.sesiones {
+  margin-top: var(--esp-3);
+}
+
+.sesiones__item {
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
+}
+
+.sesiones__fecha {
+  width: 2.5rem;
+  padding: 0.15rem 0;
+}
+
+.sesiones__dia {
+  font-size: var(--tipo-base);
+}
+
+.sesiones__titulo {
+  font-size: var(--tipo-sm);
+}
+
+.sesiones__meta {
+  font-size: var(--tipo-xs);
+}
+
+.sesiones__abrir {
+  inline-size: var(--alto-control-chico);
+  padding-inline: 0;
+  justify-content: center;
+}

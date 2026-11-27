@@ -15,6 +15,7 @@ import { Subscription } from 'rxjs';
 import { EventoClinicoResponse } from '../../../../../api/generated/model/evento-clinico-response';
 import { Ayuda } from '../../../../../shared/components/ayuda/ayuda';
 import { EstadoVacio } from '../../../../../shared/components/estado-vacio/estado-vacio';
+import { Icono } from '../../../../../shared/components/icono/icono';
 import { traducirErrorHistoria } from '../../../models/historia-errors';
 import { HistoriaClinicaApi, Justificacion } from '../../../services/historia-clinica-api';
 
@@ -77,7 +78,7 @@ function aLista(evento: EventoClinicoResponse, ahora: Date): SesionDeLaLista | n
  */
 @Component({
   selector: 'app-sesiones-de-la-historia',
-  imports: [RouterLink, Ayuda, EstadoVacio],
+  imports: [RouterLink, Ayuda, EstadoVacio, Icono],
   templateUrl: './sesiones-de-la-historia.html',
   styleUrl: '../historia-clinica.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
