@@ -18,7 +18,6 @@ import {
   PERMISO_COBRO_REGISTER,
   PERMISO_COLABORADOR_READ,
   PERMISO_CONVENIO_READ,
-  PERMISO_HC_READ,
   PERMISO_INSCRIPCION_READ,
   PERMISO_PACIENTE_READ,
   PERMISO_PRODUCTO_READ,
@@ -198,12 +197,12 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Pacientes',
     icono: 'pacientes',
     secciones: [
-      { etiqueta: 'Padrón', ruta: '/pacientes', permisos: [PERMISO_PACIENTE_READ] },
+      // Un solo enlace (27/11/2026): el padrón de personas. La historia clínica se abre desde el paciente.
       {
-        etiqueta: 'Historias clínicas',
-        ruta: '/historia-clinica',
-        permisos: [PERMISO_HC_READ],
-        servicio: 'KINESIOLOGIA',
+        etiqueta: 'Pacientes',
+        ruta: '/pacientes',
+        permisos: [PERMISO_PACIENTE_READ],
+        tambien: ['/historia-clinica'],
       },
     ],
   },

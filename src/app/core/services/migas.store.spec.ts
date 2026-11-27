@@ -8,7 +8,7 @@ const nombre = signal('Pérez, Ana');
 @Component({ template: '' })
 class Pantalla {
   readonly migas = publicarMigas(() => [
-    { etiqueta: 'Padrón', ruta: '/pacientes' },
+    { etiqueta: 'Pacientes', ruta: '/pacientes' },
     { etiqueta: nombre() },
   ]);
 }
@@ -25,11 +25,11 @@ describe('MigasStore', () => {
   it('una pantalla publica mientras vive, se actualiza sola y se retira al destruirse', () => {
     const fixture = TestBed.createComponent(Pantalla);
     fixture.detectChanges();
-    expect(etiquetas(store.migas())).toEqual(['Padrón', 'Pérez, Ana']);
+    expect(etiquetas(store.migas())).toEqual(['Pacientes', 'Pérez, Ana']);
 
     nombre.set('Pérez, Ana María');
     TestBed.tick();
-    expect(etiquetas(store.migas())).toEqual(['Padrón', 'Pérez, Ana María']);
+    expect(etiquetas(store.migas())).toEqual(['Pacientes', 'Pérez, Ana María']);
 
     fixture.destroy();
     expect(store.migas()).toEqual([]);
