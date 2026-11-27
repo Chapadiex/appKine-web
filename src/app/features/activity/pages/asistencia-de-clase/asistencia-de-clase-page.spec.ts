@@ -329,28 +329,6 @@ describe('AsistenciaDeClasePage', () => {
     expect(texto(fixture)).toContain('Se guardaron 1 participante.');
   });
 
-  it('las observaciones avisan que son operativas y viajan con la marca (U-46 d)', async () => {
-    const fixture = await montar('EN_CURSO');
-    expect(el(fixture).querySelector('#observaciones-1')).toBeNull();
-    radio(fixture, 1, 'PRESENTE');
-
-    const campo = el(fixture).querySelector('#observaciones-1') as HTMLInputElement;
-    expect(campo).not.toBeNull();
-    const aviso = el(fixture).querySelector(`#${campo.getAttribute('aria-describedby')}`);
-    expect(aviso?.textContent).toContain('Operativas: no anotes datos de salud');
-
-    campo.value = '  Llego a los 10 minutos ';
-    campo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    boton(fixture, 'Guardar asistencia').click();
-    const pedido = httpMock.expectOne(`${BASE}/asistencias/lote`);
-    expect(pedido.request.body).toEqual({
-      items: [{ inscripcionId: 1, resultado: 'PRESENTE', observaciones: 'Llego a los 10 minutos' }],
-    });
-    pedido.flush({ exitosos: 1, fallidos: 0, items: [{ inscripcionId: 1, resultado: {} }] });
-    await responderDetalle(fixture, detalle('EN_CURSO'));
-  });
-
   it('ofrece la atención clínica de la clase (AKINE-08.05)', async () => {
     const fixture = await montar('REALIZADA');
     expect(el(fixture).querySelector(`a[href="/atencion/clases/${CLASE}"]`)).not.toBeNull();

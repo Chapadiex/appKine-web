@@ -161,8 +161,6 @@ export class AsistenciaDeClasePage {
   protected readonly tieneLugar = tieneLugar;
   protected readonly hora = horaEnZona;
   protected readonly fechaHora = fechaHoraEnZona;
-  /** Leyenda del campo de observaciones (U-46 d): el contrato las declara operativas. */
-  protected readonly avisoObservaciones = 'Operativas: no anotes datos de salud.';
 
   protected readonly estado = signal<EstadoCarga>({ tipo: 'cargando' });
   protected readonly pagina = signal(0);
@@ -389,20 +387,6 @@ export class AsistenciaDeClasePage {
     if (motivo.trim() !== '') {
       this.faltanMotivos.update((ids) => ids.filter((otro) => otro !== id));
     }
-  }
-
-  protected escribirObservaciones(
-    participante: ParticipanteOperativo,
-    observaciones: string,
-  ): void {
-    const id = participante.inscripcion?.id;
-    const marca = id === undefined ? undefined : this.marcas().get(id);
-    if (id === undefined || marca === undefined) {
-      return;
-    }
-    const siguiente = new Map(this.marcas());
-    siguiente.set(id, { ...marca, observaciones });
-    this.marcas.set(siguiente);
   }
 
   /** Marca presentes a los que tienen lugar y nadie resolvio todavia. No toca lo registrado. */

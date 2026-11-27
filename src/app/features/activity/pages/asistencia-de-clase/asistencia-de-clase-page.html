@@ -282,24 +282,6 @@
                               }
                             </div>
                           }
-                          @if (marcaDe(p); as marca) {
-                            <div class="campo observaciones-asistencia">
-                              <label [for]="'observaciones-' + p.inscripcion?.id">
-                                Observaciones (opcional)
-                              </label>
-                              <input
-                                [id]="'observaciones-' + p.inscripcion?.id"
-                                type="text"
-                                maxlength="500"
-                                [value]="marca.observaciones ?? ''"
-                                [attr.aria-describedby]="'aviso-observaciones-' + p.inscripcion?.id"
-                                (input)="escribirObservaciones(p, $any($event.target).value)"
-                              />
-                              <p [id]="'aviso-observaciones-' + p.inscripcion?.id" class="ayuda">
-                                {{ avisoObservaciones }}
-                              </p>
-                            </div>
-                          }
                         } @else {
                           <span class="ayuda">Sin lugar en la clase</span>
                         }
