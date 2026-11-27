@@ -717,3 +717,27 @@
 .atencion__panel--notas > app-texto-opcional {
   margin-bottom: var(--esp-4);
 }
+
+/* Título de las notas con su «?» y la línea debajo, como los de examen físico y tratamiento. */
+.atencion__titulo-con-linea {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding-bottom: var(--esp-3);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.atencion__titulo-con-linea > .atencion__titulo-panel {
+  margin: 0;
+}
+
+/* El rótulo del campo de notas sólo para el lector de pantalla: lo explica el «?» del título. */
+:host ::ng-deep .atencion__notas-campo .texto-opcional__etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

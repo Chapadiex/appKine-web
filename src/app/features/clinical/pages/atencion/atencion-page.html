@@ -635,7 +635,20 @@
 
     <!-- 4. Notas -->
     <section class="atencion__panel atencion__panel--notas" id="panel-notas" aria-label="Notas">
-      <h2 class="atencion__titulo-panel">Notas</h2>
+      <div class="atencion__titulo-con-linea">
+        <h2 class="atencion__titulo-panel">Notas</h2>
+        <app-ayuda titulo="Notas">
+          <p>Lo que quieras anotar de la sesión. Es opcional.</p>
+          <p>
+            Se guarda solo después de un momento sin escribir, o con <b>Guardar</b>. Con un
+            conflicto con otra pestaña el guardado automático se frena hasta que lo resuelvas.
+          </p>
+          <p>
+            Si el paciente vino, al cerrar estas notas quedan como la nota de cierre: tienen que
+            decir qué se hizo en la sesión.
+          </p>
+        </app-ayuda>
+      </div>
       @if (cerrada()) {
         @if (notasDelBorrador(atencion.borrador); as notasGuardadas) {
           <pre class="comparacion">{{ notasGuardadas }}</pre>
@@ -644,10 +657,9 @@
         }
       } @else {
         <app-texto-opcional
-          class="campo"
+          class="campo atencion__notas-campo"
           idCampo="atencion-notas"
-          etiqueta="Lo que quieras anotar"
-          descripcion="Se guarda solo después de un momento sin escribir. Con un conflicto con otra pestaña el guardado automático se frena hasta que lo resuelvas."
+          etiqueta="Notas de la sesión"
           [multilinea]="true"
           [filas]="8"
           [maxlength]="65000"
