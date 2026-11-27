@@ -1,3 +1,4 @@
+import { fechaNumerica } from './etiquetas-de-atencion';
 import { AdjuntoClinicoResponseCategoriaEnum } from '../../../api/generated/model/adjunto-clinico-response';
 import { AntecedenteResponseTipoEnum } from '../../../api/generated/model/antecedente-response';
 import { RegistrarEntradaClinicaRequestTipoEnum } from '../../../api/generated/model/registrar-entrada-clinica-request';
@@ -69,21 +70,11 @@ export function rotulo<T extends string>(
   return valor in catalogo ? catalogo[valor as T] : valor;
 }
 
-/** Un solo formateador: construir un `Intl.DateTimeFormat` cuesta, y esto se llama por fila. */
-const FECHA_Y_HORA = new Intl.DateTimeFormat('es-AR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
-
-/** Fecha y hora en palabras, en la zona del navegador: "3 de octubre de 2026, 14:05". */
+/** Fecha y hora en la zona del navegador, siempre dd/mm/aaaa: "03/10/2026 14:05". */
 export function fechaYHora(instante: string | undefined): string {
   if (instante === undefined || instante === '') {
     return '';
   }
   const fecha = new Date(instante);
-  return Number.isNaN(fecha.getTime()) ? '' : FECHA_Y_HORA.format(fecha);
+  return Number.isNaN(fecha.getTime()) ? '' : fechaNumerica(fecha);
 }

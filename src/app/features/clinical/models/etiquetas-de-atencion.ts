@@ -161,13 +161,24 @@ export function instanteEnPalabras(instante: string | undefined): string {
   if (Number.isNaN(fecha.getTime())) {
     return '';
   }
-  return new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(fecha);
+  return fechaNumerica(fecha);
+}
+
+const FECHA_NUMERICA = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "26/11/2026 21:37": siempre dd/mm/aaaa y la hora en 24 horas, sin la coma de Intl. */
+export function fechaNumerica(fecha: Date): string {
+  const partes = Object.fromEntries(
+    FECHA_NUMERICA.formatToParts(fecha).map((parte) => [parte.type, parte.value]),
+  );
+  return `${partes['day']}/${partes['month']}/${partes['year']} ${partes['hour']}:${partes['minute']}`;
 }
 
 /**
