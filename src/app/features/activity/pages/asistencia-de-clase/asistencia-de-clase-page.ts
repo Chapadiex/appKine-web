@@ -391,6 +391,13 @@ export class AsistenciaDeClasePage {
     }
   }
 
+  /** Sólo las deudas que piden revisión: las que salieron bien no necesitan estar a la vista. */
+  protected devengosARevisar(resumen: {
+    devengos: readonly DevengoDeItem[];
+  }): readonly DevengoDeItem[] {
+    return resumen.devengos.filter((devengo) => devengo.aviso);
+  }
+
   /** Marca presentes a los que tienen lugar y nadie resolvio todavia. No toca lo registrado. */
   protected presentesLosSinMarcar(): void {
     const siguiente = new Map(this.marcas());
@@ -441,7 +448,14 @@ export class AsistenciaDeClasePage {
     this.empezarAccion();
     this.api.registrarLote(ids.consultorioId, ids.claseId, items).subscribe({
       next: (resultado) => {
-        this.lote.set(resumirLote(resultado, nombres));
+        const resumen = resumirLote(resultado, nombres);
+        // Lo que salió bien se confirma con un aviso que se va solo; la tarjeta queda sólo para
+        // lo que hay que mirar: fallas y deudas a revisar (27/11/2026).
+        if (resumen.exitosos > 0) {
+          this.avisos.exito('Asistencia guardada');
+        }
+        const hayQueMirar = resumen.fallos.length > 0 || resumen.devengos.some((d) => d.aviso);
+        this.lote.set(hayQueMirar ? resumen : null);
         // Las que salieron bien ya estan en el servidor; las fallidas quedan para reintentar.
         const fallidas = new Set(
           (resultado.items ?? []).filter((i) => !i.resultado).map((i) => i.inscripcionId),

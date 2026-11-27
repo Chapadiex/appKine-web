@@ -95,6 +95,7 @@
                   class="boton boton--secundario boton--chico"
                   [disabled]="enviando() || pendientes().length > 0"
                   aria-describedby="ayuda-cierre"
+                  title="Al cerrar, quienes tenían lugar y nadie marcó quedan ausentes"
                   (click)="cerrar()"
                 >
                   <app-icono nombre="candado" />
@@ -118,7 +119,7 @@
           </p>
         }
         @if (puedeGestionarClase() && clase.estado === 'EN_CURSO' && puedeCerrarClase()) {
-          <p id="ayuda-cierre" class="ayuda">
+          <p id="ayuda-cierre" class="visualmente-oculto">
             Al cerrar, quienes tenian lugar y nadie marco quedan ausentes.
             @if (pendientes().length > 0) {
               Guarda o descarta los cambios antes de cerrar.
@@ -134,11 +135,7 @@
       <div aria-live="polite">
         @if (lote(); as resumen) {
           <section class="tarjeta" aria-labelledby="titulo-resultado-lote" akineFocoAlMontar>
-            <h2 id="titulo-resultado-lote">Resultado</h2>
-            <p class="estado estado--ok">
-              Se guardaron {{ resumen.exitosos }}
-              {{ resumen.exitosos === 1 ? 'participante' : 'participantes' }}.
-            </p>
+            <h2 id="titulo-resultado-lote">Para revisar</h2>
             @if (resumen.fallos.length > 0) {
               <p class="estado estado--error">
                 {{ resumen.fallos.length }} no se pudieron guardar y siguen marcados para
@@ -152,20 +149,10 @@
                 }
               </ul>
             }
-            @if (resumen.consumos.length > 0) {
-              <h3>Pases</h3>
-              <ul>
-                @for (consumo of resumen.consumos; track consumo.inscripcionId) {
-                  <li>
-                    <b>{{ consumo.nombre }}</b>: {{ consumo.texto }}
-                  </li>
-                }
-              </ul>
-            }
-            @if (resumen.devengos.length > 0) {
+            @if (devengosARevisar(resumen).length > 0) {
               <h3>Deudas de la clase</h3>
               <ul>
-                @for (devengo of resumen.devengos; track devengo.inscripcionId) {
+                @for (devengo of devengosARevisar(resumen); track devengo.inscripcionId) {
                   <li>
                     <b>{{ devengo.aviso ? 'Revisar: ' : '' }}{{ devengo.nombre }}</b
                     >: {{ devengo.texto }}
