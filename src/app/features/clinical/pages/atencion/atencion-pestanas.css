@@ -936,3 +936,15 @@
     height: 19.5rem;
   }
 }
+
+/*
+ * Todo más chico en la atención con mouse (27/11/2026): además de la letra, se reducen espacios,
+ * bordes y alturas fijas en la misma proporción para que la pantalla entre entera. En pantallas
+ * táctiles queda el tamaño normal, para tocar cómodo.
+ */
+@media (pointer: fine) and (min-width: 64.01rem) {
+  :host {
+    display: block;
+    zoom: 0.88;
+  }
+}
