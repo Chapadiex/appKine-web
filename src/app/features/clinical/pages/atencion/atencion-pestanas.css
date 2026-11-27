@@ -714,3 +714,30 @@
 .atencion__panel--notas .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
   display: none;
 }
+
+/*
+ * Notas sin hueco abajo (27/11/2026): cuando la fila es más alta que el texto (el examen físico de
+ * al lado manda), el campo de notas se estira y llena la tarjeta en vez de dejar espacio vacío.
+ */
+.atencion__panel--notas {
+  display: flex;
+  flex-direction: column;
+}
+
+.atencion__panel--notas > app-texto-opcional {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+:host ::ng-deep .atencion__panel--notas app-texto-opcional > span:has(> textarea),
+:host ::ng-deep .atencion__panel--notas app-texto-opcional > textarea {
+  display: flex;
+  flex: 1;
+}
+
+:host ::ng-deep .atencion__panel--notas app-texto-opcional textarea {
+  flex: 1;
+  width: 100%;
+}
