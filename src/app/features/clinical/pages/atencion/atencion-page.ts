@@ -1234,6 +1234,26 @@ export class AtencionPage {
   // -------------------------------------------------------------------------------------
 
   /** Rotulo visible de lo que quedo registrado en el cierre. Vacio si el campo no se cargo. */
+  /** Hay algo cargado en la evaluación: si no, el resumen de lectura lo dice. */
+  protected readonly hayEvaluacion = computed(
+    () =>
+      this.dolorEva() !== null ||
+      this.dolorZona() !== '' ||
+      this.dolorLateralidad() !== null ||
+      this.evolucion() !== null ||
+      this.objetivoSesion() !== '' ||
+      this.motivoClinico() !== '' ||
+      this.limitacionFuncional() !== '',
+  );
+
+  protected etiquetaDeLado(valor: string): string {
+    return etiquetaDe(LATERALIDADES, valor);
+  }
+
+  protected etiquetaDeEvolucion(valor: string): string {
+    return etiquetaDe(EVOLUCIONES, valor);
+  }
+
   protected etiquetaDeTolerancia(valor: string | undefined): string {
     return etiquetaDe(TOLERANCIAS, valor);
   }

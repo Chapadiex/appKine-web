@@ -948,3 +948,30 @@
     zoom: 0.88;
   }
 }
+
+/* Resumen de la evaluación en lectura: dato por dato en línea, los textos a todo el ancho. */
+.atencion__resumen-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-8);
+  margin: 0;
+}
+
+.atencion__resumen-lectura > div {
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.atencion__resumen-lectura dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.atencion__resumen-lectura dd {
+  margin: 0;
+  font-weight: var(--peso-semi);
+}
+
+.atencion__resumen-lectura--ancho {
+  flex-basis: 100%;
+}

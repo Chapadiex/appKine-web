@@ -476,11 +476,66 @@
     >
       @if (enmendando()) {
         <p class="ayuda">La evaluación se está corrigiendo en el panel de la enmienda.</p>
+      } @else if (cerrada()) {
+        <!-- En lectura, un resumen: sólo lo que se cargó (27/11/2026). -->
+        <div class="atencion__titulo-con-linea">
+          <h2 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h2>
+          @if (hayPrevia()) {
+            <p class="previa previa--en-fila">
+              <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
+            </p>
+          }
+        </div>
+        @if (hayEvaluacion()) {
+          <dl class="atencion__resumen-lectura">
+            @if (dolorEva() !== null) {
+              <div>
+                <dt>Dolor</dt>
+                <dd>{{ dolorEva() }}/10</dd>
+              </div>
+            }
+            @if (dolorZona()) {
+              <div>
+                <dt>Zona</dt>
+                <dd>{{ dolorZona() }}</dd>
+              </div>
+            }
+            @if (dolorLateralidad(); as lado) {
+              <div>
+                <dt>Lado</dt>
+                <dd>{{ etiquetaDeLado(lado) }}</dd>
+              </div>
+            }
+            @if (evolucion(); as evolucionElegida) {
+              <div>
+                <dt>Evolución</dt>
+                <dd>{{ etiquetaDeEvolucion(evolucionElegida) }}</dd>
+              </div>
+            }
+            @if (objetivoSesion()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Objetivo de la sesión</dt>
+                <dd>{{ objetivoSesion() }}</dd>
+              </div>
+            }
+            @if (motivoClinico()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Motivo clínico</dt>
+                <dd>{{ motivoClinico() }}</dd>
+              </div>
+            }
+            @if (limitacionFuncional()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Limitación funcional</dt>
+                <dd>{{ limitacionFuncional() }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p class="estado estado--vacio">No se cargó evaluación en esta atención.</p>
+        }
       } @else {
-        <!-- En lectura es el mismo formulario, deshabilitado: se ve igual que mientras se carga. -->
-        <fieldset class="atencion__lectura" [disabled]="cerrada()">
-          <ng-container *ngTemplateOutlet="formularioDeEvaluacion" />
-        </fieldset>
+        <ng-container *ngTemplateOutlet="formularioDeEvaluacion" />
       }
     </section>
 
