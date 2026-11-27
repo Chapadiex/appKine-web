@@ -564,3 +564,18 @@
 .atencion__panel > .grilla-12:last-child > .campo {
   margin-bottom: 0;
 }
+
+/*
+ * El aviso de «todavía no hay…» compacto dentro de la atención: a tamaño completo hacía más alta la
+ * tarjeta de tratamiento o de examen, y la evaluación de al lado se estiraba con un hueco abajo.
+ */
+:host ::ng-deep .atencion__panel .estado-vacio {
+  gap: var(--esp-2);
+  padding: var(--esp-5) var(--esp-6);
+}
+
+:host ::ng-deep .atencion__panel .estado-vacio__icono {
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--tipo-lg);
+}
