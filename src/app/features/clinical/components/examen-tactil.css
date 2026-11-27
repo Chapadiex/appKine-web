@@ -319,3 +319,24 @@
     display: none;
   }
 }
+
+/*
+ * Fila de carga pareja (27/11/2026): todo del mismo alto que el botón «+» (2,75rem), y en pantalla
+ * ancha la práctica toma el espacio que sobra en vez de dejar un hueco a la derecha.
+ */
+.carga-medicion {
+  --alto-control: 2.75rem;
+}
+
+.carga-medicion select,
+.carga-medicion input[type='text'],
+.carga-medicion input:not([type]) {
+  height: var(--alto-control);
+  min-height: var(--alto-control);
+}
+
+@media (min-width: 64.01rem) {
+  .carga-medicion--tratamiento {
+    grid-template-columns: minmax(10rem, 1fr) auto auto auto auto;
+  }
+}
