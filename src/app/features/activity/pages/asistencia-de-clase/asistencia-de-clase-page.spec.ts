@@ -315,11 +315,6 @@ describe('AsistenciaDeClasePage', () => {
     expect(texto(fixture)).toContain('la deuda de la clase ya tiene cobros y sigue vigente');
   });
 
-  it('ofrece la atención clínica de la clase (AKINE-08.05)', async () => {
-    const fixture = await montar('REALIZADA');
-    expect(el(fixture).querySelector(`a[href="/atencion/clases/${CLASE}"]`)).not.toBeNull();
-  });
-
   it('descartar limpia las marcas pendientes', async () => {
     const fixture = await montar('EN_CURSO');
     radio(fixture, 1, 'PRESENTE_TARDE');

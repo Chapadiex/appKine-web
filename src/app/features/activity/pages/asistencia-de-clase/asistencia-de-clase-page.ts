@@ -11,7 +11,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { DetalleOperativoDeClase } from '../../../../api/generated/model/detalle-operativo-de-clase';
 import { EventoDeAsistencia } from '../../../../api/generated/model/evento-de-asistencia';
@@ -21,7 +20,6 @@ import {
   PERMISO_ASISTENCIA_MANAGE,
   PERMISO_CLASE_MANAGE,
   PERMISO_INSCRIPCION_MANAGE,
-  PERMISO_SESION_REGISTER,
 } from '../../../../core/models/permisos';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -64,7 +62,6 @@ import {
 } from '../../../../shared/components/tabla/orden-de-servidor';
 import { DetalleOperativoRequestParams } from '../../../../api/generated/api/asistencia-de-clases.serviceInterface';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -127,10 +124,8 @@ interface Historial {
 @Component({
   selector: 'app-asistencia-de-clase-page',
   imports: [
-    Ayuda,
     Icono,
     CabeceraDePagina,
-    RouterLink,
     Paginacion,
     FocoAlMontar,
     ColumnaOrdenable,
@@ -226,11 +221,6 @@ export class AsistenciaDeClasePage {
       (this.permisos.tiene(PERMISO_CLASE_MANAGE) &&
         this.permisos.tiene(PERMISO_ASISTENCIA_MANAGE) &&
         this.permisos.tiene(PERMISO_INSCRIPCION_MANAGE)),
-  );
-
-  /** Ofrece la atencion clinica de la clase (AKINE-08.05). Sin permisos cargados, se ofrece. */
-  protected readonly puedeAtender = computed(
-    () => !this.permisos.cargados() || this.permisos.tiene(PERMISO_SESION_REGISTER),
   );
 
   /** Respuesta mas nueva pedida: una vieja que llega tarde no pisa a la nueva. */

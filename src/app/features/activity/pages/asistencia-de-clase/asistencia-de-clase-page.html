@@ -6,25 +6,6 @@
       : 'Asistencia'
   "
 >
-  @if (puedeAtender()) {
-    <app-ayuda titulo="Sobre esta pantalla">
-      <p>
-        La atención clínica de la clase es la de cada participante que estuvo y fue derivado a un
-        caso.
-      </p>
-    </app-ayuda>
-  }
-  @if (puedeAtender()) {
-    <div cabeceraAcciones>
-      <a
-        class="boton boton--secundario boton--chico"
-        [routerLink]="['/atencion/clases', claseId()]"
-      >
-        <app-icono nombre="documento" />
-        Atención clínica de la clase
-      </a>
-    </div>
-  }
 </app-cabecera-de-pagina>
 
 @switch (estado().tipo) {
