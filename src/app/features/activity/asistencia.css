@@ -343,3 +343,20 @@
   inline-size: 1.5rem;
   block-size: 1.5rem;
 }
+
+/* «1 vez» y el reloj a la misma altura: sin el margen de .ayuda ni el desfase del botón. */
+.registrado__corregida > .ayuda {
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.registrado__corregida > app-ayuda {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.registrado__corregida ::ng-deep .ayuda-contextual__boton {
+  margin: 0;
+}
