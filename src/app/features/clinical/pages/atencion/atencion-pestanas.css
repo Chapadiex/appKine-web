@@ -1063,3 +1063,40 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/*
+ * Cierre en tres columnas (27/11/2026): asistencia, tolerancia y conducta apiladas en la primera;
+ * respuesta al tratamiento e indicaciones en la segunda y la tercera.
+ */
+.atencion__devoluciones {
+  grid-template-columns: minmax(12rem, max-content) minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-flow: row dense;
+}
+
+.atencion__devoluciones > div:not(.atencion__devoluciones--ancho) {
+  grid-column: 1;
+}
+
+.atencion__devoluciones > .atencion__devoluciones--ancho {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+
+.atencion__devoluciones > .atencion__devoluciones--ancho:last-child {
+  grid-column: 3;
+}
+
+.atencion__devoluciones--ancho dd {
+  white-space: pre-line;
+}
+
+@media (max-width: 40rem) {
+  .atencion__devoluciones,
+  .atencion__devoluciones > div:not(.atencion__devoluciones--ancho),
+  .atencion__devoluciones > .atencion__devoluciones--ancho,
+  .atencion__devoluciones > .atencion__devoluciones--ancho:last-child {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
