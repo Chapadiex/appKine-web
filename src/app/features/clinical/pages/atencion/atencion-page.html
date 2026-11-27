@@ -768,46 +768,14 @@
         el paciente vino. Todo lo demás es opcional porque lo es.
       -->
       <div
-        class="atencion__panel--cierre atencion__cierre"
-        id="panel-cierre"
+        class="atencion__panel--cierre"
+        [class.atencion__cierre]="!cerrada()"
+        [attr.id]="cerrada() ? null : 'panel-cierre'"
         role="group"
         aria-label="Cierre"
       >
-        <h2 class="atencion__titulo-panel">Cierre</h2>
-        @if (cerrada()) {
-          @if (atencion.cierre; as cierre) {
-            <dl class="atencion__cierre-lectura">
-              <div>
-                <dt>Asistencia</dt>
-                <dd>{{ etiquetaDeAsistencia(cierre.asistencia) }}</dd>
-              </div>
-              @if (cierre.tolerancia) {
-                <div>
-                  <dt>Tolerancia</dt>
-                  <dd>{{ etiquetaDeTolerancia(cierre.tolerancia) }}</dd>
-                </div>
-              }
-              @if (cierre.proximaConducta) {
-                <div>
-                  <dt>Próxima conducta</dt>
-                  <dd>{{ etiquetaDeConducta(cierre.proximaConducta) }}</dd>
-                </div>
-              }
-              @if (cierre.respuestaTratamiento) {
-                <div class="atencion__cierre-lectura--ancho">
-                  <dt>Respuesta al tratamiento</dt>
-                  <dd>{{ cierre.respuestaTratamiento }}</dd>
-                </div>
-              }
-              @if (cierre.indicaciones) {
-                <div class="atencion__cierre-lectura--ancho">
-                  <dt>Indicaciones</dt>
-                  <dd>{{ cierre.indicaciones }}</dd>
-                </div>
-              }
-            </dl>
-          }
-        } @else {
+        @if (!cerrada()) {
+          <h2 class="atencion__titulo-panel">Cierre</h2>
           <fieldset
             class="grupo-plano"
             [attr.aria-describedby]="
@@ -1092,5 +1060,75 @@
         }
       </div>
     </section>
+
+    <!-- El cierre de una atención cerrada, en su propia tarjeta: asistencia y devoluciones. -->
+    @if (cerrada()) {
+      <section
+        class="atencion__panel atencion__panel--cierre-lectura"
+        id="panel-cierre"
+        aria-labelledby="titulo-cierre"
+      >
+        <div class="atencion__titulo-con-linea">
+          <h2 id="titulo-cierre" class="atencion__titulo-panel">Cierre</h2>
+        </div>
+        @if (atencion.cierre; as cierre) {
+          <dl class="atencion__devoluciones">
+            <div>
+              <dt>Asistencia</dt>
+              <dd>
+                <span
+                  class="marca-estado atencion__devolucion"
+                  [class.marca-estado--activa]="cierre.asistencia === 'PRESENTE'"
+                  [class.marca-estado--revocada]="cierre.asistencia !== 'PRESENTE'"
+                >
+                  <app-icono [nombre]="cierre.asistencia === 'PRESENTE' ? 'tilde' : 'cerrar'" />
+                  {{ etiquetaDeAsistencia(cierre.asistencia) }}
+                </span>
+              </dd>
+            </div>
+            @if (opcionDe(tolerancias, cierre.tolerancia); as opcion) {
+              <div>
+                <dt>Tolerancia</dt>
+                <dd>
+                  <span
+                    class="marca-estado atencion__devolucion"
+                    [class]="claseDeTono(opcion.tono)"
+                  >
+                    @if (opcion.icono) {
+                      <app-icono [nombre]="opcion.icono" />
+                    }
+                    {{ opcion.etiqueta }}
+                  </span>
+                </dd>
+              </div>
+            }
+            @if (opcionDe(conductas, cierre.proximaConducta); as opcion) {
+              <div>
+                <dt>Próxima conducta</dt>
+                <dd>
+                  <span
+                    class="marca-estado atencion__devolucion"
+                    [class]="claseDeTono(opcion.tono)"
+                  >
+                    @if (opcion.icono) {
+                      <app-icono [nombre]="opcion.icono" />
+                    }
+                    {{ opcion.etiqueta }}
+                  </span>
+                </dd>
+              </div>
+            }
+            <div class="atencion__devoluciones--ancho">
+              <dt>Respuesta al tratamiento</dt>
+              <dd>{{ cierre.respuestaTratamiento || '—' }}</dd>
+            </div>
+            <div class="atencion__devoluciones--ancho">
+              <dt>Indicaciones</dt>
+              <dd>{{ cierre.indicaciones || '—' }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+    }
   </div>
 }

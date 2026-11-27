@@ -994,3 +994,72 @@
     flex-shrink: 0;
   }
 }
+
+/*
+ * Cierre de una atención cerrada en su propia tarjeta, a todo el ancho (27/11/2026): la asistencia
+ * y las devoluciones (tolerancia, conducta) en pastillas con color e ícono, y los textos debajo.
+ */
+.atencion--continua {
+  grid-template-areas:
+    'evaluacion tratamiento'
+    'mediciones notas'
+    'cierre cierre';
+}
+
+.atencion--continua > .atencion__panel--cierre-lectura {
+  grid-area: cierre;
+}
+
+@media (max-width: 64rem) {
+  .atencion--continua {
+    grid-template-areas:
+      'evaluacion'
+      'tratamiento'
+      'mediciones'
+      'notas'
+      'cierre';
+  }
+}
+
+.atencion__devoluciones {
+  display: grid;
+  grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+  gap: var(--esp-4) var(--esp-8);
+  margin: 0;
+}
+
+.atencion__devoluciones > div {
+  display: grid;
+  gap: var(--esp-2);
+  align-content: start;
+}
+
+.atencion__devoluciones dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.atencion__devoluciones dd {
+  margin: 0;
+}
+
+.atencion__devoluciones--ancho {
+  grid-column: 1 / -1;
+}
+
+.atencion__devolucion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-semi);
+}
+
+.atencion__devolucion::before {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .atencion__devoluciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

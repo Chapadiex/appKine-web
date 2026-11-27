@@ -1254,6 +1254,27 @@ export class AtencionPage {
     return etiquetaDe(EVOLUCIONES, valor);
   }
 
+  /** La opción (con tono e ícono) que corresponde a un valor guardado, para el cierre en lectura. */
+  protected opcionDe(
+    opciones: readonly OpcionChip[],
+    valor: string | undefined,
+  ): OpcionChip | null {
+    return valor ? (opciones.find((opcion) => opcion.valor === valor) ?? null) : null;
+  }
+
+  /** Clase de la pastilla según el tono de la opción: verde, amarillo, rojo o neutra. */
+  protected claseDeTono(tono: OpcionChip['tono']): string {
+    const clase =
+      tono === 'mejor'
+        ? 'marca-estado--activa'
+        : tono === 'igual'
+          ? 'marca-estado--suspendida'
+          : tono === 'peor'
+            ? 'marca-estado--revocada'
+            : 'marca-estado--neutra';
+    return `marca-estado atencion__devolucion ${clase}`;
+  }
+
   protected etiquetaDeTolerancia(valor: string | undefined): string {
     return etiquetaDe(TOLERANCIAS, valor);
   }
