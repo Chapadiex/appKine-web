@@ -824,6 +824,14 @@
             (cerrar)="cierreAbierto.set(false)"
           >
             <div class="cierre-panel">
+              <!-- Micrófono rojo, como el de la evaluación y la ficha: dicta y carga los campos. -->
+              <div class="cierre-panel__dictado">
+                <span class="cierre-panel__dictado-texto">Dictar el cierre</span>
+                <app-dictado-de-cierre
+                  (cargar)="cargarDictadoDeCierre($event)"
+                  (problema)="avisarDictado($event)"
+                />
+              </div>
               <fieldset class="cierre-panel__grupo">
                 <legend class="cierre-panel__titulo">
                   <app-icono nombre="exito" />

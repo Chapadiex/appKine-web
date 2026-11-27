@@ -86,6 +86,8 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PropuestaDeEvaluacionDictada } from '../../../../api/generated/model/propuesta-de-evaluacion-dictada';
 import { Dictado } from '../../../../shared/dictado/dictado.directive';
 import { DictadoDeEvaluacion } from '../../components/dictado-de-evaluacion/dictado-de-evaluacion';
+import { DictadoDeCierre } from '../../components/dictado-de-cierre/dictado-de-cierre';
+import { CierreDictado } from '../../models/dictado-de-cierre';
 import { publicarMigas } from '../../../../core/services/migas.store';
 
 /** Milisegundos de quietud antes de que el autosave dispare. */
@@ -206,6 +208,7 @@ const ESPERA_AUTOSAVE = 1_500;
     PanelLateral,
     Dictado,
     DictadoDeEvaluacion,
+    DictadoDeCierre,
     Chips,
     Escala,
     Segmentado,
@@ -1271,6 +1274,30 @@ export class AtencionPage {
     }
     this.avisoCierre.set(null);
     this.cierreAbierto.set(true);
+  }
+
+  /**
+   * Carga en el panel lo que se entendió del dictado del cierre: sólo los campos reconocidos, y los
+   * textos se suman a lo que ya estaba escrito. No cierra: se confirma con el botón.
+   */
+  protected cargarDictadoDeCierre(dictado: CierreDictado): void {
+    if (dictado.tolerancia) {
+      this.tolerancia.set(dictado.tolerancia);
+    }
+    if (dictado.proximaConducta) {
+      this.proximaConducta.set(dictado.proximaConducta);
+    }
+    const sumar = (antes: string, nuevo: string | undefined) =>
+      nuevo ? (antes.trim() ? `${antes.trim()} ${nuevo}` : nuevo) : antes;
+    this.respuestaTratamiento.update((antes) => sumar(antes, dictado.respuestaTratamiento));
+    this.indicaciones.update((antes) => sumar(antes, dictado.indicaciones));
+    const cargado = [
+      dictado.tolerancia && 'tolerancia',
+      dictado.proximaConducta && 'próxima conducta',
+      dictado.respuestaTratamiento && 'respuesta al tratamiento',
+      dictado.indicaciones && 'indicaciones',
+    ].filter(Boolean);
+    this.avisos.exito('Dictado cargado', { descripcion: `Se completó: ${cargado.join(', ')}.` });
   }
 
   protected cerrar(): void {

@@ -845,3 +845,17 @@
 :host ::ng-deep .cierre-panel .chips-tactiles {
   gap: var(--esp-4);
 }
+
+/* El micrófono del cierre, arriba a la derecha del panel. */
+.cierre-panel__dictado {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+  margin-bottom: calc(-1 * var(--esp-5));
+}
+
+.cierre-panel__dictado-texto {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
