@@ -50,6 +50,12 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_FEATURE_NOT_AVAILABLE = 'https://akine.app/problems/feature-not-available',
 
+    HTTPS___AKINE_APP_PROBLEMS_PRECIO_NO_DEFINIDO = 'https://akine.app/problems/precio-no-definido',
+
+    HTTPS___AKINE_APP_PROBLEMS_PAGO_NO_ADMITIDO = 'https://akine.app/problems/pago-no-admitido',
+
+    HTTPS___AKINE_APP_PROBLEMS_PAGO_NO_DISPONIBLE = 'https://akine.app/problems/pago-no-disponible',
+
     HTTPS___AKINE_APP_PROBLEMS_PEDIDO_DE_PLAN_PENDIENTE = 'https://akine.app/problems/pedido-de-plan-pendiente',
 
     HTTPS___AKINE_APP_PROBLEMS_PEDIDO_SIN_CAMBIOS = 'https://akine.app/problems/pedido-sin-cambios',

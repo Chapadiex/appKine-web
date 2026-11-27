@@ -18,6 +18,10 @@ export interface CobroDeSuscripcionResponse {
      */
     id?: number;
     /**
+     * Intento de pago que lo origino; nulo en los cobros manuales
+     */
+    intentoId?: number | null;
+    /**
      * Meses cobrados
      */
     meses?: number;
@@ -25,6 +29,10 @@ export interface CobroDeSuscripcionResponse {
      * Nota libre de quien lo registro
      */
     nota?: string;
+    /**
+     * Como llego el cobro: MANUAL o MERCADO_PAGO
+     */
+    origen?: CobroDeSuscripcionResponseOrigenEnum;
     /**
      * Desde cuando cubre, instante UTC: el vencimiento anterior si todavia no habia llegado, o el momento del registro
      */
@@ -41,5 +49,15 @@ export interface CobroDeSuscripcionResponse {
      * Cuenta de plataforma que lo registro
      */
     registradoPor?: number;
+    /**
+     * Importe cobrado; nulo en los cobros manuales
+     */
+    total?: number | null;
 }
+export enum CobroDeSuscripcionResponseOrigenEnum {
+    MANUAL = 'MANUAL',
+    MERCADO_PAGO = 'MERCADO_PAGO'
+};
+
+
 

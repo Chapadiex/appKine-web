@@ -13,13 +13,34 @@ import { Observable }                                        from 'rxjs';
 
 import { AltaDeCentroRequest } from '../model/models';
 import { AltaDeCentroResponse } from '../model/models';
+import { CargarPreciosRequest } from '../model/models';
 import { ContratacionResponse } from '../model/models';
+import { CotizacionResponse } from '../model/models';
+import { CrearPagoRequest } from '../model/models';
+import { IntentoDePagoResponse } from '../model/models';
+import { PagoIniciadoResponse } from '../model/models';
+import { PreciosVigentesResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { UpdateContratacionRequest } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
 
+
+export interface CargarPreciosRequestParams {
+    cargarPreciosRequest: CargarPreciosRequest;
+}
+
+export interface CotizarSuscripcionRequestParams {
+    orgId: number;
+    meses: number;
+}
+
+export interface CrearPagoDeSuscripcionRequestParams {
+    orgId: number;
+    idempotencyKey: string;
+    crearPagoRequest: CrearPagoRequest;
+}
 
 export interface DarDeAltaCentroRequestParams {
     altaDeCentroRequest: AltaDeCentroRequest;
@@ -33,15 +54,58 @@ export interface GetContratacionDeOrganizacionRequestParams {
     orgId: number;
 }
 
+export interface ListarPagosDeSuscripcionRequestParams {
+    orgId: number;
+}
+
+export interface RecibirNotificacionDeMercadoPagoRequestParams {
+    xSignature?: string;
+    xRequestId?: string;
+    type?: string;
+    topic?: string;
+    dataId?: string;
+    id?: string;
+    body?: string;
+}
+
 export interface UpdateContratacionDeCentroRequestParams {
     orgId: number;
     updateContratacionRequest: UpdateContratacionRequest;
+}
+
+export interface VerPagoDeSuscripcionRequestParams {
+    orgId: number;
+    intentoId: string;
 }
 
 
 export interface ContratacionServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * Cargar una tanda de precios y descuentos
+     * Inserta una tanda completa (todos los precios y todos los escalones) con un mismo vigenteDesde, ahora si no se manda. Nunca edita ni borra lo anterior: lo vigente es la tanda de mayor vigenteDesde que ya llego. Los precios son finales, IVA incluido. Sin escalones, queda un escalon de 2 meses al 0 %. Queda auditado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/precios
+* @param requestParameters
+     */
+    cargarPrecios(requestParameters: CargarPreciosRequestParams, extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
+
+    /**
+     * Cotizar la contratacion del centro por una cantidad de meses
+     * Calcula lo que cuesta lo que el centro tiene contratado (plan, segundo servicio, IA) por 1 a 12 meses, con el descuento del mayor escalon que alcanza. Precios finales, IVA incluido. Si falta el precio de algo contratado, responde 409 precio-no-definido. Requiere tenant:update (el ORG_ADMIN del centro). Funciona aunque el pago en linea este apagado.
+     * @endpoint get /api/v1/organizations/{orgId}/subscription/cotizacion
+* @param requestParameters
+     */
+    cotizarSuscripcion(requestParameters: CotizarSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<CotizacionResponse>;
+
+    /**
+     * Pagar la suscripcion con Mercado Pago
+     * Cotiza lo contratado por los meses pedidos, crea el intento con ese total congelado y la preferencia de Checkout Pro, y devuelve la URL a la que redirigir. El cliente no manda montos. Idempotente por Idempotency-Key: la misma clave devuelve el mismo intento. Funciona con el centro en solo lectura o sin acceso por falta de pago. Requiere tenant:update. Con el pago en linea apagado responde 404.
+     * @endpoint post /api/v1/organizations/{orgId}/subscription/pagos
+* @param requestParameters
+     */
+    crearPagoDeSuscripcion(requestParameters: CrearPagoDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<PagoIniciadoResponse>;
 
     /**
      * Dar de alta un centro
@@ -68,11 +132,56 @@ export interface ContratacionServiceInterface {
     getContratacionDeOrganizacion(requestParameters: GetContratacionDeOrganizacionRequestParams, extraHttpRequestParams?: any): Observable<ContratacionResponse>;
 
     /**
+     * Historial de tandas de precios
+     * Todas las tandas cargadas, la de vigenteDesde mas nuevo primero. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/precios/historial
+*/
+    getHistorialDePrecios(extraHttpRequestParams?: any): Observable<Array<PreciosVigentesResponse>>;
+
+    /**
+     * Precios y descuentos vigentes, para la plataforma
+     * Lo mismo que el listado publico. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/precios
+*/
+    getPreciosDePlataforma(extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
+
+    /**
+     * Precios y descuentos vigentes de la suscripcion
+     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales (IVA incluido) y escalones de descuento por cantidad de meses. Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
+     * @endpoint get /api/v1/public/precios
+*/
+    getPreciosPublicos(extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
+
+    /**
+     * Pagos con Mercado Pago del centro
+     * Los ultimos 50 intentos de pago, el mas nuevo primero. Requiere tenant:update. Con el pago en linea apagado responde 404.
+     * @endpoint get /api/v1/organizations/{orgId}/subscription/pagos
+* @param requestParameters
+     */
+    listarPagosDeSuscripcion(requestParameters: ListarPagosDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<Array<IntentoDePagoResponse>>;
+
+    /**
+     * Notificacion de pago de Mercado Pago
+     * Publica: la llama Mercado Pago. Valida x-signature si viene, consulta el pago con el access token y lo aplica al intento por external_reference. Idempotente. Con el pago en linea apagado responde 404.
+     * @endpoint post /api/v1/public/mercadopago/notificaciones
+* @param requestParameters
+     */
+    recibirNotificacionDeMercadoPago(requestParameters: RecibirNotificacionDeMercadoPagoRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
      * Cambiar la contratacion de un centro
      * Reemplazo completo: plan ofrecido, servicios (al menos uno) y adicionales. Con contratar&#x3D;true una suscripcion en PRUEBA pasa a ACTIVA. Bajar de plan no toca lo que ya existe: solo rechaza las altas que excedan el tope nuevo. Reservado a la administracion de plataforma. Version vieja: 409 concurrent-modification.
      * @endpoint put /api/v1/platform/organizations/{orgId}/contratacion
 * @param requestParameters
      */
     updateContratacionDeCentro(requestParameters: UpdateContratacionDeCentroRequestParams, extraHttpRequestParams?: any): Observable<ContratacionResponse>;
+
+    /**
+     * Estado de un pago con Mercado Pago
+     * El estado real del intento, que es lo que muestra la pantalla al volver de Mercado Pago (no el status de la URL, que se puede editar). Requiere tenant:update. Con el pago en linea apagado responde 404.
+     * @endpoint get /api/v1/organizations/{orgId}/subscription/pagos/{intentoId}
+* @param requestParameters
+     */
+    verPagoDeSuscripcion(requestParameters: VerPagoDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<IntentoDePagoResponse>;
 
 }

@@ -87,8 +87,6 @@ api/invitaciones-recibidas.service.ts
 api/invitaciones-recibidas.serviceInterface.ts
 api/invitaciones.service.ts
 api/invitaciones.serviceInterface.ts
-api/liquidaciones.service.ts
-api/liquidaciones.serviceInterface.ts
 api/lista-de-espera.service.ts
 api/lista-de-espera.serviceInterface.ts
 api/manual.service.ts
@@ -109,6 +107,8 @@ api/ordenes-medicas.service.ts
 api/ordenes-medicas.serviceInterface.ts
 api/organizaciones.service.ts
 api/organizaciones.serviceInterface.ts
+api/pagos-de-la-plataforma.service.ts
+api/pagos-de-la-plataforma.serviceInterface.ts
 api/pases.service.ts
 api/pases.serviceInterface.ts
 api/pedidos-de-cambio-de-plan.service.ts
@@ -186,7 +186,6 @@ model/agenda-operativa.ts
 model/agenda-unificada.ts
 model/agenda.ts
 model/agregar-item-a-presentacion.ts
-model/ajuste-de-presentacion.ts
 model/ajuste-de-saldo-de-pase.ts
 model/alcance-de-serie.ts
 model/alerta-de-autorizacion-response.ts
@@ -219,7 +218,6 @@ model/autorizacion-elegible-response.ts
 model/autorizacion-response.ts
 model/avance-de-item.ts
 model/avance-del-plan.ts
-model/aviso-al-paciente.ts
 model/baja-de-adjunto-clinico-request.ts
 model/baja-de-adjunto-request.ts
 model/baja-de-antecedente-request.ts
@@ -241,7 +239,6 @@ model/calendario-sede-response.ts
 model/cambiar-caso-de-sesion.ts
 model/cambiar-fin-honorario-por-clase-request.ts
 model/cambiar-fin-precio-particular-request.ts
-model/cambiar-politica-de-agenda.ts
 model/cambio-de-agenda.ts
 model/cambio-de-suscripcion-response.ts
 model/cancel-invitacion-request.ts
@@ -251,6 +248,7 @@ model/cancelar-inscripcion.ts
 model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
+model/cargar-precios-request.ts
 model/caso-administrativo-response.ts
 model/caso-clinico.ts
 model/caso-de-agenda.ts
@@ -309,6 +307,8 @@ model/contexto-de-proxima-sesion.ts
 model/contratacion-response.ts
 model/convenio-aplicado.ts
 model/convenio-response.ts
+model/cotizacion-response.ts
+model/crear-pago-request.ts
 model/crear-plan-tratamiento-request.ts
 model/crear-presentacion.ts
 model/crear-producto.ts
@@ -342,7 +342,6 @@ model/created-membership-response.ts
 model/cuenta-corriente-de-financiador.ts
 model/cuentas-de-plataforma-response.ts
 model/cupos.ts
-model/dar-de-baja-saldo-de-obligacion.ts
 model/dar-de-baja-tratamiento.ts
 model/datos-administrativos-de-historia-response.ts
 model/datos-de-persona.ts
@@ -389,12 +388,13 @@ model/entrada-clinica-version-response.ts
 model/entrada-de-lista-de-espera.ts
 model/entrada-del-manual-response.ts
 model/equipo-del-caso-request.ts
+model/escalon-a-cargar.ts
+model/escalon-de-descuento-response.ts
 model/espacio-availability-response.ts
 model/espacio-de-agenda.ts
 model/espacio-habilitado.ts
 model/espacio-page-response.ts
 model/espacio-response.ts
-model/estado-de-cuenta-de-financiador.ts
 model/estado-del-motor-response.ts
 model/evaluacion-base.ts
 model/evaluacion-previa.ts
@@ -456,13 +456,11 @@ model/importacion-aranceles-response.ts
 model/importar-aranceles-request.ts
 model/imputacion-aplicada.ts
 model/imputacion-de-cobro.ts
-model/imputacion-de-ingreso.ts
 model/imputacion-en-tarjeta.ts
 model/imputar-saldo-a-favor.ts
 model/indicador-de-reporte-response.ts
 model/indicador-response.ts
 model/indice-del-manual-response.ts
-model/ingreso-de-financiador.ts
 model/ingreso-sin-inscripcion.ts
 model/iniciar-atencion-de-participante.ts
 model/iniciar-atencion-grupal-item.ts
@@ -473,6 +471,9 @@ model/inscripcion.ts
 model/instructor-adicional.ts
 model/instructores-de-clase.ts
 model/integrante-del-equipo.ts
+model/intento-de-pago-de-plataforma-response.ts
+model/intento-de-pago-page-response.ts
+model/intento-de-pago-response.ts
 model/interpretacion-dto.ts
 model/intervalo-horario-response.ts
 model/invitacion-preview-response.ts
@@ -489,7 +490,7 @@ model/libro-page-response.ts
 model/libro-response.ts
 model/limit-usage-response.ts
 model/linea-de-honorario.ts
-model/liquidacion-con-saldo.ts
+model/linea-response.ts
 model/liquidacion-de-honorarios.ts
 model/lista-de-espera-page.ts
 model/llamada-de-herramienta-del-asistente.ts
@@ -538,6 +539,7 @@ model/organization-response.ts
 model/pagina-de-movimientos-de-pase.ts
 model/pago-de-egreso.ts
 model/pago-de-financiador.ts
+model/pago-iniciado-response.ts
 model/panel-de-plataforma-response.ts
 model/parametro-de-tratamiento-leido.ts
 model/parametro-de-tratamiento.ts
@@ -572,12 +574,14 @@ model/platform-organization-page-response.ts
 model/platform-organization-response.ts
 model/platform-role-response.ts
 model/platform-subscription-response.ts
-model/politica-de-agenda.ts
 model/politica-de-enmienda.ts
 model/politica-de-prepago-request.ts
 model/practica-de-oferta.ts
 model/practicas-de-oferta-response.ts
+model/precio-a-cargar.ts
 model/precio-particular-response.ts
+model/precio-response.ts
+model/precios-vigentes-response.ts
 model/prepago-de-recepcion.ts
 model/presentacion-item.ts
 model/presentacion.ts
@@ -598,8 +602,6 @@ model/prueba-del-motor-response.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
 model/reabrir-caso-clinico-request.ts
-model/reasignacion-en-lote.ts
-model/reasignar-turnos-en-lote.ts
 model/recepcion.ts
 model/rechazar-pedido-de-plan-request.ts
 model/reclasificar-adjunto-clinico-request.ts
@@ -610,7 +612,6 @@ model/reemplazar-instructores-de-clase-request.ts
 model/reemplazar-practicas-request.ts
 model/reemplazar-profesional-de-sesion.ts
 model/register-account-request.ts
-model/registrar-ajuste-de-presentacion.ts
 model/registrar-antecedente-request.ts
 model/registrar-asistencia-lote.ts
 model/registrar-asistencia.ts
@@ -621,7 +622,6 @@ model/registrar-debito.ts
 model/registrar-egreso.ts
 model/registrar-entrada-clinica-request.ts
 model/registrar-factura-de-presentacion.ts
-model/registrar-ingreso-de-financiador.ts
 model/registrar-medicion.ts
 model/registrar-movimiento-de-caja.ts
 model/registrar-pago-de-egreso.ts
@@ -641,6 +641,7 @@ model/resend-activation-request.ts
 model/reservar-turno.ts
 model/resolve-catalogo-solicitud-request.ts
 model/resolver-autorizacion-request.ts
+model/resolver-pago-request.ts
 model/respuesta-asistente-response.ts
 model/resultado-de-accion.ts
 model/resultado-de-anulacion-de-pase.ts
@@ -651,7 +652,6 @@ model/resultado-de-cancelacion.ts
 model/resultado-de-cierre-de-clase.ts
 model/resultado-de-inscripcion.ts
 model/resultado-de-lote-de-asistencia.ts
-model/resultado-de-reasignacion-en-lote.ts
 model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
 model/resumen-de-honorarios.ts
@@ -662,7 +662,6 @@ model/revertir-consumo-request.ts
 model/revertir-derivacion.ts
 model/revertir-movimiento-de-caja.ts
 model/saldo-autorizacion-response.ts
-model/saldo-dado-de-baja.ts
 model/seccion-de-reporte-response.ts
 model/seccion-disponible-response.ts
 model/seccion-omitida-de-reporte-response.ts
@@ -708,7 +707,6 @@ model/timeline-response.ts
 model/total-por-medio-de-caja.ts
 model/totales-de-egresos-por-categoria.ts
 model/totales-de-egresos.ts
-model/tramo-de-antiguedad.ts
 model/transcripcion-de-dictado.ts
 model/transicion-de-plan.ts
 model/transicion-de-recepcion.ts
@@ -719,7 +717,6 @@ model/tratamiento-en-version.ts
 model/tratamiento-enmendado.ts
 model/tratamiento.ts
 model/turno-a-cancelar-en-lote.ts
-model/turno-a-reasignar-en-lote.ts
 model/turno-afectado-por-disponibilidad-response.ts
 model/turno-de-calendario.ts
 model/turno-de-consulta-request.ts
