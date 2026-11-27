@@ -1,7 +1,7 @@
 /**
  * El armador de la landing: con cuántas sedes, qué servicios y si suma IA, qué plan corresponde y
- * qué incluye (`appKine-api/docs/diseno/AKINE-landing-y-ofertas.md` §2). Sin precios: no están
- * definidos (§9.1).
+ * qué incluye (`appKine-api/docs/diseno/AKINE-landing-y-ofertas.md` §2). Los precios los pone la
+ * plataforma y se leen de `/public/precios` (`precios-del-armador.ts`).
  *
  * <p>Es texto de venta, no una regla del sistema: el tope de sedes lo hace cumplir el backend con
  * `plan_limit` y lo que se contrata lo carga la plataforma.

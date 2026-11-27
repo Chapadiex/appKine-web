@@ -231,3 +231,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.precio {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.precio p {
+  margin: 0;
+}
+
+.precio__mensual {
+  font-size: var(--tipo-lg);
+}
+
+.precio__descuento,
+.precio__iva {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

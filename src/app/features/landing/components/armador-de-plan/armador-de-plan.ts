@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
+import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
 import { OpcionChip } from '../../../../shared/components/chips/chips';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
@@ -12,12 +15,13 @@ import {
   recomendarPlan,
 } from '../../models/armador-de-plan';
 import { EleccionDelArmador } from '../../models/eleccion-del-armador';
+import { MESES_DEL_ARMADOR, cotizar, formatearPesos } from '../../models/precios-del-armador';
 import { RUTA_PRUEBA } from '../../models/rutas-de-landing';
 
 /**
  * Armador de la sección de planes: tres preguntas y el plan que corresponde con lo que incluye.
- * Sin precios (§9.1 del plan de la landing) y sin enviar nada: sólo orienta antes de pedir la
- * prueba.
+ * Los precios se leen una vez de `/public/precios`; si no llegan, el armador se ve sin montos. No
+ * envía nada: sólo orienta antes de pedir la prueba.
  */
 @Component({
   selector: 'app-armador-de-plan',
@@ -45,6 +49,13 @@ export class ArmadorDePlan {
   /** La elección vive en la página: el formulario del pedido de prueba la usa para precargarse. */
   protected readonly eleccion = inject(EleccionDelArmador);
 
+  protected readonly opcionesDeMeses: readonly OpcionChip[] = MESES_DEL_ARMADOR.map((m) => ({
+    valor: String(m),
+    etiqueta: m === 1 ? '1 mes' : `${m} meses`,
+  }));
+  protected readonly meses = signal(1);
+  private readonly precios = signal<PreciosVigentesResponse | null>(null);
+
   protected readonly planes = PLANES;
   protected readonly rutaPrueba = RUTA_PRUEBA;
 
@@ -62,6 +73,38 @@ export class ArmadorDePlan {
       ia: this.eleccion.ia(),
     }),
   );
+
+  /** Null si no hay precios cargados o falló la lectura: nada se muestra. */
+  protected readonly cotizacion = computed(() =>
+    cotizar(
+      this.precios(),
+      this.recomendacion().plan.codigo,
+      this.eleccion.servicios(),
+      this.eleccion.ia(),
+      this.meses(),
+    ),
+  );
+  protected readonly mensualTexto = computed(() => {
+    const c = this.cotizacion();
+    return c === null ? null : formatearPesos(c.mensual);
+  });
+  protected readonly totalTexto = computed(() => {
+    const c = this.cotizacion();
+    return c === null ? null : formatearPesos(c.total);
+  });
+
+  constructor() {
+    inject(ContratacionService)
+      .getPreciosPublicos()
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (p) => this.precios.set(p), error: () => this.precios.set(null) });
+  }
+
+  protected elegirMeses(valor: string | null): void {
+    if (valor !== null) {
+      this.meses.set(Number(valor));
+    }
+  }
 
   protected elegirSedes(valor: string | null): void {
     if (valor !== null) {

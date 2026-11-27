@@ -29,8 +29,7 @@
     </div>
 
     <p class="armador__nota">
-      Sin precios por ahora. La prueba de 30 días es gratis y arranca con todo, para que veas qué te
-      sirve antes de elegir.
+      La prueba de 30 días es gratis y arranca con todo, para que veas qué te sirve antes de elegir.
     </p>
   </div>
 
@@ -64,6 +63,28 @@
         </div>
       }
     </div>
+
+    @if (cotizacion(); as c) {
+      <div class="precio" aria-live="polite">
+        <app-segmentado
+          etiqueta="¿Por cuántos meses?"
+          [opciones]="opcionesDeMeses"
+          [valor]="'' + meses()"
+          (valorChange)="elegirMeses($event)"
+        />
+        <p class="precio__mensual">
+          <b>{{ mensualTexto() }}</b> por mes
+        </p>
+        <p class="precio__total">
+          Total por {{ meses() === 1 ? '1 mes' : meses() + ' meses' }}:
+          <b>{{ totalTexto() }}</b>
+          @if (c.porcentajeDescuento > 0) {
+            <span class="precio__descuento">({{ c.porcentajeDescuento }} % de descuento)</span>
+          }
+        </p>
+        <p class="precio__iva">IVA incluido</p>
+      </div>
+    }
 
     <a
       class="boton resultado__accion"
