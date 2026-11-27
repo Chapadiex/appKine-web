@@ -1023,7 +1023,7 @@ describe('AtencionPage', () => {
       responderBloques();
       await estabilizar(fixture);
 
-      expect(texto(fixture)).toContain('Atención en curso');
+      expect(texto(fixture)).toContain('En curso');
       expect(texto(fixture)).toContain('Participante de la clase grupal Rehabilitacion de rodilla');
       expect(texto(fixture)).not.toContain('clase 40');
       expect(fixture.nativeElement.querySelector('#atencion-caso')).toBeNull();
@@ -1043,7 +1043,7 @@ describe('AtencionPage', () => {
         );
       await estabilizar(fixture);
       expect(texto(fixture)).toContain('no existen');
-      expect(texto(fixture)).not.toContain('Atención en curso');
+      expect(texto(fixture)).not.toContain('En curso');
     });
   });
 
@@ -1125,7 +1125,7 @@ describe('AtencionPage', () => {
     httpMock.expectOne(esCierre()).flush(CASO_REQUERIDO, { status: 409, statusText: 'Conflict' });
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('exige un caso clínico');
-    expect(texto(fixture)).toContain('Atención en curso');
+    expect(texto(fixture)).toContain('En curso');
   });
 
   it('sin sesión:reassign no se ofrece reemplazar', async () => {

@@ -99,13 +99,12 @@
 
           <fieldset class="carga-medicion__lado">
             <legend>Lado</legend>
-            <app-chips
+            <app-eleccion-con-iconos
               id="medicion-lado"
               etiqueta="Lado"
               [opciones]="opcionesDeLado"
-              [deseleccionable]="false"
               [valor]="lado()"
-              (valorChange)="elegirLado(textoDe($event))"
+              (valorChange)="elegirLado($event ?? 'NO_APLICA')"
             />
           </fieldset>
 

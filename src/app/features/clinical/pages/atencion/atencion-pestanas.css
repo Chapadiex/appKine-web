@@ -112,23 +112,48 @@
 .atencion--continua {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'evaluacion tratamiento'
+    'mediciones notas'
+    'cierre cierre';
   gap: var(--esp-6);
   align-items: start;
 }
 
-.atencion--continua > * {
-  grid-column: 1 / -1;
+/*
+ * Mitad y mitad (27/11/2026): a la izquierda la evaluación, a la derecha el tratamiento aplicado,
+ * que es lo que se hizo en la sesión. Debajo, el examen físico y las notas; el cierre a todo el
+ * ancho.
+ */
+.atencion--continua > .atencion__panel--evaluacion {
+  grid-area: evaluacion;
 }
 
-.atencion--continua > .atencion__panel--mediciones,
 .atencion--continua > .atencion__panel--tratamiento {
-  grid-column: auto;
+  grid-area: tratamiento;
+}
+
+.atencion--continua > .atencion__panel--mediciones {
+  grid-area: mediciones;
+}
+
+.atencion--continua > .atencion__panel--notas {
+  grid-area: notas;
+}
+
+.atencion--continua > .atencion__panel--cierre {
+  grid-area: cierre;
 }
 
 @media (max-width: 64rem) {
-  .atencion--continua > .atencion__panel--mediciones,
-  .atencion--continua > .atencion__panel--tratamiento {
-    grid-column: 1 / -1;
+  .atencion--continua {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'evaluacion'
+      'tratamiento'
+      'mediciones'
+      'notas'
+      'cierre';
   }
 }
 
@@ -468,4 +493,25 @@
   font-size: var(--tipo-xl);
   font-weight: var(--peso-semi);
   line-height: 1.3;
+}
+
+/* Datos y acciones de la atención dentro de la cabecera de la página, en una sola fila. */
+.atencion__datos-cabecera .datos-atencion--en-linea {
+  font-size: var(--tipo-sm);
+}
+
+.atencion__acciones-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+}
+
+.atencion__acciones-cabecera .atencion__modo {
+  margin: 0;
+}
+
+.atencion__acciones-cabecera .atencion__ir-a-cierre {
+  margin: 0;
 }

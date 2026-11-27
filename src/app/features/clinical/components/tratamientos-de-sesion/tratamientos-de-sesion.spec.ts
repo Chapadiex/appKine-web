@@ -104,7 +104,7 @@ describe('TratamientosDeSesion', () => {
 
     // La zona escrita en "Otra…" del combo; el lado, un chip.
     escribir(fixture, '#tratamiento-zona', 'rodilla');
-    tocar(fixture, '#tratamiento-lateralidad', 'Der');
+    tocar(fixture, '#tratamiento-lateralidad', 'Derecha');
     escribir(fixture, '#tratamiento-duracion', '15');
     elegir(fixture, '#tratamiento-espacio', '30');
     apretar(fixture, 'Agregar un parámetro');
@@ -281,7 +281,7 @@ describe('TratamientosDeSesion', () => {
 
   it('avisa la lateralidad sin zona antes de que el servidor la rechace', async () => {
     const fixture = await montar();
-    tocar(fixture, '#tratamiento-lateralidad', 'Izq');
+    tocar(fixture, '#tratamiento-lateralidad', 'Izquierda');
     expect(texto(fixture)).toContain('sin decir de qué zona');
   });
 
@@ -377,7 +377,7 @@ describe('TratamientosDeSesion', () => {
   ) {
     const grupo = fixture.nativeElement.querySelector(selector) as HTMLElement;
     const chip = Array.from(grupo.querySelectorAll('button')).find(
-      (b) => (b.textContent ?? '').trim() === rotulo,
+      (b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim() === rotulo,
     );
     if (chip === undefined) {
       throw new Error(`No hay ningún chip rotulado "${rotulo}" en ${selector}.`);

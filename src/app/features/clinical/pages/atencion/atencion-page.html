@@ -26,6 +26,94 @@
       distintas y esta pantalla registra la segunda.
     </p>
   </app-ayuda>
+  <!--
+    Los datos de la atención y sus acciones en la misma fila del título (27/11/2026): al medio cuándo
+    empezó, el estado y el caso; a la derecha cuánto mostrar y "Cerrar ▸".
+  -->
+  @if (sesion(); as atencion) {
+    <div cabeceraContexto class="atencion__datos-cabecera">
+      <dl class="datos-atencion datos-atencion--en-linea">
+        <!--
+          Atencion de un participante de una clase (AKINE-08.05). Sin turno: Turno no es Clase. Su
+          caso lo fijo la derivacion clinica y no se cambia desde aca.
+        -->
+        @if (esGrupal()) {
+          <div>
+            <dt>Origen</dt>
+            <dd>
+              @if (atencion.claseTitulo) {
+                Participante de la clase grupal <b>{{ atencion.claseTitulo }}</b>
+              } @else {
+                Participante de una clase grupal
+              }
+            </dd>
+          </div>
+        }
+
+        <div>
+          <dt>Iniciada</dt>
+          <dd>{{ instanteEnPalabras(atencion.iniciadaEn) }}</dd>
+        </div>
+
+        @if (cerrada()) {
+          <div>
+            <dt>Cerrada</dt>
+            <dd>{{ instanteEnPalabras(atencion.cerradaEn) }}</dd>
+          </div>
+
+          <!--
+            El correlativo es por historia clinica, no un id de base: es "la sesion numero 8 de
+            este paciente", que es como el profesional la cuenta.
+          -->
+          <div>
+            <dt>Número de sesión</dt>
+            <dd>
+              <b>Sesión número {{ atencion.numeroSesion }}</b> de este paciente
+            </dd>
+          </div>
+        }
+
+        <!--
+          El estado ya lo dice la marca «En curso» y el caso su recuadro junto al título: acá sólo lo
+          que no se ve en otro lado (el número de sesión dentro del caso, o que no tiene caso).
+        -->
+        @if (atencion.casoId === undefined) {
+          <div>
+            <dt>Caso clínico</dt>
+            <dd>Sin caso</dd>
+          </div>
+        } @else if (!diagnosticoDeLaAtencion()) {
+          <div>
+            <dt>Caso clínico</dt>
+            <dd>{{ numeroDeCaso(atencion.casoId) }}</dd>
+          </div>
+        }
+        @if (atencion.numeroEnCaso !== undefined) {
+          <div>
+            <dt>Sesión del caso</dt>
+            <dd>{{ atencion.numeroEnCaso }}.ª</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  }
+  @if (sesion(); as atencion) {
+    <div cabeceraAcciones class="atencion__acciones-cabecera">
+      @if (!cerrada()) {
+        <!-- Cuánto mostrar de la evaluación: arriba, junto a Cerrar, para toda la atención. -->
+        <app-segmentado
+          class="atencion__modo"
+          etiqueta="Cuánto mostrar"
+          [opciones]="opcionesDeModo"
+          [valor]="modo()"
+          (valorChange)="cambiarModo($event === 'COMPLETA')"
+        />
+        <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
+          Cerrar ▸
+        </button>
+      }
+    </div>
+  }
 </app-cabecera-de-pagina>
 
 @if (abriendo()) {
@@ -332,91 +420,6 @@
     lectura.
   -->
   <div class="atencion atencion--continua">
-    <header class="atencion__cabecera" aria-labelledby="titulo-atencion">
-      <div class="atencion__resumen">
-        <h2 id="titulo-atencion">
-          @if (cerrada()) {
-            Atención cerrada
-          } @else {
-            Atención en curso
-          }
-        </h2>
-        <dl class="datos-atencion datos-atencion--en-linea">
-          <!--
-            Atencion de un participante de una clase (AKINE-08.05). Sin turno: Turno no es Clase. Su
-            caso lo fijo la derivacion clinica y no se cambia desde aca.
-          -->
-          @if (esGrupal()) {
-            <div>
-              <dt>Origen</dt>
-              <dd>
-                @if (atencion.claseTitulo) {
-                  Participante de la clase grupal <b>{{ atencion.claseTitulo }}</b>
-                } @else {
-                  Participante de una clase grupal
-                }
-              </dd>
-            </div>
-          }
-
-          <div>
-            <dt>Iniciada</dt>
-            <dd>{{ instanteEnPalabras(atencion.iniciadaEn) }}</dd>
-          </div>
-
-          @if (cerrada()) {
-            <div>
-              <dt>Cerrada</dt>
-              <dd>{{ instanteEnPalabras(atencion.cerradaEn) }}</dd>
-            </div>
-
-            <!--
-              El correlativo es por historia clinica, no un id de base: es "la sesion numero 8 de
-              este paciente", que es como el profesional la cuenta.
-            -->
-            <div>
-              <dt>Número de sesión</dt>
-              <dd>
-                <b>Sesión número {{ atencion.numeroSesion }}</b> de este paciente
-              </dd>
-            </div>
-          } @else {
-            <div>
-              <dt>Estado</dt>
-              <dd>{{ atencion.estado === 'BORRADOR' ? 'Borrador' : atencion.estado }}</dd>
-            </div>
-          }
-
-          <div>
-            <dt>Caso clínico</dt>
-            <dd>
-              @if (atencion.casoId !== undefined) {
-                {{ numeroDeCaso(atencion.casoId) }}
-                @if (atencion.numeroEnCaso !== undefined) {
-                  — sesión número {{ atencion.numeroEnCaso }} del caso
-                }
-              } @else {
-                Sin caso
-              }
-            </dd>
-          </div>
-        </dl>
-      </div>
-      @if (!cerrada()) {
-        <!-- Cuánto mostrar de la evaluación: arriba, junto a Cerrar, para toda la atención. -->
-        <app-segmentado
-          class="atencion__modo"
-          etiqueta="Cuánto mostrar"
-          [opciones]="opcionesDeModo"
-          [valor]="modo()"
-          (valorChange)="cambiarModo($event === 'COMPLETA')"
-        />
-        <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
-          Cerrar ▸
-        </button>
-      }
-    </header>
-
     <!-- 1. Evaluación -->
     <section
       class="atencion__panel atencion__panel--evaluacion"
@@ -439,7 +442,7 @@
         }
       } @else {
         <div class="atencion__fila-titulo">
-          <h3 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h3>
+          <h2 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h2>
           <app-ayuda titulo="Evaluación">
             <p>
               Ningún campo de esta pantalla es obligatorio. Un seguimiento normal se carga con el
@@ -633,7 +636,7 @@
 
     <!-- 4. Notas -->
     <section class="atencion__panel atencion__panel--notas" id="panel-notas" aria-label="Notas">
-      <h3 class="atencion__titulo-panel">Notas</h3>
+      <h2 class="atencion__titulo-panel">Notas</h2>
       @if (cerrada()) {
         @if (notasDelBorrador(atencion.borrador); as notasGuardadas) {
           <pre class="comparacion">{{ notasGuardadas }}</pre>
@@ -675,7 +678,7 @@
       el paciente vino. Todo lo demás es opcional porque lo es.
     -->
     <section class="atencion__panel atencion__panel--cierre" id="panel-cierre" aria-label="Cierre">
-      <h3 class="atencion__titulo-panel">Cierre</h3>
+      <h2 class="atencion__titulo-panel">Cierre</h2>
       @if (cerrada()) {
         @if (atencion.cierre; as cierre) {
           <dl class="datos-atencion">

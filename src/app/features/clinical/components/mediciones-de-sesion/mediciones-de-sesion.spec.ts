@@ -93,7 +93,7 @@ describe('MedicionesDeSesion', () => {
 
     // Modo táctil: con siete medidas o menos se eligen con un toque, y el lado también.
     tocar(fixture, '#medicion-definicion', 'Flexion de rodilla');
-    tocar(fixture, '#medicion-lado', 'Izq');
+    tocar(fixture, '#medicion-lado', 'Izquierda');
     escribir(fixture, '#medicion-valor', '97,5');
     apretar(fixture, 'Registrar la medición');
 
@@ -196,7 +196,7 @@ describe('MedicionesDeSesion', () => {
     const lado = fixture.nativeElement.querySelector(
       '#medicion-lado button[aria-pressed="true"]',
     ) as HTMLButtonElement | null;
-    expect(lado?.textContent?.trim()).toBe('Izq');
+    expect(lado?.getAttribute('aria-label')).toBe('Izquierda');
     httpMock.expectNone((p) => p.method === 'PUT');
   });
 
@@ -331,7 +331,7 @@ describe('MedicionesDeSesion', () => {
   function tocar(fixture: ComponentFixture<MedicionesDeSesion>, selector: string, rotulo: string) {
     const grupo = fixture.nativeElement.querySelector(selector) as HTMLElement;
     const chip = Array.from(grupo.querySelectorAll('button')).find((b) =>
-      (b.textContent ?? '').trim().startsWith(rotulo),
+      (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(rotulo),
     );
     if (chip === undefined) {
       throw new Error(`No hay ningún chip rotulado "${rotulo}" en ${selector}.`);

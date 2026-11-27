@@ -116,12 +116,13 @@
 
           <fieldset class="carga-medicion__lado">
             <legend>Lado</legend>
-            <app-chips
+            <app-eleccion-con-iconos
               id="tratamiento-lateralidad"
               etiqueta="Lado"
+              deseleccionable
               [opciones]="opcionesDeLado"
               [valor]="lateralidad()"
-              (valorChange)="elegirLateralidad(textoDe($event))"
+              (valorChange)="elegirLateralidad($event ?? '')"
             />
           </fieldset>
 
