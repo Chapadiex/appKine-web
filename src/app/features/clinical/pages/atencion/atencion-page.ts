@@ -406,7 +406,6 @@ export class AtencionPage {
 
   // --- Cierre de la atencion (AKINE-06.05) ------------------------------------------------
   protected readonly asistencia = signal<CerrarSesionAsistenciaEnum | null>(null);
-  protected readonly notaDeCierre = signal('');
   protected readonly indicaciones = signal('');
   protected readonly respuestaTratamiento = signal('');
   protected readonly tolerancia = signal<CerrarSesionToleranciaEnum | null>(null);
@@ -464,9 +463,7 @@ export class AtencionPage {
    * paciente presente aunque haya tratamientos estructurados (AKINE-06.04), porque es el resumen
    * de lo que se hizo. Con `AUSENTE` no aplica, y por eso se calcula contra {@link presente}.
    */
-  protected readonly faltaNota = computed(
-    () => this.presente() && this.notaDeCierre().trim() === '',
-  );
+  protected readonly faltaNota = computed(() => this.presente() && this.notas().trim() === '');
 
   /** Lo que los bloques de examen y tratamientos necesitan: sede y sesion, o nada. */
   protected readonly bloques = computed(() => {
@@ -627,7 +624,6 @@ export class AtencionPage {
     // El cierre arranca vacio en cada apertura. Arrastrar la asistencia de la atencion anterior
     // -otro turno, otro paciente- seria proponer un hecho clinico que nadie afirmo.
     this.asistencia.set(null);
-    this.notaDeCierre.set('');
     this.indicaciones.set('');
     this.respuestaTratamiento.set('');
     this.tolerancia.set(null);
@@ -1279,14 +1275,16 @@ export class AtencionPage {
 
     if (this.faltaNota()) {
       this.avisoCierre.set('nota');
-      enfocarDespuesDePintar('#cierre-nota');
+      enfocarDespuesDePintar('#atencion-notas');
       return;
     }
 
     const cuerpo: CerrarSesion = {
       version: this.version(),
       asistencia,
-      notaDeCierre: textoOAusente(this.notaDeCierre()),
+      // Las Notas son la nota de cierre: el contrato admite hasta 2000 caracteres y las notas
+      // completas siguen guardadas en el borrador.
+      notaDeCierre: textoOAusente(this.notas().slice(0, LARGO_NOTA_DE_CIERRE)),
       indicaciones: textoOAusente(this.indicaciones()),
       respuestaTratamiento: textoOAusente(this.respuestaTratamiento()),
       tolerancia: this.tolerancia() ?? undefined,
@@ -1634,3 +1632,6 @@ const JUSTIFICACION_AL_ELEGIR = 'Atención del turno: elegir caso clínico';
 
 /** Motivo de acceso al leer el diagnostico del caso de la atencion abierta (DP-03). */
 const JUSTIFICACION_DE_LA_ATENCION = 'Atención en curso: diagnóstico del caso';
+
+/** Largo máximo de la nota de cierre en el contrato. */
+const LARGO_NOTA_DE_CIERRE = 2000;

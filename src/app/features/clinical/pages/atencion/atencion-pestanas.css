@@ -704,13 +704,13 @@
     overflow-y: auto;
   }
 
-  .atencion--continua > .atencion__panel--notas {
-    height: var(--alto-fila-2);
-    overflow-y: auto;
-  }
-
   .atencion__panel--tratamiento > *,
   .atencion__panel--mediciones > * {
     min-height: 100%;
   }
+}
+
+/* Sin hueco debajo de las notas: el pie sólo ocupa lugar cuando dice «Último guardado». */
+.atencion__panel--notas .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
+  display: none;
 }

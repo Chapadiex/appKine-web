@@ -436,19 +436,14 @@ describe('AtencionPage', () => {
     httpMock.expectNone(esCierre());
     // Validacion en el campo (UX-12): debajo de la nota, que queda marcada como invalida.
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector('#cierre-nota-error')?.textContent).toContain(
-      'hace falta la nota de cierre',
-    );
-    const nota = raiz.querySelector('#cierre-nota') as HTMLTextAreaElement;
-    expect(nota.getAttribute('aria-invalid')).toBe('true');
-    expect(nota.getAttribute('aria-describedby')).toContain('cierre-nota-error');
+    expect(raiz.querySelector('#cierre-nota-error')?.textContent).toContain('escribí en Notas');
   });
 
   it('cerrar no exige tolerancia, indicaciones ni próxima conducta', async () => {
     const fixture = await montar();
 
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Terapia manual lumbar, 30 minutos.');
+    escribirNotas(fixture, 'Terapia manual lumbar, 30 minutos.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
 
@@ -490,7 +485,7 @@ describe('AtencionPage', () => {
     const fixture = await montar();
 
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Terapia manual.');
+    escribirNotas(fixture, 'Terapia manual.');
     // Tolerancia y conducta son chips (modo táctil): un toque, sin menú.
     apretar(fixture, 'Regular');
     apretar(fixture, 'Alta');
@@ -1135,7 +1130,7 @@ describe('AtencionPage', () => {
   it('cerrar presente sin caso en una oferta que lo exige explica el 409', async () => {
     const fixture = await montar();
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Se trabajo movilidad.');
+    escribirNotas(fixture, 'Se trabajo movilidad.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
     httpMock.expectOne(esCierre()).flush(CASO_REQUERIDO, { status: 409, statusText: 'Conflict' });

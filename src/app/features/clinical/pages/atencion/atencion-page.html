@@ -763,34 +763,13 @@
         </fieldset>
 
         @if (presente()) {
-          <div class="campo">
-            <label for="cierre-nota">Nota de cierre</label>
-            <textarea
-              appDictado
-              id="cierre-nota"
-              name="cierre-nota"
-              rows="3"
-              maxlength="2000"
-              autocapitalize="sentences"
-              [attr.aria-describedby]="
-                avisoCierre() === 'nota' && faltaNota()
-                  ? 'cierre-nota-error ayuda-cierre-nota'
-                  : 'ayuda-cierre-nota'
-              "
-              [attr.aria-invalid]="avisoCierre() === 'nota' && faltaNota() ? 'true' : null"
-              [value]="notaDeCierre()"
-              (input)="notaDeCierre.set($any($event.target).value)"
-            ></textarea>
-            @if (avisoCierre() === 'nota' && faltaNota()) {
-              <p class="campo__error" id="cierre-nota-error">
-                El paciente vino, así que hace falta la nota de cierre: es lo único que registra qué
-                se hizo en la sesión.
-              </p>
-            }
-            <p id="ayuda-cierre-nota" class="ayuda">
-              Qué se hizo en la sesión. Hace falta porque el paciente vino.
+          <!-- La nota de cierre son las Notas de la atención (27/11/2026): no se escribe dos veces. -->
+          @if (avisoCierre() === 'nota' && faltaNota()) {
+            <p class="campo__error" id="cierre-nota-error">
+              El paciente vino: escribí en Notas qué se hizo en la sesión. Es lo que queda como nota
+              de cierre.
             </p>
-          </div>
+          }
 
           <div class="fila-de-chips">
             <fieldset class="grupo-plano">
