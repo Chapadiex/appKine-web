@@ -786,22 +786,3 @@
     animation: none;
   }
 }
-
-/*
- * Las cuatro tarjetas con el mismo alto fijo que el examen físico, sí o sí (27/11/2026): evaluación,
- * tratamiento, examen y notas no crecen ni se achican por nada; lo que no entra desplaza por dentro.
- */
-@media (min-width: 64.01rem) {
-  .atencion--continua {
-    --alto-tarjeta: calc(22.25rem - 1px);
-  }
-
-  .atencion--continua > .atencion__panel--evaluacion,
-  .atencion--continua > .atencion__panel--tratamiento,
-  .atencion--continua > .atencion__panel--mediciones,
-  .atencion--continua > .atencion__panel--notas {
-    align-self: start;
-    height: var(--alto-tarjeta);
-    overflow-y: auto;
-  }
-}
