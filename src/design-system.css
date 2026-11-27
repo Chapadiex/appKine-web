@@ -1865,3 +1865,58 @@ input[type='checkbox']:disabled {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/*
+ * Globo de ayuda (27/11/2026): el que reemplaza al title nativo en toda la app. Lo pone y lo mueve
+ * core/services/globos-de-ayuda.ts; acá sólo se ve. Invierte los colores de la superficie, así
+ * contrasta en claro y en oscuro.
+ */
+.globo-de-ayuda {
+  position: absolute;
+  z-index: 1000;
+  max-width: 18rem;
+  padding: var(--esp-3) var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-texto-fuerte);
+  box-shadow: var(--sombra-flotante);
+  color: var(--color-superficie);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+  visibility: hidden;
+}
+
+.globo-de-ayuda--visible {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.globo-de-ayuda::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--globo-flecha, 50%);
+  border: 6px solid transparent;
+  border-top-color: var(--color-texto-fuerte);
+  transform: translateX(-50%);
+}
+
+.globo-de-ayuda--abajo::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--color-texto-fuerte);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globo-de-ayuda {
+    transition: none;
+  }
+}

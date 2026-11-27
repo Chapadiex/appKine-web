@@ -40,6 +40,7 @@ import { PreferenciasStore } from './core/services/preferencias.store';
 import { ServicioNoDisponibleStore } from './core/services/servicio-no-disponible.store';
 import { SessionService } from './core/services/session.service';
 import { TenantContextStore } from './core/services/tenant-context.store';
+import { GlobosDeAyuda } from './core/services/globos-de-ayuda';
 
 /**
  * Shell de la aplicacion (AKINE-00.02, rehecho en UX-01).
@@ -92,6 +93,9 @@ export class App {
   private readonly manual = inject(ManualStore);
 
   constructor() {
+    // Globos de ayuda con estilo en lugar del title nativo, para toda la app.
+    inject(GlobosDeAyuda).iniciar();
+
     // El tema elegido en Preferencias se aplica al arrancar, antes de la primera pantalla. Las
     // pantallas de acceso y la landing pública van siempre en claro.
     const preferencias = inject(PreferenciasStore);
