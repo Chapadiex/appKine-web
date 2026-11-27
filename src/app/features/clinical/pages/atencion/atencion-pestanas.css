@@ -442,3 +442,9 @@
   padding-inline: var(--esp-8);
   font-size: var(--tipo-base);
 }
+
+/* "La vez pasada" en la misma fila que el título de la evaluación, sin margen propio. */
+.previa--en-fila {
+  margin: 0;
+  padding-block: var(--esp-2);
+}

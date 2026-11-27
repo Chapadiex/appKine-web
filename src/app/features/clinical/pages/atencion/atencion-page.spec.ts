@@ -288,13 +288,15 @@ describe('AtencionPage', () => {
   // 3. La previa
   // -------------------------------------------------------------------------------------
 
-  it('muestra la evaluación previa dentro del bloque de dolor', async () => {
+  it('muestra la evaluación previa en la fila del título de la evaluación', async () => {
     const fixture = await montar();
 
-    const bloqueDeDolor = grupoDeDolor(fixture);
-    expect(bloqueDeDolor).toContain('La vez pasada');
-    expect(bloqueDeDolor).toContain('dolor 7/10');
-    expect(bloqueDeDolor).toContain('evolucion IGUAL');
+    const previa =
+      (fixture.nativeElement as HTMLElement).querySelector('.atencion__fila-titulo .previa')
+        ?.textContent ?? '';
+    expect(previa).toContain('La vez pasada');
+    expect(previa).toContain('dolor 7/10');
+    expect(previa).toContain('evolucion IGUAL');
   });
 
   it('sin previa dice que es la primera sesión, en vez de dejar el hueco vacío', async () => {

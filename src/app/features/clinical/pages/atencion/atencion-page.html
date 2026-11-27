@@ -443,6 +443,11 @@
               contra qué comparar sería inventar un dato clínico.
             </p>
           </app-ayuda>
+          @if (hayPrevia()) {
+            <p class="previa previa--en-fila">
+              <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
+            </p>
+          }
           <app-segmentado
             class="paso__extremo"
             etiqueta="Cuánto mostrar"
@@ -450,18 +455,15 @@
             [valor]="modo()"
             (valorChange)="cambiarModo($event === 'COMPLETA')"
           />
+          <!-- El micrófono rojo a la derecha del título, como en la ficha de ingreso. -->
+          <app-dictado-de-evaluacion
+            (aplicar)="aplicarDictado($event)"
+            (problema)="avisarDictado($event)"
+          />
         </div>
-
-        <app-dictado-de-evaluacion
-          (aplicar)="aplicarDictado($event)"
-          (problema)="avisarDictado($event)"
-        />
 
         <fieldset class="grupo-plano">
           <legend>Dolor (EVA, escala 0 a 10)</legend>
-          @if (hayPrevia()) {
-            <p class="previa"><span class="previa__rotulo">La vez pasada:</span> {{ previa() }}</p>
-          }
           <app-escala
             etiqueta="Dolor de 0 a 10"
             [valor]="dolorEva()"
