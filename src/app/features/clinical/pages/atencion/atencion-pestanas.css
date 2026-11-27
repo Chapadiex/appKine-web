@@ -1083,3 +1083,53 @@
 .atencion__devoluciones--ancho dd {
   white-space: pre-line;
 }
+
+/*
+ * Cabecera de la atención siempre igual (27/11/2026): a la izquierda el título con su estado y, en
+ * la línea de abajo, el diagnóstico; al medio los datos en dos filas (iniciada · sesión del
+ * paciente / cerrada · sesión del caso); a la derecha las acciones en una sola fila.
+ */
+:host
+  ::ng-deep
+  .cabecera-pagina__titulo:has(.atencion__diagnostico-fila)
+  > .atencion__diagnostico-fila {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.atencion__datos-cabecera .datos-atencion--en-linea {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: var(--esp-2) var(--esp-6);
+}
+
+:host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+  flex-wrap: nowrap;
+}
+
+.atencion__acciones-cabecera {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 40rem) {
+  :host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+    flex-wrap: wrap;
+  }
+}
+
+/* El diagnóstico debajo del título, un poco más chico y separado para que no se encime. */
+.atencion__diagnostico-fila {
+  display: block;
+  margin-top: var(--esp-2);
+  line-height: 1;
+}
+
+.atencion__diagnostico-fila .atencion__diagnostico-titulo {
+  display: inline-block;
+  padding: var(--esp-1) var(--esp-4);
+  font-size: var(--tipo-lg);
+  line-height: 1.4;
+}

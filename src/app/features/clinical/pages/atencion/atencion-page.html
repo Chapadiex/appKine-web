@@ -14,10 +14,6 @@
         >Enmendada</span
       >
     }
-    <!-- El diagnóstico del caso, grande junto al título: es de qué se trata esta atención. -->
-    @if (diagnosticoDeLaAtencion(); as diagnostico) {
-      <span class="atencion__diagnostico-titulo">{{ diagnostico }}</span>
-    }
     <!-- Primera sesion evaluada: va como marca en la cabecera, no ocupa lugar en el formulario. -->
     @if (!hayPrevia()) {
       <span
@@ -26,6 +22,12 @@
         >Primera sesión</span
       >
     }
+  }
+  <!-- El diagnóstico del caso, en su propia línea debajo del título y el estado. -->
+  @if (diagnosticoDeLaAtencion(); as diagnostico) {
+    <span class="atencion__diagnostico-fila">
+      <span class="atencion__diagnostico-titulo">{{ diagnostico }}</span>
+    </span>
   }
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
