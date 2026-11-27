@@ -16,8 +16,7 @@ import { VisitaClinica } from '../../services/visita-clinica';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { By } from '@angular/platform-browser';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
-import { PERMISO_HC_DECLARAR, PERMISO_HC_WRITE } from '../../../../core/models/permisos';
-import { TimelineClinico } from './components/timeline-clinico';
+import { PERMISO_HC_WRITE } from '../../../../core/models/permisos';
 
 const PERSONA = 12;
 const HC = 88;
@@ -120,7 +119,7 @@ describe('HistoriaClinicaPage', () => {
     // El timeline y los casos del filtro tambien llevan el motivo: cada lectura se audita.
     // La lista de sesiones sale del mismo timeline, filtrado por origen SESION.
     const timelines = httpMock.match((r: HttpRequest<unknown>) => r.url === TIMELINE);
-    expect(timelines).toHaveLength(2);
+    expect(timelines).toHaveLength(1);
     const casos = httpMock.match((r: HttpRequest<unknown>) => r.url === CASOS);
     expect(casos.length).toBeGreaterThan(0);
     for (const pedido of [...timelines, ...casos]) {
@@ -165,7 +164,7 @@ describe('HistoriaClinicaPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('Prueba, Lucia');
-    expect(texto(fixture)).toContain('Todavía no hay hechos clínicos registrados');
+    expect(texto(fixture)).toContain('Todavía no tiene sesiones');
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Historia clínica abierta');
   });
 
@@ -365,59 +364,6 @@ describe('HistoriaClinicaPage', () => {
     });
   });
 
-  describe('detalle de lo elegido en el timeline', () => {
-    it('muestra el antecedente vigente, avisa si ya no lo está, y la sesión enlaza a la atención', async () => {
-      darPermisos();
-      const fixture = await abrirLista({
-        ...HISTORIA,
-        antecedentes: [
-          {
-            id: 5,
-            tipo: 'QUIRURGICO',
-            descripcion: 'Hombro',
-            zona: 'Hombro',
-            anio: 2020,
-            vigente: true,
-          },
-        ],
-      });
-
-      elegirEvento(fixture, { origen: 'ANTECEDENTE_CLINICO', referencia: 5 });
-      await estabilizar(fixture);
-      expect(textoDetalle(fixture)).toContain('Hombro · 2020');
-
-      elegirEvento(fixture, { origen: 'ANTECEDENTE_CLINICO', referencia: 99 });
-      await estabilizar(fixture);
-      expect(textoDetalle(fixture)).toContain('ya no esta vigente');
-
-      elegirEvento(fixture, { origen: 'SESION', referencia: 501 });
-      await estabilizar(fixture);
-      const enlace = fixture.nativeElement.querySelector(
-        '[aria-labelledby="titulo-detalle"] a',
-      ) as HTMLAnchorElement;
-      expect(enlace.getAttribute('href')).toBe('/atencion/sesiones/501');
-
-      boton(fixture, 'Cerrar el detalle').click();
-      await estabilizar(fixture);
-      expect(fixture.nativeElement.querySelector('#titulo-detalle')).toBeNull();
-    });
-
-    it('un adjunto declarado muestra su marca junto al visor', async () => {
-      darPermisos(PERMISO_HC_DECLARAR);
-      const fixture = await abrirLista(HISTORIA, {
-        declarados: { adjuntos: [{ id: 32, origen: 'DECLARADO', revisadoEn: 'x' }] },
-      });
-
-      elegirEvento(fixture, { origen: 'ADJUNTO_CLINICO', referencia: 32 });
-      await drenar(fixture);
-      expect(textoDetalle(fixture)).toContain('Declarado');
-
-      elegirEvento(fixture, { origen: 'ADJUNTO_CLINICO', referencia: 40 });
-      await drenar(fixture);
-      expect(textoDetalle(fixture)).not.toContain('Declarado');
-    });
-  });
-
   describe('errores de la carga', () => {
     it('un id de persona inválido es "no encontrado", sin pedir nada', async () => {
       const fixture = TestBed.createComponent(HistoriaClinicaPage);
@@ -524,22 +470,6 @@ describe('HistoriaClinicaPage', () => {
     await estabilizar(fixture);
   }
 
-  function elegirEvento(
-    fixture: ComponentFixture<HistoriaClinicaPage>,
-    evento: { origen: string; referencia: number },
-  ): void {
-    fixture.debugElement
-      .query(By.directive(TimelineClinico))
-      .triggerEventHandler('elegido', { ...evento, ocurrioEn: '2026-09-10T15:00:00Z' });
-  }
-
-  function textoDetalle(fixture: ComponentFixture<HistoriaClinicaPage>): string {
-    return (
-      (fixture.nativeElement as HTMLElement).querySelector('[aria-labelledby="titulo-detalle"]')
-        ?.textContent ?? ''
-    );
-  }
-
   function enFormulario(fixture: ComponentFixture<HistoriaClinicaPage>, selector: string) {
     return fixture.debugElement.query(By.css(`form.historia__carga ${selector}`));
   }
@@ -592,7 +522,7 @@ describe('HistoriaClinicaPage', () => {
    * sesiones (filtrada por origen `SESION`) vacía.
    */
   function responderTimeline(pedidos: TestRequest[], pagina: object): void {
-    expect(pedidos).toHaveLength(2);
+    expect(pedidos).toHaveLength(1);
     for (const pedido of pedidos) {
       pedido.flush(pedido.request.params.has('origen') ? { eventos: [] } : pagina);
     }

@@ -275,100 +275,25 @@
         [recargas]="recargas()"
       />
 
-      <div class="historia__columnas">
-        <div class="historia__principal">
-          <app-timeline-clinico
+      <section class="tarjeta" aria-labelledby="titulo-registrar">
+        <h2 id="titulo-registrar">Registrar en la historia</h2>
+        <details class="historia__plegable">
+          <summary>Nueva entrada clínica</summary>
+          <app-nueva-entrada
             [historiaClinicaId]="hc.id!"
             [justificacion]="justificacion()"
-            [recargas]="recargas()"
-            [seleccionado]="claveElegida()"
-            [marcasDeAdjuntos]="marcasDeAdjuntos()"
-            (elegido)="elegir($event)"
+            (registrada)="huboCambios()"
           />
-        </div>
-
-        <div class="historia__lateral">
-          @if (seleccion(); as evento) {
-            <section class="tarjeta" aria-labelledby="titulo-detalle">
-              <h2 id="titulo-detalle">
-                {{ etiquetaDeOrigen(evento.origen) }} · {{ fechaYHora(evento.ocurrioEn) }}
-              </h2>
-
-              @switch (evento.origen) {
-                @case ('ENTRADA_CLINICA') {
-                  <app-detalle-de-entrada
-                    [entradaId]="evento.referencia!"
-                    [justificacion]="justificacion()"
-                  />
-                }
-                @case ('ADJUNTO_CLINICO') {
-                  @if (marcasDeAdjuntos().get(evento.referencia!); as marca) {
-                    <p>
-                      <span class="marca-estado marca-estado--info">{{ marca }}</span>
-                    </p>
-                  }
-                  <app-visor-de-adjunto
-                    [historiaClinicaId]="hc.id!"
-                    [adjuntoId]="evento.referencia!"
-                    [justificacion]="justificacion()"
-                  />
-                }
-                @case ('ANTECEDENTE_CLINICO') {
-                  @if (antecedenteElegido(); as antecedente) {
-                    <p>
-                      <b>{{ rotuloDeAntecedente(antecedente) }}:</b> {{ antecedente.descripcion }}
-                      @if (detalleDe(antecedente); as detalle) {
-                        <span class="historia__detalle">· {{ detalle }}</span>
-                      }
-                    </p>
-                  } @else {
-                    <p class="ayuda">
-                      Este antecedente ya no esta vigente. Sigue registrado en la historia con su
-                      motivo de baja, pero esta pantalla solo muestra los vigentes.
-                    </p>
-                  }
-                }
-                @case ('SESION') {
-                  <p class="ayuda">
-                    Sesión cerrada. Lo que se registró en ella se ve en la atención.
-                  </p>
-                  <div class="acciones">
-                    <a class="boton" [routerLink]="['/atencion/sesiones', evento.referencia]">
-                      Abrir la atención
-                    </a>
-                  </div>
-                }
-              }
-
-              <div class="acciones">
-                <button type="button" class="boton boton--secundario" (click)="cerrarDetalle()">
-                  Cerrar el detalle
-                </button>
-              </div>
-            </section>
-          }
-
-          <section class="tarjeta" aria-labelledby="titulo-registrar">
-            <h2 id="titulo-registrar">Registrar en la historia</h2>
-            <details class="historia__plegable">
-              <summary>Nueva entrada clínica</summary>
-              <app-nueva-entrada
-                [historiaClinicaId]="hc.id!"
-                [justificacion]="justificacion()"
-                (registrada)="huboCambios()"
-              />
-            </details>
-            <details class="historia__plegable">
-              <summary>Subir un adjunto</summary>
-              <app-nuevo-adjunto
-                [historiaClinicaId]="hc.id!"
-                [justificacion]="justificacion()"
-                (subido)="huboCambios()"
-              />
-            </details>
-          </section>
-        </div>
-      </div>
+        </details>
+        <details class="historia__plegable">
+          <summary>Subir un adjunto</summary>
+          <app-nuevo-adjunto
+            [historiaClinicaId]="hc.id!"
+            [justificacion]="justificacion()"
+            (subido)="huboCambios()"
+          />
+        </details>
+      </section>
     }
   }
 }
