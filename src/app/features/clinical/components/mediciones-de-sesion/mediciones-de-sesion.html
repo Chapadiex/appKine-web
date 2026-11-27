@@ -41,7 +41,7 @@
 
   @if (editable()) {
     <fieldset class="grupo-plano">
-      <legend>Registrar una medición</legend>
+      <legend class="visualmente-oculto">Registrar una medición</legend>
 
       @if (error(); as problema) {
         @if (origenDelError() === 'registrar') {
