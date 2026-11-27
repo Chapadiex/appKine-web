@@ -16,9 +16,13 @@
   }
   @if (puedeAtender()) {
     <div cabeceraAcciones>
-      <a class="boton boton--secundario" [routerLink]="['/atencion/clases', claseId()]"
-        >Atención clínica de la clase</a
+      <a
+        class="boton boton--secundario boton--chico"
+        [routerLink]="['/atencion/clases', claseId()]"
       >
+        <app-icono nombre="documento" />
+        Atención clínica de la clase
+      </a>
     </div>
   }
 </app-cabecera-de-pagina>
@@ -55,27 +59,45 @@
             }}</span>
           </p>
           <ul class="contadores" aria-label="Resumen de la asistencia">
-            <li>Presentes: {{ clase.presentes ?? 0 }}</li>
-            <li>Ausentes: {{ clase.ausentes ?? 0 }}</li>
-            <li>Sin resolver: {{ clase.sinResolver ?? 0 }}</li>
-            <li>Lugares: {{ clase.ocupados ?? 0 }} de {{ clase.capacidadEfectiva ?? '—' }}</li>
-            <li>En espera: {{ clase.enEspera ?? 0 }}</li>
+            <li class="contador contador--presentes">
+              <app-icono nombre="exito" />Presentes: {{ clase.presentes ?? 0 }}
+            </li>
+            <li class="contador contador--ausentes">
+              <app-icono nombre="error" />Ausentes: {{ clase.ausentes ?? 0 }}
+            </li>
+            <li class="contador contador--sin-resolver">
+              <app-icono nombre="advertencia" />Sin resolver: {{ clase.sinResolver ?? 0 }}
+            </li>
+            <li class="contador">
+              <app-icono nombre="pacientes" />Lugares: {{ clase.ocupados ?? 0 }} de
+              {{ clase.capacidadEfectiva ?? '—' }}
+            </li>
+            <li class="contador">
+              <app-icono nombre="horarios" />En espera: {{ clase.enEspera ?? 0 }}
+            </li>
           </ul>
           @if (puedeGestionarClase()) {
             <div class="acciones">
               @if (clase.estado === 'PROGRAMADA') {
-                <button type="button" class="boton" [disabled]="enviando()" (click)="iniciar()">
+                <button
+                  type="button"
+                  class="boton boton--chico"
+                  [disabled]="enviando()"
+                  (click)="iniciar()"
+                >
+                  <app-icono nombre="repetir" />
                   Iniciar clase
                 </button>
               }
               @if (clase.estado === 'EN_CURSO' && puedeCerrarClase()) {
                 <button
                   type="button"
-                  class="boton boton--secundario"
+                  class="boton boton--secundario boton--chico"
                   [disabled]="enviando() || pendientes().length > 0"
                   aria-describedby="ayuda-cierre"
                   (click)="cerrar()"
                 >
+                  <app-icono nombre="candado" />
                   Cerrar clase
                 </button>
               }
@@ -165,6 +187,7 @@
                 [disabled]="enviando()"
                 (click)="presentesLosSinMarcar()"
               >
+                <app-icono nombre="tilde" />
                 Marcar presentes a los sin marcar
               </button>
               <span class="pie-cambios" role="status">
@@ -176,10 +199,11 @@
               </span>
               <button
                 type="button"
-                class="boton"
+                class="boton boton--chico"
                 [disabled]="enviando() || pendientes().length === 0"
                 (click)="guardar()"
               >
+                <app-icono nombre="tilde" />
                 Guardar asistencia
                 @if (pendientes().length > 0) {
                   ({{ pendientes().length }})
@@ -188,10 +212,11 @@
               @if (pendientes().length > 0) {
                 <button
                   type="button"
-                  class="boton boton--secundario"
+                  class="boton boton--secundario boton--chico"
                   [disabled]="enviando()"
                   (click)="descartar()"
                 >
+                  <app-icono nombre="cerrar" />
                   Descartar cambios
                 </button>
               }

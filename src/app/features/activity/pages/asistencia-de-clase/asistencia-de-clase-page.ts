@@ -68,6 +68,7 @@ import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { Icono } from '../../../../shared/components/icono/icono';
 
 type EstadoCarga =
   | { readonly tipo: 'cargando' }
@@ -127,6 +128,7 @@ interface Historial {
   selector: 'app-asistencia-de-clase-page',
   imports: [
     Ayuda,
+    Icono,
     CabeceraDePagina,
     RouterLink,
     Paginacion,
