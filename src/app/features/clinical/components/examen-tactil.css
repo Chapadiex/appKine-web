@@ -454,3 +454,9 @@
   z-index: 1;
   background: var(--color-superficie-sutil);
 }
+
+/* «Contra qué se compara» del examen físico pegado a la carga y a la tabla, sin aire extra. */
+p.ayuda.ayuda--fija {
+  margin-block: var(--esp-2);
+  padding: 0;
+}
