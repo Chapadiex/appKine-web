@@ -679,3 +679,37 @@
   min-width: 9rem;
   font-size: var(--tipo-sm);
 }
+
+/*
+ * Tamaños fijos en pantalla ancha (27/11/2026): las tarjetas no cambian de alto cuando algo crece
+ * (evaluación completa, «Más datos», más registros, notas largas): lo que no entra se desplaza por
+ * dentro de cada una. El cierre es lo único que se estira, hacia abajo, al elegir «Vino».
+ */
+@media (min-width: 64.01rem) {
+  .atencion--continua {
+    --alto-fila-1: 24.5rem;
+    --alto-fila-2: 19rem;
+  }
+
+  .atencion--continua > .atencion__panel--evaluacion,
+  .atencion--continua > .atencion__panel--tratamiento {
+    height: var(--alto-fila-1);
+    overflow-y: auto;
+  }
+
+  .atencion--continua > .atencion__panel--mediciones {
+    align-self: start;
+    height: calc(var(--alto-fila-2) + 4.5rem);
+    overflow-y: auto;
+  }
+
+  .atencion--continua > .atencion__panel--notas {
+    height: var(--alto-fila-2);
+    overflow-y: auto;
+  }
+
+  .atencion__panel--tratamiento > *,
+  .atencion__panel--mediciones > * {
+    min-height: 100%;
+  }
+}
