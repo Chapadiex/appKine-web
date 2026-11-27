@@ -115,7 +115,7 @@
   grid-template-areas:
     'evaluacion tratamiento'
     'mediciones notas'
-    'cierre cierre';
+    'mediciones cierre';
   gap: var(--esp-6);
   align-items: start;
 }
@@ -578,4 +578,42 @@
   width: 2rem;
   height: 2rem;
   font-size: var(--tipo-lg);
+}
+
+/*
+ * El cierre va en el mismo sector que las notas, debajo y compacto (27/11/2026): la columna
+ * derecha termina con lo que se hace al final de la atención. Las dos tarjetas se pegan.
+ */
+.atencion--continua > .atencion__panel--notas {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.atencion--continua > .atencion__panel--cierre {
+  margin-top: calc(-1 * var(--esp-6));
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: var(--esp-3);
+}
+
+.atencion__panel--cierre .atencion__titulo-panel {
+  font-size: var(--tipo-md);
+}
+
+.atencion__panel--cierre .aviso-irreversible {
+  font-size: var(--tipo-xs);
+}
+
+@media (max-width: 64rem) {
+  .atencion--continua > .atencion__panel--notas {
+    border-radius: var(--radio-md);
+  }
+
+  .atencion--continua > .atencion__panel--cierre {
+    margin-top: 0;
+    border-top: var(--borde-fino) solid var(--color-borde);
+    border-radius: var(--radio-md);
+    padding-top: var(--esp-6);
+  }
 }
