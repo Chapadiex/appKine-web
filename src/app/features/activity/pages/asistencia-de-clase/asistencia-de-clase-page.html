@@ -304,11 +304,28 @@
                               } @else if (h.eventos.length === 0) {
                                 <p class="estado estado--vacio">Sin eventos registrados.</p>
                               } @else {
+                                <p class="historial__leyenda">P presente · T tarde · A ausente</p>
                                 <ol class="historial">
                                   @for (e of h.eventos; track e.id) {
-                                    <li>
+                                    <li [title]="cambio(e)">
                                       {{ fechaHora(e.ocurridoEn, zona()) }} ·
-                                      <b>{{ etiquetaDeEvento(e.tipo) }}</b>: {{ cambio(e) }}
+                                      <b>{{ etiquetaDeEvento(e.tipo) }}</b>
+                                      @if (e.resultadoAnterior) {
+                                        <span
+                                          class="inicial"
+                                          [attr.data-resultado]="e.resultadoAnterior"
+                                          >{{ inicial(e.resultadoAnterior) }}</span
+                                        >
+                                        →
+                                      }
+                                      <span
+                                        class="inicial"
+                                        [attr.data-resultado]="e.resultadoNuevo"
+                                        >{{ inicial(e.resultadoNuevo) }}</span
+                                      >
+                                      @if (motivoEscrito(e.motivo); as motivo) {
+                                        · {{ motivo }}
+                                      }
                                     </li>
                                   }
                                 </ol>

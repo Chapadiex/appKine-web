@@ -337,8 +337,12 @@ describe('AsistenciaDeClasePage', () => {
     ]);
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('Historial de Lopez, Bea');
-    expect(texto(fixture)).toContain('Ausente a Presente');
-    expect(texto(fixture)).toContain('motivo: Llego tarde');
+    // Iniciales con color en el renglón; la palabra completa queda en su globo.
+    expect(texto(fixture)).toContain('A → P · Llego tarde');
+    const renglones = [...el(fixture).querySelectorAll('.historial li')];
+    expect(
+      renglones[1]?.getAttribute('title') ?? renglones[1]?.getAttribute('data-globo'),
+    ).toContain('Ausente a Presente');
   });
 
   it('un historial que falla lo dice', async () => {

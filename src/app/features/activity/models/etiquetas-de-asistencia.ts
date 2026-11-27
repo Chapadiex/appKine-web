@@ -22,6 +22,16 @@ export const RESULTADOS: readonly {
   { valor: 'AUSENTE', etiqueta: 'Ausente' },
 ];
 
+/** Inicial del resultado para el historial compacto: P presente, T tarde, A ausente. */
+export function inicialDeResultado(resultado: string | undefined): string {
+  return { PRESENTE: 'P', PRESENTE_TARDE: 'T', AUSENTE: 'A' }[resultado ?? ''] ?? '—';
+}
+
+/** El motivo de una corrección si lo escribió alguien; el fijo de la pantalla no se muestra. */
+export function motivoEscrito(motivo: string | undefined): string | null {
+  return motivo && motivo !== MOTIVO_DE_CORRECCION ? motivo : null;
+}
+
 export function etiquetaDeResultado(resultado: string | undefined): string {
   return RESULTADOS.find((r) => r.valor === resultado)?.etiqueta ?? 'Sin marcar';
 }

@@ -302,3 +302,31 @@
 .historial li + li {
   margin-top: var(--esp-1);
 }
+
+/* Una línea por cambio, sin cortar: con las iniciales entra en el globo. */
+.historial li {
+  white-space: nowrap;
+}
+
+.historial__leyenda {
+  margin: 0 0 var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* Las iniciales con el color de su resultado; el globo del renglón dice la palabra completa. */
+.inicial {
+  font-weight: var(--peso-fuerte);
+}
+
+.inicial[data-resultado='PRESENTE'] {
+  color: var(--color-exito-texto);
+}
+
+.inicial[data-resultado='PRESENTE_TARDE'] {
+  color: var(--color-aviso-texto);
+}
+
+.inicial[data-resultado='AUSENTE'] {
+  color: var(--color-peligro-texto);
+}

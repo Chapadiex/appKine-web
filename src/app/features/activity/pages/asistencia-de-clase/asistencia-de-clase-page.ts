@@ -40,6 +40,8 @@ import {
   admiteAsistencia,
   armarLote,
   descripcionDeEvento,
+  inicialDeResultado,
+  motivoEscrito,
   etiquetaDeEstadoDeClase,
   etiquetaDeEstadoDeInscripcion,
   etiquetaDeEvento,
@@ -154,6 +156,8 @@ export class AsistenciaDeClasePage {
   protected readonly etiquetaDeInscripcion = etiquetaDeEstadoDeInscripcion;
   protected readonly etiquetaDeEvento = etiquetaDeEvento;
   protected readonly cambio = descripcionDeEvento;
+  protected readonly inicial = inicialDeResultado;
+  protected readonly motivoEscrito = motivoEscrito;
   protected readonly nombre = nombreDeParticipante;
   protected readonly tieneLugar = tieneLugar;
   protected readonly hora = horaEnZona;
