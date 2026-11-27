@@ -61,8 +61,8 @@
 /* Lado y evolucion lado a lado (13/11/2026); en pantalla angosta, uno debajo del otro. */
 .fila-de-chips {
   display: grid;
-  /* El primer grupo mide lo que sus chips; el segundo toma el resto, para entrar en una fila. */
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--esp-6);
   align-items: start;
 }
 
@@ -746,7 +746,12 @@
 @media (min-width: 64.01rem) {
   .atencion--continua > .atencion__panel--mediciones {
     align-self: start;
-    height: 22.25rem;
+    height: calc(22.25rem - 1px);
     overflow-y: auto;
   }
+}
+
+/* Un pixel menos de relleno al pie de cada tarjeta. */
+.atencion--continua > .atencion__panel {
+  padding-bottom: calc(var(--esp-5) - 1px);
 }
