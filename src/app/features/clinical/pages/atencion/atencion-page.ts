@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { BuscadorConAlta } from '../../../../shared/components/buscador-con-alta/buscador-con-alta';
@@ -39,6 +40,7 @@ import {
   CerrarSesionToleranciaEnum,
 } from '../../../../api/generated/model/cerrar-sesion';
 import { GuardarEvaluacion } from '../../../../api/generated/model/guardar-evaluacion';
+import { EnmendarSesion } from '../../../../api/generated/model/enmendar-sesion';
 import {
   GuardarEvaluacionDolorLateralidadEnum,
   GuardarEvaluacionEvolucionEnum,
@@ -199,6 +201,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Alerta,
     Ayuda,
     RouterLink,
+    NgTemplateOutlet,
     Icono,
     BuscadorConAlta,
     ReactiveFormsModule,
@@ -409,6 +412,14 @@ export class AtencionPage {
 
   // --- Cierre de la atencion (AKINE-06.05) ------------------------------------------------
   protected readonly asistencia = signal<CerrarSesionAsistenciaEnum | null>(null);
+  // --- Enmienda en el panel lateral (27/11/2026) ------------------------------------------
+  protected readonly enmendando = signal(false);
+  protected readonly motivoEnmienda = signal('');
+  protected readonly notaEnmienda = signal('');
+  protected readonly enviandoEnmienda = signal(false);
+  /** Qué falta para mandar la enmienda: se marca el campo, sin cartel. */
+  protected readonly errorEnmienda = signal<'motivo' | null>(null);
+
   /** El panel lateral con lo opcional del cierre (sólo con el paciente presente). */
   protected readonly cierreAbierto = signal(false);
   protected readonly indicaciones = signal('');
@@ -1298,6 +1309,78 @@ export class AtencionPage {
       dictado.indicaciones && 'indicaciones',
     ].filter(Boolean);
     this.avisos.exito('Dictado cargado', { descripcion: `Se completó: ${cargado.join(', ')}.` });
+  }
+
+  /** Abre el panel de enmienda con lo que tiene la atención cerrada (su última versión). */
+  protected abrirEnmienda(): void {
+    const cierre = this.sesion()?.cierre;
+    this.elegirTolerancia(cierre?.tolerancia ?? '');
+    this.elegirConducta(cierre?.proximaConducta ?? '');
+    this.respuestaTratamiento.set(cierre?.respuestaTratamiento ?? '');
+    this.indicaciones.set(cierre?.indicaciones ?? '');
+    this.notaEnmienda.set(cierre?.notaDeCierre ?? this.notas());
+    this.motivoEnmienda.set('');
+    this.errorEnmienda.set(null);
+    this.enmendando.set(true);
+  }
+
+  /** Cierra el panel sin mandar nada y vuelve a mostrar lo que tiene la atención. */
+  protected cancelarEnmienda(): void {
+    this.enmendando.set(false);
+    const sesion = this.sesion();
+    if (sesion) {
+      this.adoptar(sesion);
+    }
+  }
+
+  /** Manda la enmienda: una versión nueva de la evaluación y del cierre, con su motivo. */
+  protected guardarEnmienda(): void {
+    const consultorioId = this.tenantContext.consultorioId();
+    const sesion = this.sesion();
+    const motivo = this.motivoEnmienda().trim();
+    if (consultorioId === null || sesion?.id === undefined) {
+      return;
+    }
+    if (!motivo) {
+      this.errorEnmienda.set('motivo');
+      enfocarDespuesDePintar('#enmienda-motivo');
+      return;
+    }
+    const cuerpo: EnmendarSesion = {
+      version: sesion.version ?? 0,
+      motivo,
+      dolorEva: this.dolorEva() ?? undefined,
+      dolorZona: textoOAusente(this.dolorZona()),
+      dolorLateralidad: (this.dolorLateralidad() ??
+        undefined) as EnmendarSesion['dolorLateralidad'],
+      evolucion: (this.evolucion() ?? undefined) as EnmendarSesion['evolucion'],
+      objetivoSesion: textoOAusente(this.objetivoSesion()),
+      motivoClinico: textoOAusente(this.motivoClinico()),
+      limitacionFuncional: textoOAusente(this.limitacionFuncional()),
+      notaDeCierre: textoOAusente(this.notaEnmienda()),
+      respuestaTratamiento: textoOAusente(this.respuestaTratamiento()),
+      tolerancia: (this.tolerancia() ?? undefined) as EnmendarSesion['tolerancia'],
+      indicaciones: textoOAusente(this.indicaciones()),
+      proximaConducta: (this.proximaConducta() ?? undefined) as EnmendarSesion['proximaConducta'],
+    };
+    this.enviandoEnmienda.set(true);
+    this.errorEnmienda.set(null);
+    this.api.enmendar(consultorioId, sesion.id, cuerpo).subscribe({
+      next: (enmendada) => {
+        this.enviandoEnmienda.set(false);
+        this.enmendando.set(false);
+        this.adoptar(enmendada);
+        this.avisos.exito('Enmienda guardada', {
+          descripcion: 'Quedó como una versión nueva; la anterior se sigue pudiendo leer.',
+        });
+      },
+      error: (error: unknown) => {
+        this.enviandoEnmienda.set(false);
+        this.avisos.error('No pudimos guardar la enmienda', {
+          descripcion: traducirErrorAtencion(error).mensaje,
+        });
+      },
+    });
   }
 
   protected cerrar(): void {

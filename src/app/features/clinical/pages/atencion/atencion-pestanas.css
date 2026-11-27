@@ -859,3 +859,39 @@
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
+
+/* La atención cerrada: el formulario se ve igual, deshabilitado y sin el borde del fieldset. */
+.atencion__lectura {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* El cierre en lectura: asistencia, tolerancia y conducta en una línea; los textos debajo. */
+.atencion__cierre-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-8);
+  margin: var(--esp-3) 0 0;
+}
+
+.atencion__cierre-lectura > div {
+  display: flex;
+  gap: var(--esp-3);
+  align-items: baseline;
+}
+
+.atencion__cierre-lectura dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.atencion__cierre-lectura dd {
+  margin: 0;
+  font-weight: var(--peso-semi);
+}
+
+.atencion__cierre-lectura--ancho {
+  flex-basis: 100%;
+}

@@ -471,7 +471,12 @@ describe('AtencionPage', () => {
 
     // Nada editable: dejar los campos seria ofrecer un guardado que el backend rechaza siempre
     // con 409 `sesion-cerrada`.
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
     expect(fixture.nativeElement.querySelector('#cierre-nota')).toBeNull();
     expect(rotulosDeBoton(fixture)).not.toContain('Guardar evaluación');
     expect(rotulosDeBoton(fixture)).not.toContain('Cerrar la atención');
@@ -549,7 +554,12 @@ describe('AtencionPage', () => {
   it('una sesión que ya venia cerrada se abre directamente en lectura', async () => {
     const fixture = await montar(CERRADA);
 
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
     expect(texto(fixture)).toContain('Sesión número 8');
   });
 
@@ -574,7 +584,12 @@ describe('AtencionPage', () => {
     httpMock.expectOne(esVer()).flush(CERRADA);
     await estabilizar(fixture);
 
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
     expect(texto(fixture)).toContain('Sesión número 8');
     expect(rotulosDeBoton(fixture)).not.toContain('Reintentar');
   });
@@ -845,12 +860,10 @@ describe('AtencionPage', () => {
     const enlaces = Array.from(
       fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
     ).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
-    expect(enlaces).toContainEqual([
-      'Enmendar esta atención',
-      `/atencion/sesiones/${SESION}/enmienda`,
-    ]);
-    expect(enlaces).toContainEqual(['Ver las versiones', `/atencion/sesiones/${SESION}/versiones`]);
-    expect(texto(fixture)).toContain('ya fue enmendada');
+    expect(enlaces).toContainEqual(['Versiones', `/atencion/sesiones/${SESION}/versiones`]);
+    // Enmendar abre el panel lateral de la enmienda, en la misma pantalla.
+    expect(rotulosDeBoton(fixture)).toContain('Enmendar');
+    expect(texto(fixture)).toContain('Enmendada');
   });
 
   // -------------------------------------------------------------------------------------
@@ -906,11 +919,6 @@ describe('AtencionPage', () => {
       };
       httpMock.expectOne(PROXIMA).flush(contexto);
       await estabilizar(fixture);
-
-      const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
-        (a) => [a.textContent?.trim(), a.getAttribute('href')],
-      );
-      expect(enlaces).toContainEqual(['Volver al paciente', `/pacientes/${PERSONA}`]);
 
       apretar(fixture, 'Programar próxima sesión');
 
@@ -1152,7 +1160,12 @@ describe('AtencionPage', () => {
 
   it('una atención cerrada dice hasta cuando se puede enmendar', async () => {
     const fixture = await montar({ ...CERRADA, enmendableHasta: '2026-10-15T12:48:00Z' });
-    expect(texto(fixture)).toContain('Se puede enmendar hasta');
+    const enmendar = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => (b.textContent ?? '').trim() === 'Enmendar');
+    expect(enmendar?.getAttribute('data-globo') ?? enmendar?.title).toContain(
+      'Se puede enmendar hasta',
+    );
   });
 
   async function montar(
