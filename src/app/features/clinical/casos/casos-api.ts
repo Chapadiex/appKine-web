@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { CasosClinicosService } from '../../../api/generated/api/casos-clinicos.service';
+import { DiagnosticosService } from '../../../api/generated/api/diagnosticos.service';
+import { DiagnosticoResponse } from '../../../api/generated/model/diagnostico-response';
 import { AbrirCasoClinicoRequest } from '../../../api/generated/model/abrir-caso-clinico-request';
 import { CasoClinico } from '../../../api/generated/model/caso-clinico';
 import { CasoEvento } from '../../../api/generated/model/caso-evento';
@@ -19,6 +21,17 @@ import { Justificacion, motivoDeAcceso } from '../services/historia-clinica-api'
 @Injectable({ providedIn: 'root' })
 export class CasosApi {
   private readonly casos = inject(CasosClinicosService);
+  private readonly catalogoDeDiagnosticos = inject(DiagnosticosService);
+
+  /** Catalogo de diagnosticos (globales y del centro) para elegir al abrir un caso. No es clinico. */
+  diagnosticos(): Observable<DiagnosticoResponse[]> {
+    return this.catalogoDeDiagnosticos.listarDiagnosticos();
+  }
+
+  /** Suma un diagnostico al catalogo del centro; si ya existia devuelve ese. */
+  agregarDiagnostico(nombre: string): Observable<DiagnosticoResponse> {
+    return this.catalogoDeDiagnosticos.agregarDiagnostico({ altaDeDiagnosticoRequest: { nombre } });
+  }
 
   /** Activos y cerrados, mas recientes primero: un caso cerrado se sigue leyendo entero. */
   listar(historiaClinicaId: number, justificacion: Justificacion): Observable<CasoClinico[]> {

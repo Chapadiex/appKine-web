@@ -12,7 +12,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { Subscription, map, of, switchMap } from 'rxjs';
+import { BuscadorConAlta } from '../../../../shared/components/buscador-con-alta/buscador-con-alta';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Subscription, catchError, map, of, switchMap } from 'rxjs';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Chips, OpcionChip } from '../../../../shared/components/chips/chips';
@@ -201,6 +203,8 @@ const ESPERA_AUTOSAVE = 1_500;
     Ayuda,
     RouterLink,
     Icono,
+    BuscadorConAlta,
+    ReactiveFormsModule,
     MedicionesDeSesion,
     TratamientosDeSesion,
     ConfirmacionConMotivo,
@@ -323,7 +327,10 @@ export class AtencionPage {
   // --- Abrir un caso desde la atencion ---------------------------------------------------
   /** `true` con la opcion "Abrir un caso nuevo" elegida (o sin casos activos). */
   protected readonly creandoCaso = signal(false);
-  protected readonly diagnosticoNuevo = signal('');
+  /** El diagnostico del caso nuevo: se busca en el catalogo o se escribe uno que no esta. */
+  protected readonly diagnosticoNuevo = new FormControl('', { nonNullable: true });
+  /** Nombres del catalogo de diagnosticos, cargados al elegir crear uno. */
+  protected readonly catalogoDeDiagnosticos = signal<readonly string[]>([]);
   protected readonly objetivoNuevo = signal('');
   protected readonly abriendoCaso = signal(false);
   protected readonly errorDelCaso = signal<string | null>(null);
@@ -645,7 +652,7 @@ export class AtencionPage {
     this.requiereCaso.set(false);
     this.ofertaConsultada = null;
     this.creandoCaso.set(false);
-    this.diagnosticoNuevo.set('');
+    this.diagnosticoNuevo.setValue('');
     this.objetivoNuevo.set('');
     this.errorDelCaso.set(null);
     this.historiaDelTurno = null;
@@ -658,6 +665,12 @@ export class AtencionPage {
 
   protected elegirCaso(valor: string): void {
     this.creandoCaso.set(valor === 'nuevo');
+    if (valor === 'nuevo' && this.catalogoDeDiagnosticos().length === 0) {
+      this.casosApi.diagnosticos().subscribe({
+        next: (lista) => this.catalogoDeDiagnosticos.set(lista.map((d) => d.nombre)),
+        error: () => undefined,
+      });
+    }
     const id = Number(valor);
     this.casoElegido.set(Number.isFinite(id) && id > 0 ? id : null);
   }
@@ -689,7 +702,7 @@ export class AtencionPage {
       this.iniciar();
       return;
     }
-    const diagnostico = this.diagnosticoNuevo().trim();
+    const diagnostico = this.diagnosticoNuevo.value.trim();
     const personaId = this.personaDelTurno();
     const ofertaId = this.ofertaDelTurno;
     if (!diagnostico) {
@@ -708,8 +721,15 @@ export class AtencionPage {
         : this.historiasApi
             .abrir(personaId, JUSTIFICACION_DEL_TURNO)
             .pipe(map((historia) => historia.id ?? null));
-    historia$
+    const enElCatalogo = this.catalogoDeDiagnosticos().some(
+      (nombre) => nombre.localeCompare(diagnostico, 'es', { sensitivity: 'base' }) === 0,
+    );
+    const catalogo$ = enElCatalogo
+      ? of(null)
+      : this.casosApi.agregarDiagnostico(diagnostico).pipe(catchError(() => of(null)));
+    catalogo$
       .pipe(
+        switchMap(() => historia$),
         switchMap((historiaId) => {
           if (historiaId === null) {
             throw new Error('Sin historia clínica');

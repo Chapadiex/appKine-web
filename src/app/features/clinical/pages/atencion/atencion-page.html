@@ -145,13 +145,11 @@
       <div class="paso-caso__nuevo">
         <div class="campo">
           <label for="caso-diagnostico">Diagnóstico presuntivo</label>
-          <input
-            id="caso-diagnostico"
-            type="text"
-            maxlength="500"
-            placeholder="Ej.: Lumbalgia mecánica"
-            [value]="diagnosticoNuevo()"
-            (input)="diagnosticoNuevo.set($any($event.target).value)"
+          <app-buscador-con-alta
+            idCampo="caso-diagnostico"
+            placeholder="Buscá o agregá un diagnóstico"
+            [opciones]="catalogoDeDiagnosticos()"
+            [formControl]="diagnosticoNuevo"
           />
         </div>
         <div class="campo">

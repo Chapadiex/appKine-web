@@ -637,6 +637,9 @@ describe('AtencionPage', () => {
     httpMock.expectNone(esIniciar());
     expect(texto(fixture)).toContain('¿Querés crear un diagnóstico?');
     apretar(fixture, 'Sí, crear diagnóstico');
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url.endsWith('/diagnosticos'))
+      .flush([{ id: 1, nombre: 'Lumbalgia mecánica', propia: false }]);
     await estabilizar(fixture);
 
     // Sin diagnóstico no sale nada.

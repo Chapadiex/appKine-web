@@ -57,6 +57,8 @@ api/definiciones-de-medicion.service.ts
 api/definiciones-de-medicion.serviceInterface.ts
 api/derivacion-clinica-de-participantes.service.ts
 api/derivacion-clinica-de-participantes.serviceInterface.ts
+api/diagnosticos.service.ts
+api/diagnosticos.serviceInterface.ts
 api/dictado.service.ts
 api/dictado.serviceInterface.ts
 api/disponibilidad-profesional.service.ts
@@ -189,6 +191,7 @@ model/alcance-de-serie.ts
 model/alerta-de-autorizacion-response.ts
 model/alta-de-centro-request.ts
 model/alta-de-centro-response.ts
+model/alta-de-diagnostico-request.ts
 model/alta-de-ocupacion-request.ts
 model/alta-en-lista-de-espera.ts
 model/alta-sede-franja-horaria-request.ts
@@ -364,6 +367,7 @@ model/deuda-de-venta.ts
 model/devengo-de-clase.ts
 model/dia-de-agenda.ts
 model/dia-efectivo-response.ts
+model/diagnostico-response.ts
 model/direccion-encontrada-response.ts
 model/disponibilidad-de-turnos.ts
 model/disponibilidad-efectiva-response.ts
