@@ -458,3 +458,14 @@
 .atencion__modo + .atencion__ir-a-cierre {
   margin-left: 0;
 }
+
+/* El diagnóstico de la atención, grande al lado del título de la página. */
+.atencion__diagnostico-titulo {
+  padding: var(--esp-2) var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-seleccion);
+  color: var(--color-texto);
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-semi);
+  line-height: 1.3;
+}

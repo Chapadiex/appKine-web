@@ -7,6 +7,10 @@
     >
       {{ cerrada() ? 'Cerrada' : 'En curso' }}
     </span>
+    <!-- El diagnóstico del caso, grande junto al título: es de qué se trata esta atención. -->
+    @if (diagnosticoDeLaAtencion(); as diagnostico) {
+      <span class="atencion__diagnostico-titulo">{{ diagnostico }}</span>
+    }
     <!-- Primera sesion evaluada: va como marca en la cabecera, no ocupa lugar en el formulario. -->
     @if (!hayPrevia()) {
       <span

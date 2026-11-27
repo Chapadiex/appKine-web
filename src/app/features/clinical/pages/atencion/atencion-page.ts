@@ -665,6 +665,17 @@ export class AtencionPage {
     });
   }
 
+  /** "Caso 1 · Artrosis de rodilla": el caso de la atencion abierta y su diagnostico, para el titulo. */
+  protected readonly diagnosticoDeLaAtencion = computed(() => {
+    const casoId = this.sesion()?.casoId;
+    const diagnostico = casoId === undefined ? undefined : this.diagnosticos().get(casoId);
+    if (!diagnostico) {
+      return null;
+    }
+    const numero = this.casos().find((caso) => caso.id === casoId)?.numeroCaso;
+    return numero === undefined ? diagnostico : `Caso ${numero} · ${diagnostico}`;
+  });
+
   /** "Caso 2 (Fractura de radio distal)": el caso que choca, con su diagnostico si se pudo leer. */
   protected rotuloDelAnterior(caso: CasoAdministrativoResponse): string {
     const diagnostico = caso.id === undefined ? undefined : this.diagnosticos().get(caso.id);
@@ -713,6 +724,29 @@ export class AtencionPage {
           this.errorDelCaso.set(traducirErrorCaso(error).mensaje);
         },
       });
+  }
+
+  /**
+   * El diagnostico del caso de la atencion, para la cabecera. Si ya se leyo al elegir el caso no se
+   * vuelve a pedir; si no, es una lectura clinica auditada con el motivo de la atencion (DP-03).
+   */
+  private leerDiagnosticoDelCaso(casoId: number | undefined): void {
+    if (
+      casoId === undefined ||
+      this.diagnosticos().has(casoId) ||
+      !this.permisos.tiene(PERMISO_HC_READ)
+    ) {
+      return;
+    }
+    this.casosApi.ver(casoId, JUSTIFICACION_DE_LA_ATENCION).subscribe({
+      next: (caso) => {
+        const diagnostico = caso.diagnosticoPresuntivo;
+        if (diagnostico) {
+          this.diagnosticos.update((mapa) => new Map(mapa).set(casoId, diagnostico));
+        }
+      },
+      error: () => undefined,
+    });
   }
 
   /** El boton principal del paso: con caso nuevo, primero lo abre y despues inicia en el. */
@@ -772,6 +806,10 @@ export class AtencionPage {
           this.creandoCaso.set(false);
           this.casos.update((lista) => [...lista, caso as CasoAdministrativoResponse]);
           this.casoElegido.set(caso.id ?? null);
+          if (caso.id !== undefined) {
+            const id = caso.id;
+            this.diagnosticos.update((mapa) => new Map(mapa).set(id, diagnostico));
+          }
           this.avisos.exito('Diagnóstico creado');
           this.iniciar();
         },
@@ -1015,6 +1053,7 @@ export class AtencionPage {
   private adoptar(sesion: Sesion): void {
     this.sesion.set(sesion);
     this.consultarSiRequiereCaso(sesion);
+    this.leerDiagnosticoDelCaso(sesion.casoId);
     this.version.set(sesion.version ?? 0);
     this.casoNuevo.set(sesion.casoId ?? null);
     this.notas.set(notasDelBorrador(sesion.borrador));
@@ -1564,3 +1603,6 @@ const JUSTIFICACION_DEL_TURNO = 'Atención del turno: abrir caso clínico';
 
 /** Motivo de acceso al leer el diagnostico de los casos para elegir con cual seguir (DP-03). */
 const JUSTIFICACION_AL_ELEGIR = 'Atención del turno: elegir caso clínico';
+
+/** Motivo de acceso al leer el diagnostico del caso de la atencion abierta (DP-03). */
+const JUSTIFICACION_DE_LA_ATENCION = 'Atención en curso: diagnóstico del caso';
