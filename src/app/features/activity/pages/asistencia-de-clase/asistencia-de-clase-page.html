@@ -158,14 +158,44 @@
         <div class="titulo-con-acciones">
           <h2 id="titulo-participantes" tabindex="-1">Participantes</h2>
           @if (participantes().length > 0 && admite() && puedeMarcar()) {
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              [disabled]="enviando()"
-              (click)="presentesLosSinMarcar()"
-            >
-              Marcar presentes a los sin marcar
-            </button>
+            <div class="acciones acciones--arriba">
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="enviando()"
+                (click)="presentesLosSinMarcar()"
+              >
+                Marcar presentes a los sin marcar
+              </button>
+              <span class="pie-cambios" role="status">
+                @if (pendientes().length > 0) {
+                  {{ pendientes().length }} sin guardar
+                } @else {
+                  Sin cambios por guardar
+                }
+              </span>
+              <button
+                type="button"
+                class="boton"
+                [disabled]="enviando() || pendientes().length === 0"
+                (click)="guardar()"
+              >
+                Guardar asistencia
+                @if (pendientes().length > 0) {
+                  ({{ pendientes().length }})
+                }
+              </button>
+              @if (pendientes().length > 0) {
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  [disabled]="enviando()"
+                  (click)="descartar()"
+                >
+                  Descartar cambios
+                </button>
+              }
+            </div>
           }
         </div>
 
@@ -317,39 +347,6 @@
             />
           } @else if ((clase.totalPages ?? 1) > 1) {
             <p class="ayuda">Guarda o descarta los cambios para ver otra página.</p>
-          }
-
-          @if (admite() && puedeMarcar()) {
-            <div class="acciones acciones--pie">
-              <span class="pie-cambios" role="status">
-                @if (pendientes().length > 0) {
-                  {{ pendientes().length }} sin guardar
-                } @else {
-                  Sin cambios por guardar
-                }
-              </span>
-              <button
-                type="button"
-                class="boton"
-                [disabled]="enviando() || pendientes().length === 0"
-                (click)="guardar()"
-              >
-                Guardar asistencia
-                @if (pendientes().length > 0) {
-                  ({{ pendientes().length }})
-                }
-              </button>
-              @if (pendientes().length > 0) {
-                <button
-                  type="button"
-                  class="boton boton--secundario"
-                  [disabled]="enviando()"
-                  (click)="descartar()"
-                >
-                  Descartar cambios
-                </button>
-              }
-            </div>
           }
         }
       </section>

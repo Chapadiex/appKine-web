@@ -226,3 +226,45 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/*
+ * Asistencia compacta (27/11/2026): guardar arriba, junto al título, y filas bajas con letra chica.
+ */
+.acciones--arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-3);
+  margin: 0;
+}
+
+.acciones--arriba .pie-cambios {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.titulo-con-acciones:has(.acciones--arriba) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla {
+  font-size: var(--tipo-sm);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla th,
+.tarjeta:has(.acciones--arriba) .tabla td {
+  padding-block: var(--esp-2);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla th {
+  font-size: var(--tipo-xs);
+}
+
+.tarjeta:has(.acciones--arriba) .marcas .opcion-radio {
+  padding: var(--esp-1) var(--esp-4);
+}
