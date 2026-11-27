@@ -786,7 +786,40 @@
                 nota de cierre.
               </p>
             }
+          }
 
+          <!-- El aviso de lo irreversible va en el globo del botón y lo lee el lector de pantalla. -->
+          <p class="visualmente-oculto" id="aviso-cierre">
+            Cerrar le asigna a esta sesión su número dentro de la historia clínica del paciente, y
+            la deja sin poder editarse: después sólo se corrige con una enmienda. No cobra nada: lo
+            económico se maneja aparte.
+          </p>
+
+          <div class="pie-tarjeta">
+            <button
+              type="button"
+              class="boton"
+              title="Cerrar le asigna su número en la historia clínica y la deja sin poder editarse (después, sólo con una enmienda). No cobra nada."
+              aria-describedby="aviso-cierre"
+              [disabled]="cerrando()"
+              (click)="pedirCierre()"
+            >
+              <app-icono nombre="candado" />
+              Cerrar la atención
+            </button>
+          </div>
+        }
+
+        <!--
+          Con el paciente presente, lo opcional del cierre se completa en un panel al costado, no en
+          la tarjeta (27/11/2026): tolerancia, próxima conducta, respuesta e indicaciones.
+        -->
+        @if (cierreAbierto()) {
+          <app-panel-lateral
+            titulo="Cerrar la atención"
+            subtitulo="Todo lo de este panel es opcional."
+            (cerrar)="cierreAbierto.set(false)"
+          >
             <div class="fila-de-chips">
               <fieldset class="grupo-plano">
                 <legend>Tolerancia <span class="campo__opcional">(opcional)</span></legend>
@@ -810,14 +843,14 @@
 
             <div class="grilla-12">
               <app-texto-opcional
-                class="campo campo--6"
+                class="campo campo--12"
                 idCampo="cierre-respuesta"
                 etiqueta="Respuesta al tratamiento"
                 [valor]="respuestaTratamiento()"
                 (valorChange)="respuestaTratamiento.set($event)"
               />
               <app-texto-opcional
-                class="campo campo--6"
+                class="campo campo--12"
                 idCampo="cierre-indicaciones"
                 etiqueta="Indicaciones"
                 descripcion="Lo que el paciente se lleva."
@@ -826,33 +859,24 @@
                 (valorChange)="indicaciones.set($event)"
               />
             </div>
-          } @else if (asistencia() !== null) {
-            <p class="ayuda">
-              No vino, así que no hay nada más que completar: pedir el resultado de una atención que
-              no ocurrió sería pedir que se invente.
+            <p class="aviso-irreversible">
+              Cerrar le asigna a esta sesión su número en la historia clínica y la deja sin poder
+              editarse: después sólo se corrige con una enmienda. <b>No cobra nada.</b>
             </p>
-          }
-
-          <!-- El aviso de lo irreversible va en el globo del botón y lo lee el lector de pantalla. -->
-          <p class="visualmente-oculto" id="aviso-cierre">
-            Cerrar le asigna a esta sesión su número dentro de la historia clínica del paciente, y
-            la deja sin poder editarse: después sólo se corrige con una enmienda. No cobra nada: lo
-            económico se maneja aparte.
-          </p>
-
-          <div class="pie-tarjeta">
-            <button
-              type="button"
-              class="boton"
-              title="Cerrar le asigna su número en la historia clínica y la deja sin poder editarse (después, sólo con una enmienda). No cobra nada."
-              aria-describedby="aviso-cierre"
-              [disabled]="cerrando()"
-              (click)="cerrar()"
-            >
-              <app-icono nombre="candado" />
-              Cerrar la atención
-            </button>
-          </div>
+            <div class="pie-tarjeta">
+              <button
+                type="button"
+                class="boton boton--secundario"
+                (click)="cierreAbierto.set(false)"
+              >
+                Volver
+              </button>
+              <button type="button" class="boton" [disabled]="cerrando()" (click)="cerrar()">
+                <app-icono nombre="candado" />
+                Confirmar el cierre
+              </button>
+            </div>
+          </app-panel-lateral>
         }
       </div>
     </section>

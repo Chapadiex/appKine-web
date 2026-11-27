@@ -445,7 +445,10 @@ describe('AtencionPage', () => {
     apretarRadio(fixture, 'PRESENTE');
     escribirNotas(fixture, 'Terapia manual lumbar, 30 minutos.');
     fixture.detectChanges();
+    // Con el paciente presente, «Cerrar la atención» abre el panel de lo opcional y ahí se confirma.
     apretar(fixture, 'Cerrar la atención');
+    httpMock.expectNone(esCierre());
+    apretar(fixture, 'Confirmar el cierre');
 
     const pedido = httpMock.expectOne(esCierre());
     const cuerpo = pedido.request.body as Record<string, unknown>;
@@ -486,11 +489,13 @@ describe('AtencionPage', () => {
 
     apretarRadio(fixture, 'PRESENTE');
     escribirNotas(fixture, 'Terapia manual.');
-    // Tolerancia y conducta son chips (modo táctil): un toque, sin menú.
+    fixture.detectChanges();
+    apretar(fixture, 'Cerrar la atención');
+    // Tolerancia y conducta son chips del panel lateral del cierre: un toque, sin menú.
     apretar(fixture, 'Regular');
     apretar(fixture, 'Alta');
     fixture.detectChanges();
-    apretar(fixture, 'Cerrar la atención');
+    apretar(fixture, 'Confirmar el cierre');
 
     const pedido = httpMock.expectOne(esCierre());
     const cuerpo = pedido.request.body as Record<string, unknown>;
@@ -1133,6 +1138,7 @@ describe('AtencionPage', () => {
     escribirNotas(fixture, 'Se trabajo movilidad.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
+    apretar(fixture, 'Confirmar el cierre');
     httpMock.expectOne(esCierre()).flush(CASO_REQUERIDO, { status: 409, statusText: 'Conflict' });
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('exige un caso clínico');

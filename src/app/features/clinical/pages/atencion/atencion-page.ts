@@ -406,6 +406,8 @@ export class AtencionPage {
 
   // --- Cierre de la atencion (AKINE-06.05) ------------------------------------------------
   protected readonly asistencia = signal<CerrarSesionAsistenciaEnum | null>(null);
+  /** El panel lateral con lo opcional del cierre (sólo con el paciente presente). */
+  protected readonly cierreAbierto = signal(false);
   protected readonly indicaciones = signal('');
   protected readonly respuestaTratamiento = signal('');
   protected readonly tolerancia = signal<CerrarSesionToleranciaEnum | null>(null);
@@ -1258,6 +1260,19 @@ export class AtencionPage {
    * el mismo `numeroSesion`, asi que un segundo cierre no es un error que la pantalla tenga que
    * interceptar. Lo unico que se bloquea es el envio mientras hay uno en vuelo.
    */
+  /**
+   * «Cerrar la atención» de la tarjeta: sin asistencia o con el paciente presente y sin notas,
+   * avisa; si no vino, cierra; si vino, abre el panel con lo opcional para confirmar ahí.
+   */
+  protected pedirCierre(): void {
+    if (this.asistencia() === null || this.faltaNota() || !this.presente()) {
+      this.cerrar();
+      return;
+    }
+    this.avisoCierre.set(null);
+    this.cierreAbierto.set(true);
+  }
+
   protected cerrar(): void {
     const consultorioId = this.tenantContext.consultorioId();
     const sesionId = this.sesion()?.id;
@@ -1292,6 +1307,7 @@ export class AtencionPage {
     };
 
     this.cancelarAutosave();
+    this.cierreAbierto.set(false);
     this.cerrando.set(true);
     this.avisoCierre.set(null);
     this.error.set(null);
