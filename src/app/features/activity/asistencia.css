@@ -300,7 +300,7 @@
 }
 
 .historial li + li {
-  margin-top: var(--esp-1);
+  margin-top: 0;
 }
 
 /* Una línea por cambio, sin cortar: con las iniciales entra en el globo. */
@@ -336,7 +336,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-2);
-  margin-top: var(--esp-1);
+  margin-top: 0;
 }
 
 .registrado__corregida ::ng-deep .ayuda-contextual__boton {

@@ -214,7 +214,7 @@ describe('AsistenciaDeClasePage', () => {
   it('una corrección viaja con el motivo fijo, sin pedirlo en pantalla', async () => {
     const fixture = await montar('REALIZADA');
     expect(texto(fixture)).toContain('La clase ya cerro');
-    expect(texto(fixture)).toContain('Corregida 1 vez');
+    expect(texto(fixture)).toContain('1 vez');
     radio(fixture, 2, 'AUSENTE');
     expect(el(fixture).querySelector('#motivo-2')).toBeNull();
 

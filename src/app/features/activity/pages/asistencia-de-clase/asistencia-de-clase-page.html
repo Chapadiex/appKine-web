@@ -227,6 +227,7 @@
                   <th scope="col" appOrdenable [tabla]="orden" columna="apellido">Participante</th>
                   <th scope="col" appOrdenable [tabla]="orden" columna="estado">Inscripción</th>
                   <th scope="col">Registrado</th>
+                  <th scope="col">Corregida</th>
                   @if (admite() && puedeMarcar()) {
                     <th scope="col">Marcar</th>
                   }
@@ -246,10 +247,12 @@
                     <td>{{ etiquetaDeInscripcion(p.inscripcion?.estado) }}</td>
                     <td>
                       {{ etiquetaDeResultado(p.asistencia?.resultado) }}
+                    </td>
+                    <td>
                       @if ((p.asistencia?.correcciones ?? 0) > 0) {
                         <span class="registrado__corregida">
                           <span class="ayuda"
-                            >Corregida {{ p.asistencia?.correcciones }}
+                            >{{ p.asistencia?.correcciones }}
                             {{ p.asistencia?.correcciones === 1 ? 'vez' : 'veces' }}</span
                           >
                           <!-- El historial en un globo junto al botón, leído al abrirlo (27/11/2026). -->
@@ -297,6 +300,8 @@
                             }
                           </app-ayuda>
                         </span>
+                      } @else {
+                        <span class="ayuda">—</span>
                       }
                     </td>
                     @if (admite() && puedeMarcar()) {
