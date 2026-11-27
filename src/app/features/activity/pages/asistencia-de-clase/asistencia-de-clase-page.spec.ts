@@ -211,27 +211,23 @@ describe('AsistenciaDeClasePage', () => {
     expect(texto(fixture)).not.toContain('no se pudieron guardar');
   });
 
-  it('una correccion sin motivo no sale a la red; con motivo, si', async () => {
+  it('una corrección viaja con el motivo fijo, sin pedirlo en pantalla', async () => {
     const fixture = await montar('REALIZADA');
     expect(texto(fixture)).toContain('La clase ya cerro');
     expect(texto(fixture)).toContain('Corregida 1 vez');
     radio(fixture, 2, 'AUSENTE');
-    expect(el(fixture).querySelector('#motivo-2')).not.toBeNull();
+    expect(el(fixture).querySelector('#motivo-2')).toBeNull();
 
-    boton(fixture, 'Guardar asistencia').click();
-    fixture.detectChanges();
-    httpMock.expectNone(`${BASE}/asistencias/lote`);
-    expect(texto(fixture)).toContain('Escribi por que se corrige.');
-    expect(el(fixture).querySelector('#motivo-2')?.getAttribute('aria-invalid')).toBe('true');
-
-    const motivo = el(fixture).querySelector('#motivo-2') as HTMLInputElement;
-    motivo.value = 'Se fue a los diez minutos';
-    motivo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
     boton(fixture, 'Guardar asistencia').click();
     const pedido = httpMock.expectOne(`${BASE}/asistencias/lote`);
     expect(pedido.request.body).toEqual({
-      items: [{ inscripcionId: 2, resultado: 'AUSENTE', motivo: 'Se fue a los diez minutos' }],
+      items: [
+        {
+          inscripcionId: 2,
+          resultado: 'AUSENTE',
+          motivo: 'Corregida desde la asistencia de la clase',
+        },
+      ],
     });
     pedido.flush({ exitosos: 1, fallidos: 0, items: [{ inscripcionId: 2, resultado: {} }] });
     await responderDetalle(fixture, detalle('REALIZADA'));
@@ -300,9 +296,6 @@ describe('AsistenciaDeClasePage', () => {
   it('la correccion a ausente con cobros deja la deuda viva y lo avisa (U-39)', async () => {
     const fixture = await montar('REALIZADA');
     radio(fixture, 2, 'AUSENTE');
-    const motivo = el(fixture).querySelector('#motivo-2') as HTMLInputElement;
-    motivo.value = 'No vino';
-    motivo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     boton(fixture, 'Guardar asistencia').click();
     httpMock.expectOne(`${BASE}/asistencias/lote`).flush({

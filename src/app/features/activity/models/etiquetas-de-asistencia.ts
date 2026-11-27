@@ -129,7 +129,8 @@ export function armarLote(
       resultado: marca.resultado as RegistrarAsistenciaResultadoEnum,
     };
     if (esCorreccion(participante, marca)) {
-      item.motivo = marca.motivo.trim();
+      // Sin campo en pantalla (27/11/2026): el backend exige motivo y va uno fijo.
+      item.motivo = marca.motivo.trim() || MOTIVO_DE_CORRECCION;
     }
     const observaciones = marca.observaciones?.trim() ?? '';
     if (observaciones !== '') {
@@ -140,21 +141,8 @@ export function armarLote(
   return items;
 }
 
-/** Correcciones del lote que todavia no tienen motivo: se frena antes de salir a la red. */
-export function correccionesSinMotivo(
-  participantes: readonly ParticipanteOperativo[],
-  marcas: ReadonlyMap<number, Marca>,
-): number[] {
-  return participantes
-    .filter((p) => {
-      const id = p.inscripcion?.id;
-      const marca = id === undefined ? undefined : marcas.get(id);
-      return (
-        marca !== undefined && tieneLugar(p) && esCorreccion(p, marca) && marca.motivo.trim() === ''
-      );
-    })
-    .map((p) => p.inscripcion?.id as number);
-}
+/** Motivo que acompaña una corrección hecha desde la pantalla de asistencia. */
+export const MOTIVO_DE_CORRECCION = 'Corregida desde la asistencia de la clase';
 
 /** `09:00` en la zona dada, o vacio. */
 export function horaEnZona(instante: string | undefined, zona: string): string {

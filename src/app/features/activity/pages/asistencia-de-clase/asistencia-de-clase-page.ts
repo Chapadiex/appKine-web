@@ -39,9 +39,7 @@ import {
   ResultadoAsistencia,
   admiteAsistencia,
   armarLote,
-  correccionesSinMotivo,
   descripcionDeEvento,
-  esCorreccion,
   etiquetaDeEstadoDeClase,
   etiquetaDeEstadoDeInscripcion,
   etiquetaDeEvento,
@@ -181,7 +179,6 @@ export class AsistenciaDeClasePage {
   protected readonly marcas = signal<ReadonlyMap<number, Marca>>(new Map());
   protected readonly enviando = signal(false);
   protected readonly errorAccion = signal<ErrorAsistencia | null>(null);
-  protected readonly faltanMotivos = signal<readonly number[]>([]);
   protected readonly lote = signal<{
     exitosos: number;
     fallos: readonly FalloDeItem[];
@@ -347,16 +344,6 @@ export class AsistenciaDeClasePage {
     return this.marcaDe(participante)?.resultado ?? participante.asistencia?.resultado;
   }
 
-  protected corrige(participante: ParticipanteOperativo): boolean {
-    const marca = this.marcaDe(participante);
-    return marca !== undefined && esCorreccion(participante, marca);
-  }
-
-  protected faltaMotivo(participante: ParticipanteOperativo): boolean {
-    const id = participante.inscripcion?.id;
-    return id !== undefined && this.faltanMotivos().includes(id);
-  }
-
   protected marcar(participante: ParticipanteOperativo, resultado: ResultadoAsistencia): void {
     const id = participante.inscripcion?.id;
     if (id === undefined) {
@@ -365,20 +352,6 @@ export class AsistenciaDeClasePage {
     const siguiente = new Map(this.marcas());
     siguiente.set(id, { resultado, motivo: siguiente.get(id)?.motivo ?? '' });
     this.marcas.set(siguiente);
-  }
-
-  protected escribirMotivo(participante: ParticipanteOperativo, motivo: string): void {
-    const id = participante.inscripcion?.id;
-    const marca = id === undefined ? undefined : this.marcas().get(id);
-    if (id === undefined || marca === undefined) {
-      return;
-    }
-    const siguiente = new Map(this.marcas());
-    siguiente.set(id, { ...marca, motivo });
-    this.marcas.set(siguiente);
-    if (motivo.trim() !== '') {
-      this.faltanMotivos.update((ids) => ids.filter((otro) => otro !== id));
-    }
   }
 
   /** Sólo las deudas que piden revisión: las que salieron bien no necesitan estar a la vista. */
@@ -407,7 +380,6 @@ export class AsistenciaDeClasePage {
 
   protected descartar(): void {
     this.marcas.set(new Map());
-    this.faltanMotivos.set([]);
     // "Descartar cambios" desaparece sin pendientes: el foco vuelve a la lista.
     this.enfocarDespues('#titulo-participantes');
   }
@@ -415,17 +387,6 @@ export class AsistenciaDeClasePage {
   protected guardar(): void {
     const ids = this.ids();
     if (ids === null || this.enviando()) {
-      return;
-    }
-    const sinMotivo = correccionesSinMotivo(this.participantes(), this.marcas());
-    this.faltanMotivos.set(sinMotivo);
-    if (sinMotivo.length > 0) {
-      this.errorAccion.set({
-        mensaje:
-          'Hay correcciones sin motivo. Cambiar una asistencia ya registrada necesita explicar ' +
-          'por que.',
-        causa: 'motivo-obligatorio',
-      });
       return;
     }
     const items = this.pendientes();

@@ -3,7 +3,6 @@ import {
   Marca,
   admiteAsistencia,
   armarLote,
-  correccionesSinMotivo,
   etiquetaDeEstadoDeClase,
   etiquetaDeEstadoDeInscripcion,
   etiquetaDeEvento,
@@ -48,18 +47,6 @@ describe('etiquetas-de-asistencia', () => {
 
   it('repetir lo registrado no viaja', () => {
     expect(armarLote([PRESENTE], marcas([2, { resultado: 'PRESENTE', motivo: '' }]))).toEqual([]);
-  });
-
-  it('detecta las correcciones sin motivo', () => {
-    expect(
-      correccionesSinMotivo(
-        [SIN_MARCAR, PRESENTE],
-        marcas(
-          [1, { resultado: 'AUSENTE', motivo: '' }],
-          [2, { resultado: 'AUSENTE', motivo: ' ' }],
-        ),
-      ),
-    ).toEqual([2]);
   });
 
   it('solo se marca con la clase en curso o realizada, y con lugar', () => {

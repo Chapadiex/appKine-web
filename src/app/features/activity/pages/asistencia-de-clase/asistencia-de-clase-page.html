@@ -95,8 +95,8 @@
         }
         @if (clase.estado === 'REALIZADA') {
           <p class="ayuda">
-            La clase ya cerro. Podés corregir una asistencia: cada correccion pide motivo y el
-            resultado anterior queda en el historial.
+            La clase ya cerro. Podés corregir una asistencia: el resultado anterior queda en el
+            historial.
           </p>
         }
         @if (puedeGestionarClase() && clase.estado === 'EN_CURSO' && puedeCerrarClase()) {
@@ -282,36 +282,13 @@
                               </label>
                             }
                           </fieldset>
-                          @if (corrige(p)) {
-                            <div class="campo motivo-correccion">
-                              <label [for]="'motivo-' + p.inscripcion?.id">
-                                Motivo de la correccion
-                              </label>
-                              <input
-                                [id]="'motivo-' + p.inscripcion?.id"
-                                type="text"
-                                maxlength="500"
-                                [value]="marcaDe(p)?.motivo ?? ''"
-                                [attr.aria-invalid]="faltaMotivo(p) ? 'true' : null"
-                                [attr.aria-describedby]="
-                                  faltaMotivo(p) ? 'error-motivo-' + p.inscripcion?.id : null
-                                "
-                                (input)="escribirMotivo(p, $any($event.target).value)"
-                              />
-                              @if (faltaMotivo(p)) {
-                                <p [id]="'error-motivo-' + p.inscripcion?.id" class="campo__error">
-                                  Escribi por que se corrige.
-                                </p>
-                              }
-                            </div>
-                          }
                         } @else {
                           <span class="ayuda">Sin lugar en la clase</span>
                         }
                       </td>
                     }
                     <td class="tabla__acciones">
-                      @if (p.asistencia?.id) {
+                      @if (p.asistencia?.id && (p.asistencia?.correcciones ?? 0) > 0) {
                         <button
                           type="button"
                           class="boton boton--secundario boton--chico"
