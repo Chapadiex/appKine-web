@@ -399,6 +399,14 @@
         </dl>
       </div>
       @if (!cerrada()) {
+        <!-- Cuánto mostrar de la evaluación: arriba, junto a Cerrar, para toda la atención. -->
+        <app-segmentado
+          class="atencion__modo"
+          etiqueta="Cuánto mostrar"
+          [opciones]="opcionesDeModo"
+          [valor]="modo()"
+          (valorChange)="cambiarModo($event === 'COMPLETA')"
+        />
         <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
           Cerrar ▸
         </button>
@@ -448,13 +456,6 @@
               <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
             </p>
           }
-          <app-segmentado
-            class="paso__extremo"
-            etiqueta="Cuánto mostrar"
-            [opciones]="opcionesDeModo"
-            [valor]="modo()"
-            (valorChange)="cambiarModo($event === 'COMPLETA')"
-          />
           <!-- El micrófono rojo a la derecha del título, como en la ficha de ingreso. -->
           <app-dictado-de-evaluacion
             (aplicar)="aplicarDictado($event)"

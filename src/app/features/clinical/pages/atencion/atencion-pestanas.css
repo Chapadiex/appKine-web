@@ -448,3 +448,13 @@
   margin: 0;
   padding-block: var(--esp-2);
 }
+
+/* El modo de la evaluación vive en la cabecera, a la izquierda de "Cerrar ▸". */
+.atencion__modo {
+  margin-left: auto;
+  margin-bottom: 0;
+}
+
+.atencion__modo + .atencion__ir-a-cierre {
+  margin-left: 0;
+}

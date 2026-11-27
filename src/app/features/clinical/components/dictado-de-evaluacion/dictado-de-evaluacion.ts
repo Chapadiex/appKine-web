@@ -140,6 +140,7 @@ const ROTULOS: Readonly<Record<keyof PropuestaDeEvaluacionDictada, string>> = {
       align-items: center;
       justify-content: flex-end;
       gap: 0.5rem;
+      margin-left: auto;
     }
     /* Micrófono redondo con contorno rojo, como el de la ficha; grabando se rellena y late. */
     .dictado-boton {
