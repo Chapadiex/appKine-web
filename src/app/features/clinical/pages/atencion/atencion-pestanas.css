@@ -660,3 +660,22 @@
   padding-top: 0;
   border-top: 0;
 }
+
+/*
+ * «Sesión rápida / Evaluación completa» del mismo alto que «Guardar» y «Cerrar ▸», alineado al
+ * centro con ellos y con el texto centrado en cada mitad.
+ */
+.atencion__acciones-cabecera {
+  --alto-tocable: var(--alto-control);
+  align-items: center;
+}
+
+.atencion__acciones-cabecera .boton {
+  min-height: var(--alto-control);
+}
+
+:host ::ng-deep .atencion__acciones-cabecera .segmentado-tactil__opcion {
+  justify-content: center;
+  min-width: 9rem;
+  font-size: var(--tipo-sm);
+}
