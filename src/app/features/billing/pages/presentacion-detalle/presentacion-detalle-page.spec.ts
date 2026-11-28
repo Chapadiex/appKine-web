@@ -219,7 +219,121 @@ describe('PresentacionDetallePage', () => {
     const texto = contenido(fixture);
     expect(titulosDeAvisos()).toContain('Pago registrado');
     expect(texto).toContain('7.000,00');
-    expect(texto).toContain('ref. trf-123');
+    expect(texto).toContain('Comprobante trf-123');
+    // RQ-LIQ-01: dice donde entro la plata.
+    expect(texto).toContain('No pasa por la caja del día');
+  });
+
+  it('una retención baja el saldo sin tocar ningún renglón y queda listada', async () => {
+    const fixture = await montarPresentada();
+    expect(contenido(fixture)).not.toContain('Retenido');
+
+    // Sin importe ni motivo no sale a la red.
+    enviarFormulario(fixture, '#ajuste-importe');
+    expect(contenido(fixture)).toContain('Escribí qué se retuvo o se descontó.');
+    httpMock.expectNone(`${DETALLE}/ajustes`);
+
+    escribir(fixture, '#ajuste-importe', '360');
+    escribir(fixture, '#ajuste-motivo', ' Ingresos brutos 3 % ');
+    enviarFormulario(fixture, '#ajuste-importe');
+
+    const alta = httpMock.expectOne((r) => r.method === 'POST' && r.url === `${DETALLE}/ajustes`);
+    expect(alta.request.body).toEqual({
+      tipo: 'RETENCION',
+      importe: 360,
+      motivo: 'Ingresos brutos 3 %',
+    });
+    alta.flush({ id: 4, tipo: 'RETENCION', importe: 360 });
+    httpMock.expectOne(DETALLE).flush({ ...PRESENTADA, totalRetenido: 360, saldo: 11640 });
+    httpMock.expectOne((r) => r.method === 'GET' && r.url === PAGOS).flush([]);
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === `${DETALLE}/ajustes`)
+      .flush([{ id: 4, tipo: 'RETENCION', importe: 360, motivo: 'Ingresos brutos 3 %' }]);
+    await estabilizar(fixture);
+
+    const texto = contenido(fixture);
+    expect(titulosDeAvisos()).toContain('Retención registrada');
+    expect(texto).toContain('Retenido');
+    expect(texto).toContain('11.640,00');
+    expect(texto).toContain('Retenciones y descuentos');
+    expect(texto).toContain('Ingresos brutos 3 %');
+  });
+
+  it('un descuento que supera el saldo muestra el rechazo del servidor en su formulario', async () => {
+    const fixture = await montarPresentada();
+    const tipo = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '#ajuste-tipo',
+    )!;
+    tipo.value = 'DESCUENTO';
+    tipo.dispatchEvent(new Event('change'));
+    escribir(fixture, '#ajuste-importe', '99999');
+    escribir(fixture, '#ajuste-motivo', 'Gastos');
+    enviarFormulario(fixture, '#ajuste-importe');
+
+    const alta = httpMock.expectOne(`${DETALLE}/ajustes`);
+    expect(alta.request.body.tipo).toBe('DESCUENTO');
+    alta.flush(
+      {
+        type: 'https://akine.app/problems/presentacion-saldo-insuficiente',
+        title: 'La presentacion no tiene ese saldo por explicar',
+        status: 409,
+        detail: 'La presentacion 77 no tiene 99999 por explicar: saldo 12000.00',
+        saldoDisponible: 12000,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await estabilizar(fixture);
+
+    expect(contenido(fixture)).toContain('No pudimos registrar la retención o el descuento');
+  });
+
+  it('cerrada la liquidación, cada renglón dice cuánto pagó la obra social', async () => {
+    const fixture = crear();
+    httpMock.expectOne(DETALLE).flush({
+      ...PRESENTADA,
+      estado: 'CONCILIADA',
+      saldo: 0,
+      totalCobrado: 12000,
+      items: [{ ...ITEM, estado: 'ACEPTADO', importePagado: 12000, importePendiente: 0 }],
+    });
+    httpMock.expectOne((r) => r.method === 'GET' && r.url === PAGOS).flush([]);
+    await estabilizar(fixture);
+
+    expect(contenido(fixture)).toContain('Pagado $ 12.000,00');
+  });
+
+  it('el resto de un débito parcial se da de baja con motivo, con la versión leída', async () => {
+    const fixture = crear();
+    httpMock.expectOne(DETALLE).flush(BORRADOR);
+    httpMock
+      .expectOne((r) => r.url === ELEGIBLES)
+      .flush([
+        { ...ELEGIBLE, estado: 'PARCIAL', saldo: 2000, version: 6 },
+        { ...ELEGIBLE, id: 9010 },
+      ]);
+    httpMock.expectOne(VALIDACION).flush({ confirmable: true, hallazgos: [], avisos: [] });
+    await estabilizar(fixture);
+
+    // Solo la que es resto de un débito ofrece la baja.
+    const bajas = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).filter((b) => (b.textContent ?? '').includes('Dar de baja'));
+    expect(bajas).toHaveLength(1);
+    bajas[0].click();
+    fixture.detectChanges();
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('Es lo que quedó de un débito parcial');
+
+    escribir(fixture, '#baja-de-saldo-motivo', 'No admite reclamo');
+    apretar(fixture, 'Dar de baja');
+
+    const baja = httpMock.expectOne(`${BASE}/obligaciones/9002/baja-de-saldo`);
+    expect(baja.request.body).toEqual({ motivo: 'No admite reclamo', expectedVersion: 6 });
+    baja.flush({ obligacionId: 9002, importe: 2000 });
+    await responderBorrador(fixture, BORRADOR, [{ ...ELEGIBLE, id: 9010 }]);
+
+    expect(titulosDeAvisos()).toContain('Saldo dado de baja');
+    expect(contenido(fixture)).not.toContain('Es lo que quedó de un débito parcial');
   });
 
   it('registra el debito de una prestación y la factura del lote', async () => {

@@ -23,6 +23,10 @@ export interface PagoDeFinanciador {
      * Decimal exacto, nunca float
      */
     importe?: number;
+    /**
+     * Lo comparten las partes de un mismo ingreso repartido entre varias liquidaciones. Ausente en un pago suelto.
+     */
+    ingresoId?: string | null;
     medio?: PagoDeFinanciadorMedioEnum;
     moneda?: string;
     /**

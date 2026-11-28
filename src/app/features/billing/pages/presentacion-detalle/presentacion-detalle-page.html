@@ -97,6 +97,12 @@
       <dt>Debitado</dt>
       <dd class="importe">{{ importe(p.totalDebitado) }}</dd>
     </div>
+    @if (p.totalRetenido) {
+      <div>
+        <dt>Retenido</dt>
+        <dd class="importe">{{ importe(p.totalRetenido) }}</dd>
+      </div>
+    }
     <div>
       <dt>Cobrado</dt>
       <dd class="importe">{{ importe(p.totalCobrado) }}</dd>
@@ -241,6 +247,9 @@
                   {{ importe(item.importePresentado) }}
                   @if (item.importeDebitado) {
                     <br /><span class="ayuda">Debitado {{ importe(item.importeDebitado) }}</span>
+                  }
+                  @if (item.importePagado) {
+                    <br /><span class="ayuda">Pagado {{ importe(item.importePagado) }}</span>
                   }
                 </td>
                 <td>
@@ -486,6 +495,18 @@
                     >
                       Agregar<span class="visualmente-oculto"> la deuda {{ obligacion.id }}</span>
                     </button>
+                    @if (esSaldoDeDebitoParcial(obligacion)) {
+                      <button
+                        type="button"
+                        class="boton-texto"
+                        [disabled]="operando() !== null"
+                        (click)="deudaEnBaja.set(obligacion)"
+                      >
+                        Dar de baja<span class="visualmente-oculto">
+                          el saldo de la deuda {{ obligacion.id }}</span
+                        >
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -610,13 +631,106 @@
           </div>
           <div class="campo campo--3">
             <label for="pago-referencia"
-              >Referencia <span class="campo__opcional">(opcional)</span></label
+              >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
             >
             <input id="pago-referencia" type="text" formControlName="referencia" />
           </div>
+          <p class="ayuda ayuda--fija">
+            {{ destinoDelPago(pago.controls.medio.value) }}
+            ¿La transferencia paga más de una liquidación?
+            <a [routerLink]="['/presentaciones/obras-sociales', p.financiadorId]"
+              >Registrala desde el estado de cuenta</a
+            >.
+          </p>
           <div class="acciones">
             <button type="submit" class="boton" [disabled]="operando() !== null">
               Registrar el pago
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="titulo-ajuste">
+        <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+          <h2 id="titulo-ajuste">Retención o descuento</h2>
+          <app-ayuda titulo="Retención o descuento">
+            <p>
+              Para cuando la obra social paga menos sin desconocer ninguna prestación: retuvo
+              impuestos o descontó gastos. Baja el saldo y esa plata no se vuelve a presentar.
+            </p>
+            <p>Si no reconoce una prestación, eso es un débito y se carga en su renglón.</p>
+          </app-ayuda>
+        </div>
+        <form [formGroup]="ajuste" (ngSubmit)="registrarAjuste()" novalidate>
+          @if (falloEn('ajuste'); as fallo) {
+            <ng-container
+              [ngTemplateOutlet]="alertaDeOperacion"
+              [ngTemplateOutletContext]="{
+                $implicit: fallo,
+                titulo: 'No pudimos registrar la retención o el descuento',
+              }"
+            />
+          }
+          <div class="campo">
+            <label for="ajuste-tipo">Tipo</label>
+            <select id="ajuste-tipo" formControlName="tipo">
+              @for (t of tiposDeAjuste; track t) {
+                <option [value]="t">{{ tipoDeAjuste(t) }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="ajuste-importe">Importe</label>
+            <div class="campo-importe">
+              <span class="campo-importe__signo" aria-hidden="true">$</span>
+              <input
+                appImporte
+                id="ajuste-importe"
+                type="number"
+                min="0.01"
+                step="0.01"
+                formControlName="importe"
+                [attr.aria-invalid]="
+                  ajuste.controls.importe.touched && ajuste.controls.importe.invalid ? 'true' : null
+                "
+                [attr.aria-describedby]="
+                  ajuste.controls.importe.touched && ajuste.controls.importe.invalid
+                    ? 'ajuste-importe-error'
+                    : null
+                "
+              />
+            </div>
+            @if (ajuste.controls.importe.touched && ajuste.controls.importe.invalid) {
+              <p class="campo__error" id="ajuste-importe-error" role="alert">
+                El importe tiene que ser mayor que cero.
+              </p>
+            }
+          </div>
+          <div class="campo campo--3">
+            <label for="ajuste-motivo">Qué se retuvo o se descontó</label>
+            <input
+              id="ajuste-motivo"
+              type="text"
+              maxlength="280"
+              formControlName="motivo"
+              [attr.aria-invalid]="
+                ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid ? 'true' : null
+              "
+              [attr.aria-describedby]="
+                ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid
+                  ? 'ajuste-motivo-error'
+                  : null
+              "
+            />
+            @if (ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid) {
+              <p class="campo__error" id="ajuste-motivo-error" role="alert">
+                Escribí qué se retuvo o se descontó.
+              </p>
+            }
+          </div>
+          <div class="acciones">
+            <button type="submit" class="boton boton--secundario" [disabled]="operando() !== null">
+              Registrar
             </button>
           </div>
         </form>
@@ -628,7 +742,8 @@
           <app-ayuda titulo="Marcar como pagada">
             <p>
               Se marca como pagada cuando el saldo llega a cero: todo lo presentado quedó explicado
-              por débitos o pagos. Si queda saldo, el servidor lo rechaza y dice cuánto falta.
+              por débitos, retenciones o pagos. Si queda saldo, el servidor lo rechaza y dice cuánto
+              falta.
             </p>
           </app-ayuda>
         </div>
@@ -664,8 +779,9 @@
             <span>
               {{ fecha(registrado.fechaPago) }} — {{ medioEnPalabras(registrado.medio) }}
               @if (registrado.referencia) {
-                <span class="celda-secundaria">(ref. {{ registrado.referencia }})</span>
+                <span class="celda-secundaria">Comprobante {{ registrado.referencia }}</span>
               }
+              <span class="celda-secundaria">{{ destinoDelPago(registrado.medio) }}</span>
             </span>
             <span class="importe">{{ importe(registrado.importe) }}</span>
           </li>
@@ -673,6 +789,49 @@
       </ul>
     </section>
   }
+}
+
+@if (ajustes().length > 0) {
+  <section class="tarjeta" aria-labelledby="titulo-ajustes">
+    <h2 id="titulo-ajustes">Retenciones y descuentos</h2>
+    <ul class="lista-montos">
+      @for (registrado of ajustes(); track registrado.id) {
+        <li>
+          <span>
+            {{ tipoDeAjuste(registrado.tipo) }}
+            <span class="celda-secundaria">{{ registrado.motivo }}</span>
+          </span>
+          <span class="importe">{{ importe(registrado.importe) }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (deudaEnBaja(); as deuda) {
+  <app-panel-lateral titulo="Dar de baja el saldo" (cerrar)="cerrarPaneles()">
+    <p class="ayuda ayuda--fija">
+      {{ deuda.snapshotNombre }} · saldo {{ importe(deuda.saldo) }}. Es lo que quedó de un débito
+      parcial: se da de baja en vez de presentarlo otra vez.
+    </p>
+    @if (falloEn('baja'); as fallo) {
+      <ng-container
+        [ngTemplateOutlet]="alertaDeOperacion"
+        [ngTemplateOutletContext]="{ $implicit: fallo, titulo: 'No pudimos dar de baja el saldo' }"
+      />
+    }
+    <app-confirmacion-con-motivo
+      idCampo="baja-de-saldo-motivo"
+      titulo="Dar de baja el saldo"
+      [mostrarTitulo]="false"
+      etiqueta="Motivo"
+      ayuda="La deuda queda saldada y deja de estar para presentar. No se deshace."
+      textoConfirmar="Dar de baja"
+      [enviando]="operando() === 'baja'"
+      (confirmado)="darDeBaja($event)"
+      (cancelado)="cerrarPaneles()"
+    />
+  </app-panel-lateral>
 }
 
 <!--

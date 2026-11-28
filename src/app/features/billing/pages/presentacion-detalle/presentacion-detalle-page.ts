@@ -8,6 +8,8 @@ import { catchError, switchMap } from 'rxjs/operators';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { Obligacion, ObligacionEstadoEnum } from '../../../../api/generated/model/obligacion';
 import { PagoDeFinanciador } from '../../../../api/generated/model/pago-de-financiador';
+import { AjusteDePresentacion } from '../../../../api/generated/model/ajuste-de-presentacion';
+import { RegistrarAjusteDePresentacionTipoEnum } from '../../../../api/generated/model/registrar-ajuste-de-presentacion';
 import { Presentacion, PresentacionEstadoEnum } from '../../../../api/generated/model/presentacion';
 import { PresentacionItem } from '../../../../api/generated/model/presentacion-item';
 import { PresentacionesApi } from '../../services/presentaciones-api';
@@ -28,6 +30,8 @@ import {
   admiteFactura,
   claseDeEstadoDeItem,
   claseDeEstadoDePresentacion,
+  destinoDelPago,
+  tipoDeAjusteEnPalabras,
   detalleDeEstadoDeItem,
   esBorrador,
   esDebitable,
@@ -64,6 +68,7 @@ interface Lectura {
   readonly lote: Presentacion;
   readonly elegibles: readonly Obligacion[];
   readonly pagos: readonly PagoDeFinanciador[];
+  readonly ajustes: readonly AjusteDePresentacion[];
 }
 
 /** El rechazo de una operacion y su clave (`factura`, `debito-12`...): se muestra ahi (UX-12). */
@@ -155,6 +160,16 @@ export class PresentacionDetallePage {
   protected readonly lote = signal<Presentacion | null>(null);
   protected readonly elegibles = signal<readonly Obligacion[]>([]);
   protected readonly pagos = signal<readonly PagoDeFinanciador[]>([]);
+  /** Retenciones y descuentos de la obra social sobre esta liquidacion (0.203.0). */
+  protected readonly ajustes = signal<readonly AjusteDePresentacion[]>([]);
+  protected readonly destinoDelPago = destinoDelPago;
+  protected readonly tipoDeAjuste = tipoDeAjusteEnPalabras;
+  protected readonly tiposDeAjuste = [
+    RegistrarAjusteDePresentacionTipoEnum.RETENCION,
+    RegistrarAjusteDePresentacionTipoEnum.DESCUENTO,
+  ];
+  /** La deuda cuyo saldo se esta por dar de baja: el resto de un debito parcial. */
+  protected readonly deudaEnBaja = signal<Obligacion | null>(null);
   protected readonly validacion = signal<ValidacionDePresentacion | null>(null);
 
   /** Que operacion esta en vuelo, para deshabilitar sus botones. `null` si ninguna. */
@@ -182,6 +197,12 @@ export class PresentacionDetallePage {
     medio: [RegistrarPagoDeFinanciadorMedioEnum.TRANSFERENCIA as string, Validators.required],
     fechaPago: [this.diaDeLaSede.hoy(), Validators.required],
     referencia: [''],
+  });
+
+  protected readonly ajuste = this.fb.group({
+    tipo: [RegistrarAjusteDePresentacionTipoEnum.RETENCION as string, Validators.required],
+    importe: [0, [Validators.required, Validators.min(0.01)]],
+    motivo: ['', Validators.required],
   });
 
   protected readonly debito = this.fb.group({
@@ -467,6 +488,48 @@ export class PresentacionDetallePage {
     );
   }
 
+  /**
+   * Retencion o descuento: la obra social pago menos sin desconocer ninguna prestacion. Baja el saldo de
+   * la liquidacion y no devuelve nada a la bandeja; si no reconoce una prestacion, eso es un debito.
+   */
+  protected registrarAjuste(): void {
+    this.ajuste.markAllAsTouched();
+    if (this.ajuste.invalid) return;
+    const valor = this.ajuste.getRawValue();
+    this.operar(
+      'ajuste',
+      (c, p) =>
+        this.api.registrarAjuste(c, p, {
+          tipo: valor.tipo as RegistrarAjusteDePresentacionTipoEnum,
+          importe: valor.importe,
+          motivo: valor.motivo.trim(),
+        }),
+      valor.tipo === RegistrarAjusteDePresentacionTipoEnum.RETENCION
+        ? 'Retención registrada'
+        : 'Descuento registrado',
+      'Baja el saldo de la liquidación y no vuelve a presentarse.',
+      () =>
+        this.ajuste.reset({
+          tipo: RegistrarAjusteDePresentacionTipoEnum.RETENCION,
+          importe: 0,
+          motivo: '',
+        }),
+    );
+  }
+
+  /** La otra salida del resto de un debito parcial: no presentarlo de nuevo y resignarlo con motivo. */
+  protected darDeBaja(motivo: string): void {
+    const deuda = this.deudaEnBaja();
+    if (deuda?.id === undefined) return;
+    const { id, version } = deuda;
+    this.operar(
+      'baja',
+      (c) => this.api.darDeBajaElSaldo(c, id, motivo, version ?? 0),
+      'Saldo dado de baja',
+      'La deuda queda saldada y deja de estar para presentar.',
+    );
+  }
+
   protected conciliar(): void {
     this.operar(
       'conciliar',
@@ -515,6 +578,7 @@ export class PresentacionDetallePage {
   protected cerrarPaneles(): void {
     this.anulando.set(false);
     this.itemDebitando.set(null);
+    this.deudaEnBaja.set(null);
   }
 
   protected importe(valor: number | undefined): string {
@@ -618,11 +682,16 @@ export class PresentacionDetallePage {
           borrador || lote.estado === PresentacionEstadoEnum.ANULADA
             ? of([])
             : this.api.pagosDelLote(consultorioId, presentacionId);
+        const ajustes$: Observable<readonly AjusteDePresentacion[]> =
+          borrador || lote.estado === PresentacionEstadoEnum.ANULADA || !lote.totalRetenido
+            ? of([])
+            : this.api.ajustesDelLote(consultorioId, presentacionId);
         // Las dos listas son accesorias: si una falla, el lote se muestra igual.
         return forkJoin({
           lote: of(lote),
           elegibles: elegibles$.pipe(catchError(() => of([]))),
           pagos: pagos$.pipe(catchError(() => of([]))),
+          ajustes: ajustes$.pipe(catchError(() => of([]))),
         });
       }),
     );
@@ -632,6 +701,7 @@ export class PresentacionDetallePage {
     this.lote.set(lectura.lote);
     this.elegibles.set(lectura.elegibles);
     this.pagos.set(lectura.pagos);
+    this.ajustes.set(lectura.ajustes);
     if (!esBorrador(lectura.lote)) {
       this.validacion.set(null);
     }
