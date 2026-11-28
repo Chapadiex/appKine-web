@@ -4,7 +4,7 @@ import { CodigoDePlan, ConIa, ServiciosElegidos } from './armador-de-plan';
 /** Meses que ofrece el selector del armador. */
 export const MESES_DEL_ARMADOR: readonly number[] = [1, 3, 6, 12];
 
-const CODIGO_EN_EL_BACKEND: Record<CodigoDePlan, string> = {
+export const CODIGO_EN_EL_BACKEND: Record<CodigoDePlan, string> = {
   base: 'BASE',
   crecimiento: 'CRECIMIENTO',
   red: 'RED',

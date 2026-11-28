@@ -96,13 +96,25 @@
       </div>
     }
 
-    <a
-      class="boton resultado__accion"
-      [routerLink]="rutaPrueba"
-      [queryParams]="eleccionEnLaDireccion()"
-    >
-      Probalo gratis 30 días <app-icono nombre="flecha-derecha" />
-    </a>
+    <div class="resultado__acciones">
+      <a
+        class="boton resultado__accion"
+        [routerLink]="rutaPrueba"
+        [queryParams]="eleccionEnLaDireccion()"
+      >
+        Probalo gratis 30 días <app-icono nombre="flecha-derecha" />
+      </a>
+      <!-- Sólo con precios y tipo de cambio vigentes: sin pesos no hay qué cobrar. -->
+      @if (compraEnLaDireccion(); as compra) {
+        <a
+          class="boton boton--secundario resultado__comprar"
+          [routerLink]="rutaComprar"
+          [queryParams]="compra"
+        >
+          Comprar ahora
+        </a>
+      }
+    </div>
   </div>
 </div>
 

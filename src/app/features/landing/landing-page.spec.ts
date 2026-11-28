@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { provideApi } from '../../api/generated/provide-api';
@@ -56,6 +56,35 @@ describe('LandingPage', () => {
     // Lo elegido viaja en la dirección: el pedido no lo vuelve a preguntar.
     const enlace = raiz.querySelector<HTMLAnchorElement>('.resultado__accion');
     expect(enlace?.getAttribute('href')).toContain('sedes=mas-de-tres');
+  });
+
+  it('"Comprar ahora" aparece sólo con precios y tipo de cambio, y lleva la selección', () => {
+    const fixture = TestBed.createComponent(LandingPage);
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const comprar = (): HTMLAnchorElement | null => raiz.querySelector('.resultado__comprar');
+    const precios = {
+      precios: [{ concepto: 'PLAN', codigo: 'BASE', servicios: 'KINESIOLOGIA', montoMensual: 15 }],
+      escalones: [],
+    };
+
+    // Precios sin tipo de cambio: no hay qué cobrar en pesos.
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/public/precios').flush(precios);
+    fixture.detectChanges();
+    expect(comprar()).toBeNull();
+    expect(raiz.querySelector('.resultado__accion')?.textContent).toContain('Probalo gratis');
+
+    const otra = TestBed.createComponent(LandingPage);
+    otra.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/public/precios')
+      .flush({ ...precios, tipoDeCambio: { arsPorUsd: 1000 } });
+    otra.detectChanges();
+    const enlace = (otra.nativeElement as HTMLElement).querySelector('.resultado__comprar');
+    expect(enlace?.textContent).toContain('Comprar ahora');
+    expect(enlace?.getAttribute('href')).toBe(
+      '/comprar?plan=base&servicios=kinesiologia&ia=no&meses=1',
+    );
   });
 });
 

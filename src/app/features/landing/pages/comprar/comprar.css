@@ -1,0 +1,109 @@
+/* El marco (cabecera, encabezado, resumen y panel) es el de /prueba: `prueba.css`. */
+
+.compra-meses {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.compra-meses__pregunta {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+}
+
+.compra-total {
+  display: grid;
+  gap: var(--esp-2);
+  padding-block-start: var(--esp-5);
+  border-block-start: var(--borde-fino) solid currentColor;
+}
+
+.compra-total p {
+  margin: 0;
+}
+
+.compra-total__mensual {
+  font-size: var(--tipo-sm);
+}
+
+.compra-total__monto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-4);
+  font-size: var(--tipo-lg);
+}
+
+.compra-total__monto b {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.02em;
+}
+
+.compra-total__descuento {
+  padding: var(--esp-1) var(--esp-4);
+  border-radius: 999px;
+  background: var(--color-landing-menta-texto);
+  color: var(--color-landing-menta);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+}
+
+.compra-total__pesos,
+.compra-total__notas {
+  font-size: var(--tipo-sm);
+  text-wrap: pretty;
+}
+
+.compra__titulo {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  text-wrap: balance;
+}
+
+.compra__bajada {
+  margin: var(--esp-3) 0 var(--esp-8);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.panel > app-alerta,
+.compra > app-alerta {
+  display: block;
+  margin-block-end: var(--esp-6);
+}
+
+/* El asterisco de obligatorio: se explica una vez arriba; el lector de pantalla oye `required`. */
+.compra__requerido {
+  color: var(--color-peligro);
+}
+
+/* Cada error empieza con el mismo icono (su texto alternativo es "Error:"), no sólo con color. */
+.compra__error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-3);
+  text-wrap: pretty;
+}
+
+.compra__error app-icono {
+  transform: translateY(0.2em);
+}
+
+.compra__acciones {
+  margin-block-start: var(--esp-4);
+}
+
+.compra__acciones .boton {
+  min-height: 3rem;
+  padding-inline: var(--esp-8);
+  border-radius: var(--radio-pastilla);
+  font-size: var(--tipo-base);
+}
+
+/* En el teléfono un campo de menos de 16 px hace que iOS acerque la página al enfocarlo. */
+.compra input,
+.compra select {
+  font-size: max(1rem, 1em);
+}

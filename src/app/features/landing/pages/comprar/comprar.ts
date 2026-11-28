@@ -1,0 +1,425 @@
+import { DOCUMENT } from '@angular/common';
+import { HttpContext } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+import { PagosService } from '../../../../api/generated/api/pagos.service';
+import {
+  CompraDirectaRequest,
+  CompraDirectaRequestAdicionalesEnum,
+  CompraDirectaRequestServiciosEnum,
+} from '../../../../api/generated/model/compra-directa-request';
+import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
+import {
+  AkineHttpError,
+  SIN_AVISO_DE_SERVICIO,
+} from '../../../../core/interceptors/error.interceptor';
+import {
+  MENSAJE_TERMINOS_CAMBIARON,
+  esRechazoDeTerminos,
+  leerTerminosVigentes,
+} from '../../../../core/models/terminos-vigentes';
+import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { OpcionChip } from '../../../../shared/components/chips/chips';
+import { Icono } from '../../../../shared/components/icono/icono';
+import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
+import { TerminosDelAlta } from '../../../../shared/components/terminos-del-alta/terminos-del-alta';
+import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
+import { crearEsperaPorLimite } from '../../../../shared/utils/espera-por-limite';
+import { esInitPointDeMercadoPago } from '../../../../shared/utils/init-point-de-mercado-pago';
+import { textoRequerido } from '../../../../shared/validators/texto-requerido';
+import { PieDeLanding } from '../../components/pie-de-landing/pie-de-landing';
+import { ServiciosElegidos, planPorCodigo } from '../../models/armador-de-plan';
+import {
+  SeleccionDeCompra,
+  almacenDeLaCompra,
+  leerSeleccion,
+  recordarSeleccion,
+  seleccionEnLaDireccion,
+} from '../../models/compra-directa';
+import {
+  CODIGO_EN_EL_BACKEND,
+  MESES_DEL_ARMADOR,
+  cotizar,
+  formatearDolares,
+  formatearPesos,
+} from '../../models/precios-del-armador';
+import { RUTA_PRUEBA } from '../../models/rutas-de-landing';
+
+/**
+ * Campos del formulario que el backend puede marcar en un 400 (se llaman igual en el cuerpo), en el
+ * orden en que se enfoca el primero.
+ */
+const CAMPOS = [
+  'nombre',
+  'apellido',
+  'email',
+  'telefono',
+  'nombreCentro',
+  'ciudad',
+  'zonaHoraria',
+] as const;
+type Campo = (typeof CAMPOS)[number];
+const campoDelFormulario = (campo: string): Campo | undefined => CAMPOS.find((c) => c === campo);
+
+const MENSAJE_RED =
+  'No pudimos conectarnos con AKINE. Revisá tu conexión y volvé a intentar: tus datos siguen acá.';
+
+/** Zona por defecto: la de la mayoría de los centros (la misma que el alta de la plataforma). */
+export const ZONA_POR_DEFECTO = 'America/Argentina/Cordoba';
+
+/** Las zonas de Argentina, como en el alta de centro de la plataforma. */
+const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = [
+  { valor: 'America/Argentina/Cordoba', etiqueta: 'Córdoba' },
+  { valor: 'America/Argentina/Buenos_Aires', etiqueta: 'Buenos Aires' },
+  { valor: 'America/Argentina/Mendoza', etiqueta: 'Mendoza' },
+  { valor: 'America/Argentina/Salta', etiqueta: 'Salta' },
+  { valor: 'America/Argentina/Tucuman', etiqueta: 'Tucumán' },
+  { valor: 'America/Argentina/Jujuy', etiqueta: 'Jujuy' },
+  { valor: 'America/Argentina/Catamarca', etiqueta: 'Catamarca' },
+  { valor: 'America/Argentina/La_Rioja', etiqueta: 'La Rioja' },
+  { valor: 'America/Argentina/San_Juan', etiqueta: 'San Juan' },
+  { valor: 'America/Argentina/San_Luis', etiqueta: 'San Luis' },
+  { valor: 'America/Argentina/Rio_Gallegos', etiqueta: 'Río Gallegos' },
+  { valor: 'America/Argentina/Ushuaia', etiqueta: 'Ushuaia' },
+];
+
+const NOMBRE_DE_SERVICIOS: Record<ServiciosElegidos, string> = {
+  kinesiologia: 'Kinesiología y rehabilitación',
+  actividades: 'Actividades y clases',
+  ambos: 'Kinesiología y actividades',
+};
+
+type Estado =
+  | { readonly tipo: 'editando' }
+  | { readonly tipo: 'pagando' }
+  | { readonly tipo: 'error'; readonly titulo: string; readonly mensaje: string }
+  | { readonly tipo: 'no-disponible' };
+
+/**
+ * Compra directa desde la landing, en `/comprar` (tramo B, `AKINE-compra-directa.md` §5): el plan
+ * llega armado en la dirección (`?plan=…&servicios=…&ia=…&meses=…`), los meses se pueden cambiar acá,
+ * y con los datos de la persona y del centro se pasa a pagar a Mercado Pago. El servidor cotiza: el
+ * total de la pantalla es orientativo y el cuerpo no lleva montos.
+ *
+ * <p><b>Idempotencia.</b> Una clave por intento: se reusa si el mismo pedido se reenvía después de un
+ * corte de red, y se genera otra si cambió algún dato (misma clave con otro cuerpo es 409).
+ *
+ * <p><b>Campo trampa.</b> `sitioWeb` no lo ve ni lo alcanza una persona; si viene lleno el servidor
+ * responde igual y no crea nada.
+ */
+@Component({
+  selector: 'app-comprar',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    Alerta,
+    Icono,
+    Segmentado,
+    TerminosDelAlta,
+    PieDeLanding,
+  ],
+  templateUrl: './comprar.html',
+  styleUrls: ['../../landing-comun.css', '../prueba/prueba.css', './comprar.css'],
+})
+export class Comprar {
+  private readonly pagos = inject(PagosService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly documento = inject(DOCUMENT);
+
+  protected readonly rutaPrueba = RUTA_PRUEBA;
+  protected readonly zonas = ZONAS;
+  protected readonly opcionesDeMeses: readonly OpcionChip[] = MESES_DEL_ARMADOR.map((m) => ({
+    valor: String(m),
+    etiqueta: m === 1 ? '1 mes' : `${m} meses`,
+  }));
+
+  private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly seleccion = signal<SeleccionDeCompra>(
+    leerSeleccion((clave) => this.parametros.get(clave)),
+  );
+  protected readonly plan = computed(() => planPorCodigo(this.seleccion().plan));
+  protected readonly servicios = computed(() => NOMBRE_DE_SERVICIOS[this.seleccion().servicios]);
+  protected readonly conIa = computed(() => this.seleccion().ia === 'si');
+
+  /** `undefined` mientras se leen los precios; `null` si no llegaron. */
+  private readonly precios = signal<PreciosVigentesResponse | null | undefined>(undefined);
+  protected readonly cargandoPrecios = computed(() => this.precios() === undefined);
+
+  /** Sin precios o sin tipo de cambio no se puede comprar: el total en pesos es lo que se cobra. */
+  protected readonly cotizacion = computed(() => {
+    const precios = this.precios();
+    if (precios === undefined) return null;
+    const s = this.seleccion();
+    const c = cotizar(precios, s.plan, s.servicios, s.ia, s.meses);
+    return c === null || c.totalArs === null
+      ? null
+      : {
+          mensual: formatearDolares(c.mensual),
+          total: formatearDolares(c.total),
+          totalArs: formatearPesos(c.totalArs),
+          descuento: c.porcentajeDescuento,
+        };
+  });
+
+  protected readonly formulario = inject(FormBuilder).nonNullable.group({
+    nombre: ['', [textoRequerido, Validators.maxLength(100)]],
+    apellido: ['', [textoRequerido, Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    telefono: ['', [Validators.maxLength(40)]],
+    nombreCentro: ['', [textoRequerido, Validators.maxLength(150)]],
+    ciudad: ['', [Validators.maxLength(100)]],
+    zonaHoraria: [ZONA_POR_DEFECTO, [Validators.required]],
+    sitioWeb: [''],
+  });
+
+  protected readonly estado = signal<Estado>({ tipo: 'editando' });
+  protected readonly intentos = signal(0);
+  protected readonly espera = crearEsperaPorLimite();
+  protected readonly erroresDelServidor = signal<Partial<Record<Campo, string>>>({});
+
+  protected readonly terminos = leerTerminosVigentes();
+  protected readonly faltanTerminos = computed(
+    () => this.terminos.faltaAceptar() && this.intentos() > 0,
+  );
+
+  protected readonly noDisponible = computed(
+    () =>
+      this.estado().tipo === 'no-disponible' ||
+      (!this.cargandoPrecios() && this.cotizacion() === null),
+  );
+  protected readonly pagando = computed(() => this.estado().tipo === 'pagando');
+  protected readonly bloqueado = computed(
+    () =>
+      this.pagando() ||
+      this.espera.activa() ||
+      this.terminos.impidenElAlta() ||
+      this.cotizacion() === null,
+  );
+
+  private clave: string | null = null;
+  private firmaDeLaClave: string | null = null;
+
+  constructor() {
+    this.pagos
+      // Un 503 no levanta el aviso global: la pantalla dice que la compra no está disponible.
+      .getPreciosPublicos('body', false, {
+        context: new HttpContext().set(SIN_AVISO_DE_SERVICIO, true),
+      })
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (p) => this.precios.set(p), error: () => this.precios.set(null) });
+
+    for (const campo of CAMPOS) {
+      this.formulario.controls[campo].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        if (this.erroresDelServidor()[campo] !== undefined) {
+          this.erroresDelServidor.update((errores) => {
+            const resto = { ...errores };
+            delete resto[campo];
+            return resto;
+          });
+        }
+      });
+    }
+
+    // El router no restaura el desplazamiento: se llega desde abajo de la landing.
+    afterNextRender(() => this.documento.defaultView?.scrollTo(0, 0));
+  }
+
+  /** Volver con "atrás" desde Mercado Pago restaura la página con el botón colgado en "pagando". */
+  @HostListener('window:pageshow', ['$event'])
+  protected alMostrarPagina(evento: PageTransitionEvent): void {
+    if (evento.persisted && this.pagando()) {
+      this.estado.set({ tipo: 'editando' });
+    }
+  }
+
+  /** Solo para tests y diagnóstico: la clave con la que salió el último envío. */
+  get claveDeIntento(): string | null {
+    return this.clave;
+  }
+
+  protected elegirMeses(valor: string | null): void {
+    const meses = Number(valor);
+    if (!MESES_DEL_ARMADOR.includes(meses) || meses === this.seleccion().meses) return;
+    this.seleccion.update((s) => ({ ...s, meses }));
+    // La dirección refleja lo elegido: recargar o compartir el enlace no lo pierde.
+    this.router
+      .navigate([], {
+        queryParams: seleccionEnLaDireccion(this.seleccion()),
+        replaceUrl: true,
+      })
+      .catch(() => undefined);
+  }
+
+  protected mostrarError(campo: Campo): boolean {
+    if (this.erroresDelServidor()[campo] !== undefined) return true;
+    const control = this.formulario.controls[campo];
+    return control.invalid && (control.touched || this.intentos() > 0);
+  }
+
+  protected errorDelServidor(campo: Campo): string | undefined {
+    return this.erroresDelServidor()[campo];
+  }
+
+  protected pagar(): void {
+    if (this.pagando()) return;
+    this.intentos.update((n) => n + 1);
+
+    if (this.formulario.invalid || this.terminos.faltaAceptar()) {
+      this.formulario.markAllAsTouched();
+      this.enfocarPrimerInvalido();
+      return;
+    }
+    if (this.bloqueado()) return;
+
+    const cuerpo = this.armarCuerpo();
+    const idempotencyKey = this.claveParaEsteCuerpo(cuerpo);
+    this.estado.set({ tipo: 'pagando' });
+
+    this.pagos.comprarCentro({ idempotencyKey, compraDirectaRequest: cuerpo }).subscribe({
+      next: (r) => {
+        if (esInitPointDeMercadoPago(r.initPoint)) {
+          recordarSeleccion(almacenDeLaCompra(this.documento.defaultView), this.seleccion());
+          this.irAMercadoPago(r.initPoint);
+        } else {
+          this.estado.set({ tipo: 'no-disponible' });
+        }
+      },
+      error: (e: unknown) => this.fallar(e),
+    });
+  }
+
+  /** Sale de la aplicación hacia Mercado Pago (aparte, para que un test no navegue de verdad). */
+  protected irAMercadoPago(url: string): void {
+    this.documento.defaultView?.location.assign(url);
+  }
+
+  private armarCuerpo(): CompraDirectaRequest {
+    const v = this.formulario.getRawValue();
+    const s = this.seleccion();
+    const opcional = (texto: string): string | undefined => texto.trim() || undefined;
+    const servicios: CompraDirectaRequestServiciosEnum[] = [];
+    if (s.servicios !== 'actividades')
+      servicios.push(CompraDirectaRequestServiciosEnum.KINESIOLOGIA);
+    if (s.servicios !== 'kinesiologia')
+      servicios.push(CompraDirectaRequestServiciosEnum.ACTIVIDADES);
+    const adicionales = s.ia === 'si' ? [CompraDirectaRequestAdicionalesEnum.IA] : [];
+    return {
+      planCode: CODIGO_EN_EL_BACKEND[s.plan],
+      // El generador tipa estas listas como `Set` (uniqueItems), pero un `Set` se serializa como
+      // `{}`: viajan como arreglo, que es lo que el servidor lee.
+      servicios: servicios as unknown as Set<CompraDirectaRequestServiciosEnum>,
+      adicionales: adicionales as unknown as Set<CompraDirectaRequestAdicionalesEnum>,
+      meses: s.meses,
+      nombre: v.nombre.trim(),
+      apellido: v.apellido.trim(),
+      email: v.email.trim(),
+      telefono: opcional(v.telefono),
+      nombreCentro: v.nombreCentro.trim(),
+      ciudad: opcional(v.ciudad),
+      zonaHoraria: v.zonaHoraria,
+      sitioWeb: v.sitioWeb,
+      ...this.terminos.campos(),
+    };
+  }
+
+  private claveParaEsteCuerpo(cuerpo: CompraDirectaRequest): string {
+    const firma = JSON.stringify(cuerpo);
+    if (this.clave === null || this.firmaDeLaClave !== firma) {
+      this.clave = nuevaClaveDeIntento();
+      this.firmaDeLaClave = firma;
+    }
+    return this.clave;
+  }
+
+  private fallar(error: unknown): void {
+    const titulo = 'No pudimos pasar a pagar';
+    if (!(error instanceof AkineHttpError) || error.esDeRed) {
+      // Misma clave en el reintento: si el pedido llegó, el servidor no crea otro.
+      this.estado.set({ tipo: 'error', titulo, mensaje: MENSAJE_RED });
+      return;
+    }
+    if (
+      error.status === 404 ||
+      error.problemType === 'precio-no-definido' ||
+      error.problemType === 'pago-no-disponible'
+    ) {
+      this.estado.set({ tipo: 'no-disponible' });
+      return;
+    }
+    if (error.status === 429) {
+      this.espera.iniciar(error.reintentarEnSegundos ?? 60);
+      this.estado.set({
+        tipo: 'error',
+        titulo: 'Recibimos varios pedidos seguidos',
+        mensaje: 'Esperá un momento y volvé a intentar. No hace falta completar todo de nuevo.',
+      });
+      return;
+    }
+    if (error.problemType === 'idempotency-key-conflict') {
+      this.clave = null;
+      this.firmaDeLaClave = null;
+    }
+    if (esRechazoDeTerminos(error)) {
+      this.terminos.cargar();
+      this.estado.set({ tipo: 'error', titulo, mensaje: MENSAJE_TERMINOS_CAMBIARON });
+      afterNextRender(
+        () => this.host.nativeElement.querySelector<HTMLElement>('#compra-terminos')?.focus(),
+        { injector: this.injector },
+      );
+      return;
+    }
+    if (error.status === 400) {
+      const porCampo: Partial<Record<Campo, string>> = {};
+      for (const [campo, mensaje] of Object.entries(error.erroresPorCampo)) {
+        const destino = campoDelFormulario(campo);
+        if (destino !== undefined) porCampo[destino] = mensaje;
+      }
+      this.erroresDelServidor.set(porCampo);
+      this.estado.set({
+        tipo: 'error',
+        titulo: 'Revisá los datos',
+        mensaje:
+          error.mensajeSinCampos((c) => campoDelFormulario(c) !== undefined) ??
+          error.mensajeDeCampos ??
+          error.mensaje,
+      });
+      this.enfocarPrimerInvalido();
+      return;
+    }
+    this.estado.set({ tipo: 'error', titulo, mensaje: error.mensaje });
+  }
+
+  private enfocarPrimerInvalido(): void {
+    afterNextRender(
+      () => {
+        const campo = CAMPOS.find((c) => this.mostrarError(c));
+        const destino =
+          campo !== undefined
+            ? `#compra-${campo}`
+            : this.terminos.faltaAceptar()
+              ? '#compra-terminos'
+              : null;
+        if (destino !== null) {
+          this.host.nativeElement.querySelector<HTMLElement>(destino)?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+}

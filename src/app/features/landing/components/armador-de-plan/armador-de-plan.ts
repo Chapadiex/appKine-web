@@ -25,6 +25,7 @@ import {
   formatearPesos,
   matrizDePrecios,
 } from '../../models/precios-del-armador';
+import { RUTA_COMPRAR, seleccionEnLaDireccion } from '../../models/compra-directa';
 import { RUTA_PRUEBA } from '../../models/rutas-de-landing';
 
 /**
@@ -67,6 +68,7 @@ export class ArmadorDePlan {
 
   protected readonly planes = PLANES;
   protected readonly rutaPrueba = RUTA_PRUEBA;
+  protected readonly rutaComprar = RUTA_COMPRAR;
 
   /** Lo elegido viaja a /prueba en la dirección: el pedido no lo vuelve a preguntar. */
   protected readonly eleccionEnLaDireccion = computed(() => ({
@@ -110,6 +112,21 @@ export class ArmadorDePlan {
     const c = this.cotizacion();
     return c?.totalArs == null ? null : formatearPesos(c.totalArs);
   });
+
+  /**
+   * Lo elegido para `/comprar` (plan, servicios, IA y meses; nada de la persona), o `null` si no hay
+   * precios o tipo de cambio vigente: entonces "Comprar ahora" no aparece.
+   */
+  protected readonly compraEnLaDireccion = computed(() =>
+    this.cotizacion()?.totalArs == null
+      ? null
+      : seleccionEnLaDireccion({
+          plan: this.recomendacion().plan.codigo,
+          servicios: this.eleccion.servicios(),
+          ia: this.eleccion.ia(),
+          meses: this.meses(),
+        }),
+  );
 
   /** La matriz de precios en US$: `null` si no hay precios y la tabla no se muestra. */
   protected readonly matriz = computed(() => {
