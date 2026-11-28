@@ -10,11 +10,11 @@
 
 
 /**
- * Lo que aporta un concepto al mensual
+ * Lo que aporta un concepto al mensual, en dolares
  */
 export interface LineaResponse { 
     /**
-     * Plan, IA, o vacio para el segundo servicio
+     * Plan en PLAN, IA en ADICIONAL
      */
     codigo?: string;
     /**
@@ -22,14 +22,22 @@ export interface LineaResponse {
      */
     concepto?: LineaResponseConceptoEnum;
     /**
-     * Pesos por mes
+     * Dolares por mes
      */
-    mensual?: number;
+    mensualUsd?: number;
+    /**
+     * Combinacion de servicios en PLAN; nula en ADICIONAL
+     */
+    servicios?: LineaResponseServiciosEnum | null;
 }
 export enum LineaResponseConceptoEnum {
     PLAN = 'PLAN',
-    SEGUNDO_SERVICIO = 'SEGUNDO_SERVICIO',
     ADICIONAL = 'ADICIONAL'
+};
+export enum LineaResponseServiciosEnum {
+    ACTIVIDADES = 'ACTIVIDADES',
+    KINESIOLOGIA = 'KINESIOLOGIA',
+    AMBOS = 'AMBOS'
 };
 
 

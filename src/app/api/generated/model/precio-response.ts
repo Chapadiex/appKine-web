@@ -10,11 +10,11 @@
 
 
 /**
- * Un precio mensual
+ * Un precio mensual en dolares
  */
 export interface PrecioResponse { 
     /**
-     * Plan, IA, o vacio para el segundo servicio
+     * Plan en PLAN, IA en ADICIONAL
      */
     codigo?: string;
     /**
@@ -22,9 +22,13 @@ export interface PrecioResponse {
      */
     concepto?: PrecioResponseConceptoEnum;
     /**
-     * Pesos por mes, IVA incluido
+     * Dolares por mes, IVA incluido
      */
     montoMensual?: number;
+    /**
+     * Combinacion de servicios en PLAN; nula en ADICIONAL
+     */
+    servicios?: PrecioResponseServiciosEnum | null;
     /**
      * Desde cuando rige
      */
@@ -32,8 +36,12 @@ export interface PrecioResponse {
 }
 export enum PrecioResponseConceptoEnum {
     PLAN = 'PLAN',
-    SEGUNDO_SERVICIO = 'SEGUNDO_SERVICIO',
     ADICIONAL = 'ADICIONAL'
+};
+export enum PrecioResponseServiciosEnum {
+    ACTIVIDADES = 'ACTIVIDADES',
+    KINESIOLOGIA = 'KINESIOLOGIA',
+    AMBOS = 'AMBOS'
 };
 
 

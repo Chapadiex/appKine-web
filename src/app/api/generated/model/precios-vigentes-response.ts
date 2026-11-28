@@ -9,10 +9,11 @@
  */
 import { PrecioResponse } from './precio-response';
 import { EscalonDeDescuentoResponse } from './escalon-de-descuento-response';
+import { TipoDeCambioVigenteResponse } from './tipo-de-cambio-vigente-response';
 
 
 /**
- * Precios mensuales y escalones de descuento de la suscripcion. Pesos argentinos, precios finales con IVA incluido. Listas vacias si todavia no se cargaron
+ * Precios mensuales en dolares (finales, IVA incluido), escalones de descuento y tipo de cambio con que se cobran en pesos. Listas vacias si todavia no se cargaron
  */
 export interface PreciosVigentesResponse { 
     /**
@@ -20,8 +21,12 @@ export interface PreciosVigentesResponse {
      */
     escalones?: Array<EscalonDeDescuentoResponse>;
     /**
-     * Precios mensuales
+     * Precios mensuales en dolares: uno por plan y combinacion de servicios, y el de la IA
      */
     precios?: Array<PrecioResponse>;
+    /**
+     * Tipo de cambio vigente; nulo si no se cargo ninguno o en una tanda del historial
+     */
+    tipoDeCambio?: TipoDeCambioVigenteResponse;
 }
 

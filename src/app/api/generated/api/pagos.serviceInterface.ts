@@ -12,6 +12,7 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { CargarPreciosRequest } from '../model/models';
+import { CargarTipoDeCambioRequest } from '../model/models';
 import { CotizacionResponse } from '../model/models';
 import { CrearPagoRequest } from '../model/models';
 import { IntentoDePagoDePlataformaResponse } from '../model/models';
@@ -21,6 +22,8 @@ import { PagoIniciadoResponse } from '../model/models';
 import { PreciosVigentesResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { ResolverPagoRequest } from '../model/models';
+import { TipoDeCambioDePlataformaResponse } from '../model/models';
+import { TipoDeCambioResponse } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -28,6 +31,10 @@ import { Configuration }                                     from '../configurat
 
 export interface CargarPreciosRequestParams {
     cargarPreciosRequest: CargarPreciosRequest;
+}
+
+export interface CargarTipoDeCambioRequestParams {
+    cargarTipoDeCambioRequest: CargarTipoDeCambioRequest;
 }
 
 export interface CotizarSuscripcionRequestParams {
@@ -83,15 +90,23 @@ export interface PagosServiceInterface {
 
     /**
      * Cargar una tanda de precios y descuentos
-     * Inserta una tanda completa (todos los precios y todos los escalones) con un mismo vigenteDesde, ahora si no se manda. Nunca edita ni borra lo anterior: lo vigente es la tanda de mayor vigenteDesde que ya llego. Los precios son finales, IVA incluido. Sin escalones, queda un escalon de 2 meses al 0 %. Queda auditado. Reservado a la administracion de plataforma.
+     * Inserta una tanda completa con un mismo vigenteDesde, ahora si no se manda: un precio en dolares por cada plan ofrecido y cada combinacion de servicios (ACTIVIDADES, KINESIOLOGIA, AMBOS), el de la IA y todos los escalones. Nunca edita ni borra lo anterior: lo vigente es la tanda de mayor vigenteDesde que ya llego. Los precios son finales, IVA incluido; el tipo de cambio se carga aparte. Sin escalones, queda un escalon de 2 meses al 0 %. Queda auditado. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/precios
 * @param requestParameters
      */
     cargarPrecios(requestParameters: CargarPreciosRequestParams, extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
 
     /**
+     * Cargar un tipo de cambio
+     * Inserta un tipo de cambio (pesos por dolar) desde vigenteDesde, ahora si no se manda. Nunca edita ni borra lo anterior: lo vigente es el de mayor vigenteDesde que ya llego. No puede ser retroactivo ni repetir la vigencia de otro. Un intento de pago ya creado conserva el tipo de cambio con que se cotizo. Queda auditado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/tipo-de-cambio
+* @param requestParameters
+     */
+    cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, extraHttpRequestParams?: any): Observable<TipoDeCambioResponse>;
+
+    /**
      * Cotizar la contratacion del centro por una cantidad de meses
-     * Calcula lo que cuesta lo que el centro tiene contratado (plan, segundo servicio, IA) por 1 a 12 meses, con el descuento del mayor escalon que alcanza. Precios finales, IVA incluido. Si falta el precio de algo contratado, responde 409 precio-no-definido. Requiere tenant:update (el ORG_ADMIN del centro). Funciona aunque el pago en linea este apagado.
+     * Calcula lo que cuesta lo que el centro tiene contratado (plan con sus servicios e IA) por 1 a 12 meses, con el descuento del mayor escalon que alcanza. Montos en dolares, IVA incluido, y el total en pesos al tipo de cambio vigente, que es lo que se paga. Si falta el precio de algo contratado o el tipo de cambio, responde 409 precio-no-definido. Requiere tenant:update (el ORG_ADMIN del centro). Funciona aunque el pago en linea este apagado.
      * @endpoint get /api/v1/organizations/{orgId}/subscription/cotizacion
 * @param requestParameters
      */
@@ -113,18 +128,32 @@ export interface PagosServiceInterface {
     getHistorialDePrecios(extraHttpRequestParams?: any): Observable<Array<PreciosVigentesResponse>>;
 
     /**
+     * Historial de tipos de cambio
+     * Todos los tipos de cambio cargados, el de vigenteDesde mas nuevo primero. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/tipo-de-cambio/historial
+*/
+    getHistorialDeTipoDeCambio(extraHttpRequestParams?: any): Observable<Array<TipoDeCambioResponse>>;
+
+    /**
      * Precios y descuentos vigentes, para la plataforma
-     * Lo mismo que el listado publico. Reservado a la administracion de plataforma.
+     * Lo mismo que el listado publico: precios en dolares, escalones y tipo de cambio vigente. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/precios
 */
     getPreciosDePlataforma(extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
 
     /**
-     * Precios y descuentos vigentes de la suscripcion
-     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales (IVA incluido) y escalones de descuento por cantidad de meses. Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
+     * Precios, descuentos y tipo de cambio vigentes de la suscripcion
+     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales en dolares (IVA incluido), uno por plan y combinacion de servicios mas la IA, escalones de descuento por cantidad de meses y el tipo de cambio vigente con que se paga en pesos (nulo si no hay). Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
      * @endpoint get /api/v1/public/precios
 */
     getPreciosPublicos(extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
+
+    /**
+     * Tipo de cambio vigente
+     * El tipo de cambio con que hoy se cobran en pesos los precios en dolares; vigente nulo si todavia no se cargo ninguno. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/tipo-de-cambio
+*/
+    getTipoDeCambioDePlataforma(extraHttpRequestParams?: any): Observable<TipoDeCambioDePlataformaResponse>;
 
     /**
      * Bandeja de pagos de la plataforma

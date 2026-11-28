@@ -14,6 +14,10 @@
  */
 export interface IntentoDePagoDePlataformaResponse { 
     /**
+     * Tipo de cambio congelado: pesos por dolar
+     */
+    arsPorUsd?: number;
+    /**
      * Cobro registrado por este pago, si lo hay
      */
     cobroId?: number;
@@ -51,9 +55,13 @@ export interface IntentoDePagoDePlataformaResponse {
      */
     resueltoEn?: string;
     /**
-     * Total cotizado, congelado al crear el intento
+     * Total en pesos que cobra Mercado Pago, congelado al crear el intento
      */
     total?: number;
+    /**
+     * Total en dolares, congelado al crear el intento
+     */
+    totalUsd?: number;
 }
 export enum IntentoDePagoDePlataformaResponseEstadoEnum {
     CREADO = 'CREADO',

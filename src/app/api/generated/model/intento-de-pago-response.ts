@@ -18,6 +18,10 @@ export interface IntentoDePagoResponse {
      */
     adicionales?: Set<IntentoDePagoResponseAdicionalesEnum>;
     /**
+     * Tipo de cambio congelado al crear el intento: pesos por dolar
+     */
+    arsPorUsd?: number;
+    /**
      * Cobro registrado por este pago, si ya se aprobo
      */
     cobroId?: number;
@@ -54,9 +58,9 @@ export interface IntentoDePagoResponse {
      */
     moneda?: string;
     /**
-     * Precio mensual cotizado, IVA incluido
+     * Precio mensual cotizado en dolares, IVA incluido
      */
-    montoMensual?: number;
+    montoMensualUsd?: number;
     /**
      * Plan contratado al crear el intento
      */
@@ -74,9 +78,13 @@ export interface IntentoDePagoResponse {
      */
     servicios?: Set<IntentoDePagoResponseServiciosEnum>;
     /**
-     * Total a pagar, congelado al crear el intento
+     * Total a pagar en pesos (totalUsd x arsPorUsd), congelado al crear el intento: es lo que cobra Mercado Pago
      */
     total?: number;
+    /**
+     * Total en dolares, congelado al crear el intento
+     */
+    totalUsd?: number;
 }
 export enum IntentoDePagoResponseAdicionalesEnum {
     IA = 'IA'

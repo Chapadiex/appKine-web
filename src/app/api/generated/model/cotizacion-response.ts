@@ -11,21 +11,25 @@ import { LineaResponse } from './linea-response';
 
 
 /**
- * Cuanto cuesta la contratacion del centro por una cantidad de meses. Pesos argentinos, IVA incluido
+ * Cuanto cuesta la contratacion del centro por una cantidad de meses. Montos en dolares, IVA incluido; se paga totalArs en pesos al tipo de cambio arsPorUsd
  */
 export interface CotizacionResponse { 
     /**
-     * Lo que se descuenta
+     * Tipo de cambio vigente: pesos por dolar
      */
-    descuento?: number;
+    arsPorUsd?: number;
+    /**
+     * Lo que se descuenta, en dolares
+     */
+    descuentoUsd?: number;
     /**
      * De donde sale el mensual
      */
     desglose?: Array<LineaResponse>;
     /**
-     * Lo contratado, por mes
+     * Lo contratado, por mes, en dolares
      */
-    mensual?: number;
+    mensualUsd?: number;
     /**
      * Meses cotizados
      */
@@ -35,12 +39,20 @@ export interface CotizacionResponse {
      */
     porcentajeDescuento?: number;
     /**
-     * Mensual por los meses, sin descuento
+     * Mensual por los meses, sin descuento, en dolares
      */
-    subtotal?: number;
+    subtotalUsd?: number;
     /**
-     * Lo que se cobra, a centavos
+     * Desde cuando rige ese tipo de cambio
      */
-    total?: number;
+    tipoDeCambioDesde?: string;
+    /**
+     * Lo que se paga en pesos (totalUsd x arsPorUsd), a centavos
+     */
+    totalArs?: number;
+    /**
+     * Total en dolares, a centavos
+     */
+    totalUsd?: number;
 }
 

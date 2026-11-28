@@ -12,7 +12,7 @@ import { EscalonACargar } from './escalon-a-cargar';
 
 
 /**
- * Tanda completa de precios y descuentos de la suscripcion. Reemplaza a la vigente: hay que mandar todos los precios y todos los escalones, no solo los que cambian
+ * Tanda completa de precios y descuentos de la suscripcion, en dolares. Reemplaza a la vigente: hay que mandar un precio por cada plan ofrecido y cada combinacion de servicios, el de la IA y todos los escalones, no solo los que cambian
  */
 export interface CargarPreciosRequest { 
     /**
@@ -20,7 +20,7 @@ export interface CargarPreciosRequest {
      */
     escalones?: Array<EscalonACargar>;
     /**
-     * Todos los precios mensuales, IVA incluido
+     * Todos los precios mensuales en dolares, IVA incluido
      */
     precios: Array<PrecioACargar>;
     /**

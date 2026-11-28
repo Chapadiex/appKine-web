@@ -50,9 +50,13 @@ export interface CobroDeSuscripcionResponse {
      */
     registradoPor?: number;
     /**
-     * Importe cobrado; nulo en los cobros manuales
+     * Importe cobrado en pesos; nulo en los cobros manuales
      */
     total?: number | null;
+    /**
+     * El mismo importe en dolares, como se cotizo; nulo en los cobros manuales
+     */
+    totalUsd?: number | null;
 }
 export enum CobroDeSuscripcionResponseOrigenEnum {
     MANUAL = 'MANUAL',

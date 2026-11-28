@@ -249,6 +249,7 @@ model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
 model/cargar-precios-request.ts
+model/cargar-tipo-de-cambio-request.ts
 model/caso-administrativo-response.ts
 model/caso-clinico.ts
 model/caso-de-agenda.ts
@@ -704,6 +705,9 @@ model/tarjeta-de-pago.ts
 model/terms-response.ts
 model/texto-consentimiento-ia-response.ts
 model/timeline-response.ts
+model/tipo-de-cambio-de-plataforma-response.ts
+model/tipo-de-cambio-response.ts
+model/tipo-de-cambio-vigente-response.ts
 model/total-por-medio-de-caja.ts
 model/totales-de-egresos-por-categoria.ts
 model/totales-de-egresos.ts

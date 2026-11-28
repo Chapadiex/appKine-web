@@ -19,6 +19,8 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { CargarPreciosRequest } from '../model/cargar-precios-request';
 // @ts-ignore
+import { CargarTipoDeCambioRequest } from '../model/cargar-tipo-de-cambio-request';
+// @ts-ignore
 import { CotizacionResponse } from '../model/cotizacion-response';
 // @ts-ignore
 import { CrearPagoRequest } from '../model/crear-pago-request';
@@ -36,6 +38,10 @@ import { PreciosVigentesResponse } from '../model/precios-vigentes-response';
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { ResolverPagoRequest } from '../model/resolver-pago-request';
+// @ts-ignore
+import { TipoDeCambioDePlataformaResponse } from '../model/tipo-de-cambio-de-plataforma-response';
+// @ts-ignore
+import { TipoDeCambioResponse } from '../model/tipo-de-cambio-response';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -44,6 +50,7 @@ import { BaseService } from '../api.base.service';
 import {
     PagosServiceInterface,
     CargarPreciosRequestParams,
+    CargarTipoDeCambioRequestParams,
     CotizarSuscripcionRequestParams,
     CrearPagoDeSuscripcionRequestParams,
     ListarPagosDePlataformaRequestParams,
@@ -67,7 +74,7 @@ export class PagosService extends BaseService implements PagosServiceInterface {
 
     /**
      * Cargar una tanda de precios y descuentos
-     * Inserta una tanda completa (todos los precios y todos los escalones) con un mismo vigenteDesde, ahora si no se manda. Nunca edita ni borra lo anterior: lo vigente es la tanda de mayor vigenteDesde que ya llego. Los precios son finales, IVA incluido. Sin escalones, queda un escalon de 2 meses al 0 %. Queda auditado. Reservado a la administracion de plataforma.
+     * Inserta una tanda completa con un mismo vigenteDesde, ahora si no se manda: un precio en dolares por cada plan ofrecido y cada combinacion de servicios (ACTIVIDADES, KINESIOLOGIA, AMBOS), el de la IA y todos los escalones. Nunca edita ni borra lo anterior: lo vigente es la tanda de mayor vigenteDesde que ya llego. Los precios son finales, IVA incluido; el tipo de cambio se carga aparte. Sin escalones, queda un escalon de 2 meses al 0 %. Queda auditado. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/precios
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -138,8 +145,80 @@ export class PagosService extends BaseService implements PagosServiceInterface {
     }
 
     /**
+     * Cargar un tipo de cambio
+     * Inserta un tipo de cambio (pesos por dolar) desde vigenteDesde, ahora si no se manda. Nunca edita ni borra lo anterior: lo vigente es el de mayor vigenteDesde que ya llego. No puede ser retroactivo ni repetir la vigencia de otro. Un intento de pago ya creado conserva el tipo de cambio con que se cotizo. Queda auditado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/tipo-de-cambio
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<TipoDeCambioResponse>;
+    public cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TipoDeCambioResponse>>;
+    public cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TipoDeCambioResponse>>;
+    public cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const cargarTipoDeCambioRequest = requestParameters?.cargarTipoDeCambioRequest;
+        if (cargarTipoDeCambioRequest === null || cargarTipoDeCambioRequest === undefined) {
+            throw new Error('Required parameter cargarTipoDeCambioRequest was null or undefined when calling cargarTipoDeCambio.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/tipo-de-cambio`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<TipoDeCambioResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: cargarTipoDeCambioRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Cotizar la contratacion del centro por una cantidad de meses
-     * Calcula lo que cuesta lo que el centro tiene contratado (plan, segundo servicio, IA) por 1 a 12 meses, con el descuento del mayor escalon que alcanza. Precios finales, IVA incluido. Si falta el precio de algo contratado, responde 409 precio-no-definido. Requiere tenant:update (el ORG_ADMIN del centro). Funciona aunque el pago en linea este apagado.
+     * Calcula lo que cuesta lo que el centro tiene contratado (plan con sus servicios e IA) por 1 a 12 meses, con el descuento del mayor escalon que alcanza. Montos en dolares, IVA incluido, y el total en pesos al tipo de cambio vigente, que es lo que se paga. Si falta el precio de algo contratado o el tipo de cambio, responde 409 precio-no-definido. Requiere tenant:update (el ORG_ADMIN del centro). Funciona aunque el pago en linea este apagado.
      * @endpoint get /api/v1/organizations/{orgId}/subscription/cotizacion
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -356,8 +435,65 @@ export class PagosService extends BaseService implements PagosServiceInterface {
     }
 
     /**
+     * Historial de tipos de cambio
+     * Todos los tipos de cambio cargados, el de vigenteDesde mas nuevo primero. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/tipo-de-cambio/historial
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getHistorialDeTipoDeCambio(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<TipoDeCambioResponse>>;
+    public getHistorialDeTipoDeCambio(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<TipoDeCambioResponse>>>;
+    public getHistorialDeTipoDeCambio(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<TipoDeCambioResponse>>>;
+    public getHistorialDeTipoDeCambio(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/tipo-de-cambio/historial`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<TipoDeCambioResponse>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Precios y descuentos vigentes, para la plataforma
-     * Lo mismo que el listado publico. Reservado a la administracion de plataforma.
+     * Lo mismo que el listado publico: precios en dolares, escalones y tipo de cambio vigente. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/precios
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -413,8 +549,8 @@ export class PagosService extends BaseService implements PagosServiceInterface {
     }
 
     /**
-     * Precios y descuentos vigentes de la suscripcion
-     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales (IVA incluido) y escalones de descuento por cantidad de meses. Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
+     * Precios, descuentos y tipo de cambio vigentes de la suscripcion
+     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales en dolares (IVA incluido), uno por plan y combinacion de servicios mas la IA, escalones de descuento por cantidad de meses y el tipo de cambio vigente con que se paga en pesos (nulo si no hay). Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
      * @endpoint get /api/v1/public/precios
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -453,6 +589,63 @@ export class PagosService extends BaseService implements PagosServiceInterface {
         let localVarPath = `/api/v1/public/precios`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<PreciosVigentesResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Tipo de cambio vigente
+     * El tipo de cambio con que hoy se cobran en pesos los precios en dolares; vigente nulo si todavia no se cargo ninguno. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/tipo-de-cambio
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getTipoDeCambioDePlataforma(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<TipoDeCambioDePlataformaResponse>;
+    public getTipoDeCambioDePlataforma(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TipoDeCambioDePlataformaResponse>>;
+    public getTipoDeCambioDePlataforma(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TipoDeCambioDePlataformaResponse>>;
+    public getTipoDeCambioDePlataforma(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/tipo-de-cambio`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<TipoDeCambioDePlataformaResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

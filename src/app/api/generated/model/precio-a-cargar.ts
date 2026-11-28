@@ -10,11 +10,11 @@
 
 
 /**
- * Un precio mensual
+ * Un precio mensual en dolares
  */
 export interface PrecioACargar { 
     /**
-     * Codigo del plan en PLAN, IA en ADICIONAL, vacio en SEGUNDO_SERVICIO
+     * Codigo del plan en PLAN, IA en ADICIONAL
      */
     codigo?: string;
     /**
@@ -22,14 +22,22 @@ export interface PrecioACargar {
      */
     concepto: PrecioACargarConceptoEnum;
     /**
-     * Pesos por mes, IVA incluido, hasta dos decimales
+     * Dolares por mes, IVA incluido, hasta dos decimales (maximo 4000)
      */
     montoMensual: number;
+    /**
+     * Combinacion de servicios del plan; obligatoria en PLAN y vacia en ADICIONAL
+     */
+    servicios?: PrecioACargarServiciosEnum | null;
 }
 export enum PrecioACargarConceptoEnum {
     PLAN = 'PLAN',
-    SEGUNDO_SERVICIO = 'SEGUNDO_SERVICIO',
     ADICIONAL = 'ADICIONAL'
+};
+export enum PrecioACargarServiciosEnum {
+    ACTIVIDADES = 'ACTIVIDADES',
+    KINESIOLOGIA = 'KINESIOLOGIA',
+    AMBOS = 'AMBOS'
 };
 
 
