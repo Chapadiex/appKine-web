@@ -14,6 +14,7 @@ import { Observable }                                        from 'rxjs';
 import { AnularRecepcion } from '../model/models';
 import { AtenderComoParticular } from '../model/models';
 import { EventoDeRecepcion } from '../model/models';
+import { PasarAEspera } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { Recepcion } from '../model/models';
 import { RetirarRecepcion } from '../model/models';
@@ -50,7 +51,7 @@ export interface LlamarRecepcionRequestParams {
 export interface PasarAEsperaRecepcionRequestParams {
     consultorioId: number;
     turnoId: number;
-    transicionDeRecepcion: TransicionDeRecepcion;
+    pasarAEspera: PasarAEspera;
 }
 
 export interface RegistrarLlegadaRecepcionRequestParams {

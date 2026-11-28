@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { RecepcionDelDiaPage } from './recepcion-del-dia-page';
 import {
   PERMISO_COBRO_REGISTER,
+  PERMISO_CONSULTORIO_MANAGE,
   PERMISO_TURNO_MANAGE,
   PERMISO_TURNO_READ,
 } from '../../../../core/models/permisos';
@@ -1056,9 +1057,21 @@ describe('RecepcionDelDiaPage', () => {
     expect(textoDe(fixture)).toContain('no se pudo averiguar la zona horaria');
   });
 
-  describe('prepago (E-6 y E-8)', () => {
-    const PREPAGO_PENDIENTE = { estado: 'PENDIENTE', importeSugerido: 15000, moneda: 'ARS' };
-    const PREPAGO_REGISTRADO = { estado: 'REGISTRADO', cobroId: 9, importe: 15000, moneda: 'ARS' };
+  describe('cobro antes de atender (E-6, E-8 y contrato 0.202.0)', () => {
+    const PREPAGO_PENDIENTE = {
+      estado: 'PENDIENTE',
+      concepto: 'PARTICULAR',
+      obligatorio: false,
+      importeSugerido: 15000,
+      moneda: 'ARS',
+    };
+    const PREPAGO_REGISTRADO = {
+      estado: 'REGISTRADO',
+      obligatorio: false,
+      cobroId: 9,
+      importe: 15000,
+      moneda: 'ARS',
+    };
     // Con recepcion vigente el servidor manda el mismo prepago en el turno y en la recepcion.
     const PENDIENTE = {
       ...DEL_DIA[3],
@@ -1066,58 +1079,156 @@ describe('RecepcionDelDiaPage', () => {
       prepago: PREPAGO_PENDIENTE,
       recepcion: { ...DEL_DIA[3].recepcion, estado: 'VALIDADA', prepago: PREPAGO_PENDIENTE },
     };
+    const COBRO_PREVIO = {
+      type: 'https://akine.app/problems/cobro-previo-pendiente',
+      title: 'Falta el cobro',
+      status: 409,
+      importeSugerido: 2500,
+      moneda: 'ARS',
+    };
+    const enlaceCobrar = (
+      fixture: ComponentFixture<RecepcionDelDiaPage>,
+      nombre: string,
+    ): HTMLAnchorElement | undefined =>
+      Array.from(fila(fixture, nombre).querySelectorAll('a')).find((a) =>
+        (a.textContent ?? '').trim().startsWith('Cobrar'),
+      );
 
-    it('quien solo cobra ve "Registrar prepago" como la acción de la fila, fuera del menú', async () => {
+    it('quien solo cobra ve "Cobrar" como la acción de la fila, fuera del menú', async () => {
       const fixture = await montar({
         permisos: [PERMISO_TURNO_READ, PERMISO_COBRO_REGISTER],
         turnos: [PENDIENTE],
       });
 
       const principal = fila(fixture, 'Ibarra, Dario').querySelector('a[principal]');
-      expect(principal?.textContent).toContain('Registrar prepago');
+      expect(principal?.textContent).toContain('Cobrar');
       expect(principal?.closest('.acciones-de-fila__panel')).toBeNull();
       // "Ver el turno" queda en el menú.
       const menu = fila(fixture, 'Ibarra, Dario').querySelector('.acciones-de-fila__panel');
       expect(menu?.textContent).toContain('Ver el turno');
     });
 
-    it('PENDIENTE avisa con el sugerido, no bloquea y lleva al cobro con el turno', async () => {
+    it('PENDIENTE dice lo que se debe, no bloquea y "Cobrar" es la acción principal', async () => {
       const fixture = await montar({
         permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
         turnos: [PENDIENTE],
       });
 
       const texto = fila(fixture, 'Ibarra, Dario').textContent ?? '';
-      expect(texto).toContain('Prepago pendiente');
+      expect(texto).toMatch(/Particular \$\s?15\.000/);
       expect(texto).not.toContain('si se atiende como particular');
-      expect(texto).toMatch(/sugerido \$\s?15\.000,00/);
-      // Avisa y no bloquea: pasar a espera sigue disponible.
+      expect(texto).not.toMatch(/[Pp]repago|anticipo/);
+      // Avisa y no bloquea: pasar a espera sigue disponible, en el menú.
       expect(botonesDeLaFila(fixture, 'Ibarra, Dario')).toContain('Pasar a espera');
 
-      const enlace = Array.from(fila(fixture, 'Ibarra, Dario').querySelectorAll('a')).find((a) =>
-        (a.textContent ?? '').includes('Registrar prepago'),
-      ) as HTMLAnchorElement;
-      expect(enlace.getAttribute('href')).toBe(
+      const enlace = enlaceCobrar(fixture, 'Ibarra, Dario');
+      expect(enlace?.hasAttribute('principal')).toBe(true);
+      expect(enlace?.getAttribute('href')).toBe(
         `/pacientes/501/cuenta-corriente/cobrar?turnoId=304&fecha=${FECHA}` +
           '&importeSugerido=15000&monedaSugerida=ARS',
       );
     });
 
-    it('pasar a espera con el prepago pendiente se permite y lo dice', async () => {
+    it('un coseguro obligatorio se marca con texto, y sin importe dice "Falta cobrar"', async () => {
+      const obligatorio = { estado: 'PENDIENTE', concepto: 'COSEGURO', obligatorio: true };
+      const fixture = await montar({
+        turnos: [
+          {
+            ...PENDIENTE,
+            prepago: { ...obligatorio, importeSugerido: 2500, moneda: 'ARS' },
+          },
+          { ...DEL_DIA[0], personaId: 500, prepago: obligatorio },
+        ],
+      });
+
+      const conImporte = fila(fixture, 'Ibarra, Dario').textContent ?? '';
+      expect(conImporte).toMatch(/Coseguro \$\s?2\.500/);
+      expect(conImporte).toContain('Cobro obligatorio');
+      expect(fila(fixture, 'Ramirez, Ana').textContent).toContain('Falta cobrar');
+    });
+
+    it('pasar a espera con el cobro pendiente se permite y lo dice', async () => {
       const fixture = await montar({ turnos: [PENDIENTE] });
 
-      // Sin `cobro:register` no se ofrece cobrar, pero el aviso sigue a la vista.
-      expect(textoDe(fixture)).not.toContain('Registrar prepago');
+      // Sin `cobro:register` no se ofrece cobrar, pero lo que falta sigue a la vista.
+      expect(enlaceCobrar(fixture, 'Ibarra, Dario')).toBeUndefined();
+      clickearEnLaFila(fixture, 'Ibarra, Dario', 'Pasar a espera');
+      const pedido = httpMock.expectOne(recepcion(304, 'espera'));
+      expect(pedido.request.body).toEqual({ expectedVersion: 1 });
+      pedido.flush({ ...PENDIENTE.recepcion, estado: 'EN_ESPERA', version: 2 });
+      await asentar(fixture);
+
+      expect(avisos()[0]?.descripcion).toContain('Todavía falta cobrarle');
+    });
+
+    it('409 cobro-previo-pendiente: sin permiso de sede ofrece cobrar y pedir la autorización', async () => {
+      const fixture = await montar({
+        permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
+        turnos: [PENDIENTE],
+      });
+
       clickearEnLaFila(fixture, 'Ibarra, Dario', 'Pasar a espera');
       httpMock
         .expectOne(recepcion(304, 'espera'))
-        .flush({ ...PENDIENTE.recepcion, estado: 'EN_ESPERA', version: 2 });
+        .flush(COBRO_PREVIO, { status: 409, statusText: 'Conflict' });
       await asentar(fixture);
 
-      expect(avisos()[0]?.descripcion).toContain('Paso sin el prepago que exige la prestación');
+      const panel = fixture.nativeElement.querySelector('app-panel-lateral') as HTMLElement;
+      expect(panel.textContent).toContain('Falta cobrar antes de pasar a la sala de espera');
+      expect(panel.textContent).toMatch(/\$\s?2\.500/);
+      expect(panel.textContent).toContain(
+        'Pedile a quien administra la sede que autorice el paso sin cobro.',
+      );
+      expect(panel.querySelector('textarea')).toBeNull();
+      const cobrar = Array.from(panel.querySelectorAll('a')).find((a) =>
+        (a.textContent ?? '').includes('Cobrar ahora'),
+      );
+      expect(cobrar?.getAttribute('href')).toContain('/pacientes/501/cuenta-corriente/cobrar');
+      // No es un error genérico: no se publica ningún aviso.
+      expect(avisos()).toEqual([]);
     });
 
-    it('REGISTRADO muestra el anticipo y no ofrece cobrar de nuevo', async () => {
+    it('409 cobro-previo-pendiente: quien administra la sede pasa sin cobrar con un motivo', async () => {
+      const fixture = await montar({
+        permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_CONSULTORIO_MANAGE],
+        turnos: [PENDIENTE],
+      });
+
+      clickearEnLaFila(fixture, 'Ibarra, Dario', 'Pasar a espera');
+      httpMock
+        .expectOne(recepcion(304, 'espera'))
+        .flush(COBRO_PREVIO, { status: 409, statusText: 'Conflict' });
+      await asentar(fixture);
+
+      const panel = fixture.nativeElement.querySelector('app-panel-lateral') as HTMLElement;
+      const pasar = Array.from(panel.querySelectorAll('button')).find((b) =>
+        (b.textContent ?? '').includes('Pasar sin cobrar'),
+      ) as HTMLButtonElement;
+      // Sin motivo no se manda nada y se dice por qué.
+      pasar.click();
+      await asentar(fixture);
+      expect(panel.textContent).toContain('Escribí por qué pasa sin cobrar');
+
+      const motivo = panel.querySelector('textarea') as HTMLTextAreaElement;
+      expect(motivo.maxLength).toBe(200);
+      motivo.value = 'Paga a la salida';
+      motivo.dispatchEvent(new Event('input'));
+      await asentar(fixture);
+      pasar.click();
+
+      const pedido = httpMock.expectOne(recepcion(304, 'espera'));
+      expect(pedido.request.body).toEqual({
+        expectedVersion: 1,
+        motivoSinCobro: 'Paga a la salida',
+      });
+      pedido.flush({ ...PENDIENTE.recepcion, estado: 'EN_ESPERA', version: 2 });
+      await asentar(fixture);
+
+      expect(fixture.nativeElement.querySelector('app-panel-lateral')).toBeNull();
+      expect(avisos()[0]?.descripcion).toContain('Pasó sin cobrar');
+    });
+
+    it('REGISTRADO se muestra como cobrado y no ofrece cobrar de nuevo', async () => {
       const fixture = await montar({
         permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
         turnos: [
@@ -1129,8 +1240,8 @@ describe('RecepcionDelDiaPage', () => {
         ],
       });
 
-      expect(textoDe(fixture)).toContain('Prepago registrado por');
-      expect(textoDe(fixture)).not.toContain('Registrar prepago');
+      expect(fila(fixture, 'Ibarra, Dario').textContent).toMatch(/Cobrado \$\s?15\.000/);
+      expect(enlaceCobrar(fixture, 'Ibarra, Dario')).toBeUndefined();
     });
 
     it('antes del check-in avisa "si se atiende como particular" y ofrece cobrar igual', async () => {
@@ -1141,30 +1252,27 @@ describe('RecepcionDelDiaPage', () => {
 
       const texto = fila(fixture, 'Ramirez, Ana').textContent ?? '';
       expect(texto).toContain('Sin recepción');
-      expect(texto).toContain('Prepago pendiente si se atiende como particular');
+      expect(texto).toContain('si se atiende como particular');
       expect(botonesDeLaFila(fixture, 'Ramirez, Ana')).toContain('Registrar la llegada');
-      const enlace = Array.from(fila(fixture, 'Ramirez, Ana').querySelectorAll('a')).find((a) =>
-        (a.textContent ?? '').includes('Registrar prepago'),
-      ) as HTMLAnchorElement;
-      expect(enlace.getAttribute('href')).toBe(
+      expect(enlaceCobrar(fixture, 'Ramirez, Ana')?.getAttribute('href')).toBe(
         `/pacientes/500/cuenta-corriente/cobrar?turnoId=301&fecha=${FECHA}` +
           '&importeSugerido=15000&monedaSugerida=ARS',
       );
     });
 
-    it('un turno cancelado con anticipo lo muestra para reintegrar, sin ofrecer cobrar', async () => {
+    it('un turno cancelado con un cobro lo muestra a favor del paciente, sin ofrecer cobrar', async () => {
       const fixture = await montar({
         permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
         turnos: [{ ...DEL_DIA[2], personaId: 502, prepago: PREPAGO_REGISTRADO }],
       });
 
       const texto = fila(fixture, 'Vega, Carla').textContent ?? '';
-      expect(texto).toContain('para un turno que no se va a atender');
-      expect(texto).toContain('reintegrarlo');
-      expect(texto).not.toContain('Registrar prepago');
+      expect(texto).toContain('El turno no se va a atender');
+      expect(texto).toContain('a favor del paciente');
+      expect(enlaceCobrar(fixture, 'Vega, Carla')).toBeUndefined();
     });
 
-    it('al validar con cobertura la fila toma el prepago de la recepción devuelta', async () => {
+    it('al validar con cobertura la fila toma el cobro de la recepción devuelta', async () => {
       const fixture = await montar({
         permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
         turnos: [{ ...PENDIENTE, recepcion: { ...PENDIENTE.recepcion, estado: 'LLEGO' } }],
@@ -1175,13 +1283,37 @@ describe('RecepcionDelDiaPage', () => {
         ...PENDIENTE.recepcion,
         estado: 'VALIDADA',
         modalidad: 'COBERTURA',
-        prepago: { estado: 'NO_EXIGIDO' },
+        prepago: { estado: 'NO_EXIGIDO', obligatorio: false },
         version: 2,
       });
       await asentar(fixture);
 
-      expect(fila(fixture, 'Ibarra, Dario').textContent).not.toContain('Prepago pendiente');
-      expect(textoDe(fixture)).not.toContain('Registrar prepago');
+      expect(fila(fixture, 'Ibarra, Dario').textContent).not.toMatch(/Particular \$/);
+      expect(enlaceCobrar(fixture, 'Ibarra, Dario')).toBeUndefined();
+    });
+
+    it('el documento de la obra social se abre desde el menú de una fila con recepción', async () => {
+      const fixture = await montar({
+        turnos: [
+          {
+            ...DEL_DIA[3],
+            personaId: 501,
+            recepcion: { ...DEL_DIA[3].recepcion, estado: 'VALIDADA', modalidad: 'COBERTURA' },
+          },
+        ],
+      });
+
+      clickearEnLaFila(fixture, 'Ibarra, Dario', 'Documento de la obra social');
+      await asentar(fixture);
+      const lista = httpMock.expectOne(
+        (r) => r.url === '/api/v1/personas/501/documentos-de-prestacion',
+      );
+      expect(lista.request.params.get('turnoId')).toBe('304');
+      lista.flush([]);
+      await asentar(fixture);
+
+      // La recepción es con cobertura: la falta avisa, no bloquea.
+      expect(textoDe(fixture)).toContain('Esta prestación no tiene el documento de la obra social');
     });
   });
 

@@ -73,6 +73,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'cobro-anulado',
   'cobro-con-reintegros',
   'cobro-no-cuadra',
+  'cobro-previo-pendiente',
   'colaborador-ya-vinculado',
   'concurrent-modification',
   'conflict',

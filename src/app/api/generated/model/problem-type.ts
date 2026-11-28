@@ -188,6 +188,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_RECEPCION_TRANSICION_NO_PERMITIDA = 'https://akine.app/problems/recepcion-transicion-no-permitida',
 
+    HTTPS___AKINE_APP_PROBLEMS_COBRO_PREVIO_PENDIENTE = 'https://akine.app/problems/cobro-previo-pendiente',
+
     HTTPS___AKINE_APP_PROBLEMS_TURNO_NO_ATENDIBLE = 'https://akine.app/problems/turno-no-atendible',
 
     HTTPS___AKINE_APP_PROBLEMS_SESION_AJENA = 'https://akine.app/problems/sesion-ajena',

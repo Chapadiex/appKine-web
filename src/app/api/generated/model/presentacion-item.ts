@@ -26,6 +26,10 @@ export interface PresentacionItem {
      */
     debitadoEn?: string;
     /**
+     * Si la sesion tiene el documento oficial de la obra social (orden, autorizacion, bono o planilla). Es un aviso y nunca bloquea la liquidacion. Nulo cuando no se calculo: solo viene en el detalle del lote
+     */
+    documentoOficial?: boolean | null;
+    /**
      * `INCLUIDO`, `ACEPTADO` y `DEBITADO_PARCIAL` mantienen tomada la obligacion; `DEBITADO` (debito total), `ACEPTADO_PARCIAL` (conciliado con debito parcial: lo debitado queda pendiente y re-presentable) y `ANULADO` la liberan para otro lote.
      */
     estado?: PresentacionItemEstadoEnum;

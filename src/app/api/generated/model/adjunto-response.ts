@@ -84,7 +84,10 @@ export enum AdjuntoResponseCategoriaEnum {
     CONSENTIMIENTO = 'CONSENTIMIENTO',
     AUTORIZACION = 'AUTORIZACION',
     COMPROBANTE = 'COMPROBANTE',
-    OTRO = 'OTRO'
+    OTRO = 'OTRO',
+    ORDEN_MEDICA = 'ORDEN_MEDICA',
+    BONO = 'BONO',
+    PLANILLA_ASISTENCIA = 'PLANILLA_ASISTENCIA'
 };
 export enum AdjuntoResponseEstadoEnum {
     DISPONIBLE = 'DISPONIBLE',

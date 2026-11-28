@@ -63,6 +63,8 @@ api/disponibilidad-profesional.service.ts
 api/disponibilidad-profesional.serviceInterface.ts
 api/disponibilidad.service.ts
 api/disponibilidad.serviceInterface.ts
+api/documentos-de-prestacion.service.ts
+api/documentos-de-prestacion.serviceInterface.ts
 api/egresos.service.ts
 api/egresos.serviceInterface.ts
 api/elegibilidad-administrativa.service.ts
@@ -125,6 +127,8 @@ api/platform.service.ts
 api/platform.serviceInterface.ts
 api/presentaciones.service.ts
 api/presentaciones.serviceInterface.ts
+api/recepcion-del-centro.service.ts
+api/recepcion-del-centro.serviceInterface.ts
 api/recepcion.service.ts
 api/recepcion.serviceInterface.ts
 api/recuperacion.service.ts
@@ -369,6 +373,7 @@ model/dia-efectivo-response.ts
 model/direccion-encontrada-response.ts
 model/disponibilidad-de-turnos.ts
 model/disponibilidad-efectiva-response.ts
+model/documento-de-prestacion.ts
 model/duracion-propia-pedida.ts
 model/duracion-propia.ts
 model/editar-caso-clinico-request.ts
@@ -537,6 +542,7 @@ model/participante-en-atencion-grupal.ts
 model/participante-operativo.ts
 model/participante.ts
 model/pasaje-del-manual-response.ts
+model/pasar-a-espera.ts
 model/pase-detalle.ts
 model/pase.ts
 model/password-reset-confirm-request.ts
@@ -567,6 +573,7 @@ model/platform-subscription-response.ts
 model/politica-de-agenda.ts
 model/politica-de-enmienda.ts
 model/politica-de-prepago-request.ts
+model/politica-de-recepcion.ts
 model/practica-de-oferta.ts
 model/practicas-de-oferta-response.ts
 model/precio-particular-response.ts
@@ -589,6 +596,7 @@ model/proveedor-del-asistente-response.ts
 model/prueba-del-motor-response.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
+model/quitar-documento-de-prestacion-request.ts
 model/reabrir-caso-clinico-request.ts
 model/reasignacion-en-lote.ts
 model/reasignar-turnos-en-lote.ts
@@ -739,6 +747,7 @@ model/update-orden-request.ts
 model/update-organization-request.ts
 model/update-persona-request.ts
 model/update-plan-cobertura-request.ts
+model/update-politica-de-recepcion-request.ts
 model/update-servicio-request.ts
 model/validacion-de-horario.ts
 model/validacion-de-oferta-response.ts
