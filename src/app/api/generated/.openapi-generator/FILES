@@ -107,8 +107,8 @@ api/ordenes-medicas.service.ts
 api/ordenes-medicas.serviceInterface.ts
 api/organizaciones.service.ts
 api/organizaciones.serviceInterface.ts
-api/pagos-de-la-plataforma.service.ts
-api/pagos-de-la-plataforma.serviceInterface.ts
+api/pagos.service.ts
+api/pagos.serviceInterface.ts
 api/pases.service.ts
 api/pases.serviceInterface.ts
 api/pedidos-de-cambio-de-plan.service.ts
