@@ -1,9 +1,11 @@
+import { HttpContext } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
 import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
+import { SIN_AVISO_DE_SERVICIO } from '../../../../core/interceptors/error.interceptor';
 import { OpcionChip } from '../../../../shared/components/chips/chips';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
@@ -95,7 +97,10 @@ export class ArmadorDePlan {
 
   constructor() {
     inject(ContratacionService)
-      .getPreciosPublicos()
+      // Un 503 no levanta el aviso global en la landing: el armador se ve sin montos y listo.
+      .getPreciosPublicos('body', false, {
+        context: new HttpContext().set(SIN_AVISO_DE_SERVICIO, true),
+      })
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (p) => this.precios.set(p), error: () => this.precios.set(null) });
   }

@@ -237,6 +237,11 @@
   gap: 0.5rem;
 }
 
+.precio__montos {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .precio p {
   margin: 0;
 }

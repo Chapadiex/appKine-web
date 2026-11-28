@@ -31,4 +31,22 @@ describe('cotizar', () => {
     expect(cotizar(null, 'base', 'ambos', 'si', 3)).toBeNull();
     expect(cotizar({}, 'crecimiento', 'kinesiologia', 'no', 3)).toBeNull();
   });
+
+  it('sin precio del segundo servicio no hay montos si se eligen los dos', () => {
+    const sinSegundo = {
+      ...precios,
+      precios: precios.precios!.filter((p) => p.concepto !== 'SEGUNDO_SERVICIO'),
+    };
+    expect(cotizar(sinSegundo, 'crecimiento', 'ambos', 'no', 1)).toBeNull();
+    expect(cotizar(sinSegundo, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(30000);
+  });
+
+  it('sin precio de la IA no hay montos si se suma la IA', () => {
+    const sinIa = {
+      ...precios,
+      precios: precios.precios!.filter((p) => p.concepto !== 'ADICIONAL'),
+    };
+    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'si', 1)).toBeNull();
+    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(30000);
+  });
 });

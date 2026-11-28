@@ -37,6 +37,7 @@ import { ContratacionStore } from '../../../../core/services/contratacion.store'
 import { SessionService } from '../../../../core/services/session.service';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 
 /** Query param con el que Mercado Pago devuelve al usuario: el intento (`referencia`). */
 export const PARAM_PAGO = 'pago';
@@ -49,11 +50,26 @@ const LIMITE_MS = 60_000;
 
 const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
 
-const CONCEPTO: Readonly<Record<string, string>> = {
-  [LineaResponseConceptoEnum.PLAN]: 'Plan',
-  [LineaResponseConceptoEnum.SEGUNDO_SERVICIO]: 'Segundo servicio',
-  [LineaResponseConceptoEnum.ADICIONAL]: 'Adicional',
+/** Mismos nombres que Plataforma → Precios y la landing (19/11/2026). */
+const NOMBRE_DE_PLAN: Readonly<Record<string, string>> = {
+  BASE: 'Plan Base',
+  CRECIMIENTO: 'Plan Intermedio',
+  RED: 'Plan Plus',
 };
+
+/** El renglón del desglose con nombres para la persona, nunca el código del servidor. */
+export function etiquetaDeLinea(concepto: string | undefined, codigo: string | undefined): string {
+  if (concepto === LineaResponseConceptoEnum.PLAN) {
+    return NOMBRE_DE_PLAN[codigo ?? ''] ?? (codigo ? `Plan ${codigo}` : 'Plan');
+  }
+  if (concepto === LineaResponseConceptoEnum.SEGUNDO_SERVICIO) {
+    return 'Segundo servicio';
+  }
+  if (concepto === LineaResponseConceptoEnum.ADICIONAL) {
+    return codigo === 'IA' ? 'Inteligencia artificial' : `Adicional${codigo ? ' · ' + codigo : ''}`;
+  }
+  return 'Concepto';
+}
 
 const ESTADO: Readonly<Record<string, string>> = {
   [IntentoDePagoResponseEstadoEnum.CREADO]: 'Creado',
@@ -65,12 +81,22 @@ const ESTADO: Readonly<Record<string, string>> = {
   [IntentoDePagoResponseEstadoEnum.DEVUELTO]: 'Devuelto',
 };
 
-/** Estados desde los que el intento ya no cambia solo: se deja de consultar. */
+/**
+ * Estados desde los que el intento ya no cambia solo: se deja de consultar. `RECHAZADO` no está: un
+ * reintento con otra tarjeta sobre la misma preferencia todavía puede aprobarse (diseño §15.1), así
+ * que se sigue consultando hasta el minuto.
+ */
 const TERMINALES: ReadonlySet<string> = new Set([
   IntentoDePagoResponseEstadoEnum.APROBADO,
-  IntentoDePagoResponseEstadoEnum.RECHAZADO,
+  IntentoDePagoResponseEstadoEnum.A_REVISAR,
   IntentoDePagoResponseEstadoEnum.VENCIDO,
   IntentoDePagoResponseEstadoEnum.DEVUELTO,
+]);
+
+/** Intentos que no llegaron a pagarse: no van al historial del centro. */
+const SIN_COMPLETAR: ReadonlySet<string> = new Set([
+  IntentoDePagoResponseEstadoEnum.CREADO,
+  IntentoDePagoResponseEstadoEnum.VENCIDO,
 ]);
 
 /** Solo se redirige a https en un dominio de Mercado Pago: el `initPoint` viene de la red. */
@@ -130,6 +156,8 @@ export class PagoDeSuscripcion {
   protected readonly pagando = signal(false);
   protected readonly entrando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** La ultima cotizacion fallo por una causa que se puede reintentar. */
+  protected readonly cotizacionFallida = signal(false);
 
   /** Intento al que volvio el usuario, o `null`. */
   protected readonly intento = signal<IntentoDePagoResponse | null>(null);
@@ -143,7 +171,7 @@ export class PagoDeSuscripcion {
 
   protected readonly lineas = computed(() =>
     (this.cotizacion()?.desglose ?? []).map((l) => ({
-      etiqueta: `${CONCEPTO[l.concepto ?? ''] ?? 'Concepto'}${l.codigo ? ' · ' + l.codigo : ''}`,
+      etiqueta: etiquetaDeLinea(l.concepto, l.codigo),
       importe: this.pesos(l.mensual),
     })),
   );
@@ -155,6 +183,8 @@ export class PagoDeSuscripcion {
   /** Numero de la ultima cotizacion pedida: una respuesta de otra se descarta. */
   private ultimaCotizacion = 0;
   private destruido = false;
+  /** Corta el seguimiento del intento al que volvio el usuario (al reintentar). */
+  private readonly pararSeguimiento = new Subject<void>();
 
   constructor() {
     effect(() => {
@@ -213,7 +243,7 @@ export class PagoDeSuscripcion {
     if (this.pagando() || cotizada === null || cotizada.meses !== this.meses()) return;
     this.pagando.set(true);
     this.error.set(null);
-    this.clave ??= crypto.randomUUID();
+    this.clave ??= nuevaClaveDeIntento();
     this.api
       .crearPagoDeSuscripcion({
         orgId: this.orgId(),
@@ -237,11 +267,18 @@ export class PagoDeSuscripcion {
       });
   }
 
-  /** Vuelve a pagar tras un rechazo: otro clic, otra clave. */
+  /** Vuelve a pagar tras un rechazo: otro clic, otra clave, y deja de seguir el intento viejo. */
   protected reintentar(): void {
+    this.pararSeguimiento.next();
     this.intento.set(null);
     this.confirmando.set(false);
     this.clave = null;
+  }
+
+  /** La cotizacion fallo por otra causa (red, servidor): se puede volver a pedir. */
+  protected reintentarCotizacion(): void {
+    this.error.set(null);
+    this.cotizar();
   }
 
   /**
@@ -280,6 +317,7 @@ export class PagoDeSuscripcion {
   private cotizar(): void {
     const numero = ++this.ultimaCotizacion;
     this.cotizando.set(true);
+    this.cotizacionFallida.set(false);
     this.api.cotizarSuscripcion({ orgId: this.orgId(), meses: this.meses() }).subscribe({
       next: (c) => {
         if (numero !== this.ultimaCotizacion) return;
@@ -299,6 +337,7 @@ export class PagoDeSuscripcion {
         ) {
           this.sinPrecios.set(true);
         } else {
+          this.cotizacionFallida.set(true);
           this.error.set(this.mensajeDeError(e));
         }
       },
@@ -307,14 +346,16 @@ export class PagoDeSuscripcion {
 
   private cargarHistorial(): void {
     this.api.listarPagosDeSuscripcion({ orgId: this.orgId() }).subscribe({
-      next: (lista) => this.historial.set(lista),
+      next: (lista) => this.historial.set(lista.filter((i) => !SIN_COMPLETAR.has(i.estado ?? ''))),
       error: () => this.historial.set([]),
     });
   }
 
   /**
    * Consulta el intento cada 3 s, de a una por vez, hasta un estado definitivo, un 404 (referencia
-   * que no es de este centro) o un minuto. Sin estado definitivo queda "estamos confirmando".
+   * que no es de este centro) o un minuto. Un `RECHAZADO` se muestra pero se sigue consultando: un
+   * reintento con otra tarjeta puede aprobarse. Sin estado definitivo queda "estamos confirmando".
+   * Con un desenlace a la vista se quita `?pago=` de la URL, para que recargar no vuelva a empezar.
    */
   private seguir(referencia: string): void {
     const parar = new Subject<void>();
@@ -340,19 +381,36 @@ export class PagoDeSuscripcion {
         }, true),
         takeUntil(timer(LIMITE_MS)),
         takeUntil(parar),
+        takeUntil(this.pararSeguimiento),
         takeUntilDestroyed(this.destruccion),
         finalize(() => {
           if (this.destruido) return;
           this.siguiendo.set(false);
+          const rechazado = this.intento()?.estado === IntentoDePagoResponseEstadoEnum.RECHAZADO;
           if (terminal) {
             if (!this.soloPago()) this.contratacion.recargar();
+            this.cargarHistorial();
+          } else if (rechazado) {
             this.cargarHistorial();
           } else if (!this.referenciaInvalida()) {
             this.confirmando.set(true);
           }
+          if (terminal || rechazado || this.referenciaInvalida()) {
+            this.quitarReferenciaDeLaUrl();
+          }
         }),
       )
       .subscribe();
+  }
+
+  private quitarReferenciaDeLaUrl(): void {
+    this.router
+      .navigate([], {
+        queryParams: { [PARAM_PAGO]: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      })
+      .catch(() => undefined);
   }
 
   private mensajeDeError(e: unknown): string {

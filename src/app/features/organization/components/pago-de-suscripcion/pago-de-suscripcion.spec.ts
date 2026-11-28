@@ -2,17 +2,19 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 
-import { PagoDeSuscripcion } from './pago-de-suscripcion';
+import { PagoDeSuscripcion, esInitPointValido, etiquetaDeLinea } from './pago-de-suscripcion';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { SessionService } from '../../../../core/services/session.service';
+import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 
 const BASE = '/api/v1/organizations/1/subscription';
 
-function crear(query: Record<string, string> = {}) {
+function crear(query: Record<string, string> = {}, session: object = {}) {
   TestBed.configureTestingModule({
     imports: [PagoDeSuscripcion],
     providers: [
@@ -24,8 +26,11 @@ function crear(query: Record<string, string> = {}) {
         provide: ActivatedRoute,
         useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
       },
-      { provide: ContratacionStore, useValue: { contratacion: signal(null), recargar: () => {} } },
-      { provide: SessionService, useValue: {} },
+      {
+        provide: ContratacionStore,
+        useValue: { contratacion: signal(null), recargar: () => undefined },
+      },
+      { provide: SessionService, useValue: session },
     ],
   });
   const http = TestBed.inject(HttpTestingController);
@@ -101,5 +106,247 @@ describe('PagoDeSuscripcion', () => {
     expect(t).not.toContain('3.000');
     expect(t).not.toContain('1.000,00');
     http.verify();
+  });
+});
+
+function problema(status: number, tipo: string) {
+  return [
+    { type: `https://akine.app/problems/${tipo}`, status, detail: 'Algo falló.' },
+    { status, statusText: 'X', headers: { 'Content-Type': 'application/problem+json' } },
+  ] as const;
+}
+
+/** Arranca sin referencia en la URL, con la cotizacion de 1 mes y el historial vacio. */
+function crearCotizado() {
+  const r = crear();
+  r.http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+  r.http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+  r.fixture.detectChanges();
+  return r;
+}
+
+function botonPorTexto(f: { nativeElement: HTMLElement }, t: string): HTMLButtonElement {
+  return Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('button')).find((b) =>
+    b.textContent?.trim().includes(t),
+  )!;
+}
+
+/** Centro sin acceso por falta de pago, volviendo de Mercado Pago con `?pago=ref-1`. */
+function crearEnSoloPago(session: object) {
+  const r = crear({ pago: 'ref-1' }, session);
+  TestBed.inject(TenantContextStore).select({
+    organizationId: 1,
+    organizationName: 'C',
+    consultorioId: 2,
+    soloPago: true,
+  });
+  vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  return r;
+}
+
+/** Responde la carga inicial y una consulta del intento con `estado`. */
+function responderIntento(
+  http: HttpTestingController,
+  fixture: { detectChanges: () => void },
+  estado: string,
+): void {
+  vi.advanceTimersByTime(0);
+  http.expectOne((q) => q.url === `${BASE}/pagos` && q.method === 'GET').flush([]);
+  http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+  http
+    .expectOne((q) => q.url === `${BASE}/pagos/ref-1`)
+    .flush({ intentoId: 'ref-1', estado, meses: 1 });
+  fixture.detectChanges();
+}
+
+describe('esInitPointValido', () => {
+  it.each([
+    ['https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=1', true],
+    ['https://sandbox.mercadopago.com.ar/checkout/v1/redirect?pref_id=1', true],
+    ['http://www.mercadopago.com.ar/checkout', false],
+    ['https://evilmercadopago.com/checkout', false],
+    ['https://mercadopago.com.evil.com/checkout', false],
+    ['https://www.mercadopago.com.ar@evil.com/checkout', false],
+    ['no es una url', false],
+    [undefined, false],
+  ])('%s → %s', (url, esperado) => {
+    expect(esInitPointValido(url)).toBe(esperado);
+  });
+});
+
+describe('etiquetaDeLinea', () => {
+  it('muestra nombres y no códigos', () => {
+    expect(etiquetaDeLinea('PLAN', 'BASE')).toBe('Plan Base');
+    expect(etiquetaDeLinea('PLAN', 'CRECIMIENTO')).toBe('Plan Intermedio');
+    expect(etiquetaDeLinea('PLAN', 'OTRO')).toBe('Plan OTRO');
+    expect(etiquetaDeLinea('PLAN', undefined)).toBe('Plan');
+    expect(etiquetaDeLinea('SEGUNDO_SERVICIO', undefined)).toBe('Segundo servicio');
+    expect(etiquetaDeLinea('ADICIONAL', 'IA')).toBe('Inteligencia artificial');
+    expect(etiquetaDeLinea('ADICIONAL', 'X')).toBe('Adicional · X');
+    expect(etiquetaDeLinea(undefined, undefined)).toBe('Concepto');
+  });
+});
+
+describe('PagoDeSuscripcion — pagar, reintentos y retorno', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('pagar con un initPoint de Mercado Pago deja el botón en "Abriendo"', () => {
+    const { http, fixture } = crearCotizado();
+    botonPorTexto(fixture, 'Pagar con Mercado Pago').click();
+    const pedido = http.expectOne((q) => q.url === `${BASE}/pagos` && q.method === 'POST');
+    expect(pedido.request.headers.get('Idempotency-Key')).toBeTruthy();
+    pedido.flush({ intentoId: 'r1', initPoint: 'https://www.mercadopago.com.ar/checkout/x' });
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Abriendo Mercado Pago');
+    expect(texto(fixture)).not.toContain('No pudimos completar');
+  });
+
+  it('pagar con un initPoint ajeno no redirige y avisa', () => {
+    const { http, fixture } = crearCotizado();
+    botonPorTexto(fixture, 'Pagar con Mercado Pago').click();
+    http
+      .expectOne((q) => q.url === `${BASE}/pagos` && q.method === 'POST')
+      .flush({ intentoId: 'r1', initPoint: 'https://evil.com/checkout' });
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('El pago en línea no está disponible');
+    expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(false);
+  });
+
+  it('pagar con error de Mercado Pago muestra el motivo y libera el botón', () => {
+    const { http, fixture } = crearCotizado();
+    botonPorTexto(fixture, 'Pagar con Mercado Pago').click();
+    http
+      .expectOne((q) => q.url === `${BASE}/pagos` && q.method === 'POST')
+      .flush(...problema(502, 'pago-no-disponible'));
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Mercado Pago no respondió');
+    expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(false);
+  });
+
+  it('una cotización que falla por otra causa ofrece reintentar', () => {
+    const { http, fixture } = crear();
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush(...problema(500, 'internal-error'));
+    fixture.detectChanges();
+    expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(true);
+    botonPorTexto(fixture, 'Reintentar').click();
+    http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+    fixture.detectChanges();
+    expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(false);
+    expect(texto(fixture)).not.toContain('Reintentar');
+  });
+
+  it('el historial oculta los intentos sin completar', () => {
+    const { http, fixture } = crear();
+    http
+      .expectOne((q) => q.url === `${BASE}/pagos`)
+      .flush([
+        { intentoId: 'a', estado: 'CREADO', meses: 1, total: 1 },
+        { intentoId: 'b', estado: 'VENCIDO', meses: 1, total: 2 },
+        { intentoId: 'c', estado: 'APROBADO', meses: 3, total: 3 },
+      ]);
+    http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+    fixture.detectChanges();
+    const filas = fixture.nativeElement.querySelectorAll('.pago__historial li');
+    expect(filas.length).toBe(1);
+    expect(filas[0].textContent).toContain('Aprobado');
+  });
+
+  it('A_REVISAR deja de consultar, dice que no vuelva a pagar y limpia la URL', () => {
+    vi.useFakeTimers();
+    const { http, fixture } = crear({ pago: 'ref-1' });
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    responderIntento(http, fixture, 'A_REVISAR');
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    fixture.detectChanges();
+
+    expect(texto(fixture)).toContain('AKINE lo está revisando');
+    expect(texto(fixture)).toContain('no vuelvas a pagar');
+    expect(texto(fixture)).not.toContain('Todavía estamos confirmando');
+    expect(navegar).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { pago: null }, replaceUrl: true }),
+    );
+    vi.advanceTimersByTime(10_000);
+    http.expectNone((q) => q.url === `${BASE}/pagos/ref-1`);
+    fixture.destroy();
+  });
+
+  it('RECHAZADO se muestra pero se sigue consultando: un reintento puede aprobarse', () => {
+    vi.useFakeTimers();
+    const { http, fixture } = crear({ pago: 'ref-1' });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    responderIntento(http, fixture, 'RECHAZADO');
+    expect(texto(fixture)).toContain('Mercado Pago informó un rechazo');
+    expect(texto(fixture)).not.toContain('No se cobró nada');
+
+    vi.advanceTimersByTime(3000);
+    http
+      .expectOne((q) => q.url === `${BASE}/pagos/ref-1`)
+      .flush({ intentoId: 'ref-1', estado: 'APROBADO', meses: 1 });
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Pago aprobado');
+    fixture.destroy();
+  });
+
+  it('RECHAZADO hasta el minuto queda rechazado, con Reintentar', () => {
+    vi.useFakeTimers();
+    const { http, fixture } = crear({ pago: 'ref-1' });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    responderIntento(http, fixture, 'RECHAZADO');
+    for (let t = 0; t < 60_000; t += 3000) {
+      vi.advanceTimersByTime(3000);
+      for (const p of http.match((q) => q.url === `${BASE}/pagos/ref-1`)) {
+        p.flush({ intentoId: 'ref-1', estado: 'RECHAZADO', meses: 1 });
+      }
+    }
+    http.match((q) => q.url === `${BASE}/pagos`).forEach((p) => p.flush([]));
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Mercado Pago informó un rechazo');
+    expect(texto(fixture)).not.toContain('Todavía estamos confirmando');
+    botonPorTexto(fixture, 'Reintentar').click();
+    fixture.detectChanges();
+    expect(texto(fixture)).not.toContain('Mercado Pago informó un rechazo');
+    fixture.destroy();
+  });
+
+  it('entrarAlCentro con el acceso acreditado navega al centro', () => {
+    vi.useFakeTimers();
+    const session = {
+      cargarContextos: () => of([]),
+      seleccionarContexto: () => {
+        TestBed.inject(TenantContextStore).select({
+          organizationId: 1,
+          organizationName: 'C',
+          consultorioId: 2,
+        });
+        return of(undefined);
+      },
+    };
+    const { http, fixture } = crearEnSoloPago(session);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    responderIntento(http, fixture, 'APROBADO');
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    fixture.detectChanges();
+    botonPorTexto(fixture, 'Entrar al centro').click();
+    expect(navegar).toHaveBeenCalledWith('/organizacion');
+    fixture.destroy();
+  });
+
+  it.each([
+    ['sigue sin acceso', () => of([])],
+    ['falla la red', () => throwError(() => new Error('red'))],
+  ])('entrarAlCentro cuando %s avisa que pruebe de nuevo', (_caso, cargarContextos) => {
+    vi.useFakeTimers();
+    const session = { cargarContextos, seleccionarContexto: () => of(undefined) };
+    const { http, fixture } = crearEnSoloPago(session);
+    responderIntento(http, fixture, 'APROBADO');
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    fixture.detectChanges();
+    botonPorTexto(fixture, 'Entrar al centro').click();
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Todavía estamos acreditando el acceso');
+    fixture.destroy();
   });
 });

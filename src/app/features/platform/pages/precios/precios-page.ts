@@ -247,7 +247,7 @@ export class PreciosPage {
       },
       error: (error: unknown) => {
         this.enviando.set(false);
-        this.errorDeEnvio.set(traducirErrorContratacion(error, 'lectura'));
+        this.errorDeEnvio.set(traducirErrorContratacion(error, 'precios'));
       },
     });
   }

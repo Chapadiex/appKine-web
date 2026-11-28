@@ -65,23 +65,25 @@
     </div>
 
     @if (cotizacion(); as c) {
-      <div class="precio" aria-live="polite">
+      <div class="precio">
         <app-segmentado
           etiqueta="¿Por cuántos meses?"
           [opciones]="opcionesDeMeses"
           [valor]="'' + meses()"
           (valorChange)="elegirMeses($event)"
         />
-        <p class="precio__mensual">
-          <b>{{ mensualTexto() }}</b> por mes
-        </p>
-        <p class="precio__total">
-          Total por {{ meses() === 1 ? '1 mes' : meses() + ' meses' }}:
-          <b>{{ totalTexto() }}</b>
-          @if (c.porcentajeDescuento > 0) {
-            <span class="precio__descuento">({{ c.porcentajeDescuento }} % de descuento)</span>
-          }
-        </p>
+        <div class="precio__montos" aria-live="polite" aria-atomic="true">
+          <p class="precio__mensual">
+            <b>{{ mensualTexto() }}</b> por mes
+          </p>
+          <p class="precio__total">
+            Total por {{ meses() === 1 ? '1 mes' : meses() + ' meses' }}:
+            <b>{{ totalTexto() }}</b>
+            @if (c.porcentajeDescuento > 0) {
+              <span class="precio__descuento">({{ c.porcentajeDescuento }} % de descuento)</span>
+            }
+          </p>
+        </div>
         <p class="precio__iva">IVA incluido</p>
       </div>
     }

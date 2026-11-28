@@ -23,6 +23,7 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
 import { formatearInstante } from '../../../../shared/utils/instantes';
+import { marcaDePlan } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
@@ -216,6 +217,11 @@ export class PagosPage {
     return pago.total === undefined ? 'Sin dato' : `$ ${formatearImporte(pago.total)}`;
   }
 
+  /** El nombre del plan, como en Plataforma → Precios, y no el código del servidor. */
+  protected plan(codigo: string | undefined): string {
+    return marcaDePlan(codigo).texto;
+  }
+
   protected meses(cantidad: number | undefined): string {
     return cantidad === 1 ? '1 mes' : `${cantidad ?? '?'} meses`;
   }
@@ -233,7 +239,7 @@ export class PagosPage {
     if (error instanceof AkineHttpError && error.status === 409) {
       return MENSAJE_CENTRO_SUSPENDIDO;
     }
-    return traducirErrorContratacion(error, 'descarte').mensaje;
+    return traducirErrorContratacion(error, 'pago').mensaje;
   }
 
   /** Un 409 de resolver es que el pago ya no esta a revisar. */
@@ -241,7 +247,7 @@ export class PagosPage {
     if (error instanceof AkineHttpError && error.status === 409) {
       return MENSAJE_YA_NO_ESTA_A_REVISAR;
     }
-    return traducirErrorContratacion(error, 'descarte').mensaje;
+    return traducirErrorContratacion(error, 'pago').mensaje;
   }
 
   private resuelto(descripcion: string): void {

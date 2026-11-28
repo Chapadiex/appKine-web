@@ -114,6 +114,30 @@ describe('PagosPage', () => {
     expect(avisos.some((a) => a.descripcion === MENSAJE_CENTRO_SUSPENDIDO)).toBe(false);
   });
 
+  it('muestra el nombre del plan, no su código', async () => {
+    const fixture = await abrir();
+    fixture.detectChanges();
+    const filas = fixture.nativeElement.querySelectorAll('tbody tr');
+    expect(filas[0].textContent).toContain('Plan Base · 3 meses');
+    expect(filas[0].textContent).not.toContain('BASE ·');
+  });
+
+  it('un 404 al registrar dice que el pago ya no existe, no el pedido', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+
+    p['registrarCobro'](pago('ref-1'));
+    httpMock
+      .expectOne(`${LISTADO}/ref-1/registrar-cobro`)
+      .flush(
+        { type: 'https://akine.app/problems/not-found', status: 404 },
+        { status: 404, statusText: 'Not Found' },
+      );
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+    const avisos = TestBed.inject(AvisosStore).avisos();
+    expect(avisos.some((a) => a.descripcion === 'El pago ya no existe.')).toBe(true);
+  });
+
   it('resuelve sin cobro mandando la nota', async () => {
     const fixture = await abrir();
     const p = fixture.componentInstance as unknown as Pagina;

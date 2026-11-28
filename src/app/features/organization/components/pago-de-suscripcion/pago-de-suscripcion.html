@@ -36,7 +36,10 @@
           }
           @case ('RECHAZADO') {
             <app-alerta tipo="error" titulo="El pago fue rechazado">
-              <p data-testid="pago-rechazado">No se cobró nada.</p>
+              <p data-testid="pago-rechazado">
+                Mercado Pago informó un rechazo. Si reintentaste con otra tarjeta, esperá unos
+                segundos.
+              </p>
               <p class="alerta__acciones">
                 <button type="button" class="boton boton--secundario" (click)="reintentar()">
                   Reintentar
@@ -50,6 +53,13 @@
                 <button type="button" class="boton boton--secundario" (click)="reintentar()">
                   Reintentar
                 </button>
+              </p>
+            </app-alerta>
+          }
+          @case ('A_REVISAR') {
+            <app-alerta tipo="info" titulo="Pago recibido">
+              <p data-testid="pago-a-revisar">
+                Recibimos tu pago. AKINE lo está revisando y te va a avisar; no vuelvas a pagar.
               </p>
             </app-alerta>
           }
@@ -134,6 +144,18 @@
       @if (error(); as e) {
         <app-alerta tipo="error" titulo="No pudimos completar la operación">
           <p>{{ e }}</p>
+          @if (cotizacionFallida()) {
+            <p class="alerta__acciones">
+              <button
+                type="button"
+                class="boton boton--secundario"
+                [disabled]="cotizando()"
+                (click)="reintentarCotizacion()"
+              >
+                Reintentar
+              </button>
+            </p>
+          }
         </app-alerta>
       }
 
