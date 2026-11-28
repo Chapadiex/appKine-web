@@ -216,6 +216,7 @@ model/autorizacion-elegible-response.ts
 model/autorizacion-response.ts
 model/avance-de-item.ts
 model/avance-del-plan.ts
+model/aviso-al-paciente.ts
 model/baja-de-adjunto-clinico-request.ts
 model/baja-de-adjunto-request.ts
 model/baja-de-antecedente-request.ts
@@ -237,6 +238,7 @@ model/calendario-sede-response.ts
 model/cambiar-caso-de-sesion.ts
 model/cambiar-fin-honorario-por-clase-request.ts
 model/cambiar-fin-precio-particular-request.ts
+model/cambiar-politica-de-agenda.ts
 model/cambio-de-agenda.ts
 model/cambio-de-suscripcion-response.ts
 model/cancel-invitacion-request.ts
@@ -562,6 +564,7 @@ model/platform-organization-page-response.ts
 model/platform-organization-response.ts
 model/platform-role-response.ts
 model/platform-subscription-response.ts
+model/politica-de-agenda.ts
 model/politica-de-enmienda.ts
 model/politica-de-prepago-request.ts
 model/practica-de-oferta.ts
@@ -587,6 +590,8 @@ model/prueba-del-motor-response.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
 model/reabrir-caso-clinico-request.ts
+model/reasignacion-en-lote.ts
+model/reasignar-turnos-en-lote.ts
 model/recepcion.ts
 model/rechazar-pedido-de-plan-request.ts
 model/reclasificar-adjunto-clinico-request.ts
@@ -636,6 +641,7 @@ model/resultado-de-cancelacion.ts
 model/resultado-de-cierre-de-clase.ts
 model/resultado-de-inscripcion.ts
 model/resultado-de-lote-de-asistencia.ts
+model/resultado-de-reasignacion-en-lote.ts
 model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
 model/resumen-de-honorarios.ts
@@ -701,6 +707,7 @@ model/tratamiento-en-version.ts
 model/tratamiento-enmendado.ts
 model/tratamiento.ts
 model/turno-a-cancelar-en-lote.ts
+model/turno-a-reasignar-en-lote.ts
 model/turno-afectado-por-disponibilidad-response.ts
 model/turno-de-calendario.ts
 model/turno-de-consulta-request.ts

@@ -248,6 +248,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'sesion-no-cerrada',
   'slot-completo',
   'slot-no-disponible',
+  'sobreturno-tope-alcanzado',
   'subscription-suspended',
   'sugerencia-ya-respondida',
   'telegram-deshabilitado',

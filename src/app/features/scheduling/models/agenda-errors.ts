@@ -364,6 +364,18 @@ export function traducirErrorAgenda(error: unknown): ErrorAgenda {
         ...base(MENSAJE_SLOT_COMPLETO, 'slot-completo', 'ofrecer-siguiente'),
         cupoTotal: error.numeroDeExtension('cupoTotal') ?? 0,
       };
+    case 'sobreturno-tope-alcanzado': {
+      // Politica de agenda de la sede (0.201.0). El horario existe y esta lleno tambien de sobreturnos:
+      // para la pantalla es el mismo desenlace que un horario sin cupo, elegir otro.
+      const tope = error.numeroDeExtension('tope') ?? 0;
+      return base(
+        tope === 0
+          ? 'Esta sede no admite sobreturnos. Elegí otro horario u otro profesional.'
+          : `Ese horario ya tiene los ${tope} sobreturnos que la sede admite. Elegí otro horario u otro profesional.`,
+        'slot-completo',
+        'elegir-otro',
+      );
+    }
     case 'recurso-ocupado': {
       const recurso = textoDeExtension(error, 'recurso');
       const conflicto = conflictoDelProblema(error);
