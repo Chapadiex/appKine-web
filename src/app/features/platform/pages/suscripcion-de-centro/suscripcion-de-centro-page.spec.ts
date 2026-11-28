@@ -267,7 +267,7 @@ describe('SuscripcionDeCentroPage', () => {
     expect(texto(fixture, 'table')).toContain('01/10/2026');
     expect(fixture.nativeElement.querySelector('#suscripcion-organizacion')).toBeNull();
     // Insignia del plan y la IA: sin IA, la celda solo lo dice al lector.
-    expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('PB');
+    expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('IN');
     expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toBe('Inicial');
     expect(fixture.nativeElement.querySelector('tbody .marca-plan--base')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('tbody .marca-ia')).toBeNull();
@@ -297,7 +297,7 @@ describe('SuscripcionDeCentroPage', () => {
       (fixture.nativeElement.querySelector('#suscripcion-filtro-estado') as HTMLSelectElement)
         .value,
     ).toBe('ACTIVA');
-    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('PP');
+    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('CE');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA');
 
     escribir(fixture, '  norte ');

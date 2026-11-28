@@ -5,13 +5,13 @@ import { marcaDePlan } from './contratacion';
 describe('marcaDePlan', () => {
   it('da la sigla y el color de cada escalón', () => {
     expect(marcaDePlan('BASE')).toEqual({
-      sigla: 'PB',
+      sigla: 'IN',
       texto: 'Inicial',
       clase: 'marca-plan--base',
     });
-    expect(marcaDePlan('CRECIMIENTO').sigla).toBe('PI');
+    expect(marcaDePlan('CRECIMIENTO').sigla).toBe('CO');
     expect(marcaDePlan('RED')).toEqual({
-      sigla: 'PP',
+      sigla: 'CE',
       texto: 'Centro',
       clase: 'marca-plan--red',
     });

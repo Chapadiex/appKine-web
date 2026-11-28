@@ -154,23 +154,23 @@ export interface MarcaDePlan {
 
 /**
  * Los tres escalones que se venden, con la sigla que se muestra en los listados (19/11/2026):
- * PB = Inicial, PI = Consultorio, PP = Centro.
+ * IN = Inicial, CO = Consultorio, CE = Centro.
  */
 const ESCALON_DE_PLAN: Readonly<Record<string, Omit<MarcaDePlan, 'texto'> & { nombre: string }>> = {
-  BASE: { sigla: 'PB', clase: 'marca-plan--base', nombre: 'Inicial' },
-  CRECIMIENTO: { sigla: 'PI', clase: 'marca-plan--crecimiento', nombre: 'Consultorio' },
-  RED: { sigla: 'PP', clase: 'marca-plan--red', nombre: 'Centro' },
+  BASE: { sigla: 'IN', clase: 'marca-plan--base', nombre: 'Inicial' },
+  CRECIMIENTO: { sigla: 'CO', clase: 'marca-plan--crecimiento', nombre: 'Consultorio' },
+  RED: { sigla: 'CE', clase: 'marca-plan--red', nombre: 'Centro' },
   // Transicion: una base que todavia no corrio la migracion que borra los planes viejos los sigue
   // devolviendo. Se muestran como el plan al que pasan; borrar estas dos lineas despues.
-  BASICO: { sigla: 'PB', clase: 'marca-plan--base', nombre: 'Inicial' },
-  PROFESIONAL: { sigla: 'PP', clase: 'marca-plan--red', nombre: 'Centro' },
+  BASICO: { sigla: 'IN', clase: 'marca-plan--base', nombre: 'Inicial' },
+  PROFESIONAL: { sigla: 'CE', clase: 'marca-plan--red', nombre: 'Centro' },
 };
 
 /** La leyenda de las siglas, en el orden de los escalones, para la ayuda del listado. */
 export const SIGLAS_DE_PLAN: readonly Pick<MarcaDePlan, 'sigla' | 'texto'>[] = [
-  { sigla: 'PB', texto: 'Inicial' },
-  { sigla: 'PI', texto: 'Consultorio' },
-  { sigla: 'PP', texto: 'Centro' },
+  { sigla: 'IN', texto: 'Inicial' },
+  { sigla: 'CO', texto: 'Consultorio' },
+  { sigla: 'CE', texto: 'Centro' },
 ];
 
 /**

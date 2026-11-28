@@ -120,8 +120,8 @@ describe('CambiosDePlanPage', () => {
       ],
     });
     expect(llamar(p, 'ajustes', conExcesos)).toEqual([
-      'Tenés 3 sedes y el Consultorio permite 1: cerrá 2 sedes.',
-      'Tenés 3 profesionales y el Consultorio permite 2: dá de baja a 1 profesional.',
+      'Tenés 3 sedes y el plan Consultorio permite 1: cerrá 2 sedes.',
+      'Tenés 3 profesionales y el plan Consultorio permite 2: dá de baja a 1 profesional.',
     ]);
     expect(llamar(p, 'ajustes', pedido(2, 'PENDIENTE', { excesos: undefined }))).toEqual([]);
   });

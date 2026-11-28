@@ -93,7 +93,7 @@ describe('PedidoDeCambioDePlan', () => {
       ...CATALOGO,
       {
         code: 'MINI',
-        name: 'Plan Mini',
+        name: 'Mini',
         ofrecido: true,
         limits: [{ code: 'MAX_CONSULTORIOS', value: 1 }],
       },
@@ -115,7 +115,7 @@ describe('PedidoDeCambioDePlan', () => {
     ).click();
     await estable(fixture);
 
-    expect(texto(fixture)).toContain('Tenés 3 sedes y el Plan Mini permite 1: cerrá 2 sedes.');
+    expect(texto(fixture)).toContain('Tenés 3 sedes y el plan Mini permite 1: cerrá 2 sedes.');
     expect(texto(fixture)).toContain('Kinesiología queda en solo lectura');
   });
 
@@ -187,7 +187,7 @@ describe('PedidoDeCambioDePlan', () => {
     fixture.componentRef.setInput('catalogo', [
       {
         code: 'CHICO',
-        name: 'Plan Chico',
+        name: 'Chico',
         limits: [
           { code: 'MAX_CONSULTORIOS', unlimited: true },
           { code: 'MAX_PROFESIONALES', value: 2 },
@@ -204,7 +204,7 @@ describe('PedidoDeCambioDePlan', () => {
 
     elegir(fixture, { plan: 'CHICO', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([
-      'Tenés 3 profesionales y el Plan Chico permite 2: dá de baja a 1 profesional.',
+      'Tenés 3 profesionales y el plan Chico permite 2: dá de baja a 1 profesional.',
     ]);
     elegir(fixture, { plan: 'SIN_VALOR', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([]);
@@ -295,7 +295,7 @@ describe('PedidoDeCambioDePlan', () => {
       'CRECIMIENTO · Kinesiología, OTRO, inteligencia artificial',
     );
     expect(llamar(fixture, 'ajustesDelPedido', pendiente)).toEqual([
-      'Tenés 2 sedes y el CRECIMIENTO permite 1: cerrá 1 sede.',
+      'Tenés 2 sedes y el plan CRECIMIENTO permite 1: cerrá 1 sede.',
     ]);
     expect(llamar(fixture, 'ajustesDelPedido', { ...pendiente, excesos: undefined })).toEqual([]);
 
