@@ -98,7 +98,10 @@
     @if (sinPrecios()) {
       <p class="estado estado--vacio" data-testid="pago-no-disponible">{{ textoSinPago }}</p>
     } @else {
-      <p class="ayuda">Elegí por cuántos meses querés pagar. Los precios incluyen IVA.</p>
+      <p class="ayuda">
+        Elegí por cuántos meses querés pagar. Los precios están en dólares, con IVA incluido, y se
+        pagan en pesos al tipo de cambio del día.
+      </p>
 
       <div class="pago__meses" role="group" aria-label="Meses a pagar">
         @for (m of mesesRapidos; track m) {
@@ -130,15 +133,22 @@
             <dt>{{ l.etiqueta }}</dt>
             <dd>{{ l.importe }} por mes</dd>
           }
-          @if ((c.descuento ?? 0) > 0) {
+          @if ((c.descuentoUsd ?? 0) > 0) {
             <dt>Descuento ({{ c.porcentajeDescuento }} %)</dt>
-            <dd>− {{ pesos(c.descuento) }}</dd>
+            <dd>− {{ dolares(c.descuentoUsd) }}</dd>
           }
           <dt>Total por {{ c.meses }} {{ c.meses === 1 ? 'mes' : 'meses' }}</dt>
-          <dd>
-            <strong data-testid="pago-total">{{ pesos(c.total) }}</strong> · IVA incluido
-          </dd>
+          <dd data-testid="pago-total-usd">{{ dolares(c.totalUsd) }} · IVA incluido</dd>
         </dl>
+        <p class="pago__a-pagar">
+          Total a pagar: <strong data-testid="pago-total">{{ pesos(c.totalArs) }}</strong>
+        </p>
+        @if (tipoDeCambio(); as tc) {
+          <p class="ayuda" data-testid="pago-tipo-de-cambio">
+            Tipo de cambio: 1 US$ = {{ tc.arsPorUsd }} (al {{ tc.desde | date: 'dd/MM/yyyy' }}) ·
+            IVA incluido
+          </p>
+        }
       }
 
       @if (error(); as e) {
@@ -178,7 +188,12 @@
           <li>
             <span>{{ h.creadoEn | date: 'dd/MM/yyyy' }}</span>
             <span>{{ h.meses }} {{ h.meses === 1 ? 'mes' : 'meses' }}</span>
-            <span>{{ pesos(h.total) }}</span>
+            <span>
+              {{ pesos(h.total) }}
+              @if (h.totalUsd != null) {
+                <span class="pago__usd">({{ dolares(h.totalUsd) }})</span>
+              }
+            </span>
             <span class="marca-estado">{{ etiquetaDeEstado(h.estado) }}</span>
           </li>
         }

@@ -10,19 +10,35 @@ const CODIGO_EN_EL_BACKEND: Record<CodigoDePlan, string> = {
   red: 'RED',
 };
 
+const COMBINACION_EN_EL_BACKEND: Record<ServiciosElegidos, string> = {
+  actividades: 'ACTIVIDADES',
+  kinesiologia: 'KINESIOLOGIA',
+  ambos: 'AMBOS',
+};
+
 export interface CotizacionDelArmador {
-  /** Plan + segundo servicio + IA, por mes, con IVA. */
+  /** Plan según la combinación de servicios + IA, en US$ por mes, con IVA. */
   readonly mensual: number;
-  /** Mensual por los meses elegidos, con el descuento por plazo y redondeado a centavos. */
+  /** Mensual por los meses elegidos, con el descuento por plazo y redondeado a centavos, en US$. */
   readonly total: number;
   /** 0 si el plazo no alcanza ningún escalón. */
   readonly porcentajeDescuento: number;
+  /** Pesos por dólar vigente; `null` si la plataforma no cargó ninguno. */
+  readonly arsPorUsd: number | null;
+  /** `mensual` en pesos, o `null` sin tipo de cambio. */
+  readonly mensualArs: number | null;
+  /** `total` en pesos (HALF_UP a centavos), o `null` sin tipo de cambio. */
+  readonly totalArs: number | null;
 }
 
+/** Centavos enteros: evita el ruido del punto flotante al multiplicar por meses y descuento. */
+const aCentavos = (monto: number): number => Math.round(monto * 100);
+
 /**
- * Misma fórmula que el backend (`cotizar`): mensual × meses × (1 − descuento), con el descuento del
- * escalón de mayor `mesesDesde` que no supere los meses. Devuelve `null` si faltan los precios: el
- * armador se ve sin montos.
+ * Misma fórmula que el backend (`cotizar`): mensual US$ = precio(PLAN, plan, combinación) + IA,
+ * total US$ = mensual × meses × (1 − descuento) con el escalón de mayor `mesesDesde` que no supere
+ * los meses, y pesos = total US$ × tipo de cambio. Devuelve `null` si faltan los precios: el armador
+ * se ve sin montos.
  */
 export function cotizar(
   precios: PreciosVigentesResponse | null,
@@ -32,31 +48,21 @@ export function cotizar(
   meses: number,
 ): CotizacionDelArmador | null {
   const lista = precios?.precios ?? [];
-  const monto = (concepto: string, codigo?: string): number | null => {
-    const precio = lista.find(
-      (p) => p.concepto === concepto && (codigo === undefined || p.codigo === codigo),
-    );
-    return precio?.montoMensual ?? null;
-  };
-
-  const delPlan = monto('PLAN', CODIGO_EN_EL_BACKEND[plan]);
+  const delPlan = montoDelPlan(
+    lista,
+    CODIGO_EN_EL_BACKEND[plan],
+    COMBINACION_EN_EL_BACKEND[servicios],
+  );
   if (delPlan === null) {
     return null;
   }
   let mensual = delPlan;
-  if (servicios === 'ambos') {
-    const segundo = monto('SEGUNDO_SERVICIO');
-    if (segundo === null) {
-      return null;
-    }
-    mensual += segundo;
-  }
   if (ia === 'si') {
-    const delIa = monto('ADICIONAL', 'IA');
-    if (delIa === null) {
+    const delIa = lista.find((p) => String(p.concepto) === 'ADICIONAL' && p.codigo === 'IA');
+    if (delIa?.montoMensual === undefined || delIa.montoMensual === null) {
       return null;
     }
-    mensual += delIa;
+    mensual += Number(delIa.montoMensual);
   }
 
   let mesesDelEscalon = -1;
@@ -65,17 +71,92 @@ export function cotizar(
     const desde = e.mesesDesde ?? Infinity;
     if (desde <= meses && desde > mesesDelEscalon) {
       mesesDelEscalon = desde;
-      porcentajeDescuento = e.porcentaje ?? 0;
+      porcentajeDescuento = Number(e.porcentaje ?? 0);
     }
   }
-  // Centavos enteros para redondear HALF_UP sin el ruido del punto flotante.
-  const centavos = Math.round(mensual * 100) * meses * (100 - porcentajeDescuento);
-  const total = Math.round(centavos / 100) / 100;
-  return { mensual, total, porcentajeDescuento };
+  const mensualCentavos = aCentavos(mensual);
+  const totalCentavos = Math.round((mensualCentavos * meses * (100 - porcentajeDescuento)) / 100);
+  const tc = precios?.tipoDeCambio?.arsPorUsd;
+  const arsPorUsd = tc === undefined || tc === null || Number(tc) <= 0 ? null : Number(tc);
+  return {
+    mensual,
+    total: totalCentavos / 100,
+    porcentajeDescuento,
+    arsPorUsd,
+    mensualArs: arsPorUsd === null ? null : Math.round(mensualCentavos * arsPorUsd) / 100,
+    totalArs: arsPorUsd === null ? null : Math.round(totalCentavos * arsPorUsd) / 100,
+  };
+}
+
+function montoDelPlan(
+  lista: NonNullable<PreciosVigentesResponse['precios']>,
+  codigo: string,
+  combinacion: string,
+): number | null {
+  const precio = lista.find(
+    (p) =>
+      String(p.concepto) === 'PLAN' && p.codigo === codigo && String(p.servicios) === combinacion,
+  );
+  return precio?.montoMensual === undefined || precio.montoMensual === null
+    ? null
+    : Number(precio.montoMensual);
+}
+
+export interface FilaDeLaMatriz {
+  readonly etiqueta: string;
+  /** Un monto por plan, en el orden Inicial / Consultorio / Centro; `null` si no está cargado. */
+  readonly montos: readonly (number | null)[];
+}
+
+const FILAS: readonly { etiqueta: string; combinacion: ServiciosElegidos }[] = [
+  { etiqueta: 'Actividades y clases', combinacion: 'actividades' },
+  { etiqueta: 'Kinesiología y rehabilitación', combinacion: 'kinesiologia' },
+  { etiqueta: 'Ambos servicios', combinacion: 'ambos' },
+];
+
+export const PLANES_DE_LA_MATRIZ: readonly CodigoDePlan[] = ['base', 'crecimiento', 'red'];
+
+export interface MatrizDePrecios {
+  readonly filas: readonly FilaDeLaMatriz[];
+  /** Adicional de la IA en US$ por mes, o `null` si no está cargado. */
+  readonly ia: number | null;
+}
+
+/** La matriz que se muestra en la landing; `null` si no hay ningún precio de plan cargado. */
+export function matrizDePrecios(precios: PreciosVigentesResponse | null): MatrizDePrecios | null {
+  const lista = precios?.precios ?? [];
+  const filas = FILAS.map((f) => ({
+    etiqueta: f.etiqueta,
+    montos: PLANES_DE_LA_MATRIZ.map((plan) =>
+      montoDelPlan(lista, CODIGO_EN_EL_BACKEND[plan], COMBINACION_EN_EL_BACKEND[f.combinacion]),
+    ),
+  }));
+  if (filas.every((f) => f.montos.every((m) => m === null))) {
+    return null;
+  }
+  const ia = lista.find((p) => String(p.concepto) === 'ADICIONAL' && p.codigo === 'IA');
+  return {
+    filas,
+    ia: ia?.montoMensual === undefined || ia.montoMensual === null ? null : Number(ia.montoMensual),
+  };
 }
 
 const FORMATO_ARS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+const formatoUsd = (decimales: number): Intl.NumberFormat =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  });
+const FORMATO_USD_ENTERO = formatoUsd(0);
+const FORMATO_USD_CON_CENTAVOS = formatoUsd(2);
 
 export function formatearPesos(monto: number): string {
   return FORMATO_ARS.format(monto);
+}
+
+/** "US$ 30", "US$ 816" o "US$ 12,50": sin ceros de más. */
+export function formatearDolares(monto: number): string {
+  return (Number.isInteger(monto) ? FORMATO_USD_ENTERO : FORMATO_USD_CON_CENTAVOS).format(monto);
 }

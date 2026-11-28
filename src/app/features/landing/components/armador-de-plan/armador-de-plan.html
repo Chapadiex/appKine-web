@@ -37,7 +37,7 @@
   <div class="resultado">
     <div class="resultado__cabecera" aria-live="polite" aria-atomic="true">
       <h3 class="resultado__plan">
-        Te corresponde el <span class="resultado__nombre">{{ r.plan.nombre }}</span>
+        Te corresponde el plan <span class="resultado__nombre">{{ r.plan.nombre }}</span>
       </h3>
       <div class="topes">
         @for (tope of r.plan.topes; track tope.que; let i = $index) {
@@ -75,16 +75,24 @@
         <div class="precio__montos" aria-live="polite" aria-atomic="true">
           <p class="precio__mensual">
             <b>{{ mensualTexto() }}</b> por mes
+            @if (mensualEnPesos(); as ars) {
+              <span class="precio__pesos">≈ {{ ars }} por mes</span>
+            }
           </p>
           <p class="precio__total">
             Total por {{ meses() === 1 ? '1 mes' : meses() + ' meses' }}:
             <b>{{ totalTexto() }}</b>
+            @if (totalEnPesos(); as ars) {
+              <span class="precio__pesos">≈ {{ ars }}</span>
+            }
             @if (c.porcentajeDescuento > 0) {
               <span class="precio__descuento">({{ c.porcentajeDescuento }} % de descuento)</span>
             }
           </p>
         </div>
-        <p class="precio__iva">IVA incluido</p>
+        <p class="precio__iva">
+          US$ por mes, IVA incluido. Se paga en pesos al tipo de cambio del día.
+        </p>
       </div>
     }
 
@@ -118,3 +126,40 @@
     </li>
   }
 </ol>
+
+@if (matriz(); as m) {
+  <div class="matriz">
+    <table class="matriz__tabla">
+      <caption class="matriz__titulo">
+        Precios en US$ por mes, IVA incluido
+        <span class="matriz__nota">Se paga en pesos al tipo de cambio del día.</span>
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="visualmente-oculto">Servicios</span></th>
+          @for (plan of columnasDeLaMatriz; track plan.codigo) {
+            <th scope="col">{{ plan.nombre }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of m.filas; track f.etiqueta) {
+          <tr>
+            <th scope="row">{{ f.etiqueta }}</th>
+            @for (monto of f.montos; track $index) {
+              <td>{{ monto ?? '—' }}</td>
+            }
+          </tr>
+        }
+        @if (m.ia; as ia) {
+          <tr>
+            <th scope="row">Inteligencia artificial (adicional)</th>
+            @for (plan of columnasDeLaMatriz; track plan.codigo) {
+              <td>+{{ ia }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

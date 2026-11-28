@@ -17,7 +17,14 @@ import {
   recomendarPlan,
 } from '../../models/armador-de-plan';
 import { EleccionDelArmador } from '../../models/eleccion-del-armador';
-import { MESES_DEL_ARMADOR, cotizar, formatearPesos } from '../../models/precios-del-armador';
+import {
+  MESES_DEL_ARMADOR,
+  PLANES_DE_LA_MATRIZ,
+  cotizar,
+  formatearDolares,
+  formatearPesos,
+  matrizDePrecios,
+} from '../../models/precios-del-armador';
 import { RUTA_PRUEBA } from '../../models/rutas-de-landing';
 
 /**
@@ -88,12 +95,38 @@ export class ArmadorDePlan {
   );
   protected readonly mensualTexto = computed(() => {
     const c = this.cotizacion();
-    return c === null ? null : formatearPesos(c.mensual);
+    return c === null ? null : formatearDolares(c.mensual);
   });
   protected readonly totalTexto = computed(() => {
     const c = this.cotizacion();
-    return c === null ? null : formatearPesos(c.total);
+    return c === null ? null : formatearDolares(c.total);
   });
+  /** "≈ $ …" por mes y en total; `null` si la plataforma no cargó el tipo de cambio. */
+  protected readonly mensualEnPesos = computed(() => {
+    const c = this.cotizacion();
+    return c?.mensualArs == null ? null : formatearPesos(c.mensualArs);
+  });
+  protected readonly totalEnPesos = computed(() => {
+    const c = this.cotizacion();
+    return c?.totalArs == null ? null : formatearPesos(c.totalArs);
+  });
+
+  /** La matriz de precios en US$: `null` si no hay precios y la tabla no se muestra. */
+  protected readonly matriz = computed(() => {
+    const m = matrizDePrecios(this.precios());
+    return m === null
+      ? null
+      : {
+          filas: m.filas.map((f) => ({
+            etiqueta: f.etiqueta,
+            montos: f.montos.map((x) => (x === null ? null : formatearDolares(x))),
+          })),
+          ia: m.ia === null ? null : formatearDolares(m.ia),
+        };
+  });
+  protected readonly columnasDeLaMatriz = PLANES.filter((p) =>
+    PLANES_DE_LA_MATRIZ.includes(p.codigo),
+  );
 
   constructor() {
     inject(PagosService)

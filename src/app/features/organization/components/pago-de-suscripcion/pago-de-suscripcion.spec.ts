@@ -71,7 +71,9 @@ describe('PagoDeSuscripcion', () => {
     });
     await new Promise((r) => setTimeout(r, 20));
     http.expectOne((r) => r.url === `${BASE}/pagos`).flush([]);
-    http.expectOne((r) => r.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+    http
+      .expectOne((r) => r.url === `${BASE}/cotizacion`)
+      .flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
     http
       .expectOne((r) => r.url === `${BASE}/pagos/ref-1`)
       .flush({ intentoId: 'ref-1', estado: 'PENDIENTE', meses: 1 });
@@ -96,9 +98,9 @@ describe('PagoDeSuscripcion', () => {
     expect(pedidas.map((p) => p.request.params.get('meses'))).toEqual(['3', '6']);
 
     // Llegan fuera de orden: primero la de 6 meses (la vigente) y despues las viejas.
-    pedidas[1].flush({ meses: 6, total: 6000 });
-    pedidas[0].flush({ meses: 3, total: 3000 });
-    inicial.flush({ meses: 1, total: 1000 });
+    pedidas[1].flush({ meses: 6, totalUsd: 1, totalArs: 6000 });
+    pedidas[0].flush({ meses: 3, totalUsd: 1, totalArs: 3000 });
+    inicial.flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
     fixture.detectChanges();
 
     const t = texto(fixture);
@@ -120,7 +122,9 @@ function problema(status: number, tipo: string) {
 function crearCotizado() {
   const r = crear();
   r.http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
-  r.http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+  r.http
+    .expectOne((q) => q.url === `${BASE}/cotizacion`)
+    .flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
   r.fixture.detectChanges();
   return r;
 }
@@ -152,7 +156,9 @@ function responderIntento(
 ): void {
   vi.advanceTimersByTime(0);
   http.expectOne((q) => q.url === `${BASE}/pagos` && q.method === 'GET').flush([]);
-  http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+  http
+    .expectOne((q) => q.url === `${BASE}/cotizacion`)
+    .flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
   http
     .expectOne((q) => q.url === `${BASE}/pagos/ref-1`)
     .flush({ intentoId: 'ref-1', estado, meses: 1 });
@@ -176,14 +182,64 @@ describe('esInitPointValido', () => {
 
 describe('etiquetaDeLinea', () => {
   it('muestra nombres y no códigos', () => {
-    expect(etiquetaDeLinea('PLAN', 'BASE')).toBe('Plan Base');
-    expect(etiquetaDeLinea('PLAN', 'CRECIMIENTO')).toBe('Plan Intermedio');
+    expect(etiquetaDeLinea('PLAN', 'BASE')).toBe('Inicial');
+    expect(etiquetaDeLinea('PLAN', 'CRECIMIENTO', 'AMBOS')).toBe('Consultorio · Ambos servicios');
+    expect(etiquetaDeLinea('PLAN', 'RED', 'KINESIOLOGIA')).toBe('Centro · Kinesiología');
     expect(etiquetaDeLinea('PLAN', 'OTRO')).toBe('Plan OTRO');
     expect(etiquetaDeLinea('PLAN', undefined)).toBe('Plan');
-    expect(etiquetaDeLinea('SEGUNDO_SERVICIO', undefined)).toBe('Segundo servicio');
     expect(etiquetaDeLinea('ADICIONAL', 'IA')).toBe('Inteligencia artificial');
     expect(etiquetaDeLinea('ADICIONAL', 'X')).toBe('Adicional · X');
     expect(etiquetaDeLinea(undefined, undefined)).toBe('Concepto');
+  });
+});
+
+describe('PagoDeSuscripcion — precios en dólares', () => {
+  it('muestra el desglose en US$, el total en pesos y el tipo de cambio', () => {
+    const { http, fixture } = crear();
+    http.expectOne((q) => q.url === `${BASE}/pagos`).flush([]);
+    http
+      .expectOne((q) => q.url === `${BASE}/cotizacion`)
+      .flush({
+        meses: 12,
+        mensualUsd: 80,
+        subtotalUsd: 960,
+        porcentajeDescuento: 15,
+        descuentoUsd: 144,
+        totalUsd: 816,
+        arsPorUsd: 1200,
+        tipoDeCambioDesde: '2026-11-28T12:00:00Z',
+        totalArs: 979200,
+        desglose: [
+          { concepto: 'PLAN', codigo: 'CRECIMIENTO', servicios: 'AMBOS', mensualUsd: 65 },
+          { concepto: 'ADICIONAL', codigo: 'IA', mensualUsd: 15 },
+        ],
+      });
+    fixture.detectChanges();
+
+    const t = texto(fixture).replace(/\s/g, ' ');
+    expect(t).toContain('Consultorio · Ambos servicios');
+    expect(t).toContain('US$ 65 por mes');
+    expect(t).toContain('Inteligencia artificial');
+    expect(t).toContain('− US$ 144');
+    expect(t).toContain('US$ 816');
+    expect(t).toContain('Total a pagar: $ 979.200,00');
+    expect(t).toContain('Tipo de cambio: 1 US$ = $ 1.200,00 (al 28/11/2026)');
+    expect(t).toContain('IVA incluido');
+    http.verify();
+  });
+
+  it('el historial muestra lo cobrado en pesos y, si viene, en dólares', () => {
+    const { http, fixture } = crear();
+    http
+      .expectOne((q) => q.url === `${BASE}/pagos`)
+      .flush([{ intentoId: 'c', estado: 'APROBADO', meses: 3, total: 162000, totalUsd: 135 }]);
+    http
+      .expectOne((q) => q.url === `${BASE}/cotizacion`)
+      .flush({ meses: 1, totalUsd: 1, totalArs: 1 });
+    fixture.detectChanges();
+    const t = texto(fixture).replace(/\s/g, ' ');
+    expect(t).toContain('$ 162.000,00');
+    expect(t).toContain('(US$ 135)');
   });
 });
 
@@ -230,7 +286,9 @@ describe('PagoDeSuscripcion — pagar, reintentos y retorno', () => {
     fixture.detectChanges();
     expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(true);
     botonPorTexto(fixture, 'Reintentar').click();
-    http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+    http
+      .expectOne((q) => q.url === `${BASE}/cotizacion`)
+      .flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
     fixture.detectChanges();
     expect(botonPorTexto(fixture, 'Pagar con Mercado Pago').disabled).toBe(false);
     expect(texto(fixture)).not.toContain('Reintentar');
@@ -245,7 +303,9 @@ describe('PagoDeSuscripcion — pagar, reintentos y retorno', () => {
         { intentoId: 'b', estado: 'VENCIDO', meses: 1, total: 2 },
         { intentoId: 'c', estado: 'APROBADO', meses: 3, total: 3 },
       ]);
-    http.expectOne((q) => q.url === `${BASE}/cotizacion`).flush({ meses: 1, total: 1000 });
+    http
+      .expectOne((q) => q.url === `${BASE}/cotizacion`)
+      .flush({ meses: 1, totalUsd: 1, totalArs: 1000 });
     fixture.detectChanges();
     const filas = fixture.nativeElement.querySelectorAll('.pago__historial li');
     expect(filas.length).toBe(1);

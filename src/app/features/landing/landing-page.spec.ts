@@ -43,7 +43,7 @@ describe('LandingPage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     const plan = (): string => raiz.querySelector('.resultado__nombre')?.textContent?.trim() ?? '';
 
-    expect(plan()).toBe('Plan Base');
+    expect(plan()).toBe('Inicial');
 
     const opcion = [...raiz.querySelectorAll<HTMLInputElement>('app-armador-de-plan input')].find(
       (input) => input.value === 'mas-de-tres',
@@ -51,8 +51,8 @@ describe('LandingPage', () => {
     opcion!.click();
     fixture.detectChanges();
 
-    expect(plan()).toBe('Plan Plus');
-    expect(raiz.querySelector('.plan--elegido')?.textContent).toContain('Plan Plus');
+    expect(plan()).toBe('Centro');
+    expect(raiz.querySelector('.plan--elegido')?.textContent).toContain('Centro');
     // Lo elegido viaja en la dirección: el pedido no lo vuelve a preguntar.
     const enlace = raiz.querySelector<HTMLAnchorElement>('.resultado__accion');
     expect(enlace?.getAttribute('href')).toContain('sedes=mas-de-tres');

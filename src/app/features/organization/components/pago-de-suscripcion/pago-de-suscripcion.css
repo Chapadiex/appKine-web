@@ -44,3 +44,18 @@
   gap: var(--esp-3);
   align-items: center;
 }
+
+.pago__a-pagar {
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-lg);
+}
+
+.pago__a-pagar strong {
+  font-size: var(--tipo-xl, 1.5rem);
+}
+
+.pago__usd {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

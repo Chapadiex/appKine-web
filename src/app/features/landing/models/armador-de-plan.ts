@@ -42,7 +42,7 @@ export interface Recomendacion {
 export const PLANES: readonly Plan[] = [
   {
     codigo: 'base',
-    nombre: 'Plan Base',
+    nombre: 'Inicial',
     sedes: '1 sede',
     profesionales: 'Hasta 2 profesionales',
     topes: [
@@ -53,7 +53,7 @@ export const PLANES: readonly Plan[] = [
   },
   {
     codigo: 'crecimiento',
-    nombre: 'Plan Intermedio',
+    nombre: 'Consultorio',
     sedes: 'De 1 a 3 sedes',
     profesionales: 'Hasta 6 profesionales',
     topes: [
@@ -64,7 +64,7 @@ export const PLANES: readonly Plan[] = [
   },
   {
     codigo: 'red',
-    nombre: 'Plan Plus',
+    nombre: 'Centro',
     sedes: 'Más de 3 sedes, a convenir',
     profesionales: 'Profesionales sin tope',
     topes: [

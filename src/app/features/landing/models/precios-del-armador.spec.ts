@@ -1,30 +1,59 @@
-import { PrecioResponseConceptoEnum } from '../../../api/generated/model/precio-response';
 import { PreciosVigentesResponse } from '../../../api/generated/model/precios-vigentes-response';
-import { cotizar } from './precios-del-armador';
+import { formatearDolares, matrizDePrecios, cotizar } from './precios-del-armador';
+
+const plan = (codigo: string, servicios: string, montoMensual: number) => ({
+  concepto: 'PLAN',
+  codigo,
+  servicios,
+  montoMensual,
+});
 
 const precios = {
   precios: [
-    { concepto: PrecioResponseConceptoEnum.PLAN, codigo: 'CRECIMIENTO', montoMensual: 30000 },
-    { concepto: PrecioResponseConceptoEnum.SEGUNDO_SERVICIO, montoMensual: 15000 },
-    { concepto: PrecioResponseConceptoEnum.ADICIONAL, codigo: 'IA', montoMensual: 20000 },
+    plan('BASE', 'ACTIVIDADES', 10),
+    plan('BASE', 'KINESIOLOGIA', 15),
+    plan('BASE', 'AMBOS', 20),
+    plan('CRECIMIENTO', 'ACTIVIDADES', 30),
+    plan('CRECIMIENTO', 'KINESIOLOGIA', 50),
+    plan('CRECIMIENTO', 'AMBOS', 65),
+    plan('RED', 'ACTIVIDADES', 60),
+    plan('RED', 'KINESIOLOGIA', 100),
+    plan('RED', 'AMBOS', 120),
+    { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 15 },
   ],
   escalones: [
     { mesesDesde: 3, porcentaje: 5 },
     { mesesDesde: 6, porcentaje: 10 },
     { mesesDesde: 12, porcentaje: 15 },
   ],
-} as PreciosVigentesResponse;
+  tipoDeCambio: { arsPorUsd: 1200 },
+} as unknown as PreciosVigentesResponse;
 
 describe('cotizar', () => {
-  it('suma segundo servicio e IA y aplica el escalón de 12 meses', () => {
+  it('Consultorio, ambos servicios e IA por 12 meses: US$ 80 por mes y US$ 816 en total', () => {
     const c = cotizar(precios, 'crecimiento', 'ambos', 'si', 12);
-    expect(c?.mensual).toBe(65000);
-    expect(c?.total).toBe(663000);
+    expect(c?.mensual).toBe(80);
+    expect(c?.total).toBe(816);
     expect(c?.porcentajeDescuento).toBe(15);
   });
 
+  it('con tipo de cambio 1200 el total son $ 979.200 y el mensual $ 96.000', () => {
+    const c = cotizar(precios, 'crecimiento', 'ambos', 'si', 12);
+    expect(c?.arsPorUsd).toBe(1200);
+    expect(c?.totalArs).toBe(979200);
+    expect(c?.mensualArs).toBe(96000);
+  });
+
+  it('sin tipo de cambio no hay montos en pesos pero sí en dólares', () => {
+    const sinTc = { ...precios, tipoDeCambio: undefined };
+    const c = cotizar(sinTc, 'base', 'actividades', 'no', 1);
+    expect(c?.total).toBe(10);
+    expect(c?.totalArs).toBeNull();
+    expect(c?.mensualArs).toBeNull();
+  });
+
   it('no aplica descuento por debajo del primer escalón', () => {
-    expect(cotizar(precios, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(30000);
+    expect(cotizar(precios, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(50);
   });
 
   it('sin precios no hay montos', () => {
@@ -32,21 +61,45 @@ describe('cotizar', () => {
     expect(cotizar({}, 'crecimiento', 'kinesiologia', 'no', 3)).toBeNull();
   });
 
-  it('sin precio del segundo servicio no hay montos si se eligen los dos', () => {
-    const sinSegundo = {
+  it('sin el precio de esa combinación no hay montos', () => {
+    const sinAmbos = {
       ...precios,
-      precios: precios.precios!.filter((p) => p.concepto !== 'SEGUNDO_SERVICIO'),
+      precios: precios.precios!.filter((p) => String(p.servicios) !== 'AMBOS'),
     };
-    expect(cotizar(sinSegundo, 'crecimiento', 'ambos', 'no', 1)).toBeNull();
-    expect(cotizar(sinSegundo, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(30000);
+    expect(cotizar(sinAmbos, 'crecimiento', 'ambos', 'no', 1)).toBeNull();
+    expect(cotizar(sinAmbos, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(50);
   });
 
   it('sin precio de la IA no hay montos si se suma la IA', () => {
     const sinIa = {
       ...precios,
-      precios: precios.precios!.filter((p) => p.concepto !== 'ADICIONAL'),
+      precios: precios.precios!.filter((p) => String(p.concepto) !== 'ADICIONAL'),
     };
     expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'si', 1)).toBeNull();
-    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(30000);
+    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(50);
+  });
+});
+
+describe('matrizDePrecios', () => {
+  it('ordena Actividades, Kinesiología y Ambos por plan y trae el adicional de la IA', () => {
+    const m = matrizDePrecios(precios);
+    expect(m?.filas.map((f) => f.montos)).toEqual([
+      [10, 30, 60],
+      [15, 50, 100],
+      [20, 65, 120],
+    ]);
+    expect(m?.ia).toBe(15);
+  });
+
+  it('sin precios no hay matriz', () => {
+    expect(matrizDePrecios(null)).toBeNull();
+    expect(matrizDePrecios({})).toBeNull();
+  });
+});
+
+describe('formatearDolares', () => {
+  it('muestra US$ sin ceros de más', () => {
+    expect(formatearDolares(30).replace(/\s/g, ' ')).toBe('US$ 30');
+    expect(formatearDolares(12.5).replace(/\s/g, ' ')).toBe('US$ 12,50');
   });
 });

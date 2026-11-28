@@ -27,7 +27,6 @@ import {
 
 import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { CotizacionResponse } from '../../../../api/generated/model/cotizacion-response';
-import { LineaResponseConceptoEnum } from '../../../../api/generated/model/linea-response';
 import {
   IntentoDePagoResponse,
   IntentoDePagoResponseEstadoEnum,
@@ -49,23 +48,41 @@ const INTERVALO_MS = 3000;
 const LIMITE_MS = 60_000;
 
 const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+const DOLARES_ENTEROS = new Intl.NumberFormat('es-AR', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+const DOLARES_CON_CENTAVOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' });
 
-/** Mismos nombres que Plataforma → Precios y la landing (19/11/2026). */
+/** Mismos nombres que Plataforma → Precios y la landing (28/11/2026). */
 const NOMBRE_DE_PLAN: Readonly<Record<string, string>> = {
-  BASE: 'Plan Base',
-  CRECIMIENTO: 'Plan Intermedio',
-  RED: 'Plan Plus',
+  BASE: 'Inicial',
+  CRECIMIENTO: 'Consultorio',
+  RED: 'Centro',
 };
 
-/** El renglón del desglose con nombres para la persona, nunca el código del servidor. */
-export function etiquetaDeLinea(concepto: string | undefined, codigo: string | undefined): string {
-  if (concepto === LineaResponseConceptoEnum.PLAN) {
-    return NOMBRE_DE_PLAN[codigo ?? ''] ?? (codigo ? `Plan ${codigo}` : 'Plan');
+const NOMBRE_DE_COMBINACION: Readonly<Record<string, string>> = {
+  ACTIVIDADES: 'Actividades y clases',
+  KINESIOLOGIA: 'Kinesiología',
+  AMBOS: 'Ambos servicios',
+};
+
+/**
+ * El renglón del desglose con nombres para la persona, nunca el código del servidor: "Consultorio ·
+ * Ambos servicios" para el plan, "Inteligencia artificial" para el adicional.
+ */
+export function etiquetaDeLinea(
+  concepto: string | undefined,
+  codigo: string | undefined,
+  servicios?: string,
+): string {
+  if (concepto === 'PLAN') {
+    const plan = NOMBRE_DE_PLAN[codigo ?? ''] ?? (codigo ? `Plan ${codigo}` : 'Plan');
+    const combinacion = servicios ? NOMBRE_DE_COMBINACION[servicios] : undefined;
+    return combinacion ? `${plan} · ${combinacion}` : plan;
   }
-  if (concepto === LineaResponseConceptoEnum.SEGUNDO_SERVICIO) {
-    return 'Segundo servicio';
-  }
-  if (concepto === LineaResponseConceptoEnum.ADICIONAL) {
+  if (concepto === 'ADICIONAL') {
     return codigo === 'IA' ? 'Inteligencia artificial' : `Adicional${codigo ? ' · ' + codigo : ''}`;
   }
   return 'Concepto';
@@ -171,10 +188,18 @@ export class PagoDeSuscripcion {
 
   protected readonly lineas = computed(() =>
     (this.cotizacion()?.desglose ?? []).map((l) => ({
-      etiqueta: etiquetaDeLinea(l.concepto, l.codigo),
-      importe: this.pesos(l.mensual),
+      etiqueta: etiquetaDeLinea(l.concepto, l.codigo, l.servicios ?? undefined),
+      importe: this.dolares(l.mensualUsd),
     })),
   );
+
+  /** Pesos por dólar con que se cobra, y desde cuándo rige (para mostrarlo junto al total). */
+  protected readonly tipoDeCambio = computed(() => {
+    const c = this.cotizacion();
+    return c?.arsPorUsd == null
+      ? null
+      : { arsPorUsd: this.pesos(Number(c.arsPorUsd)), desde: c.tipoDeCambioDesde };
+  });
 
   protected readonly pagadoHasta = computed(() => this.contratacion.contratacion()?.pagadoHasta);
 
@@ -213,6 +238,11 @@ export class PagoDeSuscripcion {
 
   protected pesos(valor: number | undefined): string {
     return PESOS.format(valor ?? 0);
+  }
+
+  protected dolares(valor: number | undefined): string {
+    const v = valor ?? 0;
+    return (Number.isInteger(v) ? DOLARES_ENTEROS : DOLARES_CON_CENTAVOS).format(v);
   }
 
   protected etiquetaDeEstado(estado: string | undefined): string {
