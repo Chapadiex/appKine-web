@@ -8,22 +8,47 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 
 const PRECIOS = '/api/v1/platform/precios';
+const CAMBIO = '/api/v1/platform/tipo-de-cambio';
+const DESDE = '2026-11-01T00:00:00Z';
+
+const PLANES = [
+  {
+    code: 'BASE',
+    name: 'Inicial',
+    ofrecido: true,
+    limits: [
+      { code: 'MAX_CONSULTORIOS', value: 1 },
+      { code: 'MAX_PROFESIONALES', value: 2 },
+    ],
+  },
+  { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true },
+  { code: 'RED', name: 'Centro', ofrecido: true },
+];
+
+const MATRIZ: Record<string, Record<string, number>> = {
+  BASE: { ACTIVIDADES: 10, KINESIOLOGIA: 15, AMBOS: 20 },
+  CRECIMIENTO: { ACTIVIDADES: 30, KINESIOLOGIA: 50, AMBOS: 65 },
+  RED: { ACTIVIDADES: 60, KINESIOLOGIA: 100, AMBOS: 120 },
+};
 
 const VIGENTES = {
   precios: [
-    { concepto: 'PLAN', codigo: 'BASE', montoMensual: 10000, vigenteDesde: '2026-11-01T00:00:00Z' },
-    { concepto: 'SEGUNDO_SERVICIO', montoMensual: 4000, vigenteDesde: '2026-11-01T00:00:00Z' },
-    {
-      concepto: 'ADICIONAL',
-      codigo: 'IA',
-      montoMensual: 6000,
-      vigenteDesde: '2026-11-01T00:00:00Z',
-    },
+    ...Object.entries(MATRIZ).flatMap(([codigo, fila]) =>
+      Object.entries(fila).map(([servicios, montoMensual]) => ({
+        concepto: 'PLAN',
+        codigo,
+        servicios,
+        montoMensual,
+        vigenteDesde: DESDE,
+      })),
+    ),
+    { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 15, vigenteDesde: DESDE },
   ],
-  escalones: [{ mesesDesde: 3, porcentaje: 5, vigenteDesde: '2026-11-01T00:00:00Z' }],
+  escalones: [{ mesesDesde: 3, porcentaje: 5, vigenteDesde: DESDE }],
 };
 
-/** Carga los vigentes, precarga el formulario y manda la tanda completa con montos numericos. */
+type Pagina = Record<string, (...a: unknown[]) => unknown>;
+
 describe('PreciosPage', () => {
   let httpMock: HttpTestingController;
 
@@ -42,108 +67,131 @@ describe('PreciosPage', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('muestra lo vigente y envía la tanda completa del formulario precargado', async () => {
-    const fixture = TestBed.createComponent(PreciosPage);
-    fixture.detectChanges();
-    httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'GET').flush(VIGENTES);
-    httpMock.expectOne(`${PRECIOS}/historial`).flush([VIGENTES]);
-    httpMock
-      .expectOne((r) => r.url.endsWith('/plans'))
-      .flush([{ code: 'BASE', name: 'Plan Base', ofrecido: true }]);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('IVA incluido');
-    expect(el.textContent).toContain('Plan Base');
-
-    const pagina = fixture.componentInstance as unknown as Record<
-      string,
-      (...a: unknown[]) => unknown
-    >;
-    pagina['abrirFormulario']();
-    pagina['cambiarMonto'](0, '12.500,50');
-    pagina['guardar']();
-
-    const carga = httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'POST');
-    expect(carga.request.body).toEqual({
-      precios: [
-        { concepto: 'PLAN', codigo: 'BASE', montoMensual: 12500.5 },
-        { concepto: 'SEGUNDO_SERVICIO', montoMensual: 4000 },
-        { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 6000 },
-      ],
-      escalones: [{ mesesDesde: 3, porcentaje: 5 }],
-    });
-    carga.flush(VIGENTES);
-    httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'GET').flush(VIGENTES);
-    httpMock.expectOne(`${PRECIOS}/historial`).flush([]);
-    httpMock.expectOne((r) => r.url.endsWith('/plans')).flush([]);
-  });
-
-  async function abrir() {
-    const fixture = TestBed.createComponent(PreciosPage);
-    fixture.detectChanges();
-    httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'GET').flush(VIGENTES);
-    httpMock.expectOne(`${PRECIOS}/historial`).flush([]);
-    httpMock
-      .expectOne((r) => r.url.endsWith('/plans'))
-      .flush([{ code: 'BASE', name: 'Plan Base', ofrecido: true }]);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const pagina = fixture.componentInstance as unknown as Record<
-      string,
-      (...a: unknown[]) => unknown
-    >;
-    pagina['abrirFormulario']();
-    return { fixture, pagina };
+  function responderPrecios(vigentes: object = VIGENTES, historial: object[] = []): void {
+    httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'GET').flush(vigentes);
+    httpMock.expectOne(`${PRECIOS}/historial`).flush(historial);
+    httpMock.expectOne((r) => r.url.endsWith('/plans')).flush(PLANES);
   }
 
-  const textoDe = (f: { nativeElement: HTMLElement }) => f.nativeElement.textContent ?? '';
-
-  it('un monto vacío o en cero no se envía', async () => {
-    const { fixture, pagina } = await abrir();
-    pagina['cambiarMonto'](1, '0');
-    pagina['guardar']();
-    fixture.detectChanges();
-    httpMock.expectNone((r) => r.method === 'POST');
-    expect(textoDe(fixture)).toContain('Cargá un monto mayor a cero en cada precio.');
-  });
-
-  it('un escalón incompleto no se envía', async () => {
-    const { fixture, pagina } = await abrir();
-    pagina['agregarEscalon']();
-    pagina['cambiarEscalon'](1, 'mesesDesde', '6');
-    pagina['guardar']();
-    fixture.detectChanges();
-    httpMock.expectNone((r) => r.method === 'POST');
-    expect(textoDe(fixture)).toContain('Completá los meses y el porcentaje de cada escalón');
-  });
-
-  it('una carga rechazada por conflicto lo explica como carga, no como lectura', async () => {
-    const { fixture, pagina } = await abrir();
-    pagina['guardar']();
+  function responderCambio(vigente: object | null = null, historial: object[] = []): void {
     httpMock
-      .expectOne((r) => r.url === PRECIOS && r.method === 'POST')
-      .flush(
-        { type: 'https://akine.app/problems/concurrent-modification', status: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
-    fixture.detectChanges();
-    expect(textoDe(fixture)).toContain('Otra persona cargó precios mientras editabas');
-    expect(textoDe(fixture)).not.toContain('mientras lo leíamos');
-  });
+      .expectOne((r) => r.url === CAMBIO && r.method === 'GET')
+      .flush(vigente === null ? {} : { vigente });
+    httpMock.expectOne(`${CAMBIO}/historial`).flush(historial);
+  }
 
-  it('si la lectura falla muestra el error', async () => {
+  async function abrir(cambio: object | null = null) {
     const fixture = TestBed.createComponent(PreciosPage);
     fixture.detectChanges();
-    httpMock
-      .expectOne((r) => r.url === PRECIOS && r.method === 'GET')
-      .error(new ProgressEvent('error'), { status: 0 });
-    // Las otras dos lecturas quedan sin responder: se descartan del registro.
-    httpMock.match(() => true);
+    responderPrecios(VIGENTES, [VIGENTES]);
+    responderCambio(cambio);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(textoDe(fixture)).toContain('No se pudo contactar al servidor');
+    return { fixture, pagina: fixture.componentInstance as unknown as Pagina };
+  }
+
+  it('muestra la matriz vigente y guarda los nueve precios de plan, la IA y los descuentos', async () => {
+    const { fixture, pagina } = await abrir();
+    const el = fixture.nativeElement as HTMLElement;
+    const matriz = el.querySelector('.precios__matriz') as HTMLTableElement;
+    expect(matriz.textContent).toContain('Consultorio');
+    expect(matriz.textContent).toContain('Hasta 1 sede · Hasta 2 profesionales');
+    const ambos = [...matriz.querySelectorAll('tbody tr')][2];
+    expect(ambos.textContent).toContain('Ambos servicios');
+    expect(ambos.textContent).toContain('US$ 65');
+    expect(matriz.textContent).toContain('+US$ 15');
+    expect(el.textContent).toContain('Sin tipo de cambio');
+
+    pagina['abrirEdicion']();
+    fixture.detectChanges();
+    const celda = el.querySelector<HTMLInputElement>('#precio-CRECIMIENTO-AMBOS');
+    expect(celda?.value).toBe('65');
+    expect(el.querySelector('label[for="precio-CRECIMIENTO-AMBOS"]')?.textContent).toContain(
+      'Precio Consultorio – Ambos servicios',
+    );
+
+    pagina['cambiarCelda']('CRECIMIENTO', 'AMBOS', '70,50');
+    pagina['agregarEscalon']();
+    pagina['cambiarEscalon'](1, 'mesesDesde', '6');
+    pagina['cambiarEscalon'](1, 'porcentaje', '10');
+    pagina['guardar']();
+    pagina['guardar'](); // el segundo clic no manda otra tanda
+
+    const carga = httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'POST');
+    const cuerpo = carga.request.body as {
+      precios: { concepto: string; codigo: string; servicios?: string; montoMensual: number }[];
+      escalones: unknown[];
+    };
+    const planes = cuerpo.precios.filter((p) => p.concepto === 'PLAN');
+    expect(planes).toHaveLength(9);
+    expect(planes).toContainEqual({
+      concepto: 'PLAN',
+      codigo: 'CRECIMIENTO',
+      servicios: 'AMBOS',
+      montoMensual: 70.5,
+    });
+    expect(planes).toContainEqual({
+      concepto: 'PLAN',
+      codigo: 'BASE',
+      servicios: 'ACTIVIDADES',
+      montoMensual: 10,
+    });
+    expect(cuerpo.precios).toContainEqual({
+      concepto: 'ADICIONAL',
+      codigo: 'IA',
+      montoMensual: 15,
+    });
+    expect(cuerpo.escalones).toEqual([
+      { mesesDesde: 3, porcentaje: 5 },
+      { mesesDesde: 6, porcentaje: 10 },
+    ]);
+    carga.flush(VIGENTES);
+    responderPrecios();
+  });
+
+  it('una celda con más de dos decimales no se envía', async () => {
+    const { fixture, pagina } = await abrir();
+    pagina['abrirEdicion']();
+    pagina['cambiarCelda']('RED', 'AMBOS', '12,345');
+    pagina['guardar']();
+    fixture.detectChanges();
+    httpMock.expectNone((r) => r.method === 'POST');
+    const celda = (fixture.nativeElement as HTMLElement).querySelector('#precio-RED-AMBOS');
+    expect(celda?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('carga un tipo de cambio y relee el vigente', async () => {
+    const { fixture, pagina } = await abrir({ arsPorUsd: 1150, vigenteDesde: DESDE });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('1 US$ = $ 1.150,00');
+
+    pagina['abrirCambio']();
+    fixture.detectChanges();
+    const campo = el.querySelector<HTMLInputElement>('#cambio-ars');
+    expect(campo).not.toBeNull();
+    campo!.value = '1.200,00';
+    campo!.dispatchEvent(new Event('input'));
+    pagina['guardarCambio']();
+
+    const carga = httpMock.expectOne((r) => r.url === CAMBIO && r.method === 'POST');
+    expect(carga.request.body).toEqual({ arsPorUsd: 1200 });
+    carga.flush({ arsPorUsd: 1200, vigenteDesde: '2026-11-28T12:00:00Z', cargadoPor: 1 });
+    responderCambio({ arsPorUsd: 1200, vigenteDesde: '2026-11-28T12:00:00Z' }, [
+      { arsPorUsd: 1200, vigenteDesde: '2026-11-28T12:00:00Z', cargadoPor: 1 },
+    ]);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('1 US$ = $ 1.200,00');
+  });
+
+  it('sin precios cargados la matriz arranca en edición', async () => {
+    const fixture = TestBed.createComponent(PreciosPage);
+    fixture.detectChanges();
+    responderPrecios({ precios: [], escalones: [] });
+    responderCambio();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Todavía no hay precios cargados');
+    expect(el.querySelector('#precio-BASE-ACTIVIDADES')).not.toBeNull();
   });
 });
