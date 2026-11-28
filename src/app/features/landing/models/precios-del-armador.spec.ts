@@ -80,6 +80,32 @@ describe('cotizar', () => {
   });
 });
 
+describe('cotizar sin deriva de flotante', () => {
+  const conTc = (arsPorUsd: number, escalones: unknown[], ...lista: unknown[]) =>
+    ({
+      precios: lista,
+      escalones,
+      tipoDeCambio: { arsPorUsd },
+    }) as unknown as PreciosVigentesResponse;
+
+  it('US$ 977,50 a 1024,09 son $ 1.001.047,98, igual que el backend', () => {
+    const c = cotizar(conTc(1024.09, [], plan('RED', 'AMBOS', 977.5)), 'red', 'ambos', 'no', 1);
+    expect(c?.total).toBe(977.5);
+    expect(c?.totalArs).toBe(1001047.98);
+  });
+
+  it('US$ 15 por un mes con 12,9 % de descuento son US$ 13,07', () => {
+    const c = cotizar(
+      conTc(1200, [{ mesesDesde: 1, porcentaje: 12.9 }], plan('BASE', 'KINESIOLOGIA', 15)),
+      'base',
+      'kinesiologia',
+      'no',
+      1,
+    );
+    expect(c?.total).toBe(13.07);
+  });
+});
+
 describe('matrizDePrecios', () => {
   it('ordena Actividades, Kinesiología y Ambos por plan y trae el adicional de la IA', () => {
     const m = matrizDePrecios(precios);

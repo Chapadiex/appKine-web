@@ -158,9 +158,11 @@
                             Registrar el cobro
                           </button>
                         }
-                        <button type="button" (click)="abrirResolucion(pago)">
-                          Resolver sin cobro
-                        </button>
+                        @if (pago.estado === 'A_REVISAR') {
+                          <button type="button" (click)="abrirResolucion(pago)">
+                            Resolver sin cobro
+                          </button>
+                        }
                       </app-acciones-de-fila>
                     }
                   </td>

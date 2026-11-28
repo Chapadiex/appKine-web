@@ -98,3 +98,12 @@ export function seleccionRecordada(almacen: Storage | null): Record<string, stri
     return {};
   }
 }
+
+/** Con el centro listo ya no hay nada que reintentar: se borra lo recordado. */
+export function olvidarSeleccion(almacen: Storage | null): void {
+  try {
+    almacen?.removeItem(CLAVE_DE_ALMACEN);
+  } catch {
+    // Almacenamiento bloqueado: no hay nada que borrar.
+  }
+}

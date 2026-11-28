@@ -54,6 +54,15 @@ describe('traducirErrorPersona', () => {
     );
   });
 
+  it('otro tope del plan no habla de pacientes', () => {
+    const traducido = traducirErrorPersona(
+      problema('plan-limit-exceeded', 409, { limitCode: 'MAX_PROFESIONALES' }),
+    );
+
+    expect(traducido.causa).toBe('tope-del-plan');
+    expect(traducido.mensaje).not.toContain('pacientes');
+  });
+
   it('el tope de pacientes del plan tiene su causa y manda a cambiar de plan', () => {
     const traducido = traducirErrorPersona(
       problema('plan-limit-exceeded', 409, {

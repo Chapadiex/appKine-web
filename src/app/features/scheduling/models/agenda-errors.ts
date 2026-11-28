@@ -62,6 +62,8 @@ export type CausaAgenda =
   | 'ventana-demasiado-amplia'
   /** 409 plan-limit-exceeded (MAX_PACIENTES) al activar el perfil de paciente desde la agenda. */
   | 'tope-de-pacientes'
+  /** 409 plan-limit-exceeded con otro tope del plan (o sin `limitCode`). */
+  | 'tope-del-plan'
   /** 400 validation-error. El backend nombra el campo. */
   | 'validacion'
   /** 403 missing-tenant-context: hay sesion, pero no hay sede elegida. NUNCA cerrar sesion. */
@@ -286,6 +288,9 @@ const MENSAJE_CLAVE_REUSADA =
 const MENSAJE_TOPE_DE_PACIENTES =
   'Tu plan no permite más pacientes activos. Para sumar más necesitás cambiar a un plan mayor.';
 
+const MENSAJE_TOPE_DEL_PLAN =
+  'Llegaste a un tope de tu plan. Para seguir necesitás cambiar a un plan mayor.';
+
 const MENSAJE_SUSCRIPCION_SUSPENDIDA =
   'La suscripción de la organización esta suspendida, así que no se pueden reservar turnos. Se ' +
   'resuelve desde la pantalla de suscripción.';
@@ -346,7 +351,10 @@ export function traducirErrorAgenda(error: unknown): ErrorAgenda {
     case 'missing-tenant-context':
       return base(MENSAJE_SIN_CONTEXTO, 'sin-contexto', 'elegir-contexto');
     case 'plan-limit-exceeded':
-      return base(MENSAJE_TOPE_DE_PACIENTES, 'tope-de-pacientes', 'ninguna');
+      // Sólo MAX_PACIENTES es "más pacientes activos"; otro tope lleva el texto general.
+      return error.extension('limitCode') === 'MAX_PACIENTES'
+        ? base(MENSAJE_TOPE_DE_PACIENTES, 'tope-de-pacientes', 'ninguna')
+        : base(MENSAJE_TOPE_DEL_PLAN, 'tope-del-plan', 'ninguna');
     case 'subscription-suspended':
       return base(MENSAJE_SUSCRIPCION_SUSPENDIDA, 'suscripcion-suspendida', 'ninguna');
     case 'ventana-demasiado-amplia':

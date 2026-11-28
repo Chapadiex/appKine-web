@@ -262,10 +262,6 @@
   font-size: var(--tipo-sm);
 }
 
-.matriz {
-  overflow-x: auto;
-}
-
 .matriz__tabla {
   width: 100%;
   min-width: 28rem;
@@ -307,15 +303,6 @@
 .matriz__tabla thead th {
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-fuerte);
-}
-
-.visualmente-oculto {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .resultado__acciones {

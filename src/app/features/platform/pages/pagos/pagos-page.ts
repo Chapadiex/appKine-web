@@ -195,7 +195,7 @@ export class PagosPage {
         this.enviando.set(false);
         const descripcion =
           error instanceof AkineHttpError && (error.status === 409 || error.status === 400)
-            ? (error.detalle ?? error.message)
+            ? (error.detalle ?? error.mensaje)
             : traducirErrorContratacion(error, 'pago').mensaje;
         this.avisos.error('No se reintentó el alta', { descripcion });
         this.listar(this.paginaActual);

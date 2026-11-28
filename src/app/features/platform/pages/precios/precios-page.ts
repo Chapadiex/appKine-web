@@ -92,11 +92,21 @@ const PESOS = new Intl.NumberFormat('es-AR', {
 /** Clave de una celda de plan en el formulario. */
 const clave = (plan: string, servicios: Servicios): string => `${plan}|${servicios}`;
 
+/** Si el número tiene dos decimales como máximo. */
+const conDosDecimales = (numero: number): boolean =>
+  Math.abs(Math.round(numero * 100) - numero * 100) < 1e-6;
+
 /** Un número positivo, hasta el tope y con dos decimales como máximo; `null` si no lo es. */
 function montoValido(texto: string, maximo: number): number | null {
   const numero = leerImporte(texto);
   if (numero === null || numero <= 0 || numero > maximo) return null;
-  return Math.abs(Math.round(numero * 100) - numero * 100) < 1e-6 ? numero : null;
+  return conDosDecimales(numero) ? numero : null;
+}
+
+/** Porcentaje de descuento de 0 a 50 con dos decimales como máximo; `null` si no lo es. */
+function porcentajeValido(texto: string): number | null {
+  const pct = leerImporte(texto.replace('%', ''));
+  return pct === null || pct < 0 || pct > 50 || !conDosDecimales(pct) ? null : pct;
 }
 
 /**
@@ -339,7 +349,7 @@ export class PreciosPage {
   private escalonesValidos(): { mesesDesde: number; porcentaje: number }[] | null {
     const escalones = this.filasDeEscalon().map((e) => ({
       mesesDesde: Number(e.mesesDesde),
-      porcentaje: leerImporte(e.porcentaje.replace('%', '')) ?? Number.NaN,
+      porcentaje: porcentajeValido(e.porcentaje) ?? Number.NaN,
     }));
     const meses = new Set(escalones.map((e) => e.mesesDesde));
     const validos = escalones.every(
@@ -347,9 +357,7 @@ export class PreciosPage {
         Number.isInteger(e.mesesDesde) &&
         e.mesesDesde >= 2 &&
         e.mesesDesde <= 12 &&
-        Number.isFinite(e.porcentaje) &&
-        e.porcentaje >= 0 &&
-        e.porcentaje <= 50,
+        Number.isFinite(e.porcentaje),
     );
     return validos && meses.size === escalones.length ? escalones : null;
   }
@@ -370,8 +378,7 @@ export class PreciosPage {
         repetido
       );
     }
-    const pct = leerImporte(fila.porcentaje.replace('%', ''));
-    return pct === null || pct < 0 || pct > 50;
+    return porcentajeValido(fila.porcentaje) === null;
   }
 
   // ---- Guardar la tanda -------------------------------------------------------------------
@@ -418,7 +425,7 @@ export class PreciosPage {
       this.errorDeEnvio.set({
         causa: 'validacion',
         mensaje:
-          'Revisá los descuentos: meses de 2 a 12 sin repetir y un porcentaje de 0 a 50, o quitá la fila.',
+          'Revisá los descuentos: meses de 2 a 12 sin repetir y un porcentaje de 0 a 50 con dos decimales como máximo, o quitá la fila.',
         campos: {},
       });
       return;

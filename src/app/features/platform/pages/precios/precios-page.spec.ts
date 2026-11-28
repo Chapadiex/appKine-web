@@ -197,4 +197,171 @@ describe('PreciosPage', () => {
     expect(el.textContent).toContain('Todavía no hay precios cargados');
     expect(el.querySelector('#precio-BASE-ACTIVIDADES')).not.toBeNull();
   });
+
+  type Senal<T> = (() => T) & { set?: (v: T) => void };
+  const leer = <T>(pagina: Pagina, nombre: string): T => (pagina[nombre] as Senal<T>)();
+  const fijar = (pagina: Pagina, nombre: string, valor: string): void =>
+    (pagina[nombre] as unknown as { set: (v: string) => void }).set(valor);
+
+  function escalonesCon(pagina: Pagina, filas: readonly (readonly [string, string])[]): void {
+    pagina['abrirEdicion']();
+    while (leer<unknown[]>(pagina, 'filasDeEscalon').length > 0) pagina['quitarEscalon'](0);
+    filas.forEach(([meses, pct], i) => {
+      pagina['agregarEscalon']();
+      pagina['cambiarEscalon'](i, 'mesesDesde', meses);
+      pagina['cambiarEscalon'](i, 'porcentaje', pct);
+    });
+    pagina['guardar']();
+  }
+
+  it.each([
+    [
+      'repetidos',
+      [
+        ['3', '5'],
+        ['3', '10'],
+      ],
+      'mesesDesde',
+    ],
+    ['fuera de rango', [['13', '5']], 'mesesDesde'],
+    ['vacíos', [['', '5']], 'mesesDesde'],
+    ['con porcentaje mayor a 50', [['3', '51']], 'porcentaje'],
+    ['con porcentaje de tres decimales', [['3', '12,345']], 'porcentaje'],
+  ] as const)('descuentos %s: no se envían y marcan la fila', async (_n, filas, campo) => {
+    const { fixture, pagina } = await abrir();
+    escalonesCon(pagina, filas);
+    fixture.detectChanges();
+    httpMock.expectNone((r) => r.method === 'POST');
+    expect(pagina['escalonInvalido'](0, campo)).toBe(true);
+    expect(leer<{ mensaje: string } | null>(pagina, 'errorDeEnvio')?.mensaje).toContain(
+      'Revisá los descuentos',
+    );
+  });
+
+  it('un descuento con dos decimales es válido; un 400 del servidor se muestra', async () => {
+    const { pagina } = await abrir();
+    pagina['abrirEdicion']();
+    expect(pagina['escalonInvalido'](0, 'porcentaje')).toBe(false);
+    escalonesCon(pagina, [['3', '12,5']]);
+    expect(pagina['escalonInvalido'](0, 'porcentaje')).toBe(false);
+    expect(pagina['escalonInvalido'](0, 'mesesDesde')).toBe(false);
+    const carga = httpMock.expectOne((r) => r.url === PRECIOS && r.method === 'POST');
+    expect((carga.request.body as { escalones: unknown[] }).escalones).toEqual([
+      { mesesDesde: 3, porcentaje: 12.5 },
+    ]);
+    carga.flush(
+      { title: 'x', status: 400, detail: 'Falta un precio' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(leer<unknown>(pagina, 'errorDeEnvio')).not.toBeNull();
+    expect(leer<boolean>(pagina, 'enviando')).toBe(false);
+  });
+
+  it('celdas vacías se marcan y cancelar sale de la edición sin errores', async () => {
+    const { pagina } = await abrir();
+    pagina['abrirEdicion']();
+    pagina['cambiarCelda']('RED', 'AMBOS', '');
+    fijar(pagina, 'montoIa', '');
+    pagina['guardar']();
+    expect(pagina['celdaInvalida']('RED', 'AMBOS')).toBe(true);
+    expect(pagina['iaInvalida']()).toBe(true);
+    pagina['cancelar']();
+    expect(leer<boolean>(pagina, 'editando')).toBe(false);
+    expect(leer<unknown>(pagina, 'errorDeEnvio')).toBeNull();
+    httpMock.expectNone((r) => r.method === 'POST');
+  });
+
+  it('formatea lo tipeado al salir del campo', async () => {
+    const { pagina } = await abrir();
+    pagina['abrirEdicion']();
+    pagina['cambiarCelda']('RED', 'AMBOS', '1234,5');
+    pagina['formatearCelda']('RED', 'AMBOS');
+    expect(pagina['celda']('RED', 'AMBOS')).toBe('1.234,5');
+    pagina['cambiarCelda']('RED', 'AMBOS', 'abc');
+    pagina['formatearCelda']('RED', 'AMBOS');
+    expect(pagina['celda']('RED', 'AMBOS')).toBe('abc');
+    fijar(pagina, 'montoIa', '15,25');
+    pagina['formatearIa']();
+    expect(leer<string>(pagina, 'montoIa')).toBe('15,25');
+  });
+
+  it('resume cada tanda y pagina el historial de a diez', async () => {
+    const fixture = TestBed.createComponent(PreciosPage);
+    fixture.detectChanges();
+    const sinDescuentos = { ...VIGENTES, escalones: [] };
+    const vacia = {
+      precios: [],
+      escalones: [
+        { mesesDesde: 3, porcentaje: 5 },
+        { mesesDesde: 6, porcentaje: 10 },
+      ],
+    };
+    responderPrecios(VIGENTES, [VIGENTES, sinDescuentos, vacia, ...Array(9).fill(VIGENTES)]);
+    responderCambio();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const pagina = fixture.componentInstance as unknown as Pagina;
+
+    expect(pagina['resumenDe'](VIGENTES)).toBe(
+      'Planes de US$ 10 a US$ 120 · IA +US$ 15 · 1 descuento',
+    );
+    expect(pagina['resumenDe'](sinDescuentos)).toContain('sin descuentos');
+    expect(pagina['resumenDe'](vacia)).toBe('2 descuentos');
+    expect(pagina['desdeDeLaTanda'](vacia)).toBeUndefined();
+    expect(pagina['fecha'](undefined)).toBe('Sin fecha');
+    expect(pagina['porcentaje'](undefined)).toBe('—');
+    expect(pagina['pesos'](undefined)).toBe('—');
+    expect(pagina['dolares'](undefined)).toBe('—');
+    expect(pagina['dolares'](12.5)).toBe('US$ 12,50');
+
+    expect(leer<number>(pagina, 'totalPaginasDeTandas')).toBe(2);
+    pagina['alternarTanda'](1);
+    expect(leer<number | null>(pagina, 'tandaAbierta')).toBe(1);
+    pagina['alternarTanda'](1);
+    expect(leer<number | null>(pagina, 'tandaAbierta')).toBeNull();
+    pagina['alternarTanda'](2);
+    pagina['irAPaginaDeTandas'](1);
+    expect(leer<number | null>(pagina, 'tandaAbierta')).toBeNull();
+    expect(leer<unknown[]>(pagina, 'tandasDeLaPagina')).toHaveLength(2);
+    fixture.detectChanges();
+  });
+
+  it('tipo de cambio inválido no se envía; un error del servidor se muestra', async () => {
+    const { pagina } = await abrir();
+    pagina['abrirCambio']();
+    fijar(pagina, 'arsPorUsd', '0');
+    pagina['guardarCambio']();
+    httpMock.expectNone((r) => r.url === CAMBIO && r.method === 'POST');
+    expect(leer<string | null>(pagina, 'errorDelCambio')).toContain('Cargá cuántos pesos');
+
+    fijar(pagina, 'arsPorUsd', '1200,5');
+    pagina['formatearCambio']();
+    expect(leer<string>(pagina, 'arsPorUsd')).toBe('1.200,50');
+    pagina['guardarCambio']();
+    httpMock
+      .expectOne((r) => r.url === CAMBIO && r.method === 'POST')
+      .flush({ title: 'x', status: 500, detail: 'Falla' }, { status: 500, statusText: 'Error' });
+    expect(leer<string | null>(pagina, 'errorDelCambio')).toBeTruthy();
+    expect(leer<boolean>(pagina, 'enviandoCambio')).toBe(false);
+    pagina['cancelarCambio']();
+    expect(leer<boolean>(pagina, 'cargandoCambio')).toBe(false);
+    expect(leer<string | null>(pagina, 'errorDelCambio')).toBeNull();
+  });
+
+  it('si falla la lectura muestra el error en las dos secciones', async () => {
+    const fixture = TestBed.createComponent(PreciosPage);
+    fixture.detectChanges();
+    const falla = { status: 500, statusText: 'Error' };
+    // forkJoin cancela los pedidos hermanos al primer error.
+    const pedidos = httpMock.match(() => true);
+    for (const url of [PRECIOS, CAMBIO]) {
+      pedidos.find((r) => r.request.url === url)!.flush({ title: 'x', status: 500 }, falla);
+    }
+    expect(pedidos.filter((r) => !r.cancelled && r.request.url.endsWith('historial'))).toEqual([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const pagina = fixture.componentInstance as unknown as Pagina;
+    expect(leer<unknown>(pagina, 'errorDeLectura')).not.toBeNull();
+    expect(leer<unknown>(pagina, 'errorDeLecturaDelCambio')).not.toBeNull();
+  });
 });

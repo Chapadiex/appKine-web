@@ -179,7 +179,7 @@ export class SubscriptionPage {
     }
     const pacientes = tope('MAX_PACIENTES', 'paciente activo', 'pacientes activos');
     if (pacientes) {
-      items.push({ texto: pacientes, incluido: true, icono: 'pacientes' });
+      items.push({ texto: pacientes, incluido: true, icono: 'documento' });
     }
     if (contratacion) {
       items.push(

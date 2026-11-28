@@ -21,7 +21,12 @@ import {
 } from '../../../../core/interceptors/error.interceptor';
 import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { PieDeLanding } from '../../components/pie-de-landing/pie-de-landing';
-import { RUTA_COMPRAR, almacenDeLaCompra, seleccionRecordada } from '../../models/compra-directa';
+import {
+  RUTA_COMPRAR,
+  almacenDeLaCompra,
+  olvidarSeleccion,
+  seleccionRecordada,
+} from '../../models/compra-directa';
 
 const INTERVALO_MS = 3000;
 const LIMITE_MS = 60_000;
@@ -36,7 +41,8 @@ type Situacion =
   | 'lista'
   | 'revisando'
   | 'vencida'
-  | 'sigue-confirmando';
+  | 'sigue-confirmando'
+  | 'sin-pagar';
 
 interface Mensaje {
   readonly titulo: string;
@@ -69,9 +75,8 @@ export class ResultadoDeCompra {
   protected readonly emailEnmascarado = signal<string | null>(null);
 
   /** Lo elegido antes de ir a Mercado Pago, para que "Reintentar" vuelva con lo mismo. */
-  protected readonly seleccionParaReintentar = seleccionRecordada(
-    almacenDeLaCompra(this.documento.defaultView),
-  );
+  private readonly almacen = almacenDeLaCompra(this.documento.defaultView);
+  protected readonly seleccionParaReintentar = seleccionRecordada(this.almacen);
 
   protected readonly mensaje = computed<Mensaje>(() => {
     switch (this.situacion()) {
@@ -121,6 +126,14 @@ export class ResultadoDeCompra {
           icono: 'advertencia',
           tono: 'error',
         };
+      case 'sin-pagar':
+        return {
+          titulo: 'No vimos tu pago',
+          texto:
+            'Si no llegaste a pagar en Mercado Pago, podés volver a comprar con el mismo plan. Si pagaste, te avisamos por correo.',
+          icono: 'info',
+          tono: 'aviso',
+        };
       case 'sigue-confirmando':
         return {
           titulo: 'Seguimos confirmando',
@@ -143,6 +156,7 @@ export class ResultadoDeCompra {
   private seguir(referencia: string): void {
     const parar = new Subject<void>();
     let terminal = false;
+    let ultimoEstado = '';
     timer(0, INTERVALO_MS)
       .pipe(
         exhaustMap(() =>
@@ -152,7 +166,8 @@ export class ResultadoDeCompra {
             })
             .pipe(
               catchError((e: unknown) => {
-                if (e instanceof AkineHttpError && e.status === 404) {
+                // 404 o 400 (referencia mal formada): no hay compra que seguir.
+                if (e instanceof AkineHttpError && (e.status === 404 || e.status === 400)) {
                   terminal = true;
                   this.situacion.set('vencida');
                   parar.next();
@@ -164,9 +179,11 @@ export class ResultadoDeCompra {
         ),
         takeWhile((compra) => {
           const estado = String(compra.estado ?? '');
+          ultimoEstado = estado;
           if (compra.emailEnmascarado) this.emailEnmascarado.set(compra.emailEnmascarado);
           this.situacion.set(situacionDe(estado));
           terminal = TERMINALES.has(estado);
+          if (estado === 'LISTA') olvidarSeleccion(this.almacen);
           return !terminal;
         }, true),
         takeUntil(timer(LIMITE_MS)),
@@ -175,7 +192,10 @@ export class ResultadoDeCompra {
         finalize(() => {
           // Pasó el minuto sin desenlace: un pago pendiente ya dice que se avisa por correo.
           if (!terminal && this.situacion() !== 'pendiente') {
-            this.situacion.set('sigue-confirmando');
+            // Seguía esperando el pago: lo más probable es que no se haya pagado.
+            this.situacion.set(
+              ultimoEstado === 'ESPERANDO_PAGO' ? 'sin-pagar' : 'sigue-confirmando',
+            );
           }
         }),
       )

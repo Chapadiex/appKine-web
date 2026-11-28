@@ -37,6 +37,7 @@ import { SessionService } from '../../../../core/services/session.service';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
+import { esInitPointDeMercadoPago } from '../../../../shared/utils/init-point-de-mercado-pago';
 
 /** Query param con el que Mercado Pago devuelve al usuario: el intento (`referencia`). */
 export const PARAM_PAGO = 'pago';
@@ -69,8 +70,8 @@ const NOMBRE_DE_COMBINACION: Readonly<Record<string, string>> = {
 };
 
 /**
- * El renglón del desglose con nombres para la persona, nunca el código del servidor: "Consultorio ·
- * Ambos servicios" para el plan, "Inteligencia artificial" para el adicional.
+ * El renglón del desglose con nombres para la persona, nunca el código del servidor: "Plan
+ * Consultorio · Ambos servicios" para el plan, "Inteligencia artificial" para el adicional.
  */
 export function etiquetaDeLinea(
   concepto: string | undefined,
@@ -78,7 +79,8 @@ export function etiquetaDeLinea(
   servicios?: string,
 ): string {
   if (concepto === 'PLAN') {
-    const plan = NOMBRE_DE_PLAN[codigo ?? ''] ?? (codigo ? `Plan ${codigo}` : 'Plan');
+    const nombre = NOMBRE_DE_PLAN[codigo ?? ''] ?? codigo;
+    const plan = nombre ? `Plan ${nombre}` : 'Plan';
     const combinacion = servicios ? NOMBRE_DE_COMBINACION[servicios] : undefined;
     return combinacion ? `${plan} · ${combinacion}` : plan;
   }
@@ -115,19 +117,6 @@ const SIN_COMPLETAR: ReadonlySet<string> = new Set([
   IntentoDePagoResponseEstadoEnum.CREADO,
   IntentoDePagoResponseEstadoEnum.VENCIDO,
 ]);
-
-/** Solo se redirige a https en un dominio de Mercado Pago: el `initPoint` viene de la red. */
-const HOST_DE_MERCADO_PAGO = /(^|\.)(mercadopago\.com|mercadopago\.com\.ar|mercadolibre\.com)$/;
-
-export function esInitPointValido(url: string | undefined): url is string {
-  if (!url) return false;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && HOST_DE_MERCADO_PAGO.test(u.hostname);
-  } catch {
-    return false;
-  }
-}
 
 const TEXTO_ACREDITANDO = 'Todavía estamos acreditando el acceso. Probá de nuevo en unos segundos.';
 
@@ -283,7 +272,7 @@ export class PagoDeSuscripcion {
       .subscribe({
         next: (r) => {
           this.clave = null;
-          if (esInitPointValido(r.initPoint)) {
+          if (esInitPointDeMercadoPago(r.initPoint)) {
             window.location.assign(r.initPoint);
           } else {
             this.pagando.set(false);

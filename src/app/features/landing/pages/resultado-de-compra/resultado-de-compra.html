@@ -36,6 +36,14 @@
             >Reintentar</a
           >
         }
+        @case ('sin-pagar') {
+          <a
+            class="boton boton--grande resultado-compra__accion"
+            [routerLink]="rutaComprar"
+            [queryParams]="seleccionParaReintentar"
+            >Volver a comprar</a
+          >
+        }
         @case ('lista') {
           <p class="resultado-compra__nota">
             Si no ves el correo en unos minutos, revisá la carpeta de no deseado.

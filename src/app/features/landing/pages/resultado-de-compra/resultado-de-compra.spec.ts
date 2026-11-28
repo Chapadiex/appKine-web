@@ -95,18 +95,84 @@ describe('ResultadoDeCompra', () => {
     fixture.destroy();
   });
 
-  it('al minuto sin desenlace dice que sigue confirmando', () => {
-    const { http, fixture } = crear({ ref: 'ref-1' });
+  function unMinuto(http: HttpTestingController, estado: string): void {
     for (let t = 0; t < 60_000; t += 3000) {
       vi.advanceTimersByTime(t === 0 ? 0 : 3000);
-      http.expectOne(URL_ESTADO).flush({ estado: 'ESPERANDO_PAGO' });
+      http.expectOne(URL_ESTADO).flush({ estado });
     }
     vi.advanceTimersByTime(3000);
-    http.match(URL_ESTADO).forEach((r) => r.flush({ estado: 'ESPERANDO_PAGO' }));
+    http.match(URL_ESTADO).forEach((r) => r.flush({ estado }));
+  }
+
+  it('al minuto todavía creando el centro dice que sigue confirmando', () => {
+    const { http, fixture } = crear({ ref: 'ref-1' });
+    unMinuto(http, 'PROVISIONANDO');
     fixture.detectChanges();
 
     expect(texto(fixture)).toContain('Seguimos confirmando');
     expect(texto(fixture)).toContain('Te vamos a avisar por correo');
+    fixture.destroy();
+  });
+
+  it('al minuto esperando el pago ofrece volver a comprar con lo elegido', () => {
+    window.sessionStorage.setItem(
+      'akine.compra.seleccion',
+      JSON.stringify({ plan: 'red', servicios: 'ambos', ia: 'si', meses: '6' }),
+    );
+    const { http, fixture } = crear({ ref: 'ref-1' });
+    unMinuto(http, 'ESPERANDO_PAGO');
+    fixture.detectChanges();
+
+    expect(texto(fixture)).toContain('No vimos tu pago');
+    const volver = fixture.nativeElement.querySelector('a.resultado-compra__accion');
+    expect(volver?.textContent).toContain('Volver a comprar');
+    expect(volver?.getAttribute('href')).toContain('plan=red');
+    window.sessionStorage.clear();
+    fixture.destroy();
+  });
+
+  it('LISTA borra la selección recordada', () => {
+    window.sessionStorage.setItem('akine.compra.seleccion', JSON.stringify({ plan: 'red' }));
+    const { http, fixture } = crear({ ref: 'ref-1' });
+    vi.advanceTimersByTime(0);
+    http.expectOne(URL_ESTADO).flush({ estado: 'LISTA' });
+    fixture.detectChanges();
+
+    expect(texto(fixture)).toContain('Te mandamos un correo para que fijes');
+    expect(window.sessionStorage.getItem('akine.compra.seleccion')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('400 (referencia mal formada) se trata como un enlace vencido', () => {
+    const { http, fixture } = crear({ ref: 'ref-1' });
+    vi.advanceTimersByTime(0);
+    http
+      .expectOne(URL_ESTADO)
+      .flush({ status: 400, title: 'Mal' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(texto(fixture)).toContain('Este enlace venció');
+    vi.advanceTimersByTime(10_000);
+    http.expectNone(URL_ESTADO);
+    fixture.destroy();
+  });
+
+  it('sin referencia: el enlace venció', () => {
+    const { http, fixture } = crear({});
+    expect(texto(fixture)).toContain('Este enlace venció');
+    http.expectNone(URL_ESTADO);
+  });
+
+  it.each([
+    ['PAGO_PENDIENTE', 'Pago pendiente de acreditación'],
+    ['A_REVISAR', 'Recibimos tu pago'],
+    ['VENCIDA', 'Este enlace venció'],
+  ])('%s muestra «%s»', (estado, esperado) => {
+    const { http, fixture } = crear({ ref: 'ref-1' });
+    vi.advanceTimersByTime(0);
+    http.expectOne(URL_ESTADO).flush({ estado });
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain(esperado);
     fixture.destroy();
   });
 });

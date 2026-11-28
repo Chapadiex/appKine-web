@@ -99,8 +99,8 @@
       <p class="estado estado--vacio" data-testid="pago-no-disponible">{{ textoSinPago }}</p>
     } @else {
       <p class="ayuda">
-        Elegí por cuántos meses querés pagar. Los precios están en dólares, con IVA incluido, y se
-        pagan en pesos al tipo de cambio del día.
+        Elegí por cuántos meses querés pagar. Los precios están en dólares y se pagan en pesos al
+        tipo de cambio del día.
       </p>
 
       <div class="pago__meses" role="group" aria-label="Meses a pagar">
@@ -145,8 +145,7 @@
         </p>
         @if (tipoDeCambio(); as tc) {
           <p class="ayuda" data-testid="pago-tipo-de-cambio">
-            Tipo de cambio: 1 US$ = {{ tc.arsPorUsd }} (al {{ tc.desde | date: 'dd/MM/yyyy' }}) ·
-            IVA incluido
+            Tipo de cambio: 1 US$ = {{ tc.arsPorUsd }} (al {{ tc.desde | date: 'dd/MM/yyyy' }})
           </p>
         }
       }
@@ -190,7 +189,7 @@
             <span>{{ h.meses }} {{ h.meses === 1 ? 'mes' : 'meses' }}</span>
             <span>
               {{ pesos(h.total) }}
-              @if (h.totalUsd != null) {
+              @if (h.totalUsd !== null && h.totalUsd !== undefined) {
                 <span class="pago__usd">({{ dolares(h.totalUsd) }})</span>
               }
             </span>

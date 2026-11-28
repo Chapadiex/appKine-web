@@ -32,7 +32,7 @@ describe('BienvenidaInicial', () => {
     const anfitrion = montar(null, 'Consultorio');
 
     expect(anfitrion.querySelector('.bienvenida__plan--activo')?.textContent).toContain(
-      'Consultorio activo',
+      'Plan Consultorio activo',
     );
   });
 });

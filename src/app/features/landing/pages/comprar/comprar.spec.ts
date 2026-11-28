@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { provideApi } from '../../../../api/generated/provide-api';
@@ -160,5 +160,108 @@ describe('Comprar', () => {
 
     expect(irA).not.toHaveBeenCalled();
     expect(raiz.textContent).toContain('La compra en línea no está disponible ahora');
+  });
+
+  function problema(status: number, cuerpo: object = {}, headers: Record<string, string> = {}) {
+    return [
+      { title: 'x', status, ...cuerpo },
+      { status, statusText: 'x', headers },
+    ] as const;
+  }
+
+  it('429: muestra la espera y bloquea el botón', async () => {
+    const raiz = await abrir();
+    completarYPagar(raiz);
+    http.expectOne(URL_COMPRA).flush(...problema(429, {}, { 'Retry-After': '30' }));
+    harness.detectChanges();
+
+    expect(raiz.textContent).toContain('Recibimos varios pedidos seguidos');
+    expect(raiz.textContent).toContain('30 segundos');
+    expect(raiz.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+  });
+
+  it('400 con campos: marca cada campo con el mensaje del servidor y lo limpia al editar', async () => {
+    const raiz = await abrir();
+    completarYPagar(raiz);
+    http.expectOne(URL_COMPRA).flush(
+      ...problema(400, {
+        detail: 'Datos inválidos',
+        errors: { email: 'Ese correo ya tiene cuenta', otroCampo: 'mal' },
+      }),
+    );
+    harness.detectChanges();
+
+    expect(raiz.textContent).toContain('Revisá los datos');
+    expect(raiz.textContent).toContain('Ese correo ya tiene cuenta');
+    escribir(raiz, '#compra-email', 'otra@centro.test');
+    harness.detectChanges();
+    expect(raiz.textContent).not.toContain('Ese correo ya tiene cuenta');
+  });
+
+  it('rechazo por términos: vuelve a leerlos y lo avisa', async () => {
+    const raiz = await abrir();
+    completarYPagar(raiz);
+    http.expectOne(URL_COMPRA).flush(...problema(400, { errors: { versionTerminos: 'cambió' } }));
+    http
+      .expectOne('/api/v1/terms')
+      .flush({ aceptacionObligatoria: true, versionVigente: '2026-12-01', url: '/terminos' });
+    harness.detectChanges();
+
+    expect(raiz.querySelector('app-alerta')?.textContent).toBeTruthy();
+  });
+
+  it('idempotency-key-conflict: el reintento sale con otra clave', async () => {
+    const raiz = await abrir();
+    completarYPagar(raiz);
+    const primero = http.expectOne(URL_COMPRA);
+    const clave = primero.request.headers.get('Idempotency-Key');
+    primero.flush(
+      ...problema(409, {
+        type: 'https://akine.app/problems/idempotency-key-conflict',
+        detail: 'Clave usada',
+      }),
+    );
+    harness.detectChanges();
+    expect(raiz.textContent).toContain('Clave usada');
+
+    raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+    const segundo = http.expectOne(URL_COMPRA);
+    expect(segundo.request.headers.get('Idempotency-Key')).not.toBe(clave);
+    segundo.flush(...problema(500, { detail: 'Falla' }));
+  });
+
+  it('volver con atrás desde Mercado Pago destraba el botón', async () => {
+    const raiz = await abrir();
+    completarYPagar(raiz);
+    const pedido = http.expectOne(URL_COMPRA);
+    const evento = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(evento, 'persisted', { value: true });
+    window.dispatchEvent(evento);
+    harness.detectChanges();
+
+    expect(raiz.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
+    pedido.flush({ referencia: 'r', initPoint: 'https://otro.test' });
+  });
+
+  it('cambiar los meses recalcula el total y lo deja en la dirección', async () => {
+    const raiz = await abrir();
+    raiz.querySelector<HTMLInputElement>('input[type="radio"][value="12"]')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toContain('meses=12');
+    // Mismo valor: no hace nada.
+    raiz.querySelector<HTMLInputElement>('input[type="radio"][value="12"]')!.click();
+    harness.detectChanges();
+    expect(raiz.querySelector('.compra-total')!.textContent).toContain('912');
+  });
+
+  it('formulario incompleto: no envía y marca los campos', async () => {
+    const raiz = await abrir();
+    raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+
+    expect(raiz.textContent).toContain('Escribí tu nombre.');
   });
 });

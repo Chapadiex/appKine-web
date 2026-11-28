@@ -99,7 +99,7 @@ const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = 
 const NOMBRE_DE_SERVICIOS: Record<ServiciosElegidos, string> = {
   kinesiologia: 'Kinesiología y rehabilitación',
   actividades: 'Actividades y clases',
-  ambos: 'Kinesiología y actividades',
+  ambos: 'Ambos servicios',
 };
 
 type Estado =

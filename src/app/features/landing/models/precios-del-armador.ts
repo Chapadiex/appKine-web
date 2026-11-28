@@ -35,6 +35,21 @@ export interface CotizacionDelArmador {
 const aCentavos = (monto: number): number => Math.round(monto * 100);
 
 /**
+ * Total en centavos con el descuento, HALF_UP y sólo con enteros: el porcentaje pasa a centésimas
+ * (12,9 % → 1290) y el producto queda muy por debajo de 2^53, así que no hay deriva de flotante.
+ */
+function conDescuento(mensualCentavos: number, meses: number, porcentaje: number): number {
+  const pc = Math.round(porcentaje * 100);
+  return Math.floor((mensualCentavos * meses * (10000 - pc) + 5000) / 10000);
+}
+
+/** Centavos de dólar a centavos de peso, HALF_UP y con el tipo de cambio en centavos enteros. */
+function enPesos(centavosUsd: number, arsPorUsd: number): number {
+  const rc = Math.round(arsPorUsd * 100);
+  return Math.floor((centavosUsd * rc + 50) / 100);
+}
+
+/**
  * Misma fórmula que el backend (`cotizar`): mensual US$ = precio(PLAN, plan, combinación) + IA,
  * total US$ = mensual × meses × (1 − descuento) con el escalón de mayor `mesesDesde` que no supere
  * los meses, y pesos = total US$ × tipo de cambio. Devuelve `null` si faltan los precios: el armador
@@ -75,7 +90,7 @@ export function cotizar(
     }
   }
   const mensualCentavos = aCentavos(mensual);
-  const totalCentavos = Math.round((mensualCentavos * meses * (100 - porcentajeDescuento)) / 100);
+  const totalCentavos = conDescuento(mensualCentavos, meses, porcentajeDescuento);
   const tc = precios?.tipoDeCambio?.arsPorUsd;
   const arsPorUsd = tc === undefined || tc === null || Number(tc) <= 0 ? null : Number(tc);
   return {
@@ -83,8 +98,8 @@ export function cotizar(
     total: totalCentavos / 100,
     porcentajeDescuento,
     arsPorUsd,
-    mensualArs: arsPorUsd === null ? null : Math.round(mensualCentavos * arsPorUsd) / 100,
-    totalArs: arsPorUsd === null ? null : Math.round(totalCentavos * arsPorUsd) / 100,
+    mensualArs: arsPorUsd === null ? null : enPesos(mensualCentavos, arsPorUsd) / 100,
+    totalArs: arsPorUsd === null ? null : enPesos(totalCentavos, arsPorUsd) / 100,
   };
 }
 

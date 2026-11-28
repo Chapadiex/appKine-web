@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { PagoDeSuscripcion, esInitPointValido, etiquetaDeLinea } from './pago-de-suscripcion';
+import { PagoDeSuscripcion, etiquetaDeLinea } from './pago-de-suscripcion';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
@@ -165,26 +165,13 @@ function responderIntento(
   fixture.detectChanges();
 }
 
-describe('esInitPointValido', () => {
-  it.each([
-    ['https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=1', true],
-    ['https://sandbox.mercadopago.com.ar/checkout/v1/redirect?pref_id=1', true],
-    ['http://www.mercadopago.com.ar/checkout', false],
-    ['https://evilmercadopago.com/checkout', false],
-    ['https://mercadopago.com.evil.com/checkout', false],
-    ['https://www.mercadopago.com.ar@evil.com/checkout', false],
-    ['no es una url', false],
-    [undefined, false],
-  ])('%s → %s', (url, esperado) => {
-    expect(esInitPointValido(url)).toBe(esperado);
-  });
-});
-
 describe('etiquetaDeLinea', () => {
   it('muestra nombres y no códigos', () => {
-    expect(etiquetaDeLinea('PLAN', 'BASE')).toBe('Inicial');
-    expect(etiquetaDeLinea('PLAN', 'CRECIMIENTO', 'AMBOS')).toBe('Consultorio · Ambos servicios');
-    expect(etiquetaDeLinea('PLAN', 'RED', 'KINESIOLOGIA')).toBe('Centro · Kinesiología');
+    expect(etiquetaDeLinea('PLAN', 'BASE')).toBe('Plan Inicial');
+    expect(etiquetaDeLinea('PLAN', 'CRECIMIENTO', 'AMBOS')).toBe(
+      'Plan Consultorio · Ambos servicios',
+    );
+    expect(etiquetaDeLinea('PLAN', 'RED', 'KINESIOLOGIA')).toBe('Plan Centro · Kinesiología');
     expect(etiquetaDeLinea('PLAN', 'OTRO')).toBe('Plan OTRO');
     expect(etiquetaDeLinea('PLAN', undefined)).toBe('Plan');
     expect(etiquetaDeLinea('ADICIONAL', 'IA')).toBe('Inteligencia artificial');
@@ -224,7 +211,7 @@ describe('PagoDeSuscripcion — precios en dólares', () => {
     expect(t).toContain('US$ 816');
     expect(t).toContain('Total a pagar: $ 979.200,00');
     expect(t).toContain('Tipo de cambio: 1 US$ = $ 1.200,00 (al 28/11/2026)');
-    expect(t).toContain('IVA incluido');
+    expect(t.match(/IVA incluido/g)?.length).toBe(1);
     http.verify();
   });
 
