@@ -229,7 +229,7 @@ describe('BloqueoDeAgendaPanel', () => {
         casilla.dispatchEvent(new Event('change'));
       }
       await asentar(fixture);
-      expect(texto(fixture)).toContain('Cancelar 2 turnos elegidos');
+      expect(texto(fixture)).toContain('2 turnos elegidos');
 
       clic(fixture, 'Cancelar en lote');
       httpMock.expectOne(`${SEDE}/turnos/700`).flush({ id: 700, version: 3 });

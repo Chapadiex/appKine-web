@@ -168,6 +168,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_RECURSO_OCUPADO = 'https://akine.app/problems/recurso-ocupado',
 
+    HTTPS___AKINE_APP_PROBLEMS_SOBRETURNO_TOPE_ALCANZADO = 'https://akine.app/problems/sobreturno-tope-alcanzado',
+
     HTTPS___AKINE_APP_PROBLEMS_PLAN_SIN_SESIONES = 'https://akine.app/problems/plan-sin-sesiones',
 
     HTTPS___AKINE_APP_PROBLEMS_CONTEXTO_CLINICO_INVALIDO = 'https://akine.app/problems/contexto-clinico-invalido',

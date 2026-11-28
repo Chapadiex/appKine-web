@@ -33,6 +33,7 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { etiquetaDeTipoDeFeriado } from '../../models/tipos-de-feriado';
 import { traducirErrorExcepcion } from '../../models/excepcion-errors';
+import { PoliticaDeSobreturnos } from '../../components/politica-de-sobreturnos/politica-de-sobreturnos';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { NgTemplateOutlet } from '@angular/common';
 import { HorarioSemanal } from '../../../../shared/components/horario-semanal/horario-semanal';
@@ -115,6 +116,7 @@ type PestanaDelCalendario = 'resumen' | 'horario' | 'feriados';
     NgTemplateOutlet,
     Pestanas,
     FranjasFueraDelHorario,
+    PoliticaDeSobreturnos,
   ],
   templateUrl: './calendario-sede-page.html',
   styleUrl: '../../resource.css',

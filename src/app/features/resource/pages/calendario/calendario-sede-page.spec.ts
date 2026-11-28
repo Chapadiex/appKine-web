@@ -1,9 +1,11 @@
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { CalendarioSedePage } from './calendario-sede-page';
+import { PoliticaDeSobreturnos } from '../../components/politica-de-sobreturnos/politica-de-sobreturnos';
 import { PERMISO_CONSULTORIO_MANAGE } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS, rutaCalendarioSede } from '../../../../core/testing/rutas-api';
@@ -57,6 +59,11 @@ describe('CalendarioSedePage', () => {
   beforeEach(async () => {
     queryParams = {};
 
+    // La seccion de sobreturnos lee su propia politica: aca se prueba el calendario, sin ese pedido.
+    TestBed.overrideComponent(CalendarioSedePage, {
+      remove: { imports: [PoliticaDeSobreturnos] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     await TestBed.configureTestingModule({
       imports: [CalendarioSedePage],
       providers: [
