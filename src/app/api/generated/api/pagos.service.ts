@@ -21,9 +21,15 @@ import { CargarPreciosRequest } from '../model/cargar-precios-request';
 // @ts-ignore
 import { CargarTipoDeCambioRequest } from '../model/cargar-tipo-de-cambio-request';
 // @ts-ignore
+import { CompraDirectaRequest } from '../model/compra-directa-request';
+// @ts-ignore
+import { CompraIniciadaResponse } from '../model/compra-iniciada-response';
+// @ts-ignore
 import { CotizacionResponse } from '../model/cotizacion-response';
 // @ts-ignore
 import { CrearPagoRequest } from '../model/crear-pago-request';
+// @ts-ignore
+import { EstadoDeCompraResponse } from '../model/estado-de-compra-response';
 // @ts-ignore
 import { IntentoDePagoDePlataformaResponse } from '../model/intento-de-pago-de-plataforma-response';
 // @ts-ignore
@@ -51,13 +57,16 @@ import {
     PagosServiceInterface,
     CargarPreciosRequestParams,
     CargarTipoDeCambioRequestParams,
+    ComprarCentroRequestParams,
     CotizarSuscripcionRequestParams,
     CrearPagoDeSuscripcionRequestParams,
     ListarPagosDePlataformaRequestParams,
     ListarPagosDeSuscripcionRequestParams,
     RecibirNotificacionDeMercadoPagoRequestParams,
     RegistrarCobroDePagoRequestParams,
+    ReintentarAltaDeCompraRequestParams,
     ResolverPagoSinCobroRequestParams,
+    VerCompraDeCentroRequestParams,
     VerPagoDeSuscripcionRequestParams
 } from './pagos.serviceInterface';
 
@@ -206,6 +215,82 @@ export class PagosService extends BaseService implements PagosServiceInterface {
             {
                 context: localVarHttpContext,
                 body: cargarTipoDeCambioRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Comprar un centro desde la landing
+     * Publico, sin sesion, limitado por IP. Cotiza en el servidor el plan, los servicios, la IA y los meses (el cliente no manda montos), guarda la compra con el total congelado y crea la preferencia de Checkout Pro, que vuelve a /compra/resultado?ref&#x3D;&lt;referencia&gt; del frontend. Pago en una sola cuota. El centro se crea, activo y sin prueba, cuando Mercado Pago aprueba el pago, y el comprador recibe una invitacion para fijar su contrasena. Idempotente por Idempotency-Key sobre el pedido entero: la misma clave con otro pedido es 409. Si llega el campo trampa (sitioWeb) responde igual y no guarda nada. Con el pago en linea apagado responde 404.
+     * @endpoint post /api/v1/public/compras
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public comprarCentro(requestParameters: ComprarCentroRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<CompraIniciadaResponse>;
+    public comprarCentro(requestParameters: ComprarCentroRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CompraIniciadaResponse>>;
+    public comprarCentro(requestParameters: ComprarCentroRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CompraIniciadaResponse>>;
+    public comprarCentro(requestParameters: ComprarCentroRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const idempotencyKey = requestParameters?.idempotencyKey;
+        if (idempotencyKey === null || idempotencyKey === undefined) {
+            throw new Error('Required parameter idempotencyKey was null or undefined when calling comprarCentro.');
+        }
+        const compraDirectaRequest = requestParameters?.compraDirectaRequest;
+        if (compraDirectaRequest === null || compraDirectaRequest === undefined) {
+            throw new Error('Required parameter compraDirectaRequest was null or undefined when calling comprarCentro.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            localVarHeaders = localVarHeaders.set('Idempotency-Key', String(idempotencyKey));
+        }
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/public/compras`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<CompraIniciadaResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: compraDirectaRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -660,7 +745,7 @@ export class PagosService extends BaseService implements PagosServiceInterface {
 
     /**
      * Bandeja de pagos de la plataforma
-     * Los intentos de pago de todos los centros, los mas nuevos primero, filtrables por estado y por nombre del centro. Trae ademas el total A_REVISAR. Reservado a la administracion de plataforma. El tamano de pagina se acota a 100.
+     * Los intentos de pago de todos los centros, los mas nuevos primero, filtrables por estado y por nombre del centro (en una compra directa sin centro, el que se compro). Trae ademas el total a revisar. Con estado A_REVISAR incluye las compras directas que llevan mas de 5 minutos creando el centro (altaTrabada), y el total las cuenta. Reservado a la administracion de plataforma. El tamano de pagina se acota a 100.
      * @endpoint get /api/v1/platform/pagos
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -938,7 +1023,7 @@ export class PagosService extends BaseService implements PagosServiceInterface {
 
     /**
      * Registrar el cobro de un pago a revisar
-     * Registra el cobro con los meses y el total del intento y lo pasa a APROBADO. Si la suscripcion esta SUSPENDIDA o CANCELADA, 409 subscription-suspended: se reactiva primero. Si el intento ya no esta a revisar, o Mercado Pago ya informo el pago devuelto o con contracargo, 409 conflict. Reservado a la administracion de plataforma.
+     * Registra el cobro con los meses y el total del intento y lo pasa a APROBADO. Si la suscripcion esta SUSPENDIDA o CANCELADA, 409 subscription-suspended: se reactiva primero. Una compra directa (origen COMPRA) no admite esta accion, 409 conflict: se usa Reintentar el alta. Si el intento ya no esta a revisar, o Mercado Pago ya informo el pago devuelto o con contracargo, 409 conflict. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/pagos/{referencia}/registrar-cobro
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -999,8 +1084,70 @@ export class PagosService extends BaseService implements PagosServiceInterface {
     }
 
     /**
+     * Reintentar el alta de una compra directa
+     * Vuelve a correr, en el acto, el alta del centro de una compra directa a revisar o trabada: crea el centro activo, invita al comprador como duenio y acredita el pago. Si ya estaba creado no hace nada. Si vuelve a fallar, queda a revisar con el motivo nuevo (se lee en motivoRevision). 409 conflict si no es una compra directa, si se cerro sin cobro o si todavia no tiene un pago aprobado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/pagos/{referencia}/reintentar-alta
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public reintentarAltaDeCompra(requestParameters: ReintentarAltaDeCompraRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<IntentoDePagoDePlataformaResponse>;
+    public reintentarAltaDeCompra(requestParameters: ReintentarAltaDeCompraRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<IntentoDePagoDePlataformaResponse>>;
+    public reintentarAltaDeCompra(requestParameters: ReintentarAltaDeCompraRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<IntentoDePagoDePlataformaResponse>>;
+    public reintentarAltaDeCompra(requestParameters: ReintentarAltaDeCompraRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const referencia = requestParameters?.referencia;
+        if (referencia === null || referencia === undefined) {
+            throw new Error('Required parameter referencia was null or undefined when calling reintentarAltaDeCompra.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/pagos/${this.configuration.encodeParam({name: "referencia", value: referencia, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/reintentar-alta`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<IntentoDePagoDePlataformaResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Resolver un pago a revisar sin cobro
-     * Lo pasa a RECHAZADO con la nota como motivo (obligatoria, hasta 200 caracteres) y queda auditado. Si el intento ya no esta a revisar, 409 conflict. Reservado a la administracion de plataforma.
+     * Lo pasa a RECHAZADO con la nota como motivo (obligatoria, hasta 200 caracteres) y queda auditado; una compra directa queda CERRADA y no se reintenta mas (la devolucion se hace en Mercado Pago). Si el intento ya no esta a revisar, 409 conflict. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/pagos/{referencia}/resolver
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -1064,6 +1211,65 @@ export class PagosService extends BaseService implements PagosServiceInterface {
             {
                 context: localVarHttpContext,
                 body: resolverPagoRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Estado de una compra desde la landing
+     * Publico, sin sesion. Solo el estado y el correo enmascarado: nunca otros datos del comprador. Si el pago todavia no se conoce, lo consulta a Mercado Pago por la referencia y lo procesa por el mismo camino que la notificacion; si el centro lleva mas de 2 minutos creandose, relanza el alta. Una referencia que no existe responde VENCIDA. La pagina de resultado la consulta cada pocos segundos; nunca lee el status de la URL. Con el pago en linea apagado responde 404.
+     * @endpoint get /api/v1/public/compras/{referencia}
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<EstadoDeCompraResponse>;
+    public verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<EstadoDeCompraResponse>>;
+    public verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<EstadoDeCompraResponse>>;
+    public verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const referencia = requestParameters?.referencia;
+        if (referencia === null || referencia === undefined) {
+            throw new Error('Required parameter referencia was null or undefined when calling verCompraDeCentro.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/public/compras/${this.configuration.encodeParam({name: "referencia", value: referencia, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<EstadoDeCompraResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

@@ -285,6 +285,8 @@ model/cobro-de-suscripcion-response.ts
 model/cobro.ts
 model/colores-de-interfaz.ts
 model/comparacion-de-mediciones.ts
+model/compra-directa-request.ts
+model/compra-iniciada-response.ts
 model/conectar-bot-de-telegram.ts
 model/configuracion-de-renovacion-de-abono.ts
 model/confirmar-accion.ts
@@ -396,6 +398,7 @@ model/espacio-de-agenda.ts
 model/espacio-habilitado.ts
 model/espacio-page-response.ts
 model/espacio-response.ts
+model/estado-de-compra-response.ts
 model/estado-del-motor-response.ts
 model/evaluacion-base.ts
 model/evaluacion-previa.ts

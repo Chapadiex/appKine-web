@@ -13,8 +13,11 @@ import { Observable }                                        from 'rxjs';
 
 import { CargarPreciosRequest } from '../model/models';
 import { CargarTipoDeCambioRequest } from '../model/models';
+import { CompraDirectaRequest } from '../model/models';
+import { CompraIniciadaResponse } from '../model/models';
 import { CotizacionResponse } from '../model/models';
 import { CrearPagoRequest } from '../model/models';
+import { EstadoDeCompraResponse } from '../model/models';
 import { IntentoDePagoDePlataformaResponse } from '../model/models';
 import { IntentoDePagoPageResponse } from '../model/models';
 import { IntentoDePagoResponse } from '../model/models';
@@ -35,6 +38,11 @@ export interface CargarPreciosRequestParams {
 
 export interface CargarTipoDeCambioRequestParams {
     cargarTipoDeCambioRequest: CargarTipoDeCambioRequest;
+}
+
+export interface ComprarCentroRequestParams {
+    idempotencyKey: string;
+    compraDirectaRequest: CompraDirectaRequest;
 }
 
 export interface CotizarSuscripcionRequestParams {
@@ -73,9 +81,17 @@ export interface RegistrarCobroDePagoRequestParams {
     referencia: string;
 }
 
+export interface ReintentarAltaDeCompraRequestParams {
+    referencia: string;
+}
+
 export interface ResolverPagoSinCobroRequestParams {
     referencia: string;
     resolverPagoRequest: ResolverPagoRequest;
+}
+
+export interface VerCompraDeCentroRequestParams {
+    referencia: string;
 }
 
 export interface VerPagoDeSuscripcionRequestParams {
@@ -103,6 +119,14 @@ export interface PagosServiceInterface {
 * @param requestParameters
      */
     cargarTipoDeCambio(requestParameters: CargarTipoDeCambioRequestParams, extraHttpRequestParams?: any): Observable<TipoDeCambioResponse>;
+
+    /**
+     * Comprar un centro desde la landing
+     * Publico, sin sesion, limitado por IP. Cotiza en el servidor el plan, los servicios, la IA y los meses (el cliente no manda montos), guarda la compra con el total congelado y crea la preferencia de Checkout Pro, que vuelve a /compra/resultado?ref&#x3D;&lt;referencia&gt; del frontend. Pago en una sola cuota. El centro se crea, activo y sin prueba, cuando Mercado Pago aprueba el pago, y el comprador recibe una invitacion para fijar su contrasena. Idempotente por Idempotency-Key sobre el pedido entero: la misma clave con otro pedido es 409. Si llega el campo trampa (sitioWeb) responde igual y no guarda nada. Con el pago en linea apagado responde 404.
+     * @endpoint post /api/v1/public/compras
+* @param requestParameters
+     */
+    comprarCentro(requestParameters: ComprarCentroRequestParams, extraHttpRequestParams?: any): Observable<CompraIniciadaResponse>;
 
     /**
      * Cotizar la contratacion del centro por una cantidad de meses
@@ -157,7 +181,7 @@ export interface PagosServiceInterface {
 
     /**
      * Bandeja de pagos de la plataforma
-     * Los intentos de pago de todos los centros, los mas nuevos primero, filtrables por estado y por nombre del centro. Trae ademas el total A_REVISAR. Reservado a la administracion de plataforma. El tamano de pagina se acota a 100.
+     * Los intentos de pago de todos los centros, los mas nuevos primero, filtrables por estado y por nombre del centro (en una compra directa sin centro, el que se compro). Trae ademas el total a revisar. Con estado A_REVISAR incluye las compras directas que llevan mas de 5 minutos creando el centro (altaTrabada), y el total las cuenta. Reservado a la administracion de plataforma. El tamano de pagina se acota a 100.
      * @endpoint get /api/v1/platform/pagos
 * @param requestParameters
      */
@@ -181,19 +205,35 @@ export interface PagosServiceInterface {
 
     /**
      * Registrar el cobro de un pago a revisar
-     * Registra el cobro con los meses y el total del intento y lo pasa a APROBADO. Si la suscripcion esta SUSPENDIDA o CANCELADA, 409 subscription-suspended: se reactiva primero. Si el intento ya no esta a revisar, o Mercado Pago ya informo el pago devuelto o con contracargo, 409 conflict. Reservado a la administracion de plataforma.
+     * Registra el cobro con los meses y el total del intento y lo pasa a APROBADO. Si la suscripcion esta SUSPENDIDA o CANCELADA, 409 subscription-suspended: se reactiva primero. Una compra directa (origen COMPRA) no admite esta accion, 409 conflict: se usa Reintentar el alta. Si el intento ya no esta a revisar, o Mercado Pago ya informo el pago devuelto o con contracargo, 409 conflict. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/pagos/{referencia}/registrar-cobro
 * @param requestParameters
      */
     registrarCobroDePago(requestParameters: RegistrarCobroDePagoRequestParams, extraHttpRequestParams?: any): Observable<IntentoDePagoDePlataformaResponse>;
 
     /**
+     * Reintentar el alta de una compra directa
+     * Vuelve a correr, en el acto, el alta del centro de una compra directa a revisar o trabada: crea el centro activo, invita al comprador como duenio y acredita el pago. Si ya estaba creado no hace nada. Si vuelve a fallar, queda a revisar con el motivo nuevo (se lee en motivoRevision). 409 conflict si no es una compra directa, si se cerro sin cobro o si todavia no tiene un pago aprobado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/pagos/{referencia}/reintentar-alta
+* @param requestParameters
+     */
+    reintentarAltaDeCompra(requestParameters: ReintentarAltaDeCompraRequestParams, extraHttpRequestParams?: any): Observable<IntentoDePagoDePlataformaResponse>;
+
+    /**
      * Resolver un pago a revisar sin cobro
-     * Lo pasa a RECHAZADO con la nota como motivo (obligatoria, hasta 200 caracteres) y queda auditado. Si el intento ya no esta a revisar, 409 conflict. Reservado a la administracion de plataforma.
+     * Lo pasa a RECHAZADO con la nota como motivo (obligatoria, hasta 200 caracteres) y queda auditado; una compra directa queda CERRADA y no se reintenta mas (la devolucion se hace en Mercado Pago). Si el intento ya no esta a revisar, 409 conflict. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/pagos/{referencia}/resolver
 * @param requestParameters
      */
     resolverPagoSinCobro(requestParameters: ResolverPagoSinCobroRequestParams, extraHttpRequestParams?: any): Observable<IntentoDePagoDePlataformaResponse>;
+
+    /**
+     * Estado de una compra desde la landing
+     * Publico, sin sesion. Solo el estado y el correo enmascarado: nunca otros datos del comprador. Si el pago todavia no se conoce, lo consulta a Mercado Pago por la referencia y lo procesa por el mismo camino que la notificacion; si el centro lleva mas de 2 minutos creandose, relanza el alta. Una referencia que no existe responde VENCIDA. La pagina de resultado la consulta cada pocos segundos; nunca lee el status de la URL. Con el pago en linea apagado responde 404.
+     * @endpoint get /api/v1/public/compras/{referencia}
+* @param requestParameters
+     */
+    verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, extraHttpRequestParams?: any): Observable<EstadoDeCompraResponse>;
 
     /**
      * Estado de un pago con Mercado Pago

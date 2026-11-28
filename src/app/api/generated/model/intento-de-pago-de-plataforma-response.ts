@@ -14,6 +14,10 @@
  */
 export interface IntentoDePagoDePlataformaResponse { 
     /**
+     * Compra directa creando el centro desde hace mas de 5 minutos: se cuenta a revisar y admite Reintentar el alta
+     */
+    altaTrabada?: boolean;
+    /**
      * Tipo de cambio congelado: pesos por dolar
      */
     arsPorUsd?: number;
@@ -30,6 +34,10 @@ export interface IntentoDePagoDePlataformaResponse {
      */
     estado?: IntentoDePagoDePlataformaResponseEstadoEnum;
     /**
+     * Avance de la compra directa (ESPERANDO_PAGO, PROVISIONANDO, LISTA, A_REVISAR, CERRADA); nulo si el intento es de un centro
+     */
+    estadoCompra?: IntentoDePagoDePlataformaResponseEstadoCompraEnum;
+    /**
      * Ultimo estado informado por Mercado Pago
      */
     estadoMp?: string;
@@ -39,8 +47,18 @@ export interface IntentoDePagoDePlataformaResponse {
      * Por que esta a revisar, o la nota con que se resolvio sin cobro
      */
     motivoRevision?: string;
+    /**
+     * Nombre del centro; en una compra directa sin centro, el que se compro
+     */
     nombreCentro?: string;
+    /**
+     * El centro; nulo en una compra directa que todavia no lo creo
+     */
     organizationId?: number;
+    /**
+     * CENTRO: lo pago un centro existente. COMPRA: compra directa desde la landing
+     */
+    origen?: IntentoDePagoDePlataformaResponseOrigenEnum;
     /**
      * Id del pago en Mercado Pago
      */
@@ -71,6 +89,17 @@ export enum IntentoDePagoDePlataformaResponseEstadoEnum {
     VENCIDO = 'VENCIDO',
     A_REVISAR = 'A_REVISAR',
     DEVUELTO = 'DEVUELTO'
+};
+export enum IntentoDePagoDePlataformaResponseEstadoCompraEnum {
+    ESPERANDO_PAGO = 'ESPERANDO_PAGO',
+    PROVISIONANDO = 'PROVISIONANDO',
+    LISTA = 'LISTA',
+    A_REVISAR = 'A_REVISAR',
+    CERRADA = 'CERRADA'
+};
+export enum IntentoDePagoDePlataformaResponseOrigenEnum {
+    CENTRO = 'CENTRO',
+    COMPRA = 'COMPRA'
 };
 
 
