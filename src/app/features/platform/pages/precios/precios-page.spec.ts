@@ -19,6 +19,7 @@ const PLANES = [
     limits: [
       { code: 'MAX_CONSULTORIOS', value: 1 },
       { code: 'MAX_PROFESIONALES', value: 2 },
+      { code: 'MAX_PACIENTES', value: 20 },
     ],
   },
   { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true },
@@ -95,7 +96,9 @@ describe('PreciosPage', () => {
     const el = fixture.nativeElement as HTMLElement;
     const matriz = el.querySelector('.precios__matriz') as HTMLTableElement;
     expect(matriz.textContent).toContain('Consultorio');
-    expect(matriz.textContent).toContain('Hasta 1 sede · Hasta 2 profesionales');
+    expect(matriz.textContent).toContain(
+      'Hasta 1 sede · Hasta 2 profesionales · Hasta 20 pacientes',
+    );
     const ambos = [...matriz.querySelectorAll('tbody tr')][2];
     expect(ambos.textContent).toContain('Ambos servicios');
     expect(ambos.textContent).toContain('US$ 65');

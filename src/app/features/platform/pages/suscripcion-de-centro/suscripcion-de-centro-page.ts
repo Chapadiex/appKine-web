@@ -54,6 +54,7 @@ import {
   serviciosEnTexto,
   tieneIa,
   topesDelPlan,
+  rotuloDePacientes,
   rotuloDeProfesionales,
 } from '../../models/contratacion';
 import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
@@ -147,6 +148,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly marcaDeSuscripcion = marcaDeSuscripcion;
   protected readonly topesDelPlan = topesDelPlan;
   protected readonly rotuloDeProfesionales = rotuloDeProfesionales;
+  protected readonly rotuloDePacientes = rotuloDePacientes;
   protected readonly tieneIa = tieneIa;
   protected readonly rotuloDeTope = rotuloDeTope;
   protected readonly marcasDeServicios = marcasDeServicios;

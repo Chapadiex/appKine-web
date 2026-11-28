@@ -42,7 +42,7 @@
       <div class="topes">
         @for (tope of r.plan.topes; track tope.que; let i = $index) {
           <span class="tope">
-            <app-icono class="tope__icono" [nombre]="i === 0 ? 'sede' : 'pacientes'" />
+            <app-icono class="tope__icono" [nombre]="iconoDeTope[i]" />
             <b class="tope__cifra">{{ tope.cifra }}</b>
             <span class="tope__que">{{ tope.que }}</span>
           </span>

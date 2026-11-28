@@ -21,7 +21,7 @@ import { Paginacion } from '../../../../shared/components/paginacion/paginacion'
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { leerImporte } from '../../../../shared/utils/importe-en-texto';
 import { aInstanteUtc, formatearInstante } from '../../../../shared/utils/instantes';
-import { planesOfrecidos, topeDeProfesionales, topeDeSedes } from '../../models/contratacion';
+import { planesOfrecidos, topesDelPlan } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
@@ -197,7 +197,7 @@ export class PreciosPage {
         const columnas = planesOfrecidos(planes).map((p: PlanResponse) => ({
           code: p.code ?? '',
           name: p.name ?? p.code ?? '',
-          topes: `${topeDeSedes(p)} · ${topeDeProfesionales(p)}`,
+          topes: topesDelPlan(p),
         }));
         this.estado.set({ tipo: 'listo', vigentes, historial, columnas });
         this.paginaDeTandas.set(0);

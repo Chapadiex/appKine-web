@@ -85,9 +85,25 @@ export function rotuloDeProfesionales(maxProfesionales: number | null | undefine
   return maxProfesionales === 1 ? 'Hasta 1 profesional' : `Hasta ${maxProfesionales} profesionales`;
 }
 
-/** Sedes y profesionales del plan en una línea: "Hasta 1 sede · Hasta 2 profesionales". */
+/** "Hasta 20 pacientes", "Hasta 60 pacientes" o "Pacientes sin tope" (28/11/2026). */
+export function topeDePacientes(plan: PlanResponse | undefined): string {
+  const limite = plan?.limits?.find((l) => l.code === 'MAX_PACIENTES');
+  return rotuloDePacientes(
+    limite === undefined || limite.unlimited ? null : (limite.value ?? null),
+  );
+}
+
+export function rotuloDePacientes(maxPacientes: number | null | undefined): string {
+  if (maxPacientes === null || maxPacientes === undefined) return 'Pacientes sin tope';
+  return maxPacientes === 1 ? 'Hasta 1 paciente' : `Hasta ${maxPacientes} pacientes`;
+}
+
+/**
+ * Sedes, profesionales y pacientes del plan en una línea:
+ * "Hasta 1 sede · Hasta 2 profesionales · Hasta 20 pacientes".
+ */
 export function topesDelPlan(plan: PlanResponse | undefined): string {
-  return `${topeDeSedes(plan)} · ${topeDeProfesionales(plan)}`;
+  return `${topeDeSedes(plan)} · ${topeDeProfesionales(plan)} · ${topeDePacientes(plan)}`;
 }
 
 const UN_DIA = 24 * 60 * 60 * 1000;

@@ -762,6 +762,13 @@
       @if (errorAccion()) {
         <app-alerta tipo="error" titulo="No pudimos activar el perfil">
           <p>{{ errorAccion() }}</p>
+          @if (causaAccion() === 'tope-de-pacientes') {
+            <p class="alerta__acciones">
+              <a class="boton boton--secundario" routerLink="/organizacion/suscripcion"
+                >Ver mi plan y cambiarlo</a
+              >
+            </p>
+          }
         </app-alerta>
       }
       <akine-confirmacion-con-motivo

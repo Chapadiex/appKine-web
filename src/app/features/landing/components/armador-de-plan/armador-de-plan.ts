@@ -7,7 +7,7 @@ import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
 import { SIN_AVISO_DE_SERVICIO } from '../../../../core/interceptors/error.interceptor';
 import { OpcionChip } from '../../../../shared/components/chips/chips';
-import { Icono } from '../../../../shared/components/icono/icono';
+import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import {
   CantidadDeSedes,
@@ -124,6 +124,8 @@ export class ArmadorDePlan {
           ia: m.ia === null ? null : formatearDolares(m.ia),
         };
   });
+  /** Icono de cada tope de la tarjeta del plan: sedes, profesionales y pacientes. */
+  protected readonly iconoDeTope: readonly NombreDeIcono[] = ['sede', 'perfil', 'pacientes'];
   protected readonly columnasDeLaMatriz = PLANES.filter((p) =>
     PLANES_DE_LA_MATRIZ.includes(p.codigo),
   );

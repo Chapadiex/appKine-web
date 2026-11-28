@@ -191,6 +191,7 @@ describe('PedidoDeCambioDePlan', () => {
         limits: [
           { code: 'MAX_CONSULTORIOS', unlimited: true },
           { code: 'MAX_PROFESIONALES', value: 2 },
+          { code: 'MAX_PACIENTES', value: 20 },
         ],
       },
       { code: 'SIN_VALOR', limits: [{ code: 'MAX_PROFESIONALES' }] },
@@ -198,6 +199,7 @@ describe('PedidoDeCambioDePlan', () => {
     fixture.componentRef.setInput('usos', [
       { code: 'MAX_CONSULTORIOS', currentUsage: 9 },
       { code: 'MAX_PROFESIONALES', currentUsage: 3 },
+      { code: 'MAX_PACIENTES', currentUsage: 25 },
     ]);
     http.expectOne(RUTA).flush(null, { status: 204, statusText: 'No Content' });
     await estable(fixture);
@@ -205,6 +207,7 @@ describe('PedidoDeCambioDePlan', () => {
     elegir(fixture, { plan: 'CHICO', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([
       'Tenés 3 profesionales y el plan Chico permite 2: dá de baja a 1 profesional.',
+      'Tenés 25 pacientes activos y el plan Chico permite 20: desactivá 5 perfiles de paciente.',
     ]);
     elegir(fixture, { plan: 'SIN_VALOR', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([]);

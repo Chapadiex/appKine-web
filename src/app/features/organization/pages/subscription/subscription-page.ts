@@ -66,6 +66,7 @@ const NOMBRE_DEL_LIMITE: Readonly<Record<string, string>> = {
   [LimitUsageResponseCodeEnum.MAX_CONSULTORIOS]: 'Sedes habilitadas',
   [LimitUsageResponseCodeEnum.MAX_MIEMBROS_ACTIVOS]: 'Miembros activos',
   [LimitUsageResponseCodeEnum.MAX_PROFESIONALES]: 'Profesionales',
+  [LimitUsageResponseCodeEnum.MAX_PACIENTES]: 'Pacientes activos',
 };
 
 /** Cuantos hechos del historico se miran buscando la suspension mas reciente. */
@@ -175,6 +176,10 @@ export class SubscriptionPage {
     const profesionales = tope('MAX_PROFESIONALES', 'profesional', 'profesionales');
     if (profesionales) {
       items.push({ texto: profesionales, incluido: true, icono: 'perfil' });
+    }
+    const pacientes = tope('MAX_PACIENTES', 'paciente activo', 'pacientes activos');
+    if (pacientes) {
+      items.push({ texto: pacientes, incluido: true, icono: 'pacientes' });
     }
     if (contratacion) {
       items.push(

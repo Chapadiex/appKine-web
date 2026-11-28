@@ -34,6 +34,10 @@ export interface ContratacionResponse {
      */
     estado?: ContratacionResponseEstadoEnum;
     /**
+     * Tope de pacientes activos del plan (personas con perfil de paciente vigente); ausente = sin tope
+     */
+    maxPacientes?: number;
+    /**
      * Tope de profesionales del plan (cuentas con rol PROFESIONAL); ausente = sin tope
      */
     maxProfesionales?: number;

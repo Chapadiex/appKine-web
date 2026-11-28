@@ -24,6 +24,7 @@ export interface Plan {
   readonly nombre: string;
   readonly sedes: string;
   readonly profesionales: string;
+  readonly pacientes: string;
   /** Los topes en grande, para la tarjeta del plan: la cifra y lo que cuenta. */
   readonly topes: readonly { readonly cifra: string; readonly que: string }[];
   readonly paraQuien: string;
@@ -45,9 +46,11 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Inicial',
     sedes: '1 sede',
     profesionales: 'Hasta 2 profesionales',
+    pacientes: 'Hasta 20 pacientes',
     topes: [
       { cifra: '1', que: 'sede' },
       { cifra: '2', que: 'profesionales' },
+      { cifra: '20', que: 'pacientes' },
     ],
     paraQuien: 'Un consultorio o un estudio.',
   },
@@ -56,9 +59,11 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Consultorio',
     sedes: 'De 1 a 3 sedes',
     profesionales: 'Hasta 6 profesionales',
+    pacientes: 'Hasta 60 pacientes',
     topes: [
       { cifra: '3', que: 'sedes' },
       { cifra: '6', que: 'profesionales' },
+      { cifra: '60', que: 'pacientes' },
     ],
     paraQuien: 'El centro que abre su segunda o su tercera sede.',
   },
@@ -67,9 +72,11 @@ export const PLANES: readonly Plan[] = [
     nombre: 'Centro',
     sedes: 'Más de 3 sedes, a convenir',
     profesionales: 'Profesionales sin tope',
+    pacientes: 'Pacientes sin tope',
     topes: [
       { cifra: '∞', que: 'sedes, a convenir' },
       { cifra: '∞', que: 'profesionales' },
+      { cifra: '∞', que: 'pacientes' },
     ],
     paraQuien: 'Cadenas y franquicias. Lo armamos con vos.',
   },

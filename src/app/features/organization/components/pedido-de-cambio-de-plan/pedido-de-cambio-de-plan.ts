@@ -291,9 +291,13 @@ export class PedidoDeCambioDePlan {
   }
 }
 
-const TOPES = [{ codigo: 'MAX_CONSULTORIOS' }, { codigo: 'MAX_PROFESIONALES' }] as const;
+const TOPES = [
+  { codigo: 'MAX_CONSULTORIOS' },
+  { codigo: 'MAX_PROFESIONALES' },
+  { codigo: 'MAX_PACIENTES' },
+] as const;
 
-/** "Hasta 3 sedes · 6 profesionales" a partir de los topes del plan. */
+/** "Hasta 3 sedes · hasta 6 profesionales · hasta 60 pacientes" a partir de los topes del plan. */
 function topes(plan: PlanResponse): string {
   const tope = (codigo: string, singular: string, plural: string): string | null => {
     const limite = plan.limits?.find((l) => l.code === codigo);
@@ -304,6 +308,7 @@ function topes(plan: PlanResponse): string {
   const partes = [
     tope('MAX_CONSULTORIOS', 'sede', 'sedes'),
     tope('MAX_PROFESIONALES', 'profesional', 'profesionales'),
+    tope('MAX_PACIENTES', 'paciente', 'pacientes'),
   ].filter((p): p is string => p !== null);
   if (partes.length === 0) return 'Sin topes declarados';
   const texto = partes.join(' · ');

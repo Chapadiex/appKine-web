@@ -73,9 +73,9 @@ describe('AltaDeCentroPage', () => {
       ),
     );
     expect(planes).toEqual([
-      ['Inicial', 'Hasta 1 sede · Sin tope de profesionales'],
-      ['Consultorio', 'Hasta 3 sedes · Sin tope de profesionales'],
-      ['Centro', 'Sin tope de sedes · Sin tope de profesionales'],
+      ['Inicial', 'Hasta 1 sede · Sin tope de profesionales · Pacientes sin tope'],
+      ['Consultorio', 'Hasta 3 sedes · Sin tope de profesionales · Pacientes sin tope'],
+      ['Centro', 'Sin tope de sedes · Sin tope de profesionales · Pacientes sin tope'],
     ]);
 
     escribir(fixture, '#alta-nombre-centro', '  Centro Nuevo ');

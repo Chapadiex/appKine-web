@@ -274,7 +274,8 @@
             <dt>Plan</dt>
             <dd data-testid="suscripcion-plan">
               {{ nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)) }} ·
-              {{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }}
+              {{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }} ·
+              {{ rotuloDePacientes(c.maxPacientes) }}
             </dd>
           </div>
           <div class="vigente__dato">
