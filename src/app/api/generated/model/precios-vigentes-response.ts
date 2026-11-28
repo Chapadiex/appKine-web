@@ -21,6 +21,10 @@ export interface PreciosVigentesResponse {
      */
     escalones?: Array<EscalonDeDescuentoResponse>;
     /**
+     * Solo en la consulta publica: true si se puede comprar en linea (el pago con Mercado Pago esta prendido, hay tipo de cambio vigente y precio para cada plan, combinacion y la IA). Con false la landing oculta Comprar ahora. En las consultas de la plataforma, siempre false
+     */
+    pagoEnLinea?: boolean;
+    /**
      * Precios mensuales en dolares: uno por plan y combinacion de servicios, y el de la IA
      */
     precios?: Array<PrecioResponse>;

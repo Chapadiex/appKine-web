@@ -33,6 +33,7 @@ export enum EstadoDeCompraResponseEstadoEnum {
     PROVISIONANDO = 'PROVISIONANDO',
     LISTA = 'LISTA',
     A_REVISAR = 'A_REVISAR',
+    DEVUELTA = 'DEVUELTA',
     VENCIDA = 'VENCIDA'
 };
 

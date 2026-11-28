@@ -22,6 +22,10 @@ export interface IntentoDePagoDePlataformaResponse {
      */
     arsPorUsd?: number;
     /**
+     * Por que la compra directa quedo a revisar o se cerro sola: MONTO_DISTINTO (Mercado Pago informo otro monto o moneda), ALTA_FALLIDA (el pago esta bien y el centro no se pudo crear: admite Reintentar el alta), DEVUELTO (devuelto en Mercado Pago antes de crear el centro) o SEGUNDO_PAGO (pago aprobado para una compra que ya no esperaba pago). Nulo si no aplica
+     */
+    causaRevision?: IntentoDePagoDePlataformaResponseCausaRevisionEnum | null;
+    /**
      * Cobro registrado por este pago, si lo hay
      */
     cobroId?: number;
@@ -81,6 +85,12 @@ export interface IntentoDePagoDePlataformaResponse {
      */
     totalUsd?: number;
 }
+export enum IntentoDePagoDePlataformaResponseCausaRevisionEnum {
+    MONTO_DISTINTO = 'MONTO_DISTINTO',
+    ALTA_FALLIDA = 'ALTA_FALLIDA',
+    DEVUELTO = 'DEVUELTO',
+    SEGUNDO_PAGO = 'SEGUNDO_PAGO'
+};
 export enum IntentoDePagoDePlataformaResponseEstadoEnum {
     CREADO = 'CREADO',
     PENDIENTE = 'PENDIENTE',

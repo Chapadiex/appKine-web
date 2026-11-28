@@ -36,7 +36,7 @@ export interface CompraDirectaRequest {
     /**
      * Meses a pagar, de 1 a 12
      */
-    meses?: number;
+    meses: number;
     /**
      * Nombre de quien compra
      */

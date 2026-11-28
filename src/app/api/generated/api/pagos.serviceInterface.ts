@@ -41,8 +41,8 @@ export interface CargarTipoDeCambioRequestParams {
 }
 
 export interface ComprarCentroRequestParams {
-    idempotencyKey: string;
     compraDirectaRequest: CompraDirectaRequest;
+    idempotencyKey?: string;
 }
 
 export interface CotizarSuscripcionRequestParams {
@@ -122,7 +122,7 @@ export interface PagosServiceInterface {
 
     /**
      * Comprar un centro desde la landing
-     * Publico, sin sesion, limitado por IP. Cotiza en el servidor el plan, los servicios, la IA y los meses (el cliente no manda montos), guarda la compra con el total congelado y crea la preferencia de Checkout Pro, que vuelve a /compra/resultado?ref&#x3D;&lt;referencia&gt; del frontend. Pago en una sola cuota. El centro se crea, activo y sin prueba, cuando Mercado Pago aprueba el pago, y el comprador recibe una invitacion para fijar su contrasena. Idempotente por Idempotency-Key sobre el pedido entero: la misma clave con otro pedido es 409. Si llega el campo trampa (sitioWeb) responde igual y no guarda nada. Con el pago en linea apagado responde 404.
+     * Publico, sin sesion, limitado por IP. Cotiza en el servidor el plan, los servicios, la IA y los meses (el cliente no manda montos), guarda la compra con el total congelado y crea la preferencia de Checkout Pro, que vuelve a /compra/resultado?ref&#x3D;&lt;referencia&gt; del frontend. Pago en una sola cuota. El centro se crea, activo y sin prueba, cuando Mercado Pago aprueba el pago, y el comprador recibe una invitacion para fijar su contrasena. Idempotente por Idempotency-Key sobre el pedido entero: la misma clave con otro pedido es 409. Si llega el campo trampa (sitioWeb) responde igual, antes de validar el cuerpo o Idempotency-Key, y no guarda nada. Con el pago en linea apagado responde 404.
      * @endpoint post /api/v1/public/compras
 * @param requestParameters
      */
@@ -167,7 +167,7 @@ export interface PagosServiceInterface {
 
     /**
      * Precios, descuentos y tipo de cambio vigentes de la suscripcion
-     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales en dolares (IVA incluido), uno por plan y combinacion de servicios mas la IA, escalones de descuento por cantidad de meses y el tipo de cambio vigente con que se paga en pesos (nulo si no hay). Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios.
+     * Publico, sin sesion y cacheable un minuto. Precios mensuales finales en dolares (IVA incluido), uno por plan y combinacion de servicios mas la IA, escalones de descuento por cantidad de meses y el tipo de cambio vigente con que se paga en pesos (nulo si no hay). Con listas vacias, todavia no se cargaron: el armador de la landing se ve sin precios. pagoEnLinea dice si se puede comprar en linea; con false la landing oculta Comprar ahora.
      * @endpoint get /api/v1/public/precios
 */
     getPreciosPublicos(extraHttpRequestParams?: any): Observable<PreciosVigentesResponse>;
@@ -213,7 +213,7 @@ export interface PagosServiceInterface {
 
     /**
      * Reintentar el alta de una compra directa
-     * Vuelve a correr, en el acto, el alta del centro de una compra directa a revisar o trabada: crea el centro activo, invita al comprador como duenio y acredita el pago. Si ya estaba creado no hace nada. Si vuelve a fallar, queda a revisar con el motivo nuevo (se lee en motivoRevision). 409 conflict si no es una compra directa, si se cerro sin cobro o si todavia no tiene un pago aprobado. Reservado a la administracion de plataforma.
+     * Vuelve a correr, en el acto, el alta del centro de una compra directa a revisar o trabada: crea el centro activo, invita al comprador como duenio y acredita el pago. Si ya estaba creado no hace nada. Si vuelve a fallar, queda a revisar con el motivo nuevo (se lee en motivoRevision). Solo se reintenta una compra trabada o a revisar con causaRevision ALTA_FALLIDA. 409 conflict si no es una compra directa, si se cerro sin cobro, si todavia no tiene un pago aprobado o si esta a revisar por otro monto o un segundo pago. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/pagos/{referencia}/reintentar-alta
 * @param requestParameters
      */
