@@ -321,10 +321,8 @@ export class Comprar {
     const adicionales = s.ia === 'si' ? [CompraDirectaRequestAdicionalesEnum.IA] : [];
     return {
       planCode: CODIGO_EN_EL_BACKEND[s.plan],
-      // El generador tipa estas listas como `Set` (uniqueItems), pero un `Set` se serializa como
-      // `{}`: viajan como arreglo, que es lo que el servidor lee.
-      servicios: servicios as unknown as Set<CompraDirectaRequestServiciosEnum>,
-      adicionales: adicionales as unknown as Set<CompraDirectaRequestAdicionalesEnum>,
+      servicios,
+      adicionales,
       meses: s.meses,
       nombre: v.nombre.trim(),
       apellido: v.apellido.trim(),

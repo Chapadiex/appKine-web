@@ -108,6 +108,12 @@
                 <tr>
                   <th scope="row">
                     {{ pago.nombreCentro }}
+                    @if (esCompra(pago)) {
+                      <span class="marca-estado marca-estado--info">
+                        <app-icono nombre="edificio" />
+                        Compra directa
+                      </span>
+                    }
                     <span class="pedido__dato-secundario">{{ fecha(pago.creadoEn) }}</span>
                   </th>
                   <td>
@@ -129,17 +135,29 @@
                     }
                   </td>
                   <td class="tabla__acciones">
-                    @if (pago.estado === 'A_REVISAR') {
+                    @if (tieneAcciones(pago)) {
                       <app-acciones-de-fila [de]="'el pago de ' + pago.nombreCentro">
-                        <button
-                          principal
-                          type="button"
-                          class="boton boton--secundario boton--chico"
-                          [disabled]="enviando()"
-                          (click)="registrarCobro(pago)"
-                        >
-                          Registrar el cobro
-                        </button>
+                        @if (puedeReintentarAlta(pago)) {
+                          <button
+                            principal
+                            type="button"
+                            class="boton boton--secundario boton--chico"
+                            [disabled]="enviando()"
+                            (click)="reintentarAlta(pago)"
+                          >
+                            Reintentar el alta
+                          </button>
+                        } @else if (!esCompra(pago)) {
+                          <button
+                            principal
+                            type="button"
+                            class="boton boton--secundario boton--chico"
+                            [disabled]="enviando()"
+                            (click)="registrarCobro(pago)"
+                          >
+                            Registrar el cobro
+                          </button>
+                        }
                         <button type="button" (click)="abrirResolucion(pago)">
                           Resolver sin cobro
                         </button>

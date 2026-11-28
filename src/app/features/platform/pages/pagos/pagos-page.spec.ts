@@ -172,4 +172,28 @@ describe('PagosPage', () => {
     httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
     expect(refrescar).toHaveBeenCalled();
   });
+
+  it('en una compra directa ofrece reintentar el alta y no registrar el cobro', async () => {
+    const compra = {
+      ...pago('ref-9'),
+      origen: 'COMPRA',
+      estadoCompra: 'A_REVISAR',
+      altaTrabada: true,
+    };
+    const fixture = TestBed.createComponent(PagosPage);
+    fixture.detectChanges();
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([compra]));
+    await fixture.whenStable();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Compra directa');
+    expect(texto).toContain('Reintentar el alta');
+    expect(texto).not.toContain('Registrar el cobro');
+
+    (fixture.componentInstance as unknown as Pagina)['reintentarAlta'](compra);
+    const req = httpMock.expectOne(`${LISTADO}/ref-9/reintentar-alta`);
+    expect(req.request.method).toBe('POST');
+    req.flush(compra);
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+    expect(refrescar).toHaveBeenCalled();
+  });
 });

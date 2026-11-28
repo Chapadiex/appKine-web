@@ -3,7 +3,11 @@ import { Subscription } from 'rxjs';
 
 import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { ListarPagosDePlataformaRequestParams } from '../../../../api/generated/api/pagos.serviceInterface';
-import { IntentoDePagoDePlataformaResponse } from '../../../../api/generated/model/intento-de-pago-de-plataforma-response';
+import {
+  IntentoDePagoDePlataformaResponse,
+  IntentoDePagoDePlataformaResponseEstadoCompraEnum,
+  IntentoDePagoDePlataformaResponseOrigenEnum,
+} from '../../../../api/generated/model/intento-de-pago-de-plataforma-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { ContadoresDePlataformaStore } from '../../../../core/services/contadores-de-plataforma.store';
@@ -158,6 +162,42 @@ export class PagosPage {
       error: (error: unknown) => {
         this.enviando.set(false);
         this.avisos.error('No se registró el cobro', { descripcion: this.errorAlRegistrar(error) });
+        this.listar(this.paginaActual);
+      },
+    });
+  }
+
+  /** Una compra directa: el centro todavía no existe o se está creando, no hay cobro que registrar. */
+  protected esCompra(pago: IntentoDePagoDePlataformaResponse): boolean {
+    return pago.origen === IntentoDePagoDePlataformaResponseOrigenEnum.COMPRA;
+  }
+
+  /** Alta que no terminó: la compra quedó a revisar o trabada. Sólo en compras directas. */
+  protected puedeReintentarAlta(pago: IntentoDePagoDePlataformaResponse): boolean {
+    return (
+      this.esCompra(pago) &&
+      (pago.estadoCompra === IntentoDePagoDePlataformaResponseEstadoCompraEnum.A_REVISAR ||
+        pago.altaTrabada === true)
+    );
+  }
+
+  /** El menú de la fila: pagos a revisar y compras con el alta sin terminar. */
+  protected tieneAcciones(pago: IntentoDePagoDePlataformaResponse): boolean {
+    return pago.estado === 'A_REVISAR' || this.puedeReintentarAlta(pago);
+  }
+
+  protected reintentarAlta(pago: IntentoDePagoDePlataformaResponse): void {
+    if (pago.referencia === undefined || this.enviando()) return;
+    this.enviando.set(true);
+    this.api.reintentarAltaDeCompra({ referencia: pago.referencia }).subscribe({
+      next: () => this.resuelto(`Se reintentó el alta de ${pago.nombreCentro ?? 'el centro'}.`),
+      error: (error: unknown) => {
+        this.enviando.set(false);
+        const descripcion =
+          error instanceof AkineHttpError && (error.status === 409 || error.status === 400)
+            ? (error.detalle ?? error.message)
+            : traducirErrorContratacion(error, 'pago').mensaje;
+        this.avisos.error('No se reintentó el alta', { descripcion });
         this.listar(this.paginaActual);
       },
     });
