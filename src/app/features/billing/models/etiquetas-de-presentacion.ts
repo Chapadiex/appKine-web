@@ -199,3 +199,34 @@ export function fechaIsoEnPalabras(fecha: string | undefined): string {
   const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
   return partes === null ? fecha : `${partes[3]}/${partes[2]}/${partes[1]}`;
 }
+
+/**
+ * Donde entra la plata de un pago del financiador (RQ-LIQ-01). Solo el efectivo pasa por la caja del
+ * dia y su arqueo; el resto va a una cuenta y queda asentado fuera de la caja.
+ */
+export function destinoDelPago(medio: string | undefined): string {
+  return medio === 'EFECTIVO'
+    ? 'Entra a la caja del día.'
+    : 'No pasa por la caja del día: queda asentado como ingreso a una cuenta.';
+}
+
+const TRAMOS_DE_ANTIGUEDAD: Readonly<Record<string, string>> = {
+  HASTA_30: 'Hasta 30 días',
+  DE_31_A_60: 'De 31 a 60 días',
+  DE_61_A_90: 'De 61 a 90 días',
+  MAS_DE_90: 'Más de 90 días',
+};
+
+/** El tramo de antiguedad en palabras; el codigo crudo si es uno que esta pantalla no conoce. */
+export function tramoEnPalabras(tramo: string | undefined): string {
+  return TRAMOS_DE_ANTIGUEDAD[tramo ?? ''] ?? tramo ?? '';
+}
+
+const TIPOS_DE_AJUSTE: Readonly<Record<string, string>> = {
+  RETENCION: 'Retención',
+  DESCUENTO: 'Descuento',
+};
+
+export function tipoDeAjusteEnPalabras(tipo: string | undefined): string {
+  return TIPOS_DE_AJUSTE[tipo ?? ''] ?? tipo ?? '';
+}

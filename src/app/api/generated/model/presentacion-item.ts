@@ -36,6 +36,14 @@ export interface PresentacionItem {
      */
     importeDebitado?: number;
     /**
+     * Lo que la obra social pago por este renglon (0.203.0). Se conoce al cerrar la liquidacion: lo presentado menos su debito. Cero mientras no se cierre.
+     */
+    importePagado?: number;
+    /**
+     * Lo que todavia se espera cobrar por este renglon: lo presentado menos su debito, mientras la liquidacion no se cierre. Cero una vez cerrada, debitado o anulado.
+     */
+    importePendiente?: number;
+    /**
      * Lo que se reclama. Congelado al incluir.
      */
     importePresentado?: number;
