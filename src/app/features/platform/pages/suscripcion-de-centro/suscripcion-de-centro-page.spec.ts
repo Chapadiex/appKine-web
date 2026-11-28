@@ -16,7 +16,7 @@ const COBROS = '/api/v1/platform/organizations/4/cobros';
 
 const contratacion = (version: number, estado = 'ACTIVA', extra: Record<string, unknown> = {}) => ({
   planCode: 'BASE',
-  planNombre: 'Plan Base',
+  planNombre: 'Inicial',
   maxSedes: 1,
   servicios: ['KINESIOLOGIA'],
   adicionales: [],
@@ -32,7 +32,7 @@ const centro = (id: number, name: string, status = 'ACTIVA') => ({
   slug: name.toLowerCase().replace(/ /g, '-'),
   status,
   planCode: 'BASE',
-  planName: 'Plan Base',
+  planName: 'Inicial',
   createdAt: '2026-10-01T15:00:00Z',
 });
 
@@ -104,7 +104,7 @@ describe('SuscripcionDeCentroPage', () => {
     cambio.flush(
       contratacion(8, 'ACTIVA', {
         planCode: 'CRECIMIENTO',
-        planNombre: 'Plan Intermedio',
+        planNombre: 'Consultorio',
         servicios: ['ACTIVIDADES', 'KINESIOLOGIA'],
       }),
     );
@@ -268,9 +268,7 @@ describe('SuscripcionDeCentroPage', () => {
     expect(fixture.nativeElement.querySelector('#suscripcion-organizacion')).toBeNull();
     // Insignia del plan y la IA: sin IA, la celda solo lo dice al lector.
     expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('PB');
-    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toBe(
-      'Plan Base',
-    );
+    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toBe('Inicial');
     expect(fixture.nativeElement.querySelector('tbody .marca-plan--base')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('tbody .marca-ia')).toBeNull();
     expect(texto(fixture, 'tbody')).toContain('Sin IA');
@@ -285,7 +283,7 @@ describe('SuscripcionDeCentroPage', () => {
     const fixture = await abrir(
       [
         KINESIO_NORTE,
-        { ...centro(5, 'Kinesio Sur'), planCode: 'RED', planName: 'Plan Plus', ia: true },
+        { ...centro(5, 'Kinesio Sur'), planCode: 'RED', planName: 'Centro', ia: true },
       ],
       2,
       25,
@@ -401,8 +399,8 @@ describe('SuscripcionDeCentroPage', () => {
     fixture.detectChanges();
     httpMock.expectOne(PLANES).flush([
       { code: 'RETIRADO', name: 'Retirado', ofrecido: false },
-      { code: 'BASE', name: 'Plan Base', ofrecido: true },
-      { code: 'CRECIMIENTO', name: 'Plan Intermedio', ofrecido: true },
+      { code: 'BASE', name: 'Inicial', ofrecido: true },
+      { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true },
     ]);
     const listado = httpMock.expectOne((r) => r.url === LISTADO);
     expect(listado.request.params.has('q')).toBe(false);

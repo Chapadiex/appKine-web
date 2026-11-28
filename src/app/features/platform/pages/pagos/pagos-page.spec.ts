@@ -140,7 +140,7 @@ describe('PagosPage', () => {
     const fixture = await abrir();
     fixture.detectChanges();
     const filas = fixture.nativeElement.querySelectorAll('tbody tr');
-    expect(filas[0].textContent).toContain('Plan Base · 3 meses');
+    expect(filas[0].textContent).toContain('Inicial · 3 meses');
     expect(filas[0].textContent).not.toContain('BASE ·');
   });
 

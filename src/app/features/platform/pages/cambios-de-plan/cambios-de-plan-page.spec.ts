@@ -23,11 +23,11 @@ const pedido = (
     organizationId: 10 + id,
     organizationNombre: `Centro Sintético ${id}`,
     planCode: 'CRECIMIENTO',
-    planNombre: 'Plan Intermedio',
+    planNombre: 'Consultorio',
     servicios: ['KINESIOLOGIA', 'ACTIVIDADES'],
     adicionales: ['IA'],
     planCodeAnterior: 'BASE',
-    planNombreAnterior: 'Plan Base',
+    planNombreAnterior: 'Inicial',
     serviciosAnteriores: ['KINESIOLOGIA'],
     adicionalesAnteriores: [],
     comentario: 'Sumamos yoga',
@@ -89,9 +89,9 @@ describe('CambiosDePlanPage', () => {
     expect(texto(fixture)).toContain('Centro Sintético 1');
     expect(llamar(p, 'textoPendientes', 1)).toBe('1 pendiente');
     expect(llamar(p, 'textoPendientes', 5)).toBe('5 pendientes');
-    expect(llamar(p, 'contratacion', 'Plan Base', ['KINESIOLOGIA'], [])).not.toContain('IA');
+    expect(llamar(p, 'contratacion', 'Inicial', ['KINESIOLOGIA'], [])).not.toContain('IA');
     expect(llamar(p, 'contratacion', undefined, undefined, ['IA'])).toContain('Sin plan');
-    expect(llamar(p, 'contratacion', 'Plan Base', ['KINESIOLOGIA'], ['IA'])).toContain('con IA');
+    expect(llamar(p, 'contratacion', 'Inicial', ['KINESIOLOGIA'], ['IA'])).toContain('con IA');
   });
 
   it('marca cada estado y cae a "Sin dato" con uno desconocido', async () => {
@@ -120,8 +120,8 @@ describe('CambiosDePlanPage', () => {
       ],
     });
     expect(llamar(p, 'ajustes', conExcesos)).toEqual([
-      'Tenés 3 sedes y el Plan Intermedio permite 1: cerrá 2 sedes.',
-      'Tenés 3 profesionales y el Plan Intermedio permite 2: dá de baja a 1 profesional.',
+      'Tenés 3 sedes y el Consultorio permite 1: cerrá 2 sedes.',
+      'Tenés 3 profesionales y el Consultorio permite 2: dá de baja a 1 profesional.',
     ]);
     expect(llamar(p, 'ajustes', pedido(2, 'PENDIENTE', { excesos: undefined }))).toEqual([]);
   });

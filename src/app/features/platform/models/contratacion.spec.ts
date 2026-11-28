@@ -6,19 +6,19 @@ describe('marcaDePlan', () => {
   it('da la sigla y el color de cada escalón', () => {
     expect(marcaDePlan('BASE')).toEqual({
       sigla: 'PB',
-      texto: 'Plan Base',
+      texto: 'Inicial',
       clase: 'marca-plan--base',
     });
     expect(marcaDePlan('CRECIMIENTO').sigla).toBe('PI');
     expect(marcaDePlan('RED')).toEqual({
       sigla: 'PP',
-      texto: 'Plan Plus',
+      texto: 'Centro',
       clase: 'marca-plan--red',
     });
   });
 
   it('un escalón conocido lleva su nombre fijo aunque el backend mande otro', () => {
-    expect(marcaDePlan('RED', '  Red de sedes ').texto).toBe('Plan Plus');
+    expect(marcaDePlan('RED', '  Red de sedes ').texto).toBe('Centro');
   });
 
   it('un plan desconocido usa el nombre que manda el backend', () => {

@@ -20,7 +20,7 @@ const SUSCRIPCION_ACTIVA = {
   id: 1,
   organizationId: 1,
   planCode: 'BASE',
-  planName: 'Plan Base',
+  planName: 'Inicial',
   status: 'ACTIVA',
   startedAt: '2026-01-15T13:45:00Z',
   version: 0,
@@ -117,7 +117,7 @@ describe('SubscriptionPage', () => {
     const fixture = await cargarCon(SUSCRIPCION_ACTIVA);
 
     expect(texto(fixture)).toContain('Activa');
-    expect(texto(fixture)).toContain('Plan Base');
+    expect(texto(fixture)).toContain('Inicial');
     // Los codigos tecnicos no se muestran crudos.
     expect(texto(fixture)).toContain('Sedes habilitadas');
     expect(texto(fixture)).toContain('Profesionales');
@@ -191,7 +191,7 @@ describe('SubscriptionPage', () => {
     expect(texto(fixture)).toContain('No pudimos recuperar el motivo');
     // Lo importante -que esta suspendida y que es solo lectura- se muestra igual.
     expect(texto(fixture)).toContain('solo lectura');
-    expect(texto(fixture)).toContain('Plan Base');
+    expect(texto(fixture)).toContain('Inicial');
   });
 
   it('con la suscripción CANCELADA lo dice como estado final', async () => {

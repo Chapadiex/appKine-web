@@ -60,14 +60,14 @@ describe('LandingPage', () => {
 });
 
 describe('recomendarPlan', () => {
-  it('una sede y sólo kinesiología, sin IA: Base, sin actividades ni IA', () => {
+  it('una sede y sólo kinesiología, sin IA: Inicial, sin actividades ni IA', () => {
     const r = recomendarPlan({ sedes: 'una', servicios: 'kinesiologia', ia: 'no' });
 
     expect(r.plan.codigo).toBe('base');
     expect(r.incluye.map((g) => g.titulo)).toEqual(['1 sede', 'Kinesiología y rehabilitación']);
   });
 
-  it('dos o tres sedes con los dos servicios e IA: Plan Intermedio con toda la IA', () => {
+  it('dos o tres sedes con los dos servicios e IA: Consultorio con toda la IA', () => {
     const r = recomendarPlan({ sedes: 'hasta-tres', servicios: 'ambos', ia: 'si' });
 
     expect(r.plan.codigo).toBe('crecimiento');

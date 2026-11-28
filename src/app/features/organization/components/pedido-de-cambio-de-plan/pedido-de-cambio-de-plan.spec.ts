@@ -11,8 +11,8 @@ const ORG = 9;
 const RUTA = `/api/v1/organizations/${ORG}/subscription/pedido-de-cambio`;
 
 const CATALOGO = [
-  { code: 'BASE', name: 'Plan Base', ofrecido: true, limits: [] },
-  { code: 'CRECIMIENTO', name: 'Plan Intermedio', ofrecido: true, limits: [] },
+  { code: 'BASE', name: 'Inicial', ofrecido: true, limits: [] },
+  { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true, limits: [] },
 ];
 
 describe('PedidoDeCambioDePlan', () => {
@@ -30,7 +30,7 @@ describe('PedidoDeCambioDePlan', () => {
           useValue: {
             contratacion: () => ({
               planCode: 'BASE',
-              planNombre: 'Plan Base',
+              planNombre: 'Inicial',
               servicios: ['KINESIOLOGIA'],
               adicionales: [],
             }),
@@ -61,7 +61,7 @@ describe('PedidoDeCambioDePlan', () => {
     )[1];
     actividades.click();
     await estable(fixture);
-    expect(texto(fixture)).toContain('Pasás de Plan Base a Plan Intermedio');
+    expect(texto(fixture)).toContain('Pasás de Inicial a Consultorio');
     expect(texto(fixture)).toContain('Suma Actividades y clases');
 
     boton(fixture, 'Enviar el pedido').click();
@@ -75,7 +75,7 @@ describe('PedidoDeCambioDePlan', () => {
       id: 3,
       estado: 'PENDIENTE',
       planCode: 'CRECIMIENTO',
-      planNombre: 'Plan Intermedio',
+      planNombre: 'Consultorio',
       servicios: ['KINESIOLOGIA', 'ACTIVIDADES'],
       adicionales: [],
       pedidoEn: '2026-11-25T12:00:00Z',

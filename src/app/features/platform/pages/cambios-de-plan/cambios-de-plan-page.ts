@@ -191,7 +191,7 @@ export class CambiosDePlanPage {
       });
   }
 
-  /** "Plan Base · Kinesiología" de lo que tiene o de lo que pide. */
+  /** "Inicial · Kinesiología" de lo que tiene o de lo que pide. */
   protected contratacion(
     plan: string | undefined,
     servicios: readonly string[] | undefined,
