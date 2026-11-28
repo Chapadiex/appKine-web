@@ -18,9 +18,9 @@ export interface CompraDirectaRequest {
      */
     aceptaTerminos?: boolean;
     /**
-     * Adicionales contratados; vacio = ninguno
+     * Adicionales contratados, sin repetir; vacio o ausente = ninguno
      */
-    adicionales?: Set<CompraDirectaRequestAdicionalesEnum>;
+    adicionales?: Array<CompraDirectaRequestAdicionalesEnum>;
     /**
      * Apellido
      */
@@ -50,9 +50,9 @@ export interface CompraDirectaRequest {
      */
     planCode: string;
     /**
-     * Servicios contratados, al menos uno
+     * Servicios contratados, al menos uno y sin repetir
      */
-    servicios: Set<CompraDirectaRequestServiciosEnum>;
+    servicios: Array<CompraDirectaRequestServiciosEnum>;
     /**
      * Campo que una persona deja vacio. Si llega con texto, la compra se ignora y la respuesta tiene la misma forma
      */
