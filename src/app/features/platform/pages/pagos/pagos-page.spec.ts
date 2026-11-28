@@ -96,6 +96,28 @@ describe('PagosPage', () => {
     expect(avisos.some((a) => a.descripcion === MENSAJE_CENTRO_SUSPENDIDO)).toBe(true);
   });
 
+  it('un 409 por pago devuelto en Mercado Pago muestra el motivo del servidor, no que reactive el centro', async () => {
+    const fixture = await abrir();
+    const p = fixture.componentInstance as unknown as Pagina;
+    const detalle =
+      'Mercado Pago informo el pago 123 como refunded: no se registra el cobro. Resolvelo sin cobro.';
+
+    p['registrarCobro'](pago('ref-1'));
+    httpMock.expectOne(`${LISTADO}/ref-1/registrar-cobro`).flush(
+      {
+        type: 'https://akine.app/problems/conflict',
+        title: 'Pago devuelto en Mercado Pago',
+        status: 409,
+        detail: detalle,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([pago('ref-1')]));
+    const avisos = TestBed.inject(AvisosStore).avisos();
+    expect(avisos.some((a) => a.descripcion === detalle)).toBe(true);
+    expect(avisos.some((a) => a.descripcion === MENSAJE_CENTRO_SUSPENDIDO)).toBe(false);
+  });
+
   it('un 409 al resolver dice que el pago ya no está a revisar, no que reactive el centro', async () => {
     const fixture = await abrir();
     const p = fixture.componentInstance as unknown as Pagina;

@@ -25,7 +25,7 @@ import {
   timer,
 } from 'rxjs';
 
-import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
+import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { CotizacionResponse } from '../../../../api/generated/model/cotizacion-response';
 import { LineaResponseConceptoEnum } from '../../../../api/generated/model/linea-response';
 import {
@@ -134,7 +134,7 @@ const TEXTO_ACREDITANDO = 'Todavía estamos acreditando el acceso. Probá de nue
 export class PagoDeSuscripcion {
   readonly orgId = input.required<number>();
 
-  private readonly api = inject(ContratacionService);
+  private readonly api = inject(PagosService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 
-import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
+import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { CargarPreciosRequest } from '../../../../api/generated/model/cargar-precios-request';
 import { PrecioACargarConceptoEnum } from '../../../../api/generated/model/precio-a-cargar';
@@ -71,7 +71,7 @@ const ARS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' 
   styleUrl: './precios-page.css',
 })
 export class PreciosPage {
-  private readonly api = inject(ContratacionService);
+  private readonly api = inject(PagosService);
   private readonly catalogoDePlanes = inject(PlanesService);
   private readonly avisos = inject(AvisosStore);
 

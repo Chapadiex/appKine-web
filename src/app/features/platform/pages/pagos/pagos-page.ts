@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 
-import { PagosDeLaPlataformaService } from '../../../../api/generated/api/pagos-de-la-plataforma.service';
-import { ListarPagosDePlataformaRequestParams } from '../../../../api/generated/api/pagos-de-la-plataforma.serviceInterface';
+import { PagosService } from '../../../../api/generated/api/pagos.service';
+import { ListarPagosDePlataformaRequestParams } from '../../../../api/generated/api/pagos.serviceInterface';
 import { IntentoDePagoDePlataformaResponse } from '../../../../api/generated/model/intento-de-pago-de-plataforma-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -35,6 +35,8 @@ type EstadoDelPago = NonNullable<ListarPagosDePlataformaRequestParams['estado']>
 const MAX_NOTA = 200;
 
 export const MENSAJE_CENTRO_SUSPENDIDO = 'Reactivá el centro antes de registrar el cobro.';
+/** Titulo del 409 del backend (`PagoDevueltoEnMercadoPagoException`, OrganizationProblemHandler). */
+const TITULO_PAGO_DEVUELTO = 'Pago devuelto en Mercado Pago';
 export const MENSAJE_YA_NO_ESTA_A_REVISAR =
   'El pago ya no está a revisar. Actualizamos la lista para que veas cómo quedó.';
 
@@ -86,7 +88,7 @@ const MARCA: Readonly<Record<string, { clase: string; texto: string }>> = {
   styleUrls: ['../pedidos-de-prueba/pedidos-de-prueba-page.css', './pagos-page.css'],
 })
 export class PagosPage {
-  private readonly api = inject(PagosDeLaPlataformaService);
+  private readonly api = inject(PagosService);
   private readonly avisos = inject(AvisosStore);
   private readonly contadores = inject(ContadoresDePlataformaStore);
 
@@ -234,9 +236,16 @@ export class PagosPage {
     return cantidad === 1 ? '1 a revisar' : `${cantidad} a revisar`;
   }
 
-  /** Un 409 de registrar el cobro es la suscripcion suspendida o cancelada. */
+  /**
+   * Un 409 de registrar el cobro es la suscripcion suspendida o cancelada, o el pago que Mercado Pago
+   * ya informo devuelto o con contracargo: los dos llegan como `conflict` y los separa el titulo.
+   * En el segundo se muestra lo que redacto el servidor (que pago y como resolverlo).
+   */
   private errorAlRegistrar(error: unknown): string {
     if (error instanceof AkineHttpError && error.status === 409) {
+      if (error.problem?.title === TITULO_PAGO_DEVUELTO && error.detalle) {
+        return error.detalle;
+      }
       return MENSAJE_CENTRO_SUSPENDIDO;
     }
     return traducirErrorContratacion(error, 'pago').mensaje;
