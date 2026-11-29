@@ -44,6 +44,7 @@ import {
   ConIa,
   PLANES,
   ServiciosElegidos,
+  TOPES_EN_UNA_LINEA,
   planPorCodigo,
 } from '../../models/armador-de-plan';
 import {
@@ -136,13 +137,6 @@ interface OpcionDeCompra<T extends string> {
   readonly nombre: string;
   readonly detalle?: string;
 }
-
-/** Los topes de cada plan, cortos: entran en un renglón y la tarjeta no cambia de alto. */
-const TOPES_EN_UNA_LINEA: Record<CodigoDePlan, string> = {
-  base: '1 sede · 2 profesionales · 20 pacientes',
-  crecimiento: 'Hasta 3 sedes · 6 profesionales · 60 pacientes',
-  red: 'Sedes a convenir · profesionales y pacientes sin tope',
-};
 
 const OPCIONES_DE_SERVICIOS: readonly OpcionDeCompra<ServiciosElegidos>[] = [
   { valor: 'kinesiologia', nombre: 'Kinesiología' },

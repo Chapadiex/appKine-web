@@ -10,7 +10,7 @@
   </header>
 
   <main class="envoltura cuerpo">
-    <div class="encabezado compra-encabezado">
+    <div class="encabezado">
       <h1 class="titulo">Comprá tu plan y arrancá hoy.</h1>
       <p class="bajada">
         Pagás con Mercado Pago y te llega un correo para poner tu contraseña y entrar a tu centro.
@@ -42,7 +42,7 @@
             }
           </div>
           <p class="elegir__nota" [title]="topesDelPlan()">
-            <b class="resumen__nombre">{{ plan().nombre }}</b>: {{ topesDelPlan() }}
+            <b>{{ plan().nombre }}</b>: {{ topesDelPlan() }}
           </p>
         </fieldset>
 

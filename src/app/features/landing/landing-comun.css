@@ -1,7 +1,21 @@
 /*
-  Lo que comparten la página de la landing y sus secciones en componente propio: la envoltura,
-  el ritmo de sección, la escala de títulos y las formas orgánicas.
+  Lo que comparten las páginas secundarias de la landing (/prueba, /comprar, /compra/resultado y
+  los textos legales) con el sistema visual del 29/11/2026: la fuente de los títulos, los colores,
+  la envoltura, la cabecera y el logo. La portada tiene sus propias hojas (`landing-page.css` y
+  las dos que le siguen).
 */
+@import './landing-tokens.css';
+
+:host {
+  /* Los tokens de la aplicación con los valores de la landing: texto, enlaces, foco y bordes. */
+  --color-texto: var(--lp-ink-500);
+  --color-texto-fuerte: var(--lp-ink-900);
+  --color-texto-suave: var(--lp-ink-400);
+  --color-enlace: var(--lp-primary-700);
+  --color-foco: var(--lp-primary-600);
+  --color-borde: var(--lp-ink-100);
+}
+
 .envoltura {
   position: relative;
   width: 100%;
@@ -10,57 +24,48 @@
   padding-inline: var(--gutter);
 }
 
-/* --- Formas orgánicas: manchas de color detrás del contenido -------------------------- */
+/* --- Cabecera: el logo y la vuelta a la portada ------------------------------------------ */
 
-.formas {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-block-end: var(--borde-fino) solid color-mix(in srgb, var(--lp-ink-900) 8%, transparent);
+  background: color-mix(in srgb, var(--lp-fondo) 82%, transparent);
+  backdrop-filter: saturate(1.6) blur(14px);
 }
 
-.forma {
-  position: absolute;
-  border-radius: 58% 42% 55% 45% / 45% 55% 45% 55%;
-  opacity: 0.85;
+.cabecera__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-5) var(--esp-9);
+  min-height: 4rem;
 }
 
-.forma--menta {
-  background: radial-gradient(closest-side, var(--color-landing-forma-menta), transparent);
+.cabecera__volver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: var(--borde-fino) solid var(--lp-borde-control);
+  border-radius: 8px;
+  background: var(--lp-ink-0);
+  box-shadow: var(--lp-sombra-1);
+  color: var(--lp-ink-900);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
-.forma--coral {
-  background: radial-gradient(closest-side, var(--color-landing-forma-coral), transparent);
-}
-
-.forma--sol {
-  background: radial-gradient(closest-side, var(--color-landing-forma-sol), transparent);
-}
-
-.seccion {
-  position: relative;
-  padding-block: var(--seccion-y);
-  /* La cabecera fija mide 4rem más su borde: el ancla no queda debajo. */
-  scroll-margin-top: 4.5rem;
-}
-
-.seccion__titulo {
-  margin: 0;
-  color: var(--color-texto-fuerte);
-  font-size: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
-  font-weight: var(--peso-fuerte);
-  letter-spacing: -0.028em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-.seccion__bajada {
-  max-width: 40rem;
-  margin: var(--esp-6) 0 0;
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-lg);
-  line-height: 1.55;
-  text-wrap: pretty;
+.cabecera__volver:hover {
+  border-color: var(--lp-ink-500);
+  background: var(--lp-ink-25);
+  color: var(--lp-ink-900);
 }
 
 /* --- Marca: el logo de la cabecera y del pie ------------------------------------------ */
@@ -68,21 +73,35 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-4);
-  color: var(--color-texto-fuerte);
-  font-size: var(--tipo-lg);
-  font-weight: var(--peso-fuerte);
-  letter-spacing: 0.02em;
+  gap: 0.625rem;
+  color: var(--lp-ink-900);
+  font-family: var(--lp-fuente-titulo);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   text-decoration: none;
+}
+
+.logo:hover {
+  color: var(--lp-ink-900);
 }
 
 .logo__marca {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 2rem;
-  min-block-size: 2rem;
-  border-radius: 10px 10px 10px 3px;
-  background: var(--color-landing-menta);
-  color: var(--color-landing-menta-texto);
-  font-size: var(--tipo-base);
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 9px;
+  background: var(--lp-degrade);
+  box-shadow:
+    0 4px 10px -4px color-mix(in srgb, var(--lp-primary-600) 70%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--lp-ink-0) 25%, transparent);
+  color: var(--lp-ink-0);
+  font-size: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .cabecera .logo__nombre {
+    display: none;
+  }
 }

@@ -79,7 +79,7 @@ describe('Comprar', () => {
     const raiz = await abrir();
     const total = raiz.querySelector('.compra-total')!.textContent!;
 
-    expect(raiz.querySelector('.resumen__nombre')?.textContent).toContain('Consultorio');
+    expect(raiz.querySelector('.elegir__nota b')?.textContent).toContain('Consultorio');
     // (65 + 15) × 3 × 0,95 = 228
     expect(total).toContain('228');
     expect(total).toContain('5 % de descuento');
