@@ -364,7 +364,7 @@ app-pie-de-landing ::ng-deep .pie__marca p {
 }
 
 .compra__cierre app-terminos-del-alta {
-  flex: 1 1 100%;
+  flex: 1 1 16rem;
 }
 
 .compra__cierre .boton {
@@ -397,13 +397,9 @@ app-pie-de-landing ::ng-deep .pie__marca p {
 /*
  * El formulario mide ~40rem y la grilla global, por debajo de 52rem, duplica cada campo (uno por
  * fila). Acá el reparto es fijo para que entre en cuatro filas: nombre | apellido, correo |
- * teléfono, centro | ciudad | zona. En el teléfono, uno por fila.
+ * teléfono, centro, ciudad | provincia. En el teléfono, uno por fila.
  */
 @container (min-width: 30rem) {
-  .compra > .campo--3 {
-    grid-column: span 3;
-  }
-
   .compra > .campo--4 {
     grid-column: span 4;
   }

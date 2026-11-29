@@ -263,7 +263,7 @@
             }
           </div>
 
-          <div class="campo campo--6">
+          <div class="campo campo--12">
             <label for="compra-nombreCentro"
               >Nombre del centro <span class="compra__requerido" aria-hidden="true">*</span></label
             >
@@ -287,7 +287,7 @@
             }
           </div>
 
-          <div class="campo campo--3">
+          <div class="campo campo--6">
             <label for="compra-ciudad">Ciudad (opcional)</label>
             <input
               id="compra-ciudad"
@@ -306,28 +306,27 @@
             }
           </div>
 
-          <div class="campo campo--3">
-            <label for="compra-zonaHoraria"
-              >Zona horaria <span class="compra__requerido" aria-hidden="true">*</span></label
+          <div class="campo campo--6">
+            <label for="compra-provincia"
+              >Provincia <span class="compra__requerido" aria-hidden="true">*</span></label
             >
             <select
-              id="compra-zonaHoraria"
-              name="zonaHoraria"
+              id="compra-provincia"
+              name="provincia"
               required
-              formControlName="zonaHoraria"
-              [attr.aria-invalid]="mostrarError('zonaHoraria')"
-              [attr.aria-describedby]="
-                mostrarError('zonaHoraria') ? 'compra-zonaHoraria-error' : null
-              "
+              formControlName="provincia"
+              autocomplete="address-level1"
+              [attr.aria-invalid]="mostrarError('provincia')"
+              [attr.aria-describedby]="mostrarError('provincia') ? 'compra-provincia-error' : null"
             >
-              @for (zona of zonas; track zona.valor) {
-                <option [value]="zona.valor">{{ zona.etiqueta }}</option>
+              @for (provincia of provincias; track provincia.valor) {
+                <option [value]="provincia.valor">{{ provincia.etiqueta }}</option>
               }
             </select>
-            @if (mostrarError('zonaHoraria')) {
-              <p class="campo__error compra__error" id="compra-zonaHoraria-error">
+            @if (mostrarError('provincia')) {
+              <p class="campo__error compra__error" id="compra-provincia-error">
                 <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('zonaHoraria') ?? 'Elegí la zona horaria.' }}
+                >{{ errorDelServidor('provincia') ?? 'Elegí la provincia.' }}
               </p>
             }
           </div>

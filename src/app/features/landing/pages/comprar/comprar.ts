@@ -73,32 +73,62 @@ const CAMPOS = [
   'telefono',
   'nombreCentro',
   'ciudad',
-  'zonaHoraria',
+  'provincia',
 ] as const;
 type Campo = (typeof CAMPOS)[number];
-const campoDelFormulario = (campo: string): Campo | undefined => CAMPOS.find((c) => c === campo);
+/** El backend marca `zonaHoraria`; en pantalla es la provincia, que la define. */
+const campoDelFormulario = (campo: string): Campo | undefined =>
+  campo === 'zonaHoraria' ? 'provincia' : CAMPOS.find((c) => c === campo);
 
 const MENSAJE_RED =
   'No pudimos conectarnos con AKINE. Revisá tu conexión y volvé a intentar: tus datos siguen acá.';
 
-/** Zona por defecto: la de la mayoría de los centros (la misma que el alta de la plataforma). */
-export const ZONA_POR_DEFECTO = 'America/Argentina/Cordoba';
+/** Provincia por defecto: la de la mayoría de los centros. */
+export const PROVINCIA_POR_DEFECTO = 'cordoba';
 
-/** Las zonas de Argentina, como en el alta de centro de la plataforma. */
-const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = [
-  { valor: 'America/Argentina/Cordoba', etiqueta: 'Córdoba' },
-  { valor: 'America/Argentina/Buenos_Aires', etiqueta: 'Buenos Aires' },
-  { valor: 'America/Argentina/Mendoza', etiqueta: 'Mendoza' },
-  { valor: 'America/Argentina/Salta', etiqueta: 'Salta' },
-  { valor: 'America/Argentina/Tucuman', etiqueta: 'Tucumán' },
-  { valor: 'America/Argentina/Jujuy', etiqueta: 'Jujuy' },
-  { valor: 'America/Argentina/Catamarca', etiqueta: 'Catamarca' },
-  { valor: 'America/Argentina/La_Rioja', etiqueta: 'La Rioja' },
-  { valor: 'America/Argentina/San_Juan', etiqueta: 'San Juan' },
-  { valor: 'America/Argentina/San_Luis', etiqueta: 'San Luis' },
-  { valor: 'America/Argentina/Rio_Gallegos', etiqueta: 'Río Gallegos' },
-  { valor: 'America/Argentina/Ushuaia', etiqueta: 'Ushuaia' },
+interface Provincia {
+  readonly valor: string;
+  readonly etiqueta: string;
+  readonly zona: string;
+}
+
+/**
+ * Las provincias con su zona horaria IANA (la del tzdb que cubre cada una). La persona elige la
+ * provincia, que entiende; al backend viaja la zona, que es lo que usa el centro para su agenda.
+ */
+const PROVINCIAS: readonly Provincia[] = [
+  { valor: 'buenos-aires', etiqueta: 'Buenos Aires', zona: 'America/Argentina/Buenos_Aires' },
+  { valor: 'caba', etiqueta: 'Ciudad de Buenos Aires', zona: 'America/Argentina/Buenos_Aires' },
+  { valor: 'catamarca', etiqueta: 'Catamarca', zona: 'America/Argentina/Catamarca' },
+  { valor: 'chaco', etiqueta: 'Chaco', zona: 'America/Argentina/Cordoba' },
+  { valor: 'chubut', etiqueta: 'Chubut', zona: 'America/Argentina/Catamarca' },
+  { valor: 'cordoba', etiqueta: 'Córdoba', zona: 'America/Argentina/Cordoba' },
+  { valor: 'corrientes', etiqueta: 'Corrientes', zona: 'America/Argentina/Cordoba' },
+  { valor: 'entre-rios', etiqueta: 'Entre Ríos', zona: 'America/Argentina/Cordoba' },
+  { valor: 'formosa', etiqueta: 'Formosa', zona: 'America/Argentina/Cordoba' },
+  { valor: 'jujuy', etiqueta: 'Jujuy', zona: 'America/Argentina/Jujuy' },
+  { valor: 'la-pampa', etiqueta: 'La Pampa', zona: 'America/Argentina/Salta' },
+  { valor: 'la-rioja', etiqueta: 'La Rioja', zona: 'America/Argentina/La_Rioja' },
+  { valor: 'mendoza', etiqueta: 'Mendoza', zona: 'America/Argentina/Mendoza' },
+  { valor: 'misiones', etiqueta: 'Misiones', zona: 'America/Argentina/Cordoba' },
+  { valor: 'neuquen', etiqueta: 'Neuquén', zona: 'America/Argentina/Salta' },
+  { valor: 'rio-negro', etiqueta: 'Río Negro', zona: 'America/Argentina/Salta' },
+  { valor: 'salta', etiqueta: 'Salta', zona: 'America/Argentina/Salta' },
+  { valor: 'san-juan', etiqueta: 'San Juan', zona: 'America/Argentina/San_Juan' },
+  { valor: 'san-luis', etiqueta: 'San Luis', zona: 'America/Argentina/San_Luis' },
+  { valor: 'santa-cruz', etiqueta: 'Santa Cruz', zona: 'America/Argentina/Rio_Gallegos' },
+  { valor: 'santa-fe', etiqueta: 'Santa Fe', zona: 'America/Argentina/Cordoba' },
+  {
+    valor: 'santiago-del-estero',
+    etiqueta: 'Santiago del Estero',
+    zona: 'America/Argentina/Cordoba',
+  },
+  { valor: 'tierra-del-fuego', etiqueta: 'Tierra del Fuego', zona: 'America/Argentina/Ushuaia' },
+  { valor: 'tucuman', etiqueta: 'Tucumán', zona: 'America/Argentina/Tucuman' },
 ];
+
+const zonaDeLaProvincia = (provincia: string): string =>
+  PROVINCIAS.find((p) => p.valor === provincia)?.zona ?? 'America/Argentina/Cordoba';
 
 /** Una opción de los grupos del resumen: valor, nombre y un dato chico (precio o descuento). */
 interface OpcionDeCompra<T extends string> {
@@ -153,7 +183,7 @@ export class Comprar {
   private readonly documento = inject(DOCUMENT);
 
   protected readonly rutaPrueba = RUTA_PRUEBA;
-  protected readonly zonas = ZONAS;
+  protected readonly provincias = PROVINCIAS;
   protected readonly opcionesDeServicios = OPCIONES_DE_SERVICIOS;
 
   private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
@@ -235,7 +265,7 @@ export class Comprar {
     telefono: ['', [Validators.maxLength(40)]],
     nombreCentro: ['', [textoRequerido, Validators.maxLength(150)]],
     ciudad: ['', [Validators.maxLength(100)]],
-    zonaHoraria: [ZONA_POR_DEFECTO, [Validators.required]],
+    provincia: [PROVINCIA_POR_DEFECTO, [Validators.required]],
     sitioWeb: [''],
   });
 
@@ -396,7 +426,7 @@ export class Comprar {
       telefono: opcional(v.telefono),
       nombreCentro: v.nombreCentro.trim(),
       ciudad: opcional(v.ciudad),
-      zonaHoraria: v.zonaHoraria,
+      zonaHoraria: zonaDeLaProvincia(v.provincia),
       sitioWeb: v.sitioWeb,
       ...this.terminos.campos(),
     };
