@@ -204,7 +204,8 @@ export class PagosPage {
   protected puedeReintentarAlta(pago: IntentoDePagoDePlataformaResponse): boolean {
     return (
       this.esCompra(pago) &&
-      (pago.causaRevision === IntentoDePagoDePlataformaResponseCausaRevisionEnum.ALTA_FALLIDA ||
+      ((pago.estadoCompra === 'A_REVISAR' &&
+        pago.causaRevision === IntentoDePagoDePlataformaResponseCausaRevisionEnum.ALTA_FALLIDA) ||
         pago.altaTrabada === true)
     );
   }
