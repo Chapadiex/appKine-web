@@ -336,10 +336,31 @@ app-pie-de-landing ::ng-deep .pie__marca p {
   font-size: var(--tipo-sm);
 }
 
-.panel > app-alerta,
-.compra > app-alerta {
+/*
+ * Aviso compacto en el renglón de la bajada: título y texto seguidos, letra chica, poco relleno.
+ * Mide ~2 renglones y el formulario sigue entrando en la pantalla.
+ */
+.panel > .compra__aviso {
+  display: flex;
+  gap: var(--esp-4);
+  margin-block: var(--esp-1) var(--esp-3);
+  padding: var(--esp-2) var(--esp-4);
+  font-size: var(--tipo-xs);
+  line-height: 1.4;
+}
+
+.panel > .compra__aviso ::ng-deep .alerta__cuerpo {
   display: block;
-  margin-block-end: var(--esp-6);
+}
+
+.panel > .compra__aviso ::ng-deep .alerta__titulo,
+.panel > .compra__aviso ::ng-deep p {
+  display: inline;
+  margin: 0;
+}
+
+.panel > .compra__aviso ::ng-deep .alerta__titulo::after {
+  content: ': ';
 }
 
 /* El asterisco de obligatorio: se explica una vez arriba; el lector de pantalla oye `required`. */
