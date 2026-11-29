@@ -32,33 +32,21 @@
 
 @media (min-width: 56.01rem) {
   /*
-   * Las tarjetas crecen hasta llenar el alto libre de la ventana y nunca quedan más chicas que su
-   * contenido: con los errores del formulario a la vista, la página se alarga en vez de cortarse.
+   * Las tarjetas miden lo que su contenido (la más alta manda) y el conjunto queda centrado en el
+   * alto libre de la ventana: ni huecos dentro de las tarjetas ni botones estirados.
    */
   .grilla {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: stretch;
   }
 
-  /*
-   * Los grupos van a distancia fija y lo que sobra de alto lo toman los botones (hasta 4rem):
-   * la tarjeta se ve pareja, sin huecos entre grupos.
-   */
+  /* Si el formulario es más alto, la diferencia se reparte parejo entre los grupos. */
   .resumen {
     display: flex;
     flex-direction: column;
-    gap: var(--esp-6);
-  }
-
-  .resumen > .elegir {
-    flex: 1 1 auto;
-    grid-template-rows: minmax(2.75rem, 4rem) auto;
-    align-content: start;
-  }
-
-  .resumen > .compra-total {
-    margin-block-start: auto;
+    justify-content: space-between;
+    gap: var(--esp-5);
   }
 
   .panel {
@@ -174,7 +162,7 @@
 .opcion:has(.opcion__radio:checked) {
   border-color: var(--color-landing-menta-texto);
   background: var(--color-landing-menta-texto);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-landing-menta) 60%, black);
+  box-shadow: 0 2px 8px color-mix(in srgb, black 22%, transparent);
   color: var(--color-landing-menta);
 }
 
