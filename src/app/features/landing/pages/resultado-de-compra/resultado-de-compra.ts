@@ -32,7 +32,13 @@ const INTERVALO_MS = 3000;
 const LIMITE_MS = 60_000;
 
 /** Estados en los que la compra ya no cambia sola: se deja de consultar. */
-const TERMINALES: ReadonlySet<string> = new Set(['LISTA', 'RECHAZADO', 'A_REVISAR', 'VENCIDA']);
+const TERMINALES: ReadonlySet<string> = new Set([
+  'LISTA',
+  'RECHAZADO',
+  'A_REVISAR',
+  'VENCIDA',
+  'DEVUELTA',
+]);
 
 type Situacion =
   | 'confirmando'
@@ -42,7 +48,8 @@ type Situacion =
   | 'revisando'
   | 'vencida'
   | 'sigue-confirmando'
-  | 'sin-pagar';
+  | 'sin-pagar'
+  | 'devuelta';
 
 interface Mensaje {
   readonly titulo: string;
@@ -125,6 +132,13 @@ export class ResultadoDeCompra {
           texto: 'Si querés comprar, empezá de nuevo desde la página principal.',
           icono: 'advertencia',
           tono: 'error',
+        };
+      case 'devuelta':
+        return {
+          titulo: 'Tu pago fue devuelto',
+          texto: 'Tu pago fue devuelto en Mercado Pago; no se creó el centro.',
+          icono: 'info',
+          tono: 'aviso',
         };
       case 'sin-pagar':
         return {
@@ -215,6 +229,8 @@ function situacionDe(estado: string): Situacion {
       return 'revisando';
     case 'VENCIDA':
       return 'vencida';
+    case 'DEVUELTA':
+      return 'devuelta';
     default:
       // ESPERANDO_PAGO y PROVISIONANDO: el pago se está confirmando o el centro se está creando.
       return 'confirmando';

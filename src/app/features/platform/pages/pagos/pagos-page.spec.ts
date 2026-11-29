@@ -196,4 +196,47 @@ describe('PagosPage', () => {
     httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
     expect(refrescar).toHaveBeenCalled();
   });
+
+  it('muestra la causa de revisión y sólo ofrece reintentar el alta con ALTA_FALLIDA', async () => {
+    const montoDistinto = {
+      ...pago('ref-7'),
+      origen: 'COMPRA',
+      estadoCompra: 'A_REVISAR',
+      causaRevision: 'MONTO_DISTINTO',
+    };
+    const devuelta = {
+      ...pago('ref-8', 'DEVUELTO'),
+      origen: 'COMPRA',
+      causaRevision: 'DEVUELTO',
+    };
+    const altaFallida = {
+      ...pago('ref-9'),
+      origen: 'COMPRA',
+      estadoCompra: 'A_REVISAR',
+      causaRevision: 'ALTA_FALLIDA',
+    };
+    const fixture = TestBed.createComponent(PagosPage);
+    fixture.detectChanges();
+    httpMock
+      .expectOne((r) => r.url === LISTADO)
+      .flush(pagina([montoDistinto, devuelta, altaFallida]));
+    await fixture.whenStable();
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
+
+    expect(filas[0].textContent).toContain('Mercado Pago informó otro monto');
+    expect(filas[0].querySelector('.pago__causa app-icono')).not.toBeNull();
+    expect(filas[0].textContent).not.toContain('Reintentar el alta');
+    expect(filas[0].textContent).toContain('Resolver sin cobro');
+    // Devuelto: ni reintento ni resolución, sólo la causa.
+    expect(filas[1].textContent).toContain('Devuelto en Mercado Pago');
+    expect(filas[1].textContent).not.toContain('Resolver sin cobro');
+    expect(filas[2].textContent).toContain('No se pudo crear el centro');
+    expect(filas[2].textContent).toContain('Reintentar el alta');
+
+    (fixture.componentInstance as unknown as Pagina)['reintentarAlta'](altaFallida);
+    httpMock
+      .expectOne(`${LISTADO}/ref-9/reintentar-alta`)
+      .flush({ title: 'x', status: 409 }, { status: 409, statusText: 'Conflict' });
+    httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([]));
+  });
 });

@@ -58,7 +58,7 @@ describe('LandingPage', () => {
     expect(enlace?.getAttribute('href')).toContain('sedes=mas-de-tres');
   });
 
-  it('"Comprar ahora" aparece sólo con precios y tipo de cambio, y lleva la selección', () => {
+  it('"Comprar ahora" aparece sólo con el pago en línea prendido, y lleva la selección', () => {
     const fixture = TestBed.createComponent(LandingPage);
     fixture.detectChanges();
     const raiz = fixture.nativeElement as HTMLElement;
@@ -66,6 +66,7 @@ describe('LandingPage', () => {
     const precios = {
       precios: [{ concepto: 'PLAN', codigo: 'BASE', servicios: 'KINESIOLOGIA', montoMensual: 15 }],
       escalones: [],
+      pagoEnLinea: true,
     };
 
     // Precios sin tipo de cambio: no hay qué cobrar en pesos.
@@ -73,6 +74,15 @@ describe('LandingPage', () => {
     fixture.detectChanges();
     expect(comprar()).toBeNull();
     expect(raiz.querySelector('.resultado__accion')?.textContent).toContain('Probalo gratis');
+
+    // Con tipo de cambio pero el pago en línea apagado: tampoco.
+    const apagado = TestBed.createComponent(LandingPage);
+    apagado.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/public/precios')
+      .flush({ ...precios, pagoEnLinea: false, tipoDeCambio: { arsPorUsd: 1000 } });
+    apagado.detectChanges();
+    expect((apagado.nativeElement as HTMLElement).querySelector('.resultado__comprar')).toBeNull();
 
     const otra = TestBed.createComponent(LandingPage);
     otra.detectChanges();

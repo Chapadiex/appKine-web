@@ -2,3 +2,10 @@
 .pago__referencia {
   font-variant-numeric: tabular-nums;
 }
+
+/* Causa de revisión: ícono y texto, nunca sólo color. */
+.pago__causa {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+}

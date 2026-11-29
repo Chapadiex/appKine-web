@@ -130,6 +130,12 @@
                       }
                       {{ marca(pago.estado).texto }}
                     </span>
+                    @if (causa(pago); as c) {
+                      <span class="pedido__dato-secundario pago__causa">
+                        <app-icono [nombre]="c.icono" />
+                        {{ c.texto }}
+                      </span>
+                    }
                     @if (pago.estado === 'A_REVISAR' && pago.motivoRevision) {
                       <span class="pedido__dato-secundario">{{ pago.motivoRevision }}</span>
                     }

@@ -167,6 +167,7 @@ describe('ResultadoDeCompra', () => {
     ['PAGO_PENDIENTE', 'Pago pendiente de acreditación'],
     ['A_REVISAR', 'Recibimos tu pago'],
     ['VENCIDA', 'Este enlace venció'],
+    ['DEVUELTA', 'Tu pago fue devuelto en Mercado Pago; no se creó el centro.'],
   ])('%s muestra «%s»', (estado, esperado) => {
     const { http, fixture } = crear({ ref: 'ref-1' });
     vi.advanceTimersByTime(0);

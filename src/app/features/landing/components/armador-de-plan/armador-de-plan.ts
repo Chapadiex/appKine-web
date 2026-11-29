@@ -114,11 +114,12 @@ export class ArmadorDePlan {
   });
 
   /**
-   * Lo elegido para `/comprar` (plan, servicios, IA y meses; nada de la persona), o `null` si no hay
-   * precios o tipo de cambio vigente: entonces "Comprar ahora" no aparece.
+   * Lo elegido para `/comprar` (plan, servicios, IA y meses; nada de la persona), o `null` si el
+   * servidor no admite el pago en línea (`pagoEnLinea`) o no hay precios ni tipo de cambio vigente:
+   * entonces "Comprar ahora" no aparece.
    */
   protected readonly compraEnLaDireccion = computed(() =>
-    this.cotizacion()?.totalArs == null
+    this.precios()?.pagoEnLinea !== true || this.cotizacion()?.totalArs == null
       ? null
       : seleccionEnLaDireccion({
           plan: this.recomendacion().plan.codigo,

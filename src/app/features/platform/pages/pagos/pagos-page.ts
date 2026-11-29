@@ -5,7 +5,7 @@ import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { ListarPagosDePlataformaRequestParams } from '../../../../api/generated/api/pagos.serviceInterface';
 import {
   IntentoDePagoDePlataformaResponse,
-  IntentoDePagoDePlataformaResponseEstadoCompraEnum,
+  IntentoDePagoDePlataformaResponseCausaRevisionEnum,
   IntentoDePagoDePlataformaResponseOrigenEnum,
 } from '../../../../api/generated/model/intento-de-pago-de-plataforma-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
@@ -18,7 +18,7 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
-import { Icono } from '../../../../shared/components/icono/icono';
+import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/icono';
 import {
   FILAS_POR_PAGINA_INICIAL,
   Paginacion,
@@ -41,6 +41,31 @@ const MAX_NOTA = 200;
 export const MENSAJE_CENTRO_SUSPENDIDO = 'Reactivá el centro antes de registrar el cobro.';
 /** Titulo del 409 del backend (`PagoDevueltoEnMercadoPagoException`, OrganizationProblemHandler). */
 const TITULO_PAGO_DEVUELTO = 'Pago devuelto en Mercado Pago';
+interface CausaDeRevision {
+  readonly texto: string;
+  readonly icono: NombreDeIcono;
+}
+
+/** Por qué una compra directa quedó a revisar o se cerró sola, en palabras de la persona. */
+const CAUSAS: Readonly<Record<string, CausaDeRevision>> = {
+  [IntentoDePagoDePlataformaResponseCausaRevisionEnum.MONTO_DISTINTO]: {
+    texto: 'Mercado Pago informó otro monto',
+    icono: 'economia',
+  },
+  [IntentoDePagoDePlataformaResponseCausaRevisionEnum.ALTA_FALLIDA]: {
+    texto: 'No se pudo crear el centro',
+    icono: 'error',
+  },
+  [IntentoDePagoDePlataformaResponseCausaRevisionEnum.DEVUELTO]: {
+    texto: 'Devuelto en Mercado Pago',
+    icono: 'repetir',
+  },
+  [IntentoDePagoDePlataformaResponseCausaRevisionEnum.SEGUNDO_PAGO]: {
+    texto: 'Segundo pago de la misma compra',
+    icono: 'advertencia',
+  },
+};
+
 export const MENSAJE_YA_NO_ESTA_A_REVISAR =
   'El pago ya no está a revisar. Actualizamos la lista para que veas cómo quedó.';
 
@@ -172,13 +197,21 @@ export class PagosPage {
     return pago.origen === IntentoDePagoDePlataformaResponseOrigenEnum.COMPRA;
   }
 
-  /** Alta que no terminó: la compra quedó a revisar o trabada. Sólo en compras directas. */
+  /**
+   * Alta que no terminó: el centro no se pudo crear (`ALTA_FALLIDA`) o quedó trabada. Sólo en
+   * compras directas; el backend rechaza el reintento por cualquier otra causa.
+   */
   protected puedeReintentarAlta(pago: IntentoDePagoDePlataformaResponse): boolean {
     return (
       this.esCompra(pago) &&
-      (pago.estadoCompra === IntentoDePagoDePlataformaResponseEstadoCompraEnum.A_REVISAR ||
+      (pago.causaRevision === IntentoDePagoDePlataformaResponseCausaRevisionEnum.ALTA_FALLIDA ||
         pago.altaTrabada === true)
     );
+  }
+
+  /** La causa de revisión con nombre para la persona, o `null` si no hay. */
+  protected causa(pago: IntentoDePagoDePlataformaResponse): CausaDeRevision | null {
+    return pago.causaRevision ? (CAUSAS[pago.causaRevision] ?? null) : null;
   }
 
   /** El menú de la fila: pagos a revisar y compras con el alta sin terminar. */
