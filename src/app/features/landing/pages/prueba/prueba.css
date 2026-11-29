@@ -83,8 +83,12 @@
   gap: clamp(1.25rem, 1rem + 1.5vw, 2rem);
 }
 
+/* El relleno va en variables: el aviso del formulario las usa para llegar a los bordes. */
 .panel {
-  padding: clamp(1.25rem, 1rem + 1.25vw, 2rem);
+  --panel-relleno-bloque: clamp(1.25rem, 1rem + 1.25vw, 2rem);
+  --panel-relleno-linea: clamp(1.25rem, 1rem + 1.25vw, 2rem);
+
+  padding: var(--panel-relleno-bloque) var(--panel-relleno-linea);
   border: var(--borde-fino) solid color-mix(in srgb, var(--lp-ink-900) 8%, transparent);
   border-radius: 20px;
   background: var(--lp-ink-0);
@@ -400,9 +404,13 @@ app-pie-de-landing ::ng-deep .pie__marca p {
     font-size: var(--tipo-sm);
   }
 
-  .resumen,
-  .panel {
+  .resumen {
     padding: var(--esp-6) var(--esp-7);
+  }
+
+  .panel {
+    --panel-relleno-bloque: var(--esp-6);
+    --panel-relleno-linea: var(--esp-7);
   }
 
   .resumen {

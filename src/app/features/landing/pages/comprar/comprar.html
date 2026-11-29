@@ -136,31 +136,32 @@
       </aside>
 
       <section class="panel" aria-labelledby="compra-titulo">
-        <h2 class="compra__titulo" id="compra-titulo">Tus datos</h2>
         @let actual = estado();
-        <!-- Un aviso ocupa el renglón de la bajada, compacto: el formulario no cambia de alto. -->
-        @if (noDisponible()) {
-          <app-alerta class="compra__aviso" tipo="advertencia" titulo="Compra no disponible">
-            <p>
-              La compra en línea no está disponible ahora; probá la
-              <a [routerLink]="rutaPrueba">prueba gratis</a> o escribinos a
-              <a href="mailto:administracion@akine.com">administracion&#64;akine.com</a>.
-            </p>
-          </app-alerta>
-        } @else if (actual.tipo === 'error') {
-          <app-alerta class="compra__aviso" tipo="error" [titulo]="actual.titulo">
-            <p>
-              {{ actual.mensaje }}
-              @if (espera.activa()) {
-                Podés volver a intentar en {{ espera.segundos() }} segundos.
-              }
-            </p>
-          </app-alerta>
-        } @else {
+        <div class="compra__encabezado">
+          <h2 class="compra__titulo" id="compra-titulo">Tus datos</h2>
           <p class="compra__bajada">
             Los campos con <span aria-hidden="true">*</span> son obligatorios.
           </p>
-        }
+          <!-- En escritorio el aviso ocupa el lugar de este encabezado: el formulario no se mueve. -->
+          @if (noDisponible()) {
+            <app-alerta class="compra__aviso" tipo="advertencia" titulo="Compra no disponible">
+              <p>
+                La compra en línea no está disponible ahora; probá la
+                <a [routerLink]="rutaPrueba">prueba gratis</a> o escribinos a
+                <a href="mailto:administracion@akine.com">administracion&#64;akine.com</a>.
+              </p>
+            </app-alerta>
+          } @else if (actual.tipo === 'error') {
+            <app-alerta class="compra__aviso" tipo="error" [titulo]="actual.titulo">
+              <p>
+                {{ actual.mensaje }}
+                @if (espera.activa()) {
+                  Podés volver a intentar en {{ espera.segundos() }} segundos.
+                }
+              </p>
+            </app-alerta>
+          }
+        </div>
 
         <form
           class="compra"

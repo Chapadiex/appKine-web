@@ -20,6 +20,17 @@
   <div class="pedido__encabezado">
     <h3 class="pedido__titulo" id="pedido-titulo">Pedí tu prueba</h3>
     <p class="pedido__bajada">Los campos con <span aria-hidden="true">*</span> son obligatorios.</p>
+    <!-- En escritorio el aviso ocupa el lugar de este encabezado: el formulario no se mueve. -->
+    @if (actual.tipo === 'error') {
+      <app-alerta class="pedido__aviso" tipo="error" [titulo]="actual.titulo">
+        <p>
+          {{ actual.mensaje }}
+          @if (espera.activa()) {
+            Podés volver a enviar en {{ espera.segundos() }} segundos.
+          }
+        </p>
+      </app-alerta>
+    }
   </div>
 
   <form
@@ -30,15 +41,6 @@
     novalidate
     aria-labelledby="pedido-titulo"
   >
-    @if (actual.tipo === 'error') {
-      <app-alerta tipo="error" [titulo]="actual.titulo">
-        <p>{{ actual.mensaje }}</p>
-        @if (espera.activa()) {
-          <p>Podés volver a enviar en {{ espera.segundos() }} segundos.</p>
-        }
-      </app-alerta>
-    }
-
     <div class="campo campo--3">
       <label for="pedido-nombre"
         >Nombre <span class="pedido__requerido" aria-hidden="true">*</span></label
@@ -103,7 +105,7 @@
       @if (mostrarError('email')) {
         <p class="campo__error pedido__error" id="pedido-email-error">
           <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-          >{{ errorDelServidor('email') ?? 'Escribí un correo válido: ahí te mandamos el acceso.' }}
+          >{{ errorDelServidor('email') ?? 'Escribí un correo válido.' }}
         </p>
       }
     </div>

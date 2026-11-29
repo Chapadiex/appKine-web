@@ -18,34 +18,73 @@
   text-wrap: balance;
 }
 
+.compra__encabezado {
+  --margen-del-encabezado: var(--esp-6);
+
+  margin-block-end: var(--margen-del-encabezado);
+}
+
 .compra__bajada {
-  margin: var(--esp-1) 0 var(--esp-6);
+  margin: var(--esp-1) 0 0;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
 
-/* Aviso compacto en el lugar de la bajada: título y texto seguidos, letra chica y poco relleno. */
-.panel > .compra__aviso {
-  display: flex;
+/*
+ * El aviso del servidor (no se pudo enviar, compra no disponible). Compacto: título y texto
+ * seguidos. En el teléfono va en el flujo, debajo del encabezado. En escritorio ocupa el lugar del
+ * encabezado de la tarjeta (lo tapa, a `--esp-3` de los bordes) sin ocupar lugar propio: el
+ * formulario no se mueve, así la tarjeta del plan no se estira ni la página se pasa de la
+ * pantalla. Si el texto pide más renglones de los que entran, crece hacia arriba.
+ */
+.compra__encabezado .compra__aviso {
+  flex: 1 1 100%;
+  align-items: center;
   gap: var(--esp-4);
-  margin-block: var(--esp-2) var(--esp-5);
+  margin: var(--esp-3) 0 0;
   padding: var(--esp-3) var(--esp-5);
+  border-color: color-mix(in srgb, var(--alerta-color) 40%, transparent);
+  border-radius: 14px;
   font-size: var(--tipo-xs);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
-.panel > .compra__aviso ::ng-deep .alerta__cuerpo {
+.compra__encabezado .compra__aviso ::ng-deep .alerta__cuerpo {
   display: block;
 }
 
-.panel > .compra__aviso ::ng-deep .alerta__titulo,
-.panel > .compra__aviso ::ng-deep p {
+.compra__encabezado .compra__aviso ::ng-deep .alerta__titulo,
+.compra__encabezado .compra__aviso ::ng-deep p {
   display: inline;
   margin: 0;
 }
 
-.panel > .compra__aviso ::ng-deep .alerta__titulo::after {
+.compra__encabezado .compra__aviso ::ng-deep .alerta__titulo::after {
   content: ': ';
+}
+
+.compra__encabezado .compra__aviso ::ng-deep .alerta__icono {
+  margin: 0;
+  font-size: var(--tipo-base);
+}
+
+@media (min-width: 56.01rem) {
+  .compra__encabezado {
+    position: relative;
+  }
+
+  .compra__encabezado .compra__aviso {
+    position: absolute;
+    inset-inline: calc(var(--esp-3) - var(--panel-relleno-linea, var(--esp-3)));
+    bottom: calc(var(--esp-3) - var(--margen-del-encabezado));
+    box-sizing: border-box;
+    min-height: calc(
+      100% + var(--panel-relleno-bloque, var(--esp-3)) + var(--margen-del-encabezado) - 2 *
+        var(--esp-3)
+    );
+    margin: 0;
+    padding-block: var(--esp-2);
+  }
 }
 
 /*
@@ -59,12 +98,85 @@
   row-gap: 0;
 }
 
-.compra > .campo {
-  margin-block-end: var(--esp-7);
-}
-
 .compra > .campo > label {
   margin-block-end: var(--esp-2);
+}
+
+/*
+ * El lugar del error. Cada campo deja debajo un margen del alto de un renglón. En escritorio el
+ * error (y la ayuda fija, si el campo la tiene) se pinta sobre ese margen sin ocupar lugar: el
+ * formulario mide lo mismo con errores o sin ellos, así la tarjeta del plan no se estira ni la
+ * página se pasa de la pantalla. Va en un renglón; si no entra se corta con puntos suspensivos (el
+ * lector de pantalla lo lee entero por aria-describedby). En el teléfono va en el flujo normal.
+ */
+.compra {
+  --alto-del-error: 1.125rem;
+}
+
+.compra > .campo {
+  margin-block-end: calc(var(--alto-del-error) + var(--esp-3));
+}
+
+.compra .compra__error,
+.compra .ayuda--fija {
+  margin-block: var(--esp-1) 0;
+  font-size: var(--tipo-xs);
+  line-height: var(--alto-del-error);
+}
+
+/*
+ * Un control con error lleva el borde más grueso (regla global). Acá ese grosor de más se dibuja
+ * con una sombra interior en vez de ensanchar el borde: se ve igual y el control no cambia de alto,
+ * así la fila no se mueve ni un píxel.
+ */
+.compra .campo :is(input, select, textarea)[aria-invalid='true'] {
+  border-width: var(--borde-fino);
+  box-shadow: inset 0 0 0 var(--borde-fino) var(--color-peligro);
+}
+
+/* El error ocupa el renglón de la ayuda fija, no se suma. */
+.compra .campo:has(.compra__error) .ayuda--fija {
+  display: none;
+}
+
+@media (min-width: 56.01rem) {
+  .compra > .campo,
+  .compra__cierre app-terminos-del-alta {
+    position: relative;
+  }
+
+  .compra .compra__error,
+  .compra .ayuda--fija,
+  .compra__cierre app-terminos-del-alta ::ng-deep .campo__error {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .compra .compra__error app-icono {
+    display: inline-block;
+    margin-inline-end: var(--esp-3);
+    vertical-align: -0.15em;
+    transform: none;
+  }
+
+  /* El error de los términos cae en el relleno de abajo del cierre. */
+  .compra__cierre {
+    padding-block-end: var(--esp-3);
+  }
+
+  /* Es una frase larga: puede seguir de largo hacia la derecha, por debajo del botón. */
+  .compra__cierre app-terminos-del-alta ::ng-deep .campo__error {
+    inset-inline: 0 auto;
+    margin-block: var(--esp-1) 0;
+    overflow: visible;
+    font-size: var(--tipo-xs);
+    line-height: var(--alto-del-error);
+  }
 }
 
 /*
@@ -146,12 +258,12 @@
 
 /* Pantallas bajas (una notebook al 125 % deja ~730 px útiles): un poco menos de aire. */
 @media (min-width: 56.01rem) and (max-height: 52rem) {
-  .compra__bajada {
-    margin-block-end: var(--esp-4);
+  .compra__encabezado {
+    --margen-del-encabezado: var(--esp-4);
   }
 
-  .compra > .campo {
-    margin-block-end: var(--esp-6);
+  .compra > .campo > label {
+    margin-block-end: var(--esp-1);
   }
 
   .compra__cierre {
