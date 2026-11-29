@@ -10,7 +10,7 @@
   </header>
 
   <main class="envoltura cuerpo">
-    <div class="encabezado">
+    <div class="encabezado compra-encabezado">
       <h1 class="titulo">Comprá tu plan y arrancá hoy.</h1>
       <p class="bajada">
         Pagás con Mercado Pago y te llega un correo para poner tu contraseña y entrar a tu centro.
@@ -19,52 +19,120 @@
 
     <div class="grilla">
       <aside class="resumen" aria-labelledby="resumen-titulo">
-        <span class="resumen__rotulo" id="resumen-titulo">Tu plan</span>
-        <b class="resumen__nombre">{{ plan().nombre }}</b>
-        <div class="resumen__topes">
-          @for (tope of plan().topes; track tope.que) {
-            <span class="resumen__tope"
-              ><b>{{ tope.cifra }}</b> {{ tope.que }}</span
-            >
-          }
-        </div>
-        <ul class="resumen__lista">
-          <li><app-icono nombre="servicios" />{{ servicios() }}</li>
-          <li [class.resumen__ia]="conIa()">
-            <app-icono nombre="chispa" />{{ conIa() ? 'Con IA' : 'Sin IA' }}
-          </li>
-        </ul>
+        <h2 class="visualmente-oculto" id="resumen-titulo">Armá tu plan</h2>
 
-        <div class="compra-meses">
-          <span class="compra-meses__pregunta" aria-hidden="true">¿Por cuántos meses?</span>
-          <app-segmentado
-            etiqueta="¿Por cuántos meses?"
-            [opciones]="opcionesDeMeses"
-            [valor]="'' + seleccion().meses"
-            [deshabilitado]="pagando()"
-            (valorChange)="elegirMeses($event)"
-          />
-        </div>
+        <fieldset class="elegir" [disabled]="pagando()">
+          <legend class="elegir__pregunta">Plan</legend>
+          <div class="elegir__opciones elegir__opciones--3">
+            @for (opcion of opcionesDePlan(); track opcion.valor) {
+              <label class="opcion">
+                <input
+                  class="opcion__radio"
+                  type="radio"
+                  name="compra-plan"
+                  [value]="opcion.valor"
+                  [checked]="opcion.valor === seleccion().plan"
+                  (change)="cambiar({ plan: opcion.valor })"
+                />
+                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+                @if (opcion.detalle) {
+                  <span class="opcion__detalle">{{ opcion.detalle }}</span>
+                }
+              </label>
+            }
+          </div>
+          <p class="elegir__nota" [title]="topesDelPlan()">
+            <b class="resumen__nombre">{{ plan().nombre }}</b>: {{ topesDelPlan() }}
+          </p>
+        </fieldset>
+
+        <fieldset class="elegir" [disabled]="pagando()">
+          <legend class="elegir__pregunta">Servicios</legend>
+          <div class="elegir__opciones elegir__opciones--3">
+            @for (opcion of opcionesDeServicios; track opcion.valor) {
+              <label class="opcion">
+                <input
+                  class="opcion__radio"
+                  type="radio"
+                  name="compra-servicios"
+                  [value]="opcion.valor"
+                  [checked]="opcion.valor === seleccion().servicios"
+                  (change)="cambiar({ servicios: opcion.valor })"
+                />
+                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="elegir" [disabled]="pagando()">
+          <legend class="elegir__pregunta">Inteligencia artificial</legend>
+          <div class="elegir__opciones elegir__opciones--2">
+            @for (opcion of opcionesDeIa(); track opcion.valor) {
+              <label class="opcion" [class.opcion--ia]="opcion.valor === 'si'">
+                <input
+                  class="opcion__radio"
+                  type="radio"
+                  name="compra-ia"
+                  [value]="opcion.valor"
+                  [checked]="opcion.valor === seleccion().ia"
+                  (change)="cambiar({ ia: opcion.valor })"
+                />
+                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+                @if (opcion.detalle) {
+                  <span class="opcion__detalle">{{ opcion.detalle }}</span>
+                }
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="elegir" [disabled]="pagando()">
+          <legend class="elegir__pregunta">¿Por cuántos meses?</legend>
+          <div class="elegir__opciones elegir__opciones--4">
+            @for (opcion of opcionesDeMeses(); track opcion.valor) {
+              <label class="opcion">
+                <input
+                  class="opcion__radio"
+                  type="radio"
+                  name="compra-meses"
+                  [value]="opcion.valor"
+                  [checked]="opcion.valor === '' + seleccion().meses"
+                  (change)="elegirMeses(opcion.valor)"
+                />
+                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+                @if (opcion.detalle) {
+                  <span class="opcion__detalle opcion__detalle--descuento">{{
+                    opcion.detalle
+                  }}</span>
+                }
+              </label>
+            }
+          </div>
+        </fieldset>
 
         <div class="compra-total" aria-live="polite" aria-atomic="true">
           @if (cotizacion(); as c) {
-            <p class="compra-total__mensual">
-              <b>{{ c.mensual }}</b> por mes
-            </p>
-            <p class="compra-total__monto">
-              Total: <b>{{ c.total }}</b>
+            <div class="compra-total__fila">
+              <span class="compra-total__rotulo">Total a pagar</span>
               @if (c.descuento > 0) {
                 <span class="compra-total__descuento">{{ c.descuento }} % de descuento</span>
               }
+            </div>
+            <div class="compra-total__fila compra-total__fila--montos">
+              <b class="compra-total__usd">{{ c.total }}</b>
+              <p class="compra-total__pesos">
+                <b>≈ {{ c.totalArs }}</b>
+                <span>en pesos, al cambio de hoy</span>
+              </p>
+            </div>
+            <p class="compra-total__notas">
+              {{ c.mensual }} por mes · IVA incluido · Una sola cuota
             </p>
-            <p class="compra-total__pesos">≈ {{ c.totalArs }} en pesos al tipo de cambio de hoy</p>
-            <p class="compra-total__notas">IVA incluido · Pago en una sola cuota</p>
           } @else if (cargandoPrecios()) {
             <p class="compra-total__notas">Calculando el total&hellip;</p>
           }
         </div>
-
-        <a class="resumen__cambiar" routerLink="/" fragment="prueba">Cambiar el plan</a>
       </aside>
 
       <section class="panel" aria-labelledby="compra-titulo">
@@ -195,7 +263,7 @@
             }
           </div>
 
-          <div class="campo campo--12">
+          <div class="campo campo--6">
             <label for="compra-nombreCentro"
               >Nombre del centro <span class="compra__requerido" aria-hidden="true">*</span></label
             >
@@ -219,7 +287,7 @@
             }
           </div>
 
-          <div class="campo campo--6">
+          <div class="campo campo--3">
             <label for="compra-ciudad">Ciudad (opcional)</label>
             <input
               id="compra-ciudad"
@@ -238,7 +306,7 @@
             }
           </div>
 
-          <div class="campo campo--6">
+          <div class="campo campo--3">
             <label for="compra-zonaHoraria"
               >Zona horaria <span class="compra__requerido" aria-hidden="true">*</span></label
             >
@@ -277,16 +345,13 @@
             />
           </div>
 
-          <div class="campo campo--12">
+          <div class="compra__cierre">
             <app-terminos-del-alta
               [terminos]="terminos"
               prefijo="compra"
               accion="comprar"
               [mostrarError]="faltanTerminos()"
             />
-          </div>
-
-          <div class="compra__acciones">
             <button type="submit" class="boton boton--grande" [disabled]="bloqueado()">
               @if (pagando()) {
                 Pasando a Mercado Pago&hellip;

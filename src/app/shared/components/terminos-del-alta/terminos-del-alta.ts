@@ -71,16 +71,29 @@ import { Alerta } from '../alerta/alerta';
     .campo .terminos__casilla {
       display: flex;
       align-items: center;
-      gap: var(--esp-4);
-      min-height: 1.5rem;
-      font-size: var(--tipo-xs);
+      gap: var(--esp-3);
+      min-height: 1.75rem;
+      color: var(--color-texto-fuerte);
+      font-size: var(--tipo-sm);
+      font-weight: var(--peso-medio);
+      cursor: pointer;
     }
 
+    /* La casilla nativa de 13 px se perdía al lado del texto: 20 px y con el color de acción. */
     .terminos__casilla input {
-      width: auto;
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
       min-height: 0;
       margin: 0;
       padding: 0;
+      accent-color: var(--color-accion-fondo);
+      cursor: pointer;
+    }
+
+    .campo .terminos__casilla + .ayuda {
+      margin-block-start: var(--esp-1);
+      padding-inline-start: calc(1.25rem + var(--esp-3));
     }
   `,
 })

@@ -83,8 +83,8 @@ describe('Comprar', () => {
     // (65 + 15) × 3 × 0,95 = 228
     expect(total).toContain('228');
     expect(total).toContain('5 % de descuento');
-    expect(total).toContain('en pesos al tipo de cambio de hoy');
-    expect(total).toContain('Pago en una sola cuota');
+    expect(total).toContain('en pesos, al cambio de hoy');
+    expect(total).toContain('Una sola cuota');
   });
 
   it('manda la selección y los datos con una clave de intento, y la reusa al reintentar', async () => {
@@ -255,6 +255,17 @@ describe('Comprar', () => {
     raiz.querySelector<HTMLInputElement>('input[type="radio"][value="12"]')!.click();
     harness.detectChanges();
     expect(raiz.querySelector('.compra-total')!.textContent).toContain('912');
+  });
+
+  it('cambiar el plan, los servicios o la IA recalcula el total y lo deja en la dirección', async () => {
+    const raiz = await abrir();
+    raiz.querySelector<HTMLInputElement>('input[name="compra-ia"][value="no"]')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toContain('ia=no');
+    // 65 × 3 × 0,95 = 185,25
+    expect(raiz.querySelector('.compra-total')!.textContent).toContain('185,25');
   });
 
   it('formulario incompleto: no envía y marca los campos', async () => {

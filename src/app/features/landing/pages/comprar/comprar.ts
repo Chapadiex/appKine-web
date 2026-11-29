@@ -32,16 +32,20 @@ import {
   leerTerminosVigentes,
 } from '../../../../core/models/terminos-vigentes';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
-import { OpcionChip } from '../../../../shared/components/chips/chips';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TerminosDelAlta } from '../../../../shared/components/terminos-del-alta/terminos-del-alta';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { crearEsperaPorLimite } from '../../../../shared/utils/espera-por-limite';
 import { esInitPointDeMercadoPago } from '../../../../shared/utils/init-point-de-mercado-pago';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { PieDeLanding } from '../../components/pie-de-landing/pie-de-landing';
-import { ServiciosElegidos, planPorCodigo } from '../../models/armador-de-plan';
+import {
+  CodigoDePlan,
+  ConIa,
+  PLANES,
+  ServiciosElegidos,
+  planPorCodigo,
+} from '../../models/armador-de-plan';
 import {
   SeleccionDeCompra,
   almacenDeLaCompra,
@@ -96,11 +100,25 @@ const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = 
   { valor: 'America/Argentina/Ushuaia', etiqueta: 'Ushuaia' },
 ];
 
-const NOMBRE_DE_SERVICIOS: Record<ServiciosElegidos, string> = {
-  kinesiologia: 'Kinesiología y rehabilitación',
-  actividades: 'Actividades y clases',
-  ambos: 'Ambos servicios',
+/** Una opción de los grupos del resumen: valor, nombre y un dato chico (precio o descuento). */
+interface OpcionDeCompra<T extends string> {
+  readonly valor: T;
+  readonly nombre: string;
+  readonly detalle?: string;
+}
+
+/** Los topes de cada plan, cortos: entran en un renglón y la tarjeta no cambia de alto. */
+const TOPES_EN_UNA_LINEA: Record<CodigoDePlan, string> = {
+  base: '1 sede · 2 profesionales · 20 pacientes',
+  crecimiento: 'Hasta 3 sedes · 6 profesionales · 60 pacientes',
+  red: 'Sedes a convenir · profesionales y pacientes sin tope',
 };
+
+const OPCIONES_DE_SERVICIOS: readonly OpcionDeCompra<ServiciosElegidos>[] = [
+  { valor: 'kinesiologia', nombre: 'Kinesiología' },
+  { valor: 'actividades', nombre: 'Actividades' },
+  { valor: 'ambos', nombre: 'Ambos' },
+];
 
 type Estado =
   | { readonly tipo: 'editando' }
@@ -110,7 +128,7 @@ type Estado =
 
 /**
  * Compra directa desde la landing, en `/comprar` (tramo B, `AKINE-compra-directa.md` §5): el plan
- * llega armado en la dirección (`?plan=…&servicios=…&ia=…&meses=…`), los meses se pueden cambiar acá,
+ * llega armado en la dirección (`?plan=…&servicios=…&ia=…&meses=…`) y todo se puede cambiar acá,
  * y con los datos de la persona y del centro se pasa a pagar a Mercado Pago. El servidor cotiza: el
  * total de la pantalla es orientativo y el cuerpo no lleva montos.
  *
@@ -123,15 +141,7 @@ type Estado =
 @Component({
   selector: 'app-comprar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    Alerta,
-    Icono,
-    Segmentado,
-    TerminosDelAlta,
-    PieDeLanding,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, Alerta, Icono, TerminosDelAlta, PieDeLanding],
   templateUrl: './comprar.html',
   styleUrls: ['../../landing-comun.css', '../prueba/prueba.css', './comprar.css'],
 })
@@ -144,22 +154,63 @@ export class Comprar {
 
   protected readonly rutaPrueba = RUTA_PRUEBA;
   protected readonly zonas = ZONAS;
-  protected readonly opcionesDeMeses: readonly OpcionChip[] = MESES_DEL_ARMADOR.map((m) => ({
-    valor: String(m),
-    etiqueta: m === 1 ? '1 mes' : `${m} meses`,
-  }));
+  protected readonly opcionesDeServicios = OPCIONES_DE_SERVICIOS;
 
   private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
   protected readonly seleccion = signal<SeleccionDeCompra>(
     leerSeleccion((clave) => this.parametros.get(clave)),
   );
   protected readonly plan = computed(() => planPorCodigo(this.seleccion().plan));
-  protected readonly servicios = computed(() => NOMBRE_DE_SERVICIOS[this.seleccion().servicios]);
-  protected readonly conIa = computed(() => this.seleccion().ia === 'si');
+  protected readonly topesDelPlan = computed(() => TOPES_EN_UNA_LINEA[this.seleccion().plan]);
 
   /** `undefined` mientras se leen los precios; `null` si no llegaron. */
   private readonly precios = signal<PreciosVigentesResponse | null | undefined>(undefined);
   protected readonly cargandoPrecios = computed(() => this.precios() === undefined);
+
+  /** Cada plan con su precio mensual para los servicios y la IA elegidos. */
+  protected readonly opcionesDePlan = computed((): readonly OpcionDeCompra<CodigoDePlan>[] => {
+    const precios = this.precios();
+    const s = this.seleccion();
+    return PLANES.map((p) => {
+      const c = precios ? cotizar(precios, p.codigo, s.servicios, s.ia, 1) : null;
+      return {
+        valor: p.codigo,
+        nombre: p.nombre,
+        detalle: c ? `${formatearDolares(c.mensual)}/mes` : undefined,
+      };
+    });
+  });
+
+  /** Sin IA o con IA, con lo que suma por mes. */
+  protected readonly opcionesDeIa = computed((): readonly OpcionDeCompra<ConIa>[] => {
+    const precios = this.precios();
+    const s = this.seleccion();
+    const sin = precios ? cotizar(precios, s.plan, s.servicios, 'no', 1) : null;
+    const con = precios ? cotizar(precios, s.plan, s.servicios, 'si', 1) : null;
+    const suma = sin && con && con.mensual > sin.mensual ? con.mensual - sin.mensual : null;
+    return [
+      { valor: 'no', nombre: 'Sin IA' },
+      {
+        valor: 'si',
+        nombre: 'Con IA',
+        detalle: suma !== null ? `+${formatearDolares(suma)}/mes` : undefined,
+      },
+    ];
+  });
+
+  /** Los meses con el descuento que corresponde a cada uno. */
+  protected readonly opcionesDeMeses = computed((): readonly OpcionDeCompra<string>[] => {
+    const precios = this.precios();
+    const s = this.seleccion();
+    return MESES_DEL_ARMADOR.map((m) => {
+      const c = precios ? cotizar(precios, s.plan, s.servicios, s.ia, m) : null;
+      return {
+        valor: String(m),
+        nombre: m === 1 ? '1 mes' : `${m} meses`,
+        detalle: c && c.porcentajeDescuento > 0 ? `−${c.porcentajeDescuento} %` : undefined,
+      };
+    });
+  });
 
   /** Sin precios o sin tipo de cambio no se puede comprar: el total en pesos es lo que se cobra. */
   protected readonly cotizacion = computed(() => {
@@ -255,8 +306,23 @@ export class Comprar {
 
   protected elegirMeses(valor: string | null): void {
     const meses = Number(valor);
-    if (!MESES_DEL_ARMADOR.includes(meses) || meses === this.seleccion().meses) return;
-    this.seleccion.update((s) => ({ ...s, meses }));
+    if (!MESES_DEL_ARMADOR.includes(meses)) return;
+    this.cambiar({ meses });
+  }
+
+  /** Cambia plan, servicios, IA o meses y lo deja en la dirección. */
+  protected cambiar(cambio: Partial<SeleccionDeCompra>): void {
+    if (this.pagando()) return;
+    const actual = this.seleccion();
+    const nueva = { ...actual, ...cambio };
+    if (
+      nueva.plan === actual.plan &&
+      nueva.servicios === actual.servicios &&
+      nueva.ia === actual.ia &&
+      nueva.meses === actual.meses
+    )
+      return;
+    this.seleccion.set(nueva);
     // La dirección refleja lo elegido: recargar o compartir el enlace no lo pierde.
     this.router
       .navigate([], {

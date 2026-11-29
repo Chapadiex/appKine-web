@@ -1,69 +1,331 @@
 /* El marco (cabecera, encabezado, resumen y panel) es el de /prueba: `prueba.css`. */
 
-.compra-meses {
+/*
+ * Todo entra en una pantalla de escritorio (1366×768 en adelante) sin desplazarse: encabezado de
+ * una línea, plan editable en la tarjeta verde y el formulario en cuatro filas. En el teléfono se
+ * apila y se desplaza como cualquier página.
+ */
+.cuerpo {
+  padding-block: clamp(1.25rem, 0.75rem + 1.5vw, 2rem);
+}
+
+/* Título y bajada en una fila (se parten en dos en pantallas angostas). */
+.compra-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-6);
+  max-width: none;
+  margin-block-end: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+}
+
+.compra-encabezado .titulo {
+  margin: 0;
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.25rem);
+}
+
+.compra-encabezado .bajada {
+  max-width: none;
+  margin: 0;
+  font-size: var(--tipo-base);
+}
+
+@media (min-width: 56.01rem) {
+  .grilla {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: stretch;
+    max-height: 46rem;
+  }
+
+  /* Los grupos se reparten el alto: sin huecos abajo de la tarjeta ni del formulario. */
+  .resumen {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel > .compra {
+    flex: 1;
+    align-content: space-between;
+  }
+}
+
+.resumen {
+  position: static;
+  align-content: start;
+  gap: var(--esp-5);
+  padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+.resumen__rotulo {
+  margin: 0;
+}
+
+.resumen__nombre {
+  font-size: inherit;
+  letter-spacing: 0;
+}
+
+/* --- Grupos de opciones sobre la tarjeta verde ---------------------------------------- */
+
+.elegir {
+  display: grid;
+  gap: var(--esp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.elegir__pregunta {
+  margin-block-end: var(--esp-2);
+  padding: 0;
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.elegir__opciones {
   display: grid;
   gap: var(--esp-3);
 }
 
-.compra-meses__pregunta {
-  font-size: var(--tipo-sm);
-  font-weight: var(--peso-medio);
+.elegir__opciones--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+.elegir__opciones--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.elegir__opciones--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Un solo renglón siempre: elegir otro plan no cambia el alto de la tarjeta. */
+.elegir__nota {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--tipo-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.92;
+}
+
+.opcion {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--esp-1);
+  min-height: 2.75rem;
+  padding: var(--esp-2) var(--esp-3);
+  border: var(--borde-fino) solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.opcion:hover {
+  border-color: color-mix(in srgb, currentColor 60%, transparent);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* El radio queda encima de la tarjeta, invisible: el lector de pantalla y el teclado lo usan. */
+.opcion__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcion:has(.opcion__radio:checked) {
+  border-color: var(--color-landing-menta-texto);
+  background: var(--color-landing-menta-texto);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-landing-menta) 60%, black);
+  color: var(--color-landing-menta);
+}
+
+.opcion:has(.opcion__radio:focus-visible) {
+  outline: 3px solid var(--color-landing-menta-texto);
+  outline-offset: 3px;
+}
+
+.opcion:has(.opcion__radio:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.opcion__nombre {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.2;
+}
+
+.opcion__nombre::before {
+  content: '✓ ';
+  display: none;
+}
+
+.opcion:has(.opcion__radio:checked) .opcion__nombre::before {
+  display: inline;
+}
+
+.opcion__detalle {
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-medio);
+  line-height: 1.2;
+  opacity: 0.9;
+}
+
+.opcion__detalle--descuento {
+  font-weight: var(--peso-fuerte);
+}
+
+.opcion--ia:has(.opcion__radio:checked) {
+  border-color: transparent;
+  background: linear-gradient(100deg, var(--color-ia-vivo-desde), var(--color-ia-vivo-hasta));
+  color: var(--color-ia-vivo-texto);
+}
+
+/* --- Total --------------------------------------------------------------------------- */
 
 .compra-total {
   display: grid;
-  gap: var(--esp-2);
-  padding-block-start: var(--esp-5);
-  border-block-start: var(--borde-fino) solid currentColor;
+  gap: var(--esp-3);
+  padding: var(--esp-5);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-landing-menta) 72%, black);
 }
 
 .compra-total p {
   margin: 0;
 }
 
-.compra-total__mensual {
-  font-size: var(--tipo-sm);
+.compra-total__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-4);
 }
 
-.compra-total__monto {
+.compra-total__fila--montos {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.compra-total__rotulo {
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.compra-total__usd {
+  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.5rem);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.compra-total__pesos {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--esp-2) var(--esp-4);
-  font-size: var(--tipo-lg);
+  gap: 0 var(--esp-3);
 }
 
-.compra-total__monto b {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+.compra-total__pesos b {
+  font-size: var(--tipo-lg);
   font-weight: var(--peso-fuerte);
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.compra-total__pesos span {
+  font-size: var(--tipo-xs);
+  opacity: 0.9;
 }
 
 .compra-total__descuento {
   padding: var(--esp-1) var(--esp-4);
   border-radius: 999px;
-  background: var(--color-landing-menta-texto);
-  color: var(--color-landing-menta);
+  background: var(--color-landing-accion);
+  color: var(--color-landing-accion-texto);
   font-size: var(--tipo-xs);
   font-weight: var(--peso-fuerte);
 }
 
-.compra-total__pesos,
 .compra-total__notas {
-  font-size: var(--tipo-sm);
-  text-wrap: pretty;
+  padding-block-start: var(--esp-3);
+  border-block-start: var(--borde-fino) solid color-mix(in srgb, currentColor 30%, transparent);
+  font-size: var(--tipo-xs);
+  opacity: 0.92;
+}
+
+/*
+ * El pie también entra en la pantalla: la página ocupa el alto de la ventana y el pie, más bajo
+ * que en la landing, queda al fondo.
+ */
+.prueba-pagina {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* El cuerpo llena el alto entre la cabecera y el pie, y las tarjetas lo usan entero. */
+.cuerpo {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Pie de una sola fila: logo y enlaces, sin la frase de la marca. */
+app-pie-de-landing ::ng-deep .pie {
+  padding-block: var(--esp-4);
+}
+
+app-pie-de-landing ::ng-deep .pie__fila {
+  align-items: center;
+}
+
+app-pie-de-landing ::ng-deep .pie__marca p {
+  display: none;
+}
+
+/* --- Formulario ---------------------------------------------------------------------- */
+
+.panel {
+  padding: clamp(1.25rem, 1rem + 1vw, 1.75rem) clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
 }
 
 .compra__titulo {
   margin: 0;
   color: var(--color-texto-fuerte);
-  font-size: var(--tipo-2xl);
+  font-size: var(--tipo-xl);
   font-weight: var(--peso-fuerte);
   text-wrap: balance;
 }
 
 .compra__bajada {
-  margin: var(--esp-3) 0 var(--esp-8);
+  margin: var(--esp-2) 0 var(--esp-5);
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
@@ -91,11 +353,25 @@
   transform: translateY(0.2em);
 }
 
-.compra__acciones {
-  margin-block-start: var(--esp-4);
+/* Términos a la izquierda y el botón a la derecha, en la misma fila. */
+.compra__cierre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4) var(--esp-6);
+  margin-block-start: var(--esp-2);
 }
 
-.compra__acciones .boton {
+.compra__cierre app-terminos-del-alta {
+  flex: 1 1 100%;
+}
+
+.compra__cierre .boton {
+  margin-inline-start: auto;
+}
+
+.compra__cierre .boton {
   min-height: 3rem;
   padding-inline: var(--esp-8);
   border-radius: var(--radio-pastilla);
@@ -106,4 +382,90 @@
 .compra input,
 .compra select {
   font-size: max(1rem, 1em);
+}
+
+@media (max-width: 40rem) {
+  .elegir__opciones--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compra__cierre .boton {
+    width: 100%;
+  }
+}
+
+/*
+ * El formulario mide ~40rem y la grilla global, por debajo de 52rem, duplica cada campo (uno por
+ * fila). Acá el reparto es fijo para que entre en cuatro filas: nombre | apellido, correo |
+ * teléfono, centro | ciudad | zona. En el teléfono, uno por fila.
+ */
+@container (min-width: 30rem) {
+  .compra > .campo--3 {
+    grid-column: span 3;
+  }
+
+  .compra > .campo--4 {
+    grid-column: span 4;
+  }
+
+  .compra > .campo--6 {
+    grid-column: span 6;
+  }
+
+  .compra > .campo--8 {
+    grid-column: span 8;
+  }
+}
+
+/*
+ * Pantallas bajas (una notebook al 125 % deja ~730 px útiles): todo se aprieta un poco para que
+ * entren la tarjeta, el formulario y el pie sin desplazarse.
+ */
+@media (min-width: 56.01rem) and (max-height: 52rem) {
+  .cuerpo {
+    padding-block: var(--esp-4);
+  }
+
+  .compra-encabezado {
+    margin-block-end: var(--esp-4);
+  }
+
+  .compra-encabezado .titulo {
+    font-size: var(--tipo-2xl);
+  }
+
+  .compra-encabezado .bajada {
+    font-size: var(--tipo-sm);
+  }
+
+  .resumen {
+    gap: var(--esp-3);
+    padding: var(--esp-5) var(--esp-6);
+  }
+
+  .panel {
+    padding: var(--esp-5) var(--esp-7);
+  }
+
+  .opcion {
+    min-height: 2.5rem;
+    padding-block: var(--esp-1);
+  }
+
+  .compra-total {
+    gap: var(--esp-2);
+    padding: var(--esp-3) var(--esp-5);
+  }
+
+  .compra-total__usd {
+    font-size: 1.75rem;
+  }
+
+  .compra-total__notas {
+    padding-block-start: var(--esp-2);
+  }
+
+  .compra__bajada {
+    margin-block-end: var(--esp-3);
+  }
 }
