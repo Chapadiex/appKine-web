@@ -180,7 +180,7 @@ describe('LandingPage', () => {
     fixture.detectChanges();
     expect(irA).toHaveBeenCalled();
     expect(raiz.querySelector('#menu-movil')).toBeNull();
-    expect(document.activeElement?.id).toBe('planes');
+    expect(document.activeElement?.id).toBe('planes-titulo');
 
     // Escape también lo cierra.
     menu.click();

@@ -181,11 +181,13 @@
     </section>
 
     <!-- 4. Producto: bento ----------------------------------------------------------------->
-    <section class="sec" id="producto" tabindex="-1" aria-labelledby="producto-titulo">
+    <section class="sec" id="producto" aria-labelledby="producto-titulo">
       <div class="cont">
         <header class="sec__cabecera aparece">
           <p class="sec__rotulo">Producto</p>
-          <h2 class="sec__titulo" id="producto-titulo">Todo el día del centro, en un solo lugar</h2>
+          <h2 class="sec__titulo" id="producto-titulo" tabindex="-1">
+            Todo el día del centro, en un solo lugar
+          </h2>
           <p class="sec__bajada">
             Seis módulos que comparten los mismos datos: lo que carga la recepción lo ve el
             profesional, y lo que se atiende llega solo a la caja.
@@ -313,13 +315,15 @@
     </section>
 
     <!-- 6. IA ------------------------------------------------------------------------------>
-    <section class="sec sec--oscura" id="ia" tabindex="-1" aria-labelledby="ia-titulo">
+    <section class="sec sec--oscura" id="ia" aria-labelledby="ia-titulo">
       <div class="cont ia">
         <div class="ia__texto aparece">
           <p class="sec__rotulo sec__rotulo--ia">
             <app-icono nombre="chispa" /> Inteligencia artificial
           </p>
-          <h2 class="sec__titulo" id="ia-titulo">Preguntale a tu centro lo que quieras</h2>
+          <h2 class="sec__titulo" id="ia-titulo" tabindex="-1">
+            Preguntale a tu centro lo que quieras
+          </h2>
           <p class="sec__bajada">
             La IA lee tu agenda, tus pacientes y tu caja, y te avisa qué conviene mirar. Responde y
             propone; decidís vos.
@@ -412,11 +416,13 @@
     </section>
 
     <!-- 8. Planes -------------------------------------------------------------------------->
-    <section class="sec" id="planes" tabindex="-1" aria-labelledby="planes-titulo">
+    <section class="sec" id="planes" aria-labelledby="planes-titulo">
       <div class="cont">
         <header class="sec__cabecera sec__cabecera--centro aparece">
           <p class="sec__rotulo">Planes</p>
-          <h2 class="sec__titulo" id="planes-titulo">Un plan según el tamaño de tu centro</h2>
+          <h2 class="sec__titulo" id="planes-titulo" tabindex="-1">
+            Un plan según el tamaño de tu centro
+          </h2>
           <p class="sec__bajada">
             Los tres planes traen lo mismo; cambian las sedes, los profesionales y los pacientes.
           </p>
@@ -571,11 +577,11 @@
     </section>
 
     <!-- 10. Preguntas ---------------------------------------------------------------------->
-    <section class="sec" id="faq" tabindex="-1" aria-labelledby="faq-titulo">
+    <section class="sec" id="faq" aria-labelledby="faq-titulo">
       <div class="cont faq">
         <header class="sec__cabecera aparece">
           <p class="sec__rotulo">Preguntas frecuentes</p>
-          <h2 class="sec__titulo" id="faq-titulo">Lo que suelen preguntarnos</h2>
+          <h2 class="sec__titulo" id="faq-titulo" tabindex="-1">Lo que suelen preguntarnos</h2>
           <p class="sec__bajada">
             ¿Otra duda? Escribinos a
             <a [href]="correoDeContacto">{{ contacto }}</a>.

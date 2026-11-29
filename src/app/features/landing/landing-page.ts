@@ -575,7 +575,8 @@ export class LandingPage {
 
   /**
    * Lleva a una sección con desplazamiento suave (o directo, si la persona pidió menos
-   * movimiento). El enlace conserva su `href` real: sin JavaScript sigue navegando al ancla.
+   * movimiento) y deja el foco en su título: quien navega con teclado ve el anillo ahí y sigue
+   * desde ese punto. El enlace conserva su `href` real: sin JavaScript sigue navegando al ancla.
    */
   protected irA(ancla: string, evento: Event): void {
     const destino = this.documento.getElementById(ancla);
@@ -586,7 +587,7 @@ export class LandingPage {
     const sinMovimiento =
       ventana?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     destino.scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth', block: 'start' });
-    destino.focus({ preventScroll: true });
+    this.documento.getElementById(`${ancla}-titulo`)?.focus({ preventScroll: true });
   }
 
   protected alternarPregunta(indice: number): void {

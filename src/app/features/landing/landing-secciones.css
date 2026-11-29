@@ -11,10 +11,6 @@
   scroll-margin-top: var(--lp-cab);
 }
 
-.sec:focus {
-  outline: none;
-}
-
 /* Banda blanca: alterna con el fondo de color de la página. */
 .sec--banda {
   border-block: 1px solid var(--lp-borde);
@@ -55,6 +51,12 @@
   letter-spacing: -0.02em;
   line-height: 1.12;
   text-wrap: balance;
+}
+
+/* La navegación interna deja el foco en el título: el anillo va un poco separado del texto. */
+.sec .sec__titulo:focus-visible {
+  outline-offset: 6px;
+  border-radius: 8px;
 }
 
 .sec__bajada {
