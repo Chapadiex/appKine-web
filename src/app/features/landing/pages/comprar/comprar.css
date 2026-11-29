@@ -31,14 +31,20 @@
 }
 
 @media (min-width: 56.01rem) {
+  /*
+   * Las tarjetas crecen hasta llenar el alto libre de la ventana y nunca quedan más chicas que su
+   * contenido: con los errores del formulario a la vista, la página se alarga en vez de cortarse.
+   */
   .grilla {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: stretch;
-    max-height: 46rem;
   }
 
-  /* Los grupos se reparten el alto: sin huecos abajo de la tarjeta ni del formulario. */
+  /*
+   * Los grupos se reparten el alto de la tarjeta, con el total al fondo. Los errores del
+   * formulario ya no lo agrandan (ocupan el aire entre filas), así que los espacios quedan parejos.
+   */
   .resumen {
     display: flex;
     flex-direction: column;
@@ -52,7 +58,7 @@
 
   .panel > .compra {
     flex: 1;
-    align-content: space-between;
+    align-content: start;
   }
 }
 
@@ -464,4 +470,56 @@ app-pie-de-landing ::ng-deep .pie__marca p {
   .compra__bajada {
     margin-block-end: var(--esp-3);
   }
+}
+
+/*
+ * Los errores no empujan nada: van en el espacio reservado debajo de cada campo (la separación
+ * entre filas), así el formulario mide lo mismo con errores o sin ellos y la página no crece.
+ * El del correo ocupa el lugar de la ayuda.
+ */
+/*
+ * La grilla global parte cada campo en sub-filas (etiqueta, control, ayuda, error) y el row-gap se
+ * suma en cada una: 20 separaciones. Acá va en 0 y cada campo se separa con su margen, que es
+ * justo el lugar donde se pinta el error.
+ */
+.compra {
+  row-gap: 0;
+}
+
+.compra > .campo {
+  position: relative;
+  margin-block-end: var(--esp-8);
+}
+
+.compra .compra__error {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  margin: var(--esp-1) 0 0;
+  font-size: var(--tipo-xs);
+  line-height: 1.3;
+}
+
+.compra .campo:has(.compra__error) .ayuda--fija {
+  visibility: hidden;
+}
+
+.compra__cierre app-terminos-del-alta {
+  position: relative;
+}
+
+.compra__cierre app-terminos-del-alta ::ng-deep .campo__error {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  margin: var(--esp-1) 0 0;
+  font-size: var(--tipo-xs);
+  line-height: 1.3;
+}
+
+/* El correo tiene ayuda fija: su error se pinta en ese mismo renglón, no debajo. */
+.compra .campo:has(.ayuda--fija) .compra__error {
+  top: auto;
+  bottom: 0;
+  margin: 0;
 }
