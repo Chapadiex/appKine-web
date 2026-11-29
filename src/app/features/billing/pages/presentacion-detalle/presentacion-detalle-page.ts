@@ -46,6 +46,7 @@ import { medioEnPalabras } from '../../models/etiquetas-de-cobro';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
@@ -111,6 +112,7 @@ interface ResumenDePaciente {
     CabeceraDePagina,
     PanelLateral,
     Alerta,
+    Icono,
     Ayuda,
     NgTemplateOutlet,
     ColumnaOrdenable,
@@ -218,6 +220,14 @@ export class PresentacionDetallePage {
   protected readonly enCurso = computed(() => estaEnCurso(this.lote()));
   protected readonly admiteFactura = computed(() => admiteFactura(this.lote()));
   protected readonly items = computed<readonly PresentacionItem[]>(() => this.lote()?.items ?? []);
+
+  /**
+   * Cuantas prestaciones del lote van sin el documento de la obra social (0.202.0). Avisa y no
+   * bloquea: `undefined` (el servidor no lo dijo) no cuenta como faltante.
+   */
+  protected readonly sinDocumento = computed(
+    () => this.items().filter((item) => item.documentoOficial === false).length,
+  );
 
   /** Filtro de la tabla del lote por estado de la prestacion. Vacio = todas. */
   protected readonly filtroDeItem = signal<string>('');

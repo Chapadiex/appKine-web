@@ -1,0 +1,192 @@
+<section class="documentos-de-prestacion" [attr.aria-labelledby]="id + '-titulo'">
+  <div class="titulo-con-ayuda">
+    <h3 class="documentos-de-prestacion__titulo" [id]="id + '-titulo'">
+      Documento de la obra social
+    </h3>
+    <app-ayuda titulo="Documento de la obra social">
+      <p>
+        Es el papel que la obra social pide para pagar la atención: la orden médica, la
+        autorización, el bono o la planilla de asistencia. Podés adjuntarlo como archivo o sacarle
+        una foto.
+      </p>
+      <p>Si falta, se puede atender y presentar igual; la liquidación lo va a marcar.</p>
+    </app-ayuda>
+  </div>
+
+  <div aria-live="polite">
+    @switch (estado()) {
+      @case ('cargando') {
+        <p class="estado estado--cargando">Buscando los documentos&hellip;</p>
+      }
+      @case ('error') {
+        <app-alerta tipo="error" titulo="No pudimos leer los documentos">
+          <p>{{ mensajeDeCarga() }}</p>
+          <p class="alerta__acciones">
+            <button type="button" class="boton boton--secundario boton--chico" (click)="cargar()">
+              Reintentar
+            </button>
+          </p>
+        </app-alerta>
+      }
+    }
+  </div>
+
+  @if (faltaElDocumento()) {
+    <app-alerta tipo="advertencia">
+      <p>
+        Esta prestación no tiene el documento de la obra social. Podés atender y presentar igual.
+      </p>
+    </app-alerta>
+  } @else if (estado() === 'listo' && documentos().length === 0) {
+    <p class="ayuda ayuda--fija">Todavía no hay ningún documento adjunto.</p>
+  }
+
+  @if (documentos().length > 0) {
+    <ul class="documentos-de-prestacion__lista">
+      @for (documento of documentos(); track documento.id) {
+        <li class="documentos-de-prestacion__item">
+          <app-icono nombre="documento" />
+          <span class="documentos-de-prestacion__textos">
+            <span class="documentos-de-prestacion__tipo">{{ nombreDeTipo(documento.tipo) }}</span>
+            <span class="documentos-de-prestacion__nombre" [title]="nombreDe(documento)">{{
+              nombreDe(documento)
+            }}</span>
+          </span>
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="abrir(documento)"
+          >
+            Abrir<span class="visualmente-oculto"> {{ nombreDe(documento) }}</span>
+          </button>
+          @if (puedeEditar()) {
+            <button type="button" class="boton-texto" (click)="pedirQuitar(documento)">
+              Quitar<span class="visualmente-oculto"> {{ nombreDe(documento) }}</span>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (porQuitar(); as documento) {
+    <div class="documentos-de-prestacion__quitar">
+      @if (errorAlQuitar(); as mensaje) {
+        <app-alerta tipo="error" titulo="No pudimos quitar el documento">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+      <app-confirmacion-con-motivo
+        [idCampo]="id + '-motivo'"
+        [titulo]="'Quitar ' + nombreDe(documento)"
+        etiqueta="Motivo (obligatorio)"
+        ayuda="El documento deja de contar para la obra social. El motivo queda registrado."
+        textoError="Escribí por qué lo quitás: es obligatorio."
+        textoConfirmar="Quitar el documento"
+        [enviando]="quitando()"
+        (confirmado)="quitar($event)"
+        (cancelado)="cancelarQuitar()"
+      />
+    </div>
+  } @else if (puedeEditar()) {
+    <form class="documentos-de-prestacion__alta" (submit)="$event.preventDefault(); adjuntar()">
+      <div class="campo">
+        <label [attr.for]="id + '-tipo'">Qué documento es</label>
+        <select
+          [id]="id + '-tipo'"
+          [name]="id + '-tipo'"
+          [value]="tipo()"
+          (change)="elegirTipo($any($event.target).value)"
+        >
+          @for (opcion of tipos; track opcion.valor) {
+            <option [value]="opcion.valor" [selected]="opcion.valor === tipo()">
+              {{ opcion.etiqueta }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="campo">
+        <span class="documentos-de-prestacion__rotulo" [id]="id + '-archivo-rotulo'">Archivo</span>
+        <div class="documentos-de-prestacion__archivo">
+          @if (archivo(); as elegido) {
+            <span class="documentos-de-prestacion__elegido">
+              <app-icono nombre="documento" />
+              <span class="documentos-de-prestacion__nombre">{{ elegido.name }}</span>
+              <span class="ayuda">{{ tamanoEnPalabras(elegido.size) }}</span>
+            </span>
+          }
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="selector.click()"
+          >
+            <app-icono nombre="subir" /> {{ archivo() ? 'Cambiar archivo' : 'Elegir archivo' }}
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="camara.click()"
+          >
+            <app-icono nombre="camara" /> Sacar foto
+          </button>
+        </div>
+        <input
+          #selector
+          type="file"
+          class="visualmente-oculto"
+          tabindex="-1"
+          accept="application/pdf,image/png,image/jpeg"
+          [attr.aria-labelledby]="id + '-archivo-rotulo'"
+          [attr.aria-describedby]="
+            errorDeSubida() ? id + '-archivo-ayuda ' + id + '-archivo-error' : id + '-archivo-ayuda'
+          "
+          [attr.aria-invalid]="errorDeSubida() ? 'true' : null"
+          (change)="elegirArchivo($event.target)"
+        />
+        <input
+          #camara
+          type="file"
+          class="visualmente-oculto"
+          tabindex="-1"
+          aria-hidden="true"
+          accept="image/jpeg,image/png"
+          capture="environment"
+          (change)="elegirArchivo($event.target)"
+        />
+        <p class="ayuda ayuda--fija" [id]="id + '-archivo-ayuda'">PDF, PNG o JPEG.</p>
+        @if (errorDeSubida(); as mensaje) {
+          <p class="campo__error" [id]="id + '-archivo-error'" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+
+      <div class="campo">
+        <label [attr.for]="id + '-nombre'"
+          >Título <span class="campo__opcional">(opcional)</span></label
+        >
+        <input
+          [id]="id + '-nombre'"
+          [name]="id + '-nombre'"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          [value]="titulo()"
+          (input)="titulo.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="acciones">
+        <button
+          type="submit"
+          class="boton boton--secundario"
+          [disabled]="enviando() || archivo() === null"
+        >
+          Adjuntar
+        </button>
+        @if (archivo() === null) {
+          <span class="ayuda">Elegí un archivo o sacá una foto para adjuntar.</span>
+        }
+      </div>
+    </form>
+  }
+</section>

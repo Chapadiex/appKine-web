@@ -1,9 +1,12 @@
+import { PrepagoDeRecepcionEstadoEnum } from '../../../api/generated/model/prepago-de-recepcion';
 import {
   RecepcionEstadoEnum,
   RecepcionModalidadEnum,
 } from '../../../api/generated/model/recepcion';
 import {
   admiteParticular,
+  cobroDeRecepcion,
+  importeCorto,
   admiteRetiro,
   llegadaVigente,
   nombreDeEstadoDeRecepcion,
@@ -81,5 +84,26 @@ describe('etiquetas de recepción', () => {
     expect(admiteRetiro({ estado: RecepcionEstadoEnum.EN_ESPERA })).toBe(true);
     expect(admiteRetiro({ estado: RecepcionEstadoEnum.LLAMADA })).toBe(false);
     expect(admiteRetiro({ estado: RecepcionEstadoEnum.VALIDADA })).toBe(false);
+  });
+});
+
+describe('cobroDeRecepcion (contrato 0.202.0)', () => {
+  it('sin nada que cobrar no dice nada', () => {
+    expect(cobroDeRecepcion(undefined)).toBeNull();
+    expect(
+      cobroDeRecepcion({ estado: PrepagoDeRecepcionEstadoEnum.NO_EXIGIDO, obligatorio: false }),
+    ).toBeNull();
+  });
+
+  it('un importe con centavos los muestra, y una moneda desconocida no rompe', () => {
+    expect(importeCorto(2500.5, 'ARS')).toMatch(/2\.500,50/);
+    expect(importeCorto(100, 'NO-ES')).toBe('100 NO-ES');
+    expect(importeCorto(undefined, 'ARS')).toBe('');
+  });
+
+  it('cobrado sin importe dice solo "Cobrado"', () => {
+    expect(
+      cobroDeRecepcion({ estado: PrepagoDeRecepcionEstadoEnum.REGISTRADO, obligatorio: false }),
+    ).toEqual({ estado: 'cobrado', marca: 'Cobrado', detalle: '' });
   });
 });

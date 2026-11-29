@@ -680,6 +680,32 @@ describe('PresentacionDetallePage', () => {
     return fixture;
   }
 
+  it('avisa cuántas prestaciones van sin documento de la obra social, sin bloquear', async () => {
+    const fixture = await montarBorrador({ confirmable: true, hallazgos: [] });
+    // `undefined` no cuenta como faltante: sin el dato no se marca nada.
+    expect(fixture.nativeElement.textContent).not.toContain('Sin documento');
+
+    apretar(fixture, 'Agregar la deuda 9002');
+    httpMock.expectOne(`${DETALLE}/items`).flush({ id: 502 });
+    await responderBorrador(
+      fixture,
+      {
+        ...BORRADOR,
+        items: [
+          { ...ITEM, documentoOficial: false },
+          { ...ITEM, id: 502, documentoOficial: true },
+          { ...ITEM, id: 503, documentoOficial: false },
+        ],
+      },
+      [],
+    );
+
+    const texto = fixture.nativeElement.textContent ?? '';
+    expect(texto).toContain('2 prestaciones van sin documento de la obra social.');
+    expect(texto).toContain('Podés presentar igual.');
+    expect(texto.match(/Sin documento/g)).toHaveLength(2);
+  });
+
   async function montarBorrador(
     validacion: object,
   ): Promise<ComponentFixture<PresentacionDetallePage>> {

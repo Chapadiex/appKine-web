@@ -659,16 +659,24 @@ export class SchedulingApi {
     });
   }
 
-  /** Pasa a la sala de espera una recepcion `VALIDADA` u `OBSERVADA`. */
+  /**
+   * Pasa a la sala de espera una recepcion `VALIDADA` u `OBSERVADA`.
+   *
+   * <p>Si el centro cobra antes de atender y falta el cobro, responde 409 `cobro-previo-pendiente`
+   * (con `importeSugerido` y `moneda`). `motivoSinCobro` es la excepcion que autoriza quien
+   * administra la sede (contrato 0.202.0).
+   */
   pasarAEspera(
     consultorioId: number,
     turnoId: number,
     expectedVersion: number,
+    motivoSinCobro?: string,
   ): Observable<Recepcion> {
     return this.recepcion.pasarAEsperaRecepcion({
       consultorioId,
       turnoId,
-      transicionDeRecepcion: { expectedVersion },
+      pasarAEspera:
+        motivoSinCobro === undefined ? { expectedVersion } : { expectedVersion, motivoSinCobro },
     });
   }
 
