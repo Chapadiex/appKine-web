@@ -42,13 +42,23 @@
   }
 
   /*
-   * Los grupos se reparten el alto de la tarjeta, con el total al fondo. Los errores del
-   * formulario ya no lo agrandan (ocupan el aire entre filas), así que los espacios quedan parejos.
+   * Los grupos van a distancia fija y lo que sobra de alto lo toman los botones (hasta 4rem):
+   * la tarjeta se ve pareja, sin huecos entre grupos.
    */
   .resumen {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    gap: var(--esp-6);
+  }
+
+  .resumen > .elegir {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(2.75rem, 4rem) auto;
+    align-content: start;
+  }
+
+  .resumen > .compra-total {
+    margin-block-start: auto;
   }
 
   .panel {
