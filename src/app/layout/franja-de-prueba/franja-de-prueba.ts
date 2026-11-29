@@ -150,11 +150,12 @@ export class FranjaDePrueba {
   protected readonly puedePagar = computed(() => this.permisos.tiene(PERMISO_TENANT_UPDATE));
 
   /** Mientras no haya cobro online, contratar es escribirle a la plataforma. */
-  protected readonly contacto = 'mailto:hola@akine.app?subject=Quiero%20contratar%20AKINE';
+  protected readonly contacto =
+    'mailto:administracion@akine.com?subject=Quiero%20contratar%20AKINE';
 
   /** Mientras no haya cobro online, renovar es avisarle el pago a la plataforma. */
   protected readonly pago =
-    'mailto:hola@akine.app?subject=Pago%20de%20la%20suscripci%C3%B3n%20AKINE';
+    'mailto:administracion@akine.com?subject=Pago%20de%20la%20suscripci%C3%B3n%20AKINE';
 
   protected fecha(instante: string): string {
     return FECHA.format(new Date(instante));
