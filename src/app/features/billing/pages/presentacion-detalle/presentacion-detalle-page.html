@@ -155,6 +155,18 @@
         </button>
       </app-estado-vacio>
     } @else {
+      @if (sinDocumento(); as cuantas) {
+        <app-alerta tipo="info">
+          <p>
+            @if (cuantas === 1) {
+              1 prestación va sin documento de la obra social.
+            } @else {
+              {{ cuantas }} prestaciones van sin documento de la obra social.
+            }
+            Podés presentar igual.
+          </p>
+        </app-alerta>
+      }
       <div
         class="tabla-scroll"
         tabindex="0"
@@ -217,6 +229,14 @@
                         <li><b>Aviso:</b> {{ a }}</li>
                       }
                     </ul>
+                  }
+                  @if (item.documentoOficial === false) {
+                    <!-- 0.202.0: avisa, no bloquea. Con texto e icono, no solo con color. -->
+                    <span class="marca-estado marca-estado--suspendida">
+                      <app-icono nombre="documento" />Sin documento<span class="visualmente-oculto">
+                        de la obra social</span
+                      >
+                    </span>
                   }
                   @if (item.motivoDebito) {
                     <p class="ayuda ayuda--fija">Débito: {{ item.motivoDebito }}</p>

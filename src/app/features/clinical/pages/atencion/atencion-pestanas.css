@@ -210,3 +210,10 @@
     overflow: visible;
   }
 }
+
+/* El documento de la obra social, al pie del cierre: separado de lo clinico por una linea. */
+.atencion__documentos {
+  margin-top: var(--esp-6);
+  padding-top: var(--esp-5);
+  border-top: var(--borde-fino) solid var(--color-borde);
+}

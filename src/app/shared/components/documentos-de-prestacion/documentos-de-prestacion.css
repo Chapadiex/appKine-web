@@ -1,0 +1,78 @@
+/* Documento de la obra social de una prestación. Colores y medidas, sólo de tokens. */
+.documentos-de-prestacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+
+.documentos-de-prestacion__titulo {
+  margin: 0;
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.documentos-de-prestacion__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.documentos-de-prestacion__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.documentos-de-prestacion__textos {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.documentos-de-prestacion__tipo {
+  font-weight: var(--peso-medio);
+}
+
+.documentos-de-prestacion__nombre {
+  overflow: hidden;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.documentos-de-prestacion__alta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-secundaria);
+}
+
+.documentos-de-prestacion__rotulo {
+  font-weight: var(--peso-medio);
+}
+
+.documentos-de-prestacion__archivo,
+.documentos-de-prestacion__elegido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.documentos-de-prestacion__elegido {
+  flex: 1 1 100%;
+}

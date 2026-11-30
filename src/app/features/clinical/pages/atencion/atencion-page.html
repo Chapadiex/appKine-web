@@ -886,6 +886,23 @@
           </button>
         </div>
       }
+
+      <!--
+        Documento de la obra social (0.202.0): es lo administrativo de la atencion, y por eso va al
+        final del cierre y no en una pestaña propia. Se adjunta sin salir de la pantalla. Solo se
+        muestra cuando se sabe de quien es la atencion; si hay cobertura no se sabe aca, asi que no
+        avisa la falta.
+      -->
+      @if (pacienteDeLaAtencion(); as personaId) {
+        <div class="atencion__documentos">
+          <app-documentos-de-prestacion
+            [personaId]="personaId"
+            [sesionId]="atencion.id"
+            [turnoId]="atencion.turnoId"
+            [puedeEditar]="true"
+          />
+        </div>
+      }
     </section>
   </div>
 }

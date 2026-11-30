@@ -156,6 +156,12 @@ export const routes: Routes = [
     title: 'AKINE - Inteligencia artificial',
   },
   {
+    path: 'recepcion',
+    canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
+    loadComponent: () => import('./pages/recepcion/recepcion-page').then((m) => m.RecepcionPage),
+    title: 'AKINE - Recepción',
+  },
+  {
     path: 'auditoria',
     canActivate: [permissionGuard(PERMISO_AUDITORIA_READ)],
     loadComponent: () => import('./pages/audit/audit-page').then((m) => m.AuditPage),

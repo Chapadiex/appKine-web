@@ -40,7 +40,7 @@ export interface DescargarAdjuntoDePersonaRequestParams {
 
 export interface ListarAdjuntosDePersonaRequestParams {
     personaId: number;
-    categoria?: 'DOCUMENTO_IDENTIDAD' | 'CREDENCIAL_COBERTURA' | 'CONSENTIMIENTO' | 'AUTORIZACION' | 'COMPROBANTE' | 'OTRO';
+    categoria?: 'DOCUMENTO_IDENTIDAD' | 'CREDENCIAL_COBERTURA' | 'CONSENTIMIENTO' | 'AUTORIZACION' | 'COMPROBANTE' | 'OTRO' | 'ORDEN_MEDICA' | 'BONO' | 'PLANILLA_ASISTENCIA';
     incluirDadosDeBaja?: boolean;
     page?: number;
     size?: number;
@@ -49,7 +49,7 @@ export interface ListarAdjuntosDePersonaRequestParams {
 
 export interface SubirAdjuntoDePersonaRequestParams {
     personaId: number;
-    categoria: 'DOCUMENTO_IDENTIDAD' | 'CREDENCIAL_COBERTURA' | 'CONSENTIMIENTO' | 'AUTORIZACION' | 'COMPROBANTE' | 'OTRO';
+    categoria: 'DOCUMENTO_IDENTIDAD' | 'CREDENCIAL_COBERTURA' | 'CONSENTIMIENTO' | 'AUTORIZACION' | 'COMPROBANTE' | 'OTRO' | 'ORDEN_MEDICA' | 'BONO' | 'PLANILLA_ASISTENCIA';
     archivo: Blob;
     titulo?: string;
 }
