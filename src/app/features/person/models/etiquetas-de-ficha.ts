@@ -118,6 +118,9 @@ const NOMBRES_DE_CATEGORIA: Record<string, string> = {
   CREDENCIAL_COBERTURA: 'Credencial de cobertura',
   CONSENTIMIENTO: 'Consentimiento',
   AUTORIZACION: 'Autorizacion',
+  ORDEN_MEDICA: 'Orden médica',
+  BONO: 'Bono',
+  PLANILLA_ASISTENCIA: 'Planilla de asistencia',
   COMPROBANTE: 'Comprobante',
   OTRO: 'Otro',
 };

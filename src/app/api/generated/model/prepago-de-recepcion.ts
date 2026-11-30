@@ -18,6 +18,10 @@ export interface PrepagoDeRecepcion {
      */
     cobroId?: number;
     /**
+     * Que se cobra cuando esta PENDIENTE: `PARTICULAR` (precio del centro) o `COSEGURO` (precio del centro menos lo que paga la obra social, cotizado con la cobertura validada en la recepcion).
+     */
+    concepto?: PrepagoDeRecepcionConceptoEnum;
+    /**
      * `NO_EXIGIDO` (la oferta no lo exige, la atencion se resolvio con cobertura o la recepcion esta anulada o cerrada), `PENDIENTE` (lo exige y no hay anticipo) o `REGISTRADO` (hay un anticipo vigente con este turnoId).
      */
     estado?: PrepagoDeRecepcionEstadoEnum;
@@ -34,10 +38,18 @@ export interface PrepagoDeRecepcion {
      */
     moneda?: string;
     /**
+     * El centro exige el cobro y todavia falta: pasar a la sala de espera responde 409 `cobro-previo-pendiente`.
+     */
+    obligatorio: boolean;
+    /**
      * Lo que el anticipo todavia no imputo ni reintegro. Al cerrar la sesion se imputa solo a la deuda del paciente
      */
     saldoAFavor?: number;
 }
+export enum PrepagoDeRecepcionConceptoEnum {
+    PARTICULAR = 'PARTICULAR',
+    COSEGURO = 'COSEGURO'
+};
 export enum PrepagoDeRecepcionEstadoEnum {
     NO_EXIGIDO = 'NO_EXIGIDO',
     PENDIENTE = 'PENDIENTE',
