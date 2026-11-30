@@ -58,7 +58,7 @@ const PASOS: readonly PasoDeLaCarga[] = [
         } @else if (planNombre(); as plan) {
           <span class="bienvenida__plan bienvenida__plan--activo">
             <app-icono nombre="exito" />
-            {{ plan }} activo
+            Plan {{ plan }} activo
           </span>
         }
       </div>

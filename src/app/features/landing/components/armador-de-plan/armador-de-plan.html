@@ -29,8 +29,7 @@
     </div>
 
     <p class="armador__nota">
-      Sin precios por ahora. La prueba de 30 días es gratis y arranca con todo, para que veas qué te
-      sirve antes de elegir.
+      La prueba de 30 días es gratis y arranca con todo, para que veas qué te sirve antes de elegir.
     </p>
   </div>
 
@@ -38,12 +37,12 @@
   <div class="resultado">
     <div class="resultado__cabecera" aria-live="polite" aria-atomic="true">
       <h3 class="resultado__plan">
-        Te corresponde el <span class="resultado__nombre">{{ r.plan.nombre }}</span>
+        Te corresponde el plan <span class="resultado__nombre">{{ r.plan.nombre }}</span>
       </h3>
       <div class="topes">
         @for (tope of r.plan.topes; track tope.que; let i = $index) {
           <span class="tope">
-            <app-icono class="tope__icono" [nombre]="i === 0 ? 'sede' : 'pacientes'" />
+            <app-icono class="tope__icono" [nombre]="iconoDeTope[i]" />
             <b class="tope__cifra">{{ tope.cifra }}</b>
             <span class="tope__que">{{ tope.que }}</span>
           </span>
@@ -65,13 +64,57 @@
       }
     </div>
 
-    <a
-      class="boton resultado__accion"
-      [routerLink]="rutaPrueba"
-      [queryParams]="eleccionEnLaDireccion()"
-    >
-      Probalo gratis 30 días <app-icono nombre="flecha-derecha" />
-    </a>
+    @if (cotizacion(); as c) {
+      <div class="precio">
+        <app-segmentado
+          etiqueta="¿Por cuántos meses?"
+          [opciones]="opcionesDeMeses"
+          [valor]="'' + meses()"
+          (valorChange)="elegirMeses($event)"
+        />
+        <div class="precio__montos" aria-live="polite" aria-atomic="true">
+          <p class="precio__mensual">
+            <b>{{ mensualTexto() }}</b> por mes
+            @if (mensualEnPesos(); as ars) {
+              <span class="precio__pesos">≈ {{ ars }} por mes</span>
+            }
+          </p>
+          <p class="precio__total">
+            Total por {{ meses() === 1 ? '1 mes' : meses() + ' meses' }}:
+            <b>{{ totalTexto() }}</b>
+            @if (totalEnPesos(); as ars) {
+              <span class="precio__pesos">≈ {{ ars }}</span>
+            }
+            @if (c.porcentajeDescuento > 0) {
+              <span class="precio__descuento">({{ c.porcentajeDescuento }} % de descuento)</span>
+            }
+          </p>
+        </div>
+        <p class="precio__iva">
+          US$ por mes, IVA incluido. Se paga en pesos al tipo de cambio del día.
+        </p>
+      </div>
+    }
+
+    <div class="resultado__acciones">
+      <a
+        class="boton resultado__accion"
+        [routerLink]="rutaPrueba"
+        [queryParams]="eleccionEnLaDireccion()"
+      >
+        Probalo gratis 30 días <app-icono nombre="flecha-derecha" />
+      </a>
+      <!-- Sólo con precios y tipo de cambio vigentes: sin pesos no hay qué cobrar. -->
+      @if (compraEnLaDireccion(); as compra) {
+        <a
+          class="boton boton--secundario resultado__comprar"
+          [routerLink]="rutaComprar"
+          [queryParams]="compra"
+        >
+          Comprar ahora
+        </a>
+      }
+    </div>
   </div>
 </div>
 
@@ -95,3 +138,40 @@
     </li>
   }
 </ol>
+
+@if (matriz(); as m) {
+  <div class="matriz tabla-scroll" role="region" aria-label="Precios por plan" tabindex="0">
+    <table class="matriz__tabla">
+      <caption class="matriz__titulo">
+        Precios en US$ por mes, IVA incluido
+        <span class="matriz__nota">Se paga en pesos al tipo de cambio del día.</span>
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="visualmente-oculto">Servicios</span></th>
+          @for (plan of columnasDeLaMatriz; track plan.codigo) {
+            <th scope="col">{{ plan.nombre }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of m.filas; track f.etiqueta) {
+          <tr>
+            <th scope="row">{{ f.etiqueta }}</th>
+            @for (monto of f.montos; track $index) {
+              <td>{{ monto ?? '—' }}</td>
+            }
+          </tr>
+        }
+        @if (m.ia; as ia) {
+          <tr>
+            <th scope="row">Inteligencia artificial (adicional)</th>
+            @for (plan of columnasDeLaMatriz; track plan.codigo) {
+              <td>+{{ ia }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

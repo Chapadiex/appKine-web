@@ -19,6 +19,7 @@ import {
   Paginacion,
 } from '../../../../shared/components/paginacion/paginacion';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
 import { formatearFecha } from '../../../../shared/utils/instantes';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
@@ -53,6 +54,7 @@ import {
   serviciosEnTexto,
   tieneIa,
   topesDelPlan,
+  rotuloDePacientes,
   rotuloDeProfesionales,
 } from '../../models/contratacion';
 import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
@@ -146,6 +148,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly marcaDeSuscripcion = marcaDeSuscripcion;
   protected readonly topesDelPlan = topesDelPlan;
   protected readonly rotuloDeProfesionales = rotuloDeProfesionales;
+  protected readonly rotuloDePacientes = rotuloDePacientes;
   protected readonly tieneIa = tieneIa;
   protected readonly rotuloDeTope = rotuloDeTope;
   protected readonly marcasDeServicios = marcasDeServicios;
@@ -492,6 +495,16 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected periodoDeCobro(cobro: CobroDeSuscripcionResponse): string {
     const meses = cobro.meses === 1 ? '1 mes' : `${cobro.meses ?? '?'} meses`;
     return `${meses} · del ${this.fechaDeFin(cobro.periodoDesde)} al ${this.fechaDeFin(cobro.periodoHasta)}`;
+  }
+
+  /** "Mercado Pago" o "Manual": de dónde vino el cobro. */
+  protected origenDeCobro(cobro: CobroDeSuscripcionResponse): string {
+    return cobro.origen === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Manual';
+  }
+
+  /** "$ 30.000,00 IVA incluido" cuando el cobro lo informa (los manuales no tienen total). */
+  protected totalDeCobro(cobro: CobroDeSuscripcionResponse): string {
+    return `$ ${formatearImporte(cobro.total)} IVA incluido`;
   }
 
   private leerCobros(orgId: number): void {

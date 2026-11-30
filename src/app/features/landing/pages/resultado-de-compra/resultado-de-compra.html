@@ -1,0 +1,65 @@
+<div class="prueba-pagina">
+  <header class="cabecera">
+    <div class="cabecera__fila envoltura">
+      <a class="logo" routerLink="/" aria-label="AKINE, volver a la página principal">
+        <span class="logo__marca" aria-hidden="true">A</span>
+        <span class="logo__nombre" aria-hidden="true">AKINE</span>
+      </a>
+      <a class="cabecera__volver" routerLink="/">Volver a la página principal</a>
+    </div>
+  </header>
+
+  <main class="envoltura cuerpo">
+    @let m = mensaje();
+    <section
+      class="panel resultado-compra"
+      [attr.data-tono]="m.tono"
+      aria-labelledby="resultado-titulo"
+    >
+      <span class="resultado-compra__icono" aria-hidden="true"
+        ><app-icono [nombre]="m.icono"
+      /></span>
+      <h1 class="resultado-compra__titulo" id="resultado-titulo">Tu compra</h1>
+
+      <!-- Una sola región viva, presente desde el principio: cada cambio de estado se anuncia acá. -->
+      <div class="resultado-compra__estado" role="status" aria-live="polite" aria-atomic="true">
+        <p class="resultado-compra__situacion">{{ m.titulo }}</p>
+        <p class="resultado-compra__texto">{{ m.texto }}</p>
+      </div>
+
+      @switch (situacion()) {
+        @case ('rechazada') {
+          <a
+            class="boton boton--grande resultado-compra__accion"
+            [routerLink]="rutaComprar"
+            [queryParams]="seleccionParaReintentar"
+            >Reintentar</a
+          >
+        }
+        @case ('sin-pagar') {
+          <a
+            class="boton boton--grande resultado-compra__accion"
+            [routerLink]="rutaComprar"
+            [queryParams]="seleccionParaReintentar"
+            >Volver a comprar</a
+          >
+        }
+        @case ('lista') {
+          <p class="resultado-compra__nota">
+            Si no ves el correo en unos minutos, revisá la carpeta de no deseado.
+          </p>
+        }
+        @case ('vencida') {
+          <a
+            class="boton boton--secundario resultado-compra__accion"
+            routerLink="/"
+            fragment="prueba"
+            >Ver los planes</a
+          >
+        }
+      }
+    </section>
+  </main>
+
+  <app-pie-de-landing />
+</div>

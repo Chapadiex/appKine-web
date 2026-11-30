@@ -46,6 +46,11 @@ export class FuncionesIaStore {
     effect(() => {
       this.tenant.contextEpoch();
       this.session.estado();
+      // En la recarga de la pagina el contexto es provisorio hasta rehidratar los nombres (y con
+      // ellos si el centro esta sin acceso): se espera a que termine para leer una sola vez.
+      if (this.session.restaurando()) {
+        return;
+      }
       untracked(() => this.recargar());
     });
   }
@@ -64,7 +69,7 @@ export class FuncionesIaStore {
     const orgId = this.tenant.organizationId();
     this.actual.set(null);
     this.fallo.set(false);
-    if (orgId === null || this.session.estado() !== 'activa') {
+    if (orgId === null || this.tenant.soloPago() || this.session.estado() !== 'activa') {
       return;
     }
     this.api.getFuncionesIaDeOrganizacion({ orgId }).subscribe({

@@ -20,7 +20,7 @@ const SUSCRIPCION_ACTIVA = {
   id: 1,
   organizationId: 1,
   planCode: 'BASE',
-  planName: 'Plan Base',
+  planName: 'Inicial',
   status: 'ACTIVA',
   startedAt: '2026-01-15T13:45:00Z',
   version: 0,
@@ -79,6 +79,30 @@ describe('SubscriptionPage', () => {
     httpMock.expectNone(() => true);
   });
 
+  it('en un centro sin acceso (solo pago) muestra el pago y no pide nada mas', () => {
+    let catalogos = 0;
+    planes.listPlans = () => {
+      catalogos++;
+      return of([]);
+    };
+    tenantContext.select({
+      organizationId: 1,
+      organizationName: 'Centro',
+      consultorioId: 10,
+      soloPago: true,
+    });
+    const fixture = TestBed.createComponent(SubscriptionPage);
+    fixture.detectChanges();
+
+    // Solo la pantalla de pago: ni suscripcion, ni catalogo, ni historico (todo eso da 404).
+    expect(fixture.nativeElement.querySelector('app-pago-de-suscripcion')).not.toBeNull();
+    expect(catalogos).toBe(0);
+    httpMock.expectNone((r) => r.url === URL_SUSCRIPCION);
+    // Las dos lecturas del propio bloque de pago salen de todas formas.
+    httpMock.expectOne((r) => r.url === `${URL_SUSCRIPCION}/cotizacion`).flush({ meses: 1 });
+    httpMock.expectOne((r) => r.url === `${URL_SUSCRIPCION}/pagos`).flush([]);
+  });
+
   it('muestra el estado de carga antes de la respuesta', () => {
     seleccionar();
     const fixture = TestBed.createComponent(SubscriptionPage);
@@ -93,7 +117,7 @@ describe('SubscriptionPage', () => {
     const fixture = await cargarCon(SUSCRIPCION_ACTIVA);
 
     expect(texto(fixture)).toContain('Activa');
-    expect(texto(fixture)).toContain('Plan Base');
+    expect(texto(fixture)).toContain('Inicial');
     // Los codigos tecnicos no se muestran crudos.
     expect(texto(fixture)).toContain('Sedes habilitadas');
     expect(texto(fixture)).toContain('Profesionales');
@@ -167,7 +191,7 @@ describe('SubscriptionPage', () => {
     expect(texto(fixture)).toContain('No pudimos recuperar el motivo');
     // Lo importante -que esta suspendida y que es solo lectura- se muestra igual.
     expect(texto(fixture)).toContain('solo lectura');
-    expect(texto(fixture)).toContain('Plan Base');
+    expect(texto(fixture)).toContain('Inicial');
   });
 
   it('con la suscripción CANCELADA lo dice como estado final', async () => {

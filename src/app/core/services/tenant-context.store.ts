@@ -6,6 +6,11 @@ export interface TenantContext {
   readonly organizationName: string;
   readonly consultorioId?: number;
   readonly consultorioName?: string;
+  /**
+   * Centro cerrado por falta de pago: el contexto solo alcanza las operaciones de pago de la
+   * suscripcion (27/11/2026). El resto de las pantallas responderia 404.
+   */
+  readonly soloPago?: boolean;
 }
 
 /**
@@ -42,6 +47,8 @@ export class TenantContextStore {
   readonly organizationId = computed(() => this.current()?.organizationId ?? null);
   readonly consultorioId = computed(() => this.current()?.consultorioId ?? null);
   readonly hasContext = computed(() => this.current() !== null);
+  /** `true` cuando el contexto activo es de un centro sin acceso: solo se puede pagar. */
+  readonly soloPago = computed(() => this.current()?.soloPago === true);
 
   select(context: TenantContext): void {
     this.current.set(context);

@@ -231,3 +231,83 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.precio {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.precio__montos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.precio p {
+  margin: 0;
+}
+
+.precio__mensual {
+  font-size: var(--tipo-lg);
+}
+
+.precio__descuento,
+.precio__iva {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.precio__pesos {
+  margin-inline-start: var(--esp-3);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.matriz__tabla {
+  width: 100%;
+  min-width: 28rem;
+  border-collapse: collapse;
+  font-size: var(--tipo-sm);
+}
+
+.matriz__titulo {
+  display: grid;
+  gap: var(--esp-1);
+  padding-block-end: var(--esp-4);
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-fuerte);
+  text-align: start;
+}
+
+.matriz__nota {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: 400;
+}
+
+.matriz__tabla th,
+.matriz__tabla td {
+  padding: var(--esp-3) var(--esp-4);
+  border-block-end: 1px solid var(--color-borde);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.matriz__tabla th[scope='row'],
+.matriz__tabla thead th:first-child {
+  text-align: start;
+  font-weight: var(--peso-medio);
+  color: var(--color-texto-fuerte);
+}
+
+.matriz__tabla thead th {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.resultado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-6);
+}

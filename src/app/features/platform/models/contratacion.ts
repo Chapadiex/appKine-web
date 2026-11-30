@@ -85,9 +85,25 @@ export function rotuloDeProfesionales(maxProfesionales: number | null | undefine
   return maxProfesionales === 1 ? 'Hasta 1 profesional' : `Hasta ${maxProfesionales} profesionales`;
 }
 
-/** Sedes y profesionales del plan en una línea: "Hasta 1 sede · Hasta 2 profesionales". */
+/** "Hasta 20 pacientes", "Hasta 60 pacientes" o "Pacientes sin tope" (28/11/2026). */
+export function topeDePacientes(plan: PlanResponse | undefined): string {
+  const limite = plan?.limits?.find((l) => l.code === 'MAX_PACIENTES');
+  return rotuloDePacientes(
+    limite === undefined || limite.unlimited ? null : (limite.value ?? null),
+  );
+}
+
+export function rotuloDePacientes(maxPacientes: number | null | undefined): string {
+  if (maxPacientes === null || maxPacientes === undefined) return 'Pacientes sin tope';
+  return maxPacientes === 1 ? 'Hasta 1 paciente' : `Hasta ${maxPacientes} pacientes`;
+}
+
+/**
+ * Sedes, profesionales y pacientes del plan en una línea:
+ * "Hasta 1 sede · Hasta 2 profesionales · Hasta 20 pacientes".
+ */
 export function topesDelPlan(plan: PlanResponse | undefined): string {
-  return `${topeDeSedes(plan)} · ${topeDeProfesionales(plan)}`;
+  return `${topeDeSedes(plan)} · ${topeDeProfesionales(plan)} · ${topeDePacientes(plan)}`;
 }
 
 const UN_DIA = 24 * 60 * 60 * 1000;
@@ -154,23 +170,23 @@ export interface MarcaDePlan {
 
 /**
  * Los tres escalones que se venden, con la sigla que se muestra en los listados (19/11/2026):
- * PB = Plan Base, PI = Plan Intermedio, PP = Plan Plus.
+ * IN = Inicial, CO = Consultorio, CE = Centro.
  */
 const ESCALON_DE_PLAN: Readonly<Record<string, Omit<MarcaDePlan, 'texto'> & { nombre: string }>> = {
-  BASE: { sigla: 'PB', clase: 'marca-plan--base', nombre: 'Plan Base' },
-  CRECIMIENTO: { sigla: 'PI', clase: 'marca-plan--crecimiento', nombre: 'Plan Intermedio' },
-  RED: { sigla: 'PP', clase: 'marca-plan--red', nombre: 'Plan Plus' },
+  BASE: { sigla: 'IN', clase: 'marca-plan--base', nombre: 'Inicial' },
+  CRECIMIENTO: { sigla: 'CO', clase: 'marca-plan--crecimiento', nombre: 'Consultorio' },
+  RED: { sigla: 'CE', clase: 'marca-plan--red', nombre: 'Centro' },
   // Transicion: una base que todavia no corrio la migracion que borra los planes viejos los sigue
   // devolviendo. Se muestran como el plan al que pasan; borrar estas dos lineas despues.
-  BASICO: { sigla: 'PB', clase: 'marca-plan--base', nombre: 'Plan Base' },
-  PROFESIONAL: { sigla: 'PP', clase: 'marca-plan--red', nombre: 'Plan Plus' },
+  BASICO: { sigla: 'IN', clase: 'marca-plan--base', nombre: 'Inicial' },
+  PROFESIONAL: { sigla: 'CE', clase: 'marca-plan--red', nombre: 'Centro' },
 };
 
 /** La leyenda de las siglas, en el orden de los escalones, para la ayuda del listado. */
 export const SIGLAS_DE_PLAN: readonly Pick<MarcaDePlan, 'sigla' | 'texto'>[] = [
-  { sigla: 'PB', texto: 'Plan Base' },
-  { sigla: 'PI', texto: 'Plan Intermedio' },
-  { sigla: 'PP', texto: 'Plan Plus' },
+  { sigla: 'IN', texto: 'Inicial' },
+  { sigla: 'CO', texto: 'Consultorio' },
+  { sigla: 'CE', texto: 'Centro' },
 ];
 
 /**

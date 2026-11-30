@@ -111,6 +111,8 @@ api/ordenes-medicas.service.ts
 api/ordenes-medicas.serviceInterface.ts
 api/organizaciones.service.ts
 api/organizaciones.serviceInterface.ts
+api/pagos.service.ts
+api/pagos.serviceInterface.ts
 api/pases.service.ts
 api/pases.serviceInterface.ts
 api/pedidos-de-cambio-de-plan.service.ts
@@ -255,6 +257,8 @@ model/cancelar-inscripcion.ts
 model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
+model/cargar-precios-request.ts
+model/cargar-tipo-de-cambio-request.ts
 model/caso-administrativo-response.ts
 model/caso-clinico.ts
 model/caso-de-agenda.ts
@@ -290,6 +294,8 @@ model/cobro-de-suscripcion-response.ts
 model/cobro.ts
 model/colores-de-interfaz.ts
 model/comparacion-de-mediciones.ts
+model/compra-directa-request.ts
+model/compra-iniciada-response.ts
 model/conectar-bot-de-telegram.ts
 model/configuracion-de-renovacion-de-abono.ts
 model/confirmar-accion.ts
@@ -313,6 +319,8 @@ model/contexto-de-proxima-sesion.ts
 model/contratacion-response.ts
 model/convenio-aplicado.ts
 model/convenio-response.ts
+model/cotizacion-response.ts
+model/crear-pago-request.ts
 model/crear-plan-tratamiento-request.ts
 model/crear-presentacion.ts
 model/crear-producto.ts
@@ -394,11 +402,14 @@ model/entrada-clinica-version-response.ts
 model/entrada-de-lista-de-espera.ts
 model/entrada-del-manual-response.ts
 model/equipo-del-caso-request.ts
+model/escalon-a-cargar.ts
+model/escalon-de-descuento-response.ts
 model/espacio-availability-response.ts
 model/espacio-de-agenda.ts
 model/espacio-habilitado.ts
 model/espacio-page-response.ts
 model/espacio-response.ts
+model/estado-de-compra-response.ts
 model/estado-de-cuenta-de-financiador.ts
 model/estado-del-motor-response.ts
 model/evaluacion-base.ts
@@ -478,6 +489,9 @@ model/inscripcion.ts
 model/instructor-adicional.ts
 model/instructores-de-clase.ts
 model/integrante-del-equipo.ts
+model/intento-de-pago-de-plataforma-response.ts
+model/intento-de-pago-page-response.ts
+model/intento-de-pago-response.ts
 model/interpretacion-dto.ts
 model/intervalo-horario-response.ts
 model/invitacion-preview-response.ts
@@ -494,6 +508,7 @@ model/libro-page-response.ts
 model/libro-response.ts
 model/limit-usage-response.ts
 model/linea-de-honorario.ts
+model/linea-response.ts
 model/liquidacion-con-saldo.ts
 model/liquidacion-de-honorarios.ts
 model/lista-de-espera-page.ts
@@ -543,6 +558,7 @@ model/organization-response.ts
 model/pagina-de-movimientos-de-pase.ts
 model/pago-de-egreso.ts
 model/pago-de-financiador.ts
+model/pago-iniciado-response.ts
 model/panel-de-plataforma-response.ts
 model/parametro-de-tratamiento-leido.ts
 model/parametro-de-tratamiento.ts
@@ -584,7 +600,10 @@ model/politica-de-prepago-request.ts
 model/politica-de-recepcion.ts
 model/practica-de-oferta.ts
 model/practicas-de-oferta-response.ts
+model/precio-a-cargar.ts
 model/precio-particular-response.ts
+model/precio-response.ts
+model/precios-vigentes-response.ts
 model/prepago-de-recepcion.ts
 model/presentacion-item.ts
 model/presentacion.ts
@@ -649,6 +668,7 @@ model/resend-activation-request.ts
 model/reservar-turno.ts
 model/resolve-catalogo-solicitud-request.ts
 model/resolver-autorizacion-request.ts
+model/resolver-pago-request.ts
 model/respuesta-asistente-response.ts
 model/resultado-de-accion.ts
 model/resultado-de-anulacion-de-pase.ts
@@ -713,6 +733,9 @@ model/tarjeta-de-pago.ts
 model/terms-response.ts
 model/texto-consentimiento-ia-response.ts
 model/timeline-response.ts
+model/tipo-de-cambio-de-plataforma-response.ts
+model/tipo-de-cambio-response.ts
+model/tipo-de-cambio-vigente-response.ts
 model/total-por-medio-de-caja.ts
 model/totales-de-egresos-por-categoria.ts
 model/totales-de-egresos.ts

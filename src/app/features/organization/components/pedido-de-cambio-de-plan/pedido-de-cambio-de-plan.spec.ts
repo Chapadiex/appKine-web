@@ -11,8 +11,8 @@ const ORG = 9;
 const RUTA = `/api/v1/organizations/${ORG}/subscription/pedido-de-cambio`;
 
 const CATALOGO = [
-  { code: 'BASE', name: 'Plan Base', ofrecido: true, limits: [] },
-  { code: 'CRECIMIENTO', name: 'Plan Intermedio', ofrecido: true, limits: [] },
+  { code: 'BASE', name: 'Inicial', ofrecido: true, limits: [] },
+  { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true, limits: [] },
 ];
 
 describe('PedidoDeCambioDePlan', () => {
@@ -30,7 +30,7 @@ describe('PedidoDeCambioDePlan', () => {
           useValue: {
             contratacion: () => ({
               planCode: 'BASE',
-              planNombre: 'Plan Base',
+              planNombre: 'Inicial',
               servicios: ['KINESIOLOGIA'],
               adicionales: [],
             }),
@@ -61,7 +61,7 @@ describe('PedidoDeCambioDePlan', () => {
     )[1];
     actividades.click();
     await estable(fixture);
-    expect(texto(fixture)).toContain('Pasás de Plan Base a Plan Intermedio');
+    expect(texto(fixture)).toContain('Pasás de Inicial a Consultorio');
     expect(texto(fixture)).toContain('Suma Actividades y clases');
 
     boton(fixture, 'Enviar el pedido').click();
@@ -75,7 +75,7 @@ describe('PedidoDeCambioDePlan', () => {
       id: 3,
       estado: 'PENDIENTE',
       planCode: 'CRECIMIENTO',
-      planNombre: 'Plan Intermedio',
+      planNombre: 'Consultorio',
       servicios: ['KINESIOLOGIA', 'ACTIVIDADES'],
       adicionales: [],
       pedidoEn: '2026-11-25T12:00:00Z',
@@ -93,7 +93,7 @@ describe('PedidoDeCambioDePlan', () => {
       ...CATALOGO,
       {
         code: 'MINI',
-        name: 'Plan Mini',
+        name: 'Mini',
         ofrecido: true,
         limits: [{ code: 'MAX_CONSULTORIOS', value: 1 }],
       },
@@ -115,7 +115,7 @@ describe('PedidoDeCambioDePlan', () => {
     ).click();
     await estable(fixture);
 
-    expect(texto(fixture)).toContain('Tenés 3 sedes y el Plan Mini permite 1: cerrá 2 sedes.');
+    expect(texto(fixture)).toContain('Tenés 3 sedes y el plan Mini permite 1: cerrá 2 sedes.');
     expect(texto(fixture)).toContain('Kinesiología queda en solo lectura');
   });
 
@@ -187,10 +187,11 @@ describe('PedidoDeCambioDePlan', () => {
     fixture.componentRef.setInput('catalogo', [
       {
         code: 'CHICO',
-        name: 'Plan Chico',
+        name: 'Chico',
         limits: [
           { code: 'MAX_CONSULTORIOS', unlimited: true },
           { code: 'MAX_PROFESIONALES', value: 2 },
+          { code: 'MAX_PACIENTES', value: 20 },
         ],
       },
       { code: 'SIN_VALOR', limits: [{ code: 'MAX_PROFESIONALES' }] },
@@ -198,13 +199,15 @@ describe('PedidoDeCambioDePlan', () => {
     fixture.componentRef.setInput('usos', [
       { code: 'MAX_CONSULTORIOS', currentUsage: 9 },
       { code: 'MAX_PROFESIONALES', currentUsage: 3 },
+      { code: 'MAX_PACIENTES', currentUsage: 25 },
     ]);
     http.expectOne(RUTA).flush(null, { status: 204, statusText: 'No Content' });
     await estable(fixture);
 
     elegir(fixture, { plan: 'CHICO', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([
-      'Tenés 3 profesionales y el Plan Chico permite 2: dá de baja a 1 profesional.',
+      'Tenés 3 profesionales y el plan Chico permite 2: dá de baja a 1 profesional.',
+      'Tenés 25 pacientes activos y el plan Chico permite 20: desactivá 5 perfiles de paciente.',
     ]);
     elegir(fixture, { plan: 'SIN_VALOR', kinesiologia: true, actividades: false, ia: false });
     expect(valor<string[]>(fixture, 'ajustes')).toEqual([]);
@@ -295,7 +298,7 @@ describe('PedidoDeCambioDePlan', () => {
       'CRECIMIENTO · Kinesiología, OTRO, inteligencia artificial',
     );
     expect(llamar(fixture, 'ajustesDelPedido', pendiente)).toEqual([
-      'Tenés 2 sedes y el CRECIMIENTO permite 1: cerrá 1 sede.',
+      'Tenés 2 sedes y el plan CRECIMIENTO permite 1: cerrá 1 sede.',
     ]);
     expect(llamar(fixture, 'ajustesDelPedido', { ...pendiente, excesos: undefined })).toEqual([]);
 

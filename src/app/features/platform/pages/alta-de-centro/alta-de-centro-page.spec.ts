@@ -21,9 +21,9 @@ const limite = (value: number | null) => [
 
 const CATALOGO = [
   { code: 'RETIRADO', name: 'Retirado', ofrecido: false, limits: limite(1) },
-  { code: 'BASE', name: 'Plan Base', ofrecido: true, limits: limite(1) },
-  { code: 'CRECIMIENTO', name: 'Plan Intermedio', ofrecido: true, limits: limite(3) },
-  { code: 'RED', name: 'Plan Plus', ofrecido: true, limits: limite(null) },
+  { code: 'BASE', name: 'Inicial', ofrecido: true, limits: limite(1) },
+  { code: 'CRECIMIENTO', name: 'Consultorio', ofrecido: true, limits: limite(3) },
+  { code: 'RED', name: 'Centro', ofrecido: true, limits: limite(null) },
 ];
 
 const PEDIDO_PENDIENTE = {
@@ -73,9 +73,9 @@ describe('AltaDeCentroPage', () => {
       ),
     );
     expect(planes).toEqual([
-      ['Plan Base', 'Hasta 1 sede · Sin tope de profesionales'],
-      ['Plan Intermedio', 'Hasta 3 sedes · Sin tope de profesionales'],
-      ['Plan Plus', 'Sin tope de sedes · Sin tope de profesionales'],
+      ['Inicial', 'Hasta 1 sede · Sin tope de profesionales · Pacientes sin tope'],
+      ['Consultorio', 'Hasta 3 sedes · Sin tope de profesionales · Pacientes sin tope'],
+      ['Centro', 'Sin tope de sedes · Sin tope de profesionales · Pacientes sin tope'],
     ]);
 
     escribir(fixture, '#alta-nombre-centro', '  Centro Nuevo ');

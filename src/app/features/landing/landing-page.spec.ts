@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { provideApi } from '../../api/generated/provide-api';
@@ -43,7 +43,7 @@ describe('LandingPage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     const plan = (): string => raiz.querySelector('.resultado__nombre')?.textContent?.trim() ?? '';
 
-    expect(plan()).toBe('Plan Base');
+    expect(plan()).toBe('Inicial');
 
     const opcion = [...raiz.querySelectorAll<HTMLInputElement>('app-armador-de-plan input')].find(
       (input) => input.value === 'mas-de-tres',
@@ -51,23 +51,62 @@ describe('LandingPage', () => {
     opcion!.click();
     fixture.detectChanges();
 
-    expect(plan()).toBe('Plan Plus');
-    expect(raiz.querySelector('.plan--elegido')?.textContent).toContain('Plan Plus');
+    expect(plan()).toBe('Centro');
+    expect(raiz.querySelector('.plan--elegido')?.textContent).toContain('Centro');
     // Lo elegido viaja en la dirección: el pedido no lo vuelve a preguntar.
     const enlace = raiz.querySelector<HTMLAnchorElement>('.resultado__accion');
     expect(enlace?.getAttribute('href')).toContain('sedes=mas-de-tres');
   });
+
+  it('"Comprar ahora" aparece sólo con el pago en línea prendido, y lleva la selección', () => {
+    const fixture = TestBed.createComponent(LandingPage);
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const comprar = (): HTMLAnchorElement | null => raiz.querySelector('.resultado__comprar');
+    const precios = {
+      precios: [{ concepto: 'PLAN', codigo: 'BASE', servicios: 'KINESIOLOGIA', montoMensual: 15 }],
+      escalones: [],
+      pagoEnLinea: true,
+    };
+
+    // Precios sin tipo de cambio: no hay qué cobrar en pesos.
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/public/precios').flush(precios);
+    fixture.detectChanges();
+    expect(comprar()).toBeNull();
+    expect(raiz.querySelector('.resultado__accion')?.textContent).toContain('Probalo gratis');
+
+    // Con tipo de cambio pero el pago en línea apagado: tampoco.
+    const apagado = TestBed.createComponent(LandingPage);
+    apagado.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/public/precios')
+      .flush({ ...precios, pagoEnLinea: false, tipoDeCambio: { arsPorUsd: 1000 } });
+    apagado.detectChanges();
+    expect((apagado.nativeElement as HTMLElement).querySelector('.resultado__comprar')).toBeNull();
+
+    const otra = TestBed.createComponent(LandingPage);
+    otra.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/public/precios')
+      .flush({ ...precios, tipoDeCambio: { arsPorUsd: 1000 } });
+    otra.detectChanges();
+    const enlace = (otra.nativeElement as HTMLElement).querySelector('.resultado__comprar');
+    expect(enlace?.textContent).toContain('Comprar ahora');
+    expect(enlace?.getAttribute('href')).toBe(
+      '/comprar?plan=base&servicios=kinesiologia&ia=no&meses=1',
+    );
+  });
 });
 
 describe('recomendarPlan', () => {
-  it('una sede y sólo kinesiología, sin IA: Base, sin actividades ni IA', () => {
+  it('una sede y sólo kinesiología, sin IA: Inicial, sin actividades ni IA', () => {
     const r = recomendarPlan({ sedes: 'una', servicios: 'kinesiologia', ia: 'no' });
 
     expect(r.plan.codigo).toBe('base');
     expect(r.incluye.map((g) => g.titulo)).toEqual(['1 sede', 'Kinesiología y rehabilitación']);
   });
 
-  it('dos o tres sedes con los dos servicios e IA: Plan Intermedio con toda la IA', () => {
+  it('dos o tres sedes con los dos servicios e IA: Consultorio con toda la IA', () => {
     const r = recomendarPlan({ sedes: 'hasta-tres', servicios: 'ambos', ia: 'si' });
 
     expect(r.plan.codigo).toBe('crecimiento');

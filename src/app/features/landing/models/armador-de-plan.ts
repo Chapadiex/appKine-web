@@ -1,7 +1,7 @@
 /**
  * El armador de la landing: con cuántas sedes, qué servicios y si suma IA, qué plan corresponde y
- * qué incluye (`appKine-api/docs/diseno/AKINE-landing-y-ofertas.md` §2). Sin precios: no están
- * definidos (§9.1).
+ * qué incluye (`appKine-api/docs/diseno/AKINE-landing-y-ofertas.md` §2). Los precios los pone la
+ * plataforma y se leen de `/public/precios` (`precios-del-armador.ts`).
  *
  * <p>Es texto de venta, no una regla del sistema: el tope de sedes lo hace cumplir el backend con
  * `plan_limit` y lo que se contrata lo carga la plataforma.
@@ -24,6 +24,7 @@ export interface Plan {
   readonly nombre: string;
   readonly sedes: string;
   readonly profesionales: string;
+  readonly pacientes: string;
   /** Los topes en grande, para la tarjeta del plan: la cifra y lo que cuenta. */
   readonly topes: readonly { readonly cifra: string; readonly que: string }[];
   readonly paraQuien: string;
@@ -42,34 +43,40 @@ export interface Recomendacion {
 export const PLANES: readonly Plan[] = [
   {
     codigo: 'base',
-    nombre: 'Plan Base',
+    nombre: 'Inicial',
     sedes: '1 sede',
     profesionales: 'Hasta 2 profesionales',
+    pacientes: 'Hasta 20 pacientes',
     topes: [
       { cifra: '1', que: 'sede' },
       { cifra: '2', que: 'profesionales' },
+      { cifra: '20', que: 'pacientes' },
     ],
     paraQuien: 'Un consultorio o un estudio.',
   },
   {
     codigo: 'crecimiento',
-    nombre: 'Plan Intermedio',
+    nombre: 'Consultorio',
     sedes: 'De 1 a 3 sedes',
     profesionales: 'Hasta 6 profesionales',
+    pacientes: 'Hasta 60 pacientes',
     topes: [
       { cifra: '3', que: 'sedes' },
       { cifra: '6', que: 'profesionales' },
+      { cifra: '60', que: 'pacientes' },
     ],
     paraQuien: 'El centro que abre su segunda o su tercera sede.',
   },
   {
     codigo: 'red',
-    nombre: 'Plan Plus',
+    nombre: 'Centro',
     sedes: 'Más de 3 sedes, a convenir',
     profesionales: 'Profesionales sin tope',
+    pacientes: 'Pacientes sin tope',
     topes: [
       { cifra: '∞', que: 'sedes, a convenir' },
       { cifra: '∞', que: 'profesionales' },
+      { cifra: '∞', que: 'pacientes' },
     ],
     paraQuien: 'Cadenas y franquicias. Lo armamos con vos.',
   },

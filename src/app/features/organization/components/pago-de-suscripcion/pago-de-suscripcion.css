@@ -1,0 +1,61 @@
+/* Pago de la suscripcion (27/11/2026). Cero colores literales: todo sale de los tokens. */
+
+.pago__meses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-2);
+  margin-block: var(--esp-3);
+}
+
+.pago__libre {
+  display: grid;
+  gap: var(--esp-1);
+  font-size: var(--tipo-sm);
+}
+
+.pago__libre input {
+  width: 6rem;
+}
+
+.pago__meses [aria-pressed='true'] {
+  border-color: var(--color-acento);
+  font-weight: var(--peso-semi);
+}
+
+.pago__subtitulo {
+  margin-block: var(--esp-4) var(--esp-2);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.pago__historial {
+  display: grid;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tipo-sm);
+}
+
+.pago__historial li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: center;
+}
+
+.pago__a-pagar {
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-lg);
+}
+
+.pago__a-pagar strong {
+  font-size: var(--tipo-xl, 1.5rem);
+}
+
+.pago__usd {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
