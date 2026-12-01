@@ -301,7 +301,129 @@ describe('CoberturasPage', () => {
     expect(porcentajeDeLaRegla(regla(ReglaCoberturaResponseTipoEnum.MONTO, 15000))).toBe('—');
   });
 
-  async function montar(): Promise<ComponentFixture<CoberturasPage>> {
+  it('si no se pueden leer las obras sociales ni las prácticas, lo dice y deja reintentar', async () => {
+    const fixture = await montar({ fallar: true });
+    const html = fixture.nativeElement as HTMLElement;
+
+    expect(html.textContent).toContain('No pudimos leer las obras sociales');
+    expect(html.textContent).toContain('No pudimos calcular los coseguros');
+
+    [...html.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Reintentar'))
+      ?.click();
+    httpMock.expectOne(FINANCIADORES).flush([OSDE]);
+    fixture.detectChanges();
+    expect(html.textContent).toContain('OSDE');
+  });
+
+  it('con más de cuatro sedes usa un selector, y cambiar de sede recalcula', async () => {
+    const sedes = [1, 2, 3, 4, 5].map((id) => ({ id, name: `Sede ${id}` }));
+    const fixture = await montar({ sedes });
+    const html = fixture.nativeElement as HTMLElement;
+    const selector = html.querySelector<HTMLSelectElement>('#coberturas-sede');
+
+    expect(selector).not.toBeNull();
+    selector!.value = '5';
+    selector!.dispatchEvent(new Event('change'));
+    const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
+    expect(pedido.request.params.get('consultorioId')).toBe('5');
+    pedido.flush([SESION]);
+  });
+
+  it('con una sola sede la muestra como texto', async () => {
+    const fixture = await montar({ sedes: [{ id: 3, name: 'Centro' }] });
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sede: Centro');
+  });
+
+  it('una búsqueda sin coincidencias lo dice, en la lista y en la tabla', async () => {
+    const fixture = await montar();
+    const html = fixture.nativeElement as HTMLElement;
+
+    tipear(html.querySelector<HTMLInputElement>('#buscar-obra-social'), 'zzz');
+    tipear(html.querySelector<HTMLInputElement>('#buscar-practica'), 'zzz');
+    fixture.detectChanges();
+
+    expect(html.textContent).toContain('No hay obras sociales ni planes con ese nombre.');
+    expect(html.textContent).toContain('No encontramos prácticas');
+  });
+
+  it('volver a Particular saca la obra social del pedido', async () => {
+    const fixture = await montar();
+    await elegirOsde(fixture);
+    const html = fixture.nativeElement as HTMLElement;
+
+    html.querySelector<HTMLButtonElement>('.lista-os__item--particular')?.click();
+    const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
+    expect(pedido.request.params.has('financiadorId')).toBe(false);
+    pedido.flush([SESION]);
+    fixture.detectChanges();
+    expect(html.querySelector('#coberturas-titulo')?.textContent).toContain('Particular');
+  });
+
+  it('editar una regla de monto fijo la precarga y manda la versión leída', async () => {
+    const monto = {
+      ...GENERAL,
+      id: 2,
+      planId: 210,
+      planNombre: '210',
+      practicaId: 3,
+      practicaNombre: 'Hidrokinesia',
+      tipo: 'MONTO',
+      valor: 15000,
+      version: 4,
+    };
+    const fixture = await montar();
+    await elegirOsde(fixture, [GENERAL, monto]);
+    const html = fixture.nativeElement as HTMLElement;
+
+    html.querySelector<HTMLButtonElement>('#pestana-reglas')?.click();
+    fixture.detectChanges();
+    html.querySelectorAll<HTMLButtonElement>('#panel-reglas tbody tr button')[1]?.click();
+    fixture.detectChanges();
+    expect(html.querySelector<HTMLInputElement>('#regla-valor')?.value).toBe('15000.00');
+    expect(html.querySelector<HTMLSelectElement>('#regla-plan')?.value).toBe('210');
+
+    html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
+    const edicion = httpMock.expectOne((r) => r.method === 'PUT' && r.url === `${reglasDe(31)}/2`);
+    expect(edicion.request.body).toEqual(
+      expect.objectContaining({ tipo: 'MONTO', valor: 15000, planId: 210, expectedVersion: 4 }),
+    );
+    httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
+  });
+
+  it('cubre todo y no se atiende no piden valor', async () => {
+    const fixture = await montar();
+    await elegirOsde(fixture);
+    const html = fixture.nativeElement as HTMLElement;
+
+    botonNuevaRegla(html).click();
+    fixture.detectChanges();
+    html
+      .querySelector<HTMLInputElement>('app-panel-lateral app-segmentado input[value="TOTAL"]')
+      ?.click();
+    fixture.detectChanges();
+
+    expect(html.querySelector('#regla-valor')).toBeNull();
+    html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
+    const alta = httpMock.expectOne((r) => r.method === 'POST' && r.url === reglasDe(31));
+    expect(alta.request.body.valor).toBeUndefined();
+    httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
+  });
+
+  interface OpcionesDeMontaje {
+    readonly sedes?: readonly { readonly id: number; readonly name: string }[];
+    readonly fallar?: boolean;
+  }
+
+  async function montar(
+    opciones: OpcionesDeMontaje = {},
+  ): Promise<ComponentFixture<CoberturasPage>> {
+    const sedes = opciones.sedes ?? [
+      { id: 3, name: 'Centro' },
+      { id: 4, name: 'Norte' },
+    ];
+    const error = { status: 500, statusText: 'Server Error' };
     TestBed.inject(TenantContextStore).select({
       organizationId: 1,
       organizationName: 'Centro Belgrano',
@@ -313,19 +435,21 @@ describe('CoberturasPage', () => {
 
     const fixture = TestBed.createComponent(CoberturasPage);
     fixture.detectChanges();
-    httpMock.expectOne(FINANCIADORES).flush([OSDE, SWISS]);
+    const financiadores = httpMock.expectOne(FINANCIADORES);
+    if (opciones.fallar) {
+      financiadores.flush(null, error);
+    } else {
+      financiadores.flush([OSDE, SWISS]);
+    }
     httpMock
       .match((r: HttpRequest<unknown>) => r.url.includes('/consultorios'))
-      .forEach((r) =>
-        r.flush({
-          content: [
-            { id: 3, name: 'Centro' },
-            { id: 4, name: 'Norte' },
-          ],
-          totalPages: 1,
-        }),
-      );
-    httpMock.expectOne((r) => r.url === PRACTICAS).flush([SESION]);
+      .forEach((r) => r.flush({ content: sedes, totalPages: 1 }));
+    const practicas = httpMock.expectOne((r) => r.url === PRACTICAS);
+    if (opciones.fallar) {
+      practicas.flush(null, error);
+    } else {
+      practicas.flush([SESION]);
+    }
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
