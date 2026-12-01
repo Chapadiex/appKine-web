@@ -389,3 +389,23 @@
 .resumen-de-clase__zona {
   display: inline;
 }
+
+/* "Agregar a Google Calendar" y "Copiar enlace" de la clase: un enlace y un botón que se ven igual. */
+.enlace-calendario {
+  /* 24 px de alto como minimo: se tocan con el dedo (WCAG 2.5.8). `e2e/movil.spec.ts` lo mide. */
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-enlace);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.enlace-calendario:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-offset);
+}

@@ -646,3 +646,23 @@ a.flujo__secundario {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* "Agregar a Google Calendar" y "Copiar enlace" bajo el cuándo: un enlace y un botón que se ven igual. */
+.flujo__enlace {
+  /* 24 px de alto como minimo: se tocan con el dedo (WCAG 2.5.8). `e2e/movil.spec.ts` lo mide. */
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-enlace);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.flujo__enlace:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-offset);
+}
