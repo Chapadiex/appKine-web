@@ -269,7 +269,9 @@ describe('SuscripcionDeCentroPage', () => {
     expect(fixture.nativeElement.querySelector('#suscripcion-organizacion')).toBeNull();
     // Insignia del plan y la IA: sin IA, la celda solo lo dice al lector.
     expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('IN');
-    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toBe('Inicial');
+    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toMatch(
+      /^INICIAL\n/,
+    );
     expect(fixture.nativeElement.querySelector('tbody .marca-plan--base')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('tbody .marca-ia')).toBeNull();
     expect(texto(fixture, 'tbody')).toContain('Sin IA');
