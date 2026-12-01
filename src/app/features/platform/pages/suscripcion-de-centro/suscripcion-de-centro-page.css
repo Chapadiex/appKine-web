@@ -385,3 +385,12 @@
 .opcion-ficha .marca-ia {
   margin-inline-end: var(--esp-2);
 }
+
+/* Arriba: lo contratado a la izquierda y los estados a la derecha. */
+.resumen__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
