@@ -359,3 +359,34 @@
 .atencion--continua > .atencion__panel--documentos {
   grid-column: 1 / -1;
 }
+
+/*
+ * A todo el ancho, el alta del documento va en una fila (qué documento es, el archivo y el título) con
+ * «Adjuntar» debajo, en vez de apilar los tres campos: la tarjeta no ocupa más alto del que hace
+ * falta. En pantalla angosta sigue apilada, como en la recepción.
+ */
+@media (min-width: 64.01rem) {
+  :host ::ng-deep .atencion__panel--documentos .documentos-de-prestacion__alta {
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: var(--esp-4) var(--esp-8);
+  }
+
+  :host ::ng-deep .atencion__panel--documentos .documentos-de-prestacion__alta > .campo {
+    margin-bottom: 0;
+  }
+
+  :host
+    ::ng-deep
+    .atencion__panel--documentos
+    .documentos-de-prestacion__alta
+    > .campo:has(input[type='text']) {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+  }
+
+  :host ::ng-deep .atencion__panel--documentos .documentos-de-prestacion__alta > .acciones {
+    flex: 1 1 100%;
+    margin-top: 0;
+  }
+}
