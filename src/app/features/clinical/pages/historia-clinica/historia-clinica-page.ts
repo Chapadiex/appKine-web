@@ -7,28 +7,18 @@ import {
   AntecedenteResponse,
   AntecedenteResponseTipoEnum,
 } from '../../../../api/generated/model/antecedente-response';
-import { EventoClinicoResponse } from '../../../../api/generated/model/evento-clinico-response';
 import { RegistrarAntecedenteRequest } from '../../../../api/generated/model/registrar-antecedente-request';
 import { HistoriaClinicaResponse } from '../../../../api/generated/model/historia-clinica-response';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { CasosDeLaHistoria } from '../../casos/components/casos-de-la-historia';
 import { PedidoDeMotivo } from '../../components/pedido-de-motivo';
-import {
-  TIPOS_DE_ANTECEDENTE,
-  etiquetaDeOrigen,
-  fechaYHora,
-  rotulo,
-} from '../../models/etiquetas-de-historia';
+import { TIPOS_DE_ANTECEDENTE, fechaYHora, rotulo } from '../../models/etiquetas-de-historia';
 import { ErrorHistoria, errorDeCausa, traducirErrorHistoria } from '../../models/historia-errors';
 import { HistoriaClinicaApi } from '../../services/historia-clinica-api';
 import { VisitaClinica } from '../../services/visita-clinica';
-import { DetalleDeEntrada } from './components/detalle-de-entrada';
 import { NuevaEntrada } from './components/nueva-entrada';
 import { NuevoAdjunto } from './components/nuevo-adjunto';
-import { TimelineClinico, claveDe } from './components/timeline-clinico';
-import { VisorDeAdjunto } from './components/visor-de-adjunto';
 import { SesionesDeLaHistoria } from './components/sesiones-de-la-historia';
-import { RouterLink } from '@angular/router';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono } from '../../../../shared/components/icono/icono';
@@ -79,15 +69,11 @@ type Estado =
     Alerta,
     CabeceraDeFicha,
     Ayuda,
-    TimelineClinico,
-    DetalleDeEntrada,
-    VisorDeAdjunto,
     NuevaEntrada,
     NuevoAdjunto,
     PedidoDeMotivo,
     CasosDeLaHistoria,
     SesionesDeLaHistoria,
-    RouterLink,
     Icono,
   ],
   templateUrl: './historia-clinica-page.html',
@@ -102,14 +88,12 @@ export class HistoriaClinicaPage {
   private readonly permisos = inject(PermissionsStore);
 
   protected readonly fechaYHora = fechaYHora;
-  protected readonly etiquetaDeOrigen = etiquetaDeOrigen;
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   protected readonly justificacion = this.visita.motivo;
   protected readonly abriendo = signal(false);
   protected readonly errorAlAbrir = signal<ErrorHistoria | null>(null);
 
-  protected readonly seleccion = signal<EventoClinicoResponse | null>(null);
   protected readonly recargas = signal(0);
 
   /** La ficha administrativa de la misma persona (D-e): el camino de ida y vuelta es uno solo. */
@@ -137,20 +121,6 @@ export class HistoriaClinicaPage {
     return estado.tipo === 'error' ? estado.error : null;
   });
 
-  protected readonly claveElegida = computed(() => {
-    const evento = this.seleccion();
-    return evento === null ? null : claveDe(evento);
-  });
-
-  /** El antecedente elegido, si sigue vigente: la cabecera solo trae los vigentes. */
-  protected readonly antecedenteElegido = computed<AntecedenteResponse | null>(() => {
-    const evento = this.seleccion();
-    if (evento?.origen !== 'ANTECEDENTE_CLINICO') {
-      return null;
-    }
-    return this.historia()?.antecedentes?.find((a) => a.id === evento.referencia) ?? null;
-  });
-
   /** Los declarados pendientes, para revisarlos desde aca. Se piden solo si hay alguno. */
   protected readonly declarados = signal<DatosDeclaradosResponse | null>(null);
 
@@ -159,18 +129,6 @@ export class HistoriaClinicaPage {
   protected readonly anioNuevo = signal('');
   protected readonly lugarNuevo = signal('');
   protected readonly anioMaximo = new Date().getFullYear();
-
-  /** DP-47: la marca de cada adjunto declarado, revisado o no, para el timeline y el detalle. */
-  protected readonly marcasDeAdjuntos = computed(() => {
-    const marcas = new Map<number, string>();
-    for (const adjunto of this.declarados()?.adjuntos ?? []) {
-      const marca = this.marcaDeclarado(adjunto);
-      if (adjunto.id !== undefined && marca !== null) {
-        marcas.set(adjunto.id, marca);
-      }
-    }
-    return marcas;
-  });
 
   protected puedeEscribir(): boolean {
     return this.permisos.tiene(PERMISO_HC_WRITE);
@@ -213,7 +171,6 @@ export class HistoriaClinicaPage {
       this.visita.motivo();
       this.tenantContext.contextEpoch();
       untracked(() => {
-        this.seleccion.set(null);
         this.cargar();
       });
     });
@@ -248,14 +205,6 @@ export class HistoriaClinicaPage {
         this.errorAlAbrir.set(traducido);
       },
     });
-  }
-
-  protected elegir(evento: EventoClinicoResponse): void {
-    this.seleccion.set(evento);
-  }
-
-  protected cerrarDetalle(): void {
-    this.seleccion.set(null);
   }
 
   /** Algo nuevo en la historia: el timeline se relee desde el principio para mostrarlo. */

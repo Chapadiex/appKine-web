@@ -226,3 +226,137 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/*
+ * Asistencia compacta (27/11/2026): guardar arriba, junto al título, y filas bajas con letra chica.
+ */
+.acciones--arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-3);
+  margin: 0;
+}
+
+.acciones--arriba .pie-cambios {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.titulo-con-acciones:has(.acciones--arriba) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla {
+  font-size: var(--tipo-sm);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla th,
+.tarjeta:has(.acciones--arriba) .tabla td {
+  padding-block: var(--esp-2);
+}
+
+.tarjeta:has(.acciones--arriba) .tabla th {
+  font-size: var(--tipo-xs);
+}
+
+.tarjeta:has(.acciones--arriba) .marcas .opcion-radio {
+  padding: var(--esp-1) var(--esp-4);
+}
+
+/* Contadores con ícono y su color de estado; el texto sigue diciendo qué es (WCAG 1.4.1). */
+.contador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.contador--presentes app-icono {
+  color: var(--color-exito);
+}
+
+.contador--ausentes app-icono {
+  color: var(--color-peligro);
+}
+
+.contador--sin-resolver app-icono {
+  color: var(--color-aviso);
+}
+
+/*
+ * Historial en el globo (27/11/2026): sin desborde de costado (la celda de acciones no parte
+ * líneas) y en letra chica, una línea por cambio.
+ */
+.historial {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: var(--tipo-xs);
+  white-space: normal;
+}
+
+.historial li + li {
+  margin-top: 0;
+}
+
+/* Una línea por cambio, sin cortar: con las iniciales entra en el globo. */
+.historial li {
+  white-space: nowrap;
+}
+
+.historial__leyenda {
+  margin: 0 0 var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* Las iniciales con el color de su resultado; el globo del renglón dice la palabra completa. */
+.inicial {
+  font-weight: var(--peso-fuerte);
+}
+
+.inicial[data-resultado='PRESENTE'] {
+  color: var(--color-exito-texto);
+}
+
+.inicial[data-resultado='PRESENTE_TARDE'] {
+  color: var(--color-aviso-texto);
+}
+
+.inicial[data-resultado='AUSENTE'] {
+  color: var(--color-peligro-texto);
+}
+
+/* «Corregida N vez» y el reloj del historial juntos, debajo de lo registrado (27/11/2026). */
+.registrado__corregida {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-top: 0;
+}
+
+.registrado__corregida ::ng-deep .ayuda-contextual__boton {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* «1 vez» y el reloj a la misma altura: sin el margen de .ayuda ni el desfase del botón. */
+.registrado__corregida > .ayuda {
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.registrado__corregida > app-ayuda {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.registrado__corregida ::ng-deep .ayuda-contextual__boton {
+  margin: 0;
+}

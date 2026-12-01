@@ -45,7 +45,7 @@ describe('modeloDeCabeceraDePersona', () => {
     expect(m.marcas.map((x) => x.texto)).toEqual(['Activa', 'Paciente']);
     // En la ficha el nombre es la pantalla actual de la ruta de navegacion.
     expect(migasDePersona({ personaId: '7', persona: PACIENTE, actual: 'ficha' }, con())).toEqual([
-      { etiqueta: 'Padrón', ruta: '/pacientes' },
+      { etiqueta: 'Pacientes', ruta: '/pacientes' },
       { etiqueta: 'Sintetica, Lucia' },
     ]);
   });
@@ -62,13 +62,13 @@ describe('modeloDeCabeceraDePersona', () => {
         con(PERMISO_PACIENTE_READ),
       ),
     ).toEqual([
-      { etiqueta: 'Padrón', ruta: '/pacientes' },
+      { etiqueta: 'Pacientes', ruta: '/pacientes' },
       { etiqueta: 'Sintetica, Lucia', ruta: '/pacientes/7' },
       { etiqueta: 'Cuenta corriente', ruta: '/pacientes/7/cuenta-corriente' },
     ]);
     // Sin la ficha cargada todavia, el nombre no se inventa.
     expect(migasDePersona({ personaId: '7', persona: null, actual: 'coberturas' }, con())).toEqual([
-      { etiqueta: 'Padrón', ruta: '/pacientes' },
+      { etiqueta: 'Pacientes', ruta: '/pacientes' },
     ]);
   });
 

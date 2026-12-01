@@ -8,9 +8,9 @@
 .clases {
   --actividad-1: #7a4fc4;
   --actividad-2: #1f8350;
-  --actividad-3: #0e7686;
-  --actividad-4: #b85a0a;
-  --actividad-5: #b03a73;
+  --actividad-3: #b85a0a;
+  --actividad-4: #b03a73;
+  --actividad-5: #0e7686;
   --actividad-6: #7a6a12;
   --actividad-7: #4655c8;
   --actividad-8: #a3472a;
@@ -22,9 +22,9 @@
   :root:not([data-tema='claro']) .clases {
     --actividad-1: #b39af0;
     --actividad-2: #5cc994;
-    --actividad-3: #4fc0d0;
-    --actividad-4: #f0a35e;
-    --actividad-5: #ee8cbc;
+    --actividad-3: #f0a35e;
+    --actividad-4: #ee8cbc;
+    --actividad-5: #4fc0d0;
     --actividad-6: #d2bb55;
     --actividad-7: #9aa6f5;
     --actividad-8: #f0937a;
@@ -34,9 +34,9 @@
 :root[data-tema='oscuro'] .clases {
   --actividad-1: #b39af0;
   --actividad-2: #5cc994;
-  --actividad-3: #4fc0d0;
-  --actividad-4: #f0a35e;
-  --actividad-5: #ee8cbc;
+  --actividad-3: #f0a35e;
+  --actividad-4: #ee8cbc;
+  --actividad-5: #4fc0d0;
   --actividad-6: #d2bb55;
   --actividad-7: #9aa6f5;
   --actividad-8: #f0937a;
@@ -553,4 +553,20 @@ button.mes-dia:focus-visible {
     background: var(--color-enlace);
     color: transparent;
   }
+}
+
+/*
+ * La misma clase, el mismo tono en toda la tarjeta (27/11/2026): un fondo suave del color de la
+ * clase, así «Pilates de la tarde» martes y jueves se reconocen de un vistazo y se separan de las
+ * otras. El texto sigue en su color: el tinte es leve y no baja el contraste.
+ */
+.clase-tarjeta[class*='clase-tarjeta--tono-'] {
+  border-color: color-mix(in srgb, var(--tono) 35%, var(--color-borde));
+  border-left-color: var(--tono);
+  background: color-mix(in srgb, var(--tono) 10%, var(--color-superficie));
+}
+
+.clase-tarjeta[class*='clase-tarjeta--tono-']:hover {
+  border-color: var(--tono);
+  background: color-mix(in srgb, var(--tono) 16%, var(--color-superficie));
 }

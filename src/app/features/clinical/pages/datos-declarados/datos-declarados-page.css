@@ -338,3 +338,29 @@
 .declarados__observaciones label {
   font-weight: inherit;
 }
+
+/*
+ * Más compacta (27/11/2026), para que la pantalla entre sin desplazar: letra y controles un escalón
+ * más chicos dentro de esta página, igual que la atención clínica.
+ */
+:host {
+  display: block;
+}
+
+:host > :not(app-cabecera-de-ficha) {
+  --tipo-xs: 0.75rem;
+  --tipo-sm: 0.8125rem;
+  --tipo-md: 0.84375rem;
+  --tipo-base: 0.875rem;
+  --tipo-lg: 0.9375rem;
+  --tipo-xl: 1.0625rem;
+  --alto-control: 2.25rem;
+  --alto-tocable: 2.25rem;
+  font-size: var(--tipo-base);
+}
+
+@media (pointer: fine) and (min-width: 64.01rem) {
+  :host > :not(app-cabecera-de-ficha) {
+    zoom: 0.92;
+  }
+}

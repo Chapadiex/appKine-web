@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   DestroyRef,
   ElementRef,
   computed,
@@ -40,6 +41,7 @@ const RITMO_DE_REPETICION_MS = 120;
   selector: 'app-numero-con-pasos',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './numero-con-pasos.css',
+  host: { '[class.numero-con-pasos--compacto]': 'compacto()' },
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NumeroConPasos), multi: true },
   ],
@@ -93,6 +95,8 @@ export class NumeroConPasos implements ControlValueAccessor {
   /** Rótulo del campo cuando no hay un `label for` afuera (una fila de una tabla). */
   readonly rotuloDelCampo = input<string | null>(null);
   readonly paso = input(1);
+  /** Más angosto (27/11/2026): para filas de carga apretadas, como minutos o el valor de una medición. */
+  readonly compacto = input(false, { transform: booleanAttribute });
   readonly min = input<number | null>(null);
   readonly max = input<number | null>(null);
   readonly decimales = input(0);

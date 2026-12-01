@@ -7,6 +7,13 @@
     >
       {{ cerrada() ? 'Cerrada' : 'En curso' }}
     </span>
+    @if (sesion()?.fueEnmendada) {
+      <span
+        class="marca-estado marca-estado--info"
+        title="Lo que se ve es la última versión; las anteriores están en Versiones"
+        >Enmendada</span
+      >
+    }
     <!-- Primera sesion evaluada: va como marca en la cabecera, no ocupa lugar en el formulario. -->
     @if (!hayPrevia()) {
       <span
@@ -16,12 +23,149 @@
       >
     }
   }
+  <!-- El diagnóstico del caso, en su propia línea debajo del título y el estado. -->
+  @if (diagnosticoDeLaAtencion(); as diagnostico) {
+    <span class="atencion__diagnostico-fila">
+      <span class="atencion__diagnostico-titulo">{{ diagnostico }}</span>
+    </span>
+  }
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
       Una sesión es la <b>atención realizada</b>. El turno era la reserva de agenda: son dos cosas
       distintas y esta pantalla registra la segunda.
     </p>
   </app-ayuda>
+  <!--
+    Los datos de la atención y sus acciones en la misma fila del título (27/11/2026): al medio cuándo
+    empezó, el estado y el caso; a la derecha cuánto mostrar y "Cerrar ▸".
+  -->
+  @if (sesion(); as atencion) {
+    <div cabeceraContexto class="atencion__datos-cabecera">
+      <dl class="datos-atencion datos-atencion--en-linea">
+        <!--
+          Atencion de un participante de una clase (AKINE-08.05). Sin turno: Turno no es Clase. Su
+          caso lo fijo la derivacion clinica y no se cambia desde aca.
+        -->
+        @if (esGrupal()) {
+          <div>
+            <dt>Origen</dt>
+            <dd>
+              @if (atencion.claseTitulo) {
+                Participante de la clase grupal <b>{{ atencion.claseTitulo }}</b>
+              } @else {
+                Participante de una clase grupal
+              }
+            </dd>
+          </div>
+        }
+
+        <div>
+          <dt>Iniciada</dt>
+          <dd>{{ instanteEnPalabras(atencion.iniciadaEn) }}</dd>
+        </div>
+
+        @if (cerrada()) {
+          <div>
+            <dt>Cerrada</dt>
+            <dd>{{ instanteEnPalabras(atencion.cerradaEn) }}</dd>
+          </div>
+
+          <!--
+            El correlativo es por historia clinica, no un id de base: es "la sesion numero 8 de
+            este paciente", que es como el profesional la cuenta.
+          -->
+          <div>
+            <dt>Sesión del paciente</dt>
+            <dd>N.º {{ atencion.numeroSesion }}</dd>
+          </div>
+        }
+
+        <!--
+          El estado ya lo dice la marca «En curso» y el caso su recuadro junto al título: acá sólo lo
+          que no se ve en otro lado (el número de sesión dentro del caso, o que no tiene caso).
+        -->
+        @if (atencion.casoId === undefined) {
+          <div>
+            <dt>Caso clínico</dt>
+            <dd>Sin caso</dd>
+          </div>
+        } @else if (!diagnosticoDeLaAtencion()) {
+          <div>
+            <dt>Caso clínico</dt>
+            <dd>{{ numeroDeCaso(atencion.casoId) }}</dd>
+          </div>
+        }
+        @if (atencion.numeroEnCaso !== undefined) {
+          <div>
+            <dt>Sesión del caso</dt>
+            <dd>{{ atencion.numeroEnCaso }}.ª</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  }
+  @if (sesion(); as atencion) {
+    <div cabeceraAcciones class="atencion__acciones-cabecera">
+      @if (!cerrada()) {
+        <!-- Cuánto mostrar de la evaluación: arriba, junto a Cerrar, para toda la atención. -->
+        <app-segmentado
+          class="atencion__modo"
+          etiqueta="Cuánto mostrar"
+          [opciones]="opcionesDeModo"
+          [valor]="modo()"
+          (valorChange)="cambiarModo($event === 'COMPLETA')"
+        />
+        <button
+          type="button"
+          class="boton boton--secundario atencion__guardar"
+          title="Guarda la evaluación y las notas"
+          [disabled]="guardando() || tratamientoEnVuelo()"
+          (click)="guardarTodo()"
+        >
+          <app-icono nombre="tilde" />
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
+          Cerrar ▸
+        </button>
+      } @else {
+        <a
+          class="boton boton--secundario atencion__boton-icono"
+          aria-label="Versiones"
+          title="Ver las versiones de esta atención"
+          [routerLink]="['/atencion', 'sesiones', atencion.id, 'versiones']"
+        >
+          <app-icono nombre="capas" />
+        </a>
+        @if (puedeProgramar()) {
+          <button
+            type="button"
+            class="boton boton--secundario atencion__boton-icono"
+            aria-label="Programar próxima sesión"
+            title="Programar próxima sesión"
+            [disabled]="leyendoProximaSesion()"
+            (click)="programarProximaSesion()"
+          >
+            <app-icono nombre="calendario" />
+          </button>
+        }
+        <button
+          type="button"
+          class="boton atencion__boton-icono"
+          aria-label="Enmendar"
+          [disabled]="enmendando()"
+          [title]="
+            atencion.enmendableHasta
+              ? 'Se puede enmendar hasta el ' + instanteEnPalabras(atencion.enmendableHasta)
+              : 'Corregir esta atención con un motivo'
+          "
+          (click)="abrirEnmienda()"
+        >
+          <app-icono nombre="documento" />
+        </button>
+      }
+    </div>
+  }
 </app-cabecera-de-pagina>
 
 @if (abriendo()) {
@@ -30,57 +174,206 @@
 
 <!--
   El caso se elige ANTES de iniciar: iniciar es idempotente y solo toma el caso al crear la sesion.
-  Si el paciente no tiene casos activos esta seccion no aparece y la atencion arranca sola. Con la
+  Sin casos activos pregunta si se crea el diagnostico (caso); sin hc:write arranca sola. Con la
   atencion abierta el caso se puede cambiar desde la tarjeta de la atencion.
 -->
 @if (eligiendoCaso()) {
-  <section class="tarjeta" aria-labelledby="titulo-caso">
-    <h2 id="titulo-caso">Antes de empezar: caso clínico</h2>
-    <p class="ayuda">
-      El paciente tiene casos clínicos activos. Elegí a cuál pertenece esta atención, o seguí sin
-      caso. Mientras la atención siga abierta lo vas a poder cambiar; una vez cerrada, no.
-    </p>
-    <fieldset class="opciones-tarjeta">
-      <legend>Caso de esta atención</legend>
-      @for (caso of casos(); track caso.id) {
-        <label class="opcion-radio">
-          <input
-            type="radio"
-            name="caso"
-            [value]="caso.id"
-            [checked]="casoElegido() === caso.id"
-            (change)="elegirCaso($any($event.target).value)"
+  <section class="tarjeta paso-caso" aria-labelledby="titulo-caso">
+    @if (casos().length === 1) {
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Seguimos con este caso?</h2>
+        <app-ayuda titulo="¿Seguimos con este caso?">
+          <p>
+            El paciente tiene un caso clínico activo. Si esta atención es parte de ese tratamiento,
+            seguí con él; si es otro problema, creá un diagnóstico nuevo.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
+    } @else if (casos().length > 1) {
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Con qué caso seguimos?</h2>
+        <app-ayuda titulo="¿Con qué caso seguimos?">
+          <p>
+            El paciente tiene varios casos clínicos activos. Elegí de cuál tratamiento es esta
+            atención, o creá un diagnóstico nuevo.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
+    } @else {
+      <div class="titulo-con-ayuda">
+        <h2 id="titulo-caso">¿Querés crear un diagnóstico?</h2>
+        <app-ayuda titulo="¿Querés crear un diagnóstico?">
+          <p>
+            El paciente no tiene un diagnóstico (caso clínico) activo. Si lo creás ahora, esta
+            atención y las siguientes quedan dentro de ese tratamiento.
+          </p>
+          <p>Mientras la atención siga abierta podés cambiar el caso; una vez cerrada, no.</p>
+        </app-ayuda>
+      </div>
+    }
+
+    @if (casos().length > 0) {
+      <fieldset class="opciones-tarjeta">
+        <legend>Caso de esta atención</legend>
+        @for (caso of casos(); track caso.id) {
+          <label class="opcion-radio paso-caso__opcion">
+            <input
+              type="radio"
+              name="caso"
+              [value]="caso.id"
+              [checked]="casoElegido() === caso.id"
+              (change)="elegirCaso($any($event.target).value)"
+            />
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__cabecera">
+                <span class="paso-caso__titulo">
+                  <app-icono nombre="documento" />
+                  Caso {{ caso.numeroCaso }}
+                </span>
+                @if (fechaDeCaso(caso); as fecha) {
+                  <span
+                    class="paso-caso__fecha"
+                    [title]="'Abierto el ' + fecha + ' a las ' + horaDeCaso(caso)"
+                  >
+                    <app-icono nombre="calendario" />
+                    {{ fecha }}
+                  </span>
+                }
+              </span>
+              @if (diagnosticos().get(caso.id!); as diagnostico) {
+                <span class="paso-caso__diagnostico">{{ diagnostico }}</span>
+              }
+            </span>
+          </label>
+        }
+        @if (puedeAbrirCaso()) {
+          <label class="opcion-radio paso-caso__opcion paso-caso__opcion--nueva">
+            <input
+              type="radio"
+              name="caso"
+              value="nuevo"
+              [checked]="creandoCaso()"
+              (change)="elegirCaso('nuevo')"
+            />
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__mas"><app-icono nombre="agregar" /></span>
+              <span class="paso-caso__titulo">Nuevo diagnóstico</span>
+              <span class="paso-caso__dato">Para otro problema</span>
+            </span>
+          </label>
+        }
+        @if (!requiereCaso()) {
+          <label class="opcion-radio paso-caso__opcion">
+            <input
+              type="radio"
+              name="caso"
+              value=""
+              [checked]="casoElegido() === null && !creandoCaso()"
+              (change)="elegirCaso('')"
+            />
+            <span class="paso-caso__tarjeta">
+              <span class="paso-caso__titulo">
+                <app-icono nombre="cerrar" />
+                Sin caso
+              </span>
+              <span class="paso-caso__dato">Atención suelta, fuera de un tratamiento</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (creandoCaso()) {
+      <div class="paso-caso__nuevo">
+        <div class="campo">
+          <label for="caso-diagnostico">Diagnóstico presuntivo</label>
+          <app-buscador-con-alta
+            idCampo="caso-diagnostico"
+            placeholder="Buscá o agregá un diagnóstico"
+            [opciones]="catalogoDeDiagnosticos()"
+            [formControl]="diagnosticoNuevo"
           />
-          {{ rotuloDeCaso(caso) }}
-        </label>
-      }
-      @if (!requiereCaso()) {
-        <label class="opcion-radio">
+        </div>
+        <div class="campo">
+          <label for="caso-objetivo"
+            >Objetivo terapéutico <span class="opcional">(opcional)</span></label
+          >
           <input
-            type="radio"
-            name="caso"
-            value=""
-            [checked]="casoElegido() === null"
-            (change)="elegirCaso('')"
+            id="caso-objetivo"
+            type="text"
+            maxlength="500"
+            placeholder="Ej.: Volver a correr sin dolor"
+            [value]="objetivoNuevo()"
+            (input)="objetivoNuevo.set($any($event.target).value)"
           />
-          Sin caso
-        </label>
-      }
-    </fieldset>
-    @if (requiereCaso()) {
+        </div>
+      </div>
+    }
+
+    @if (confirmarDuplicado() && casoDeLaMismaActividad(); as anterior) {
+      <div class="paso-caso__duplicado" role="alert">
+        <p>
+          Ya hay un caso activo de esta actividad: <b>{{ rotuloDelAnterior(anterior) }}</b>.
+        </p>
+        <p>¿Lo cerrás y empezás con el diagnóstico nuevo, o seguís con los dos abiertos?</p>
+        <div class="paso-caso__duplicado-acciones">
+          <button
+            type="button"
+            class="boton"
+            [disabled]="abriendoCaso()"
+            (click)="reemplazarCaso()"
+          >
+            Cerrar Caso {{ anterior.numeroCaso }} y crear el nuevo
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="abriendoCaso()"
+            (click)="confirmarCaso()"
+          >
+            Mantener los dos
+          </button>
+        </div>
+      </div>
+    } @else if (errorDelCaso(); as mensaje) {
+      <p class="aviso-irreversible" role="alert">{{ mensaje }}</p>
+    } @else if (requiereCaso() && casos().length > 0 && !creandoCaso()) {
       <p class="aviso-irreversible">
         Esta prestación exige un caso clínico: elegí uno para poder iniciar.
       </p>
     }
+
     <div class="pie-tarjeta">
-      <button
-        type="button"
-        class="boton"
-        [disabled]="requiereCaso() && casoElegido() === null"
-        (click)="iniciar()"
-      >
-        Iniciar atención
-      </button>
+      @if (casos().length === 0 && !requiereCaso()) {
+        <button type="button" class="boton boton--secundario" (click)="iniciar()">
+          Seguir sin diagnóstico
+        </button>
+      }
+      <a class="boton boton--secundario" routerLink="/agenda">Volver a la agenda</a>
+      @if (casos().length === 0 && !creandoCaso()) {
+        <button type="button" class="boton" (click)="elegirCaso('nuevo')">
+          Sí, crear diagnóstico
+        </button>
+      } @else if (!(confirmarDuplicado() && casoDeLaMismaActividad())) {
+        <button
+          type="button"
+          class="boton"
+          [disabled]="
+            abriendoCaso() || (requiereCaso() && casoElegido() === null && !creandoCaso())
+          "
+          (click)="confirmarCaso()"
+        >
+          {{
+            creandoCaso()
+              ? confirmarDuplicado()
+                ? 'Crear igual e iniciar'
+                : 'Crear diagnóstico e iniciar'
+              : 'Iniciar atención'
+          }}
+        </button>
+      }
     </div>
   </section>
 }
@@ -174,419 +467,209 @@
 
 @if (sesion(); as atencion) {
   <!--
-    Modo táctil (16/11/2026): la atención en cinco pestañas que entran sin scroll de página en una
-    tablet apaisada. Las pestañas no navegan: los paneles ocultos siguen en el DOM, así lo escrito en
-    uno no se pierde al pasar a otro. Una atención cerrada muestra las mismas pestañas en lectura.
+    La atención en una sola pantalla (27/11/2026): evaluación, mediciones y tratamiento, notas y
+    cierre, una debajo de la otra y en orden, sin pestañas. Una atención cerrada se ve igual, en
+    lectura.
   -->
-  <div class="atencion atencion--pestanas">
-    <header class="atencion__cabecera" aria-labelledby="titulo-atencion">
-      <div class="atencion__resumen">
-        <h2 id="titulo-atencion">
-          @if (cerrada()) {
-            Atención cerrada
-          } @else {
-            Atención en curso
-          }
-        </h2>
-        <dl class="datos-atencion datos-atencion--en-linea">
-          <!--
-            Atencion de un participante de una clase (AKINE-08.05). Sin turno: Turno no es Clase. Su
-            caso lo fijo la derivacion clinica y no se cambia desde aca.
-          -->
-          @if (esGrupal()) {
-            <div>
-              <dt>Origen</dt>
-              <dd>
-                @if (atencion.claseTitulo) {
-                  Participante de la clase grupal <b>{{ atencion.claseTitulo }}</b>
-                } @else {
-                  Participante de una clase grupal
-                }
-              </dd>
-            </div>
-          }
-
-          <div>
-            <dt>Iniciada</dt>
-            <dd>{{ instanteEnPalabras(atencion.iniciadaEn) }}</dd>
-          </div>
-
-          @if (cerrada()) {
-            <div>
-              <dt>Cerrada</dt>
-              <dd>{{ instanteEnPalabras(atencion.cerradaEn) }}</dd>
-            </div>
-
-            <!--
-              El correlativo es por historia clinica, no un id de base: es "la sesion numero 8 de
-              este paciente", que es como el profesional la cuenta.
-            -->
-            <div>
-              <dt>Número de sesión</dt>
-              <dd>
-                <b>Sesión número {{ atencion.numeroSesion }}</b> de este paciente
-              </dd>
-            </div>
-          } @else {
-            <div>
-              <dt>Estado</dt>
-              <dd>{{ atencion.estado === 'BORRADOR' ? 'Borrador' : atencion.estado }}</dd>
-            </div>
-          }
-
-          <div>
-            <dt>Caso clínico</dt>
-            <dd>
-              @if (atencion.casoId !== undefined) {
-                {{ numeroDeCaso(atencion.casoId) }}
-                @if (atencion.numeroEnCaso !== undefined) {
-                  — sesión número {{ atencion.numeroEnCaso }} del caso
-                }
-              } @else {
-                Sin caso
-              }
-            </dd>
-          </div>
-        </dl>
-      </div>
-      @if (!cerrada()) {
-        <button type="button" class="boton atencion__ir-a-cierre" (click)="irACierre()">
-          Cerrar ▸
-        </button>
-      }
-    </header>
-
-    @if (!cerrada() && (puedeCambiarCaso() || (!esGrupal() && puedeReasignar()))) {
-      <details class="seccion-plegable atencion__gestion" [open]="casoIgnorado()">
-        <summary>Caso y profesional de esta atención</summary>
-        @if (casoIgnorado()) {
-          <p class="ayuda" role="status">
-            Esta atención ya estaba iniciada, así que conserva el caso con el que empezó y no el que
-            elegiste. Si corresponde otro, cambialo acá abajo.
-          </p>
-        }
-
-        <!--
-          Cambiar el caso de la atencion abierta (contrato 0.102.0). Es una escritura sobre la version
-          de la sesion: se bloquea mientras otra escritura viaja con esa misma version.
-        -->
-        @if (esGrupal() && !cerrada()) {
-          <p class="ayuda">
-            El caso lo fijó la derivación de la clase y no se cambia desde acá. Si era otro, cerrá
-            esta atención con lo que pasó y derivá al participante al caso que corresponde.
-          </p>
-        }
-
-        @if (!cerrada() && puedeCambiarCaso()) {
-          <div class="campo">
-            <label for="atencion-caso">Caso clínico de esta atención</label>
-            <select
-              id="atencion-caso"
-              [disabled]="cambiandoCaso()"
-              (change)="elegirCasoNuevo($any($event.target).value)"
-            >
-              @if (!requiereCaso() || sesion()?.casoId === undefined) {
-                <!--
-                  DP-43: si la oferta exige caso, quitarlo es 409. Solo queda la opcion cuando la
-                  atencion ya no tiene caso (abierta antes de la regla), para que el selector la
-                  refleje.
-                -->
-                <option value="" [selected]="casoNuevo() === null" [disabled]="requiereCaso()">
-                  Sin caso
-                </option>
-              }
-              @if (casoActualFueraDeLista(); as actual) {
-                <option [value]="actual" [selected]="casoNuevo() === actual" disabled>
-                  {{ numeroDeCaso(actual) }} (ya no está activo)
-                </option>
-              }
-              @for (caso of casos(); track caso.id) {
-                <option [value]="caso.id" [selected]="casoNuevo() === caso.id">
-                  {{ rotuloDeCaso(caso) }}
-                </option>
-              }
-            </select>
-          </div>
-          <div class="acciones">
-            <button
-              type="button"
-              class="boton boton--secundario"
-              [disabled]="
-                casoSinCambios() ||
-                cambiandoCaso() ||
-                guardando() ||
-                tratamientoEnVuelo() ||
-                hayConflicto()
-              "
-              (click)="cambiarCaso()"
-            >
-              @if (cambiandoCaso()) {
-                Guardando el caso…
-              } @else {
-                Guardar el caso
-              }
-            </button>
-          </div>
-        }
-
-        @if (!cerrada() && !esGrupal() && puedeReasignar()) {
-          <!--
-            DP-43 (U-24): solo el administrador de la sede. Cambia al dueno de la atencion; no da
-            permiso para escribir en la ajena.
-          -->
-          <!--
-            El reemplazo es administrativo: se completa en un panel lateral (refactor UX/UI del
-            28/10/2026) para no meter un formulario de gestion entre los datos clinicos.
-          -->
-          <div class="acciones">
-            <button
-              type="button"
-              class="boton-texto"
-              [attr.aria-expanded]="reemplazando()"
-              (click)="abrirReemplazo()"
-            >
-              Reemplazar profesional
-            </button>
-          </div>
-          @if (reemplazando()) {
-            <app-panel-lateral
-              titulo="Reemplazar al profesional de esta atención"
-              subtitulo="Queda registrado quién reemplazó a quién y por qué. El turno no cambia."
-              (cerrar)="cancelarReemplazo()"
-            >
-              <!-- El rechazo, arriba del panel: el resto de la pantalla queda detras (UX-12). -->
-              @if (error(); as problema) {
-                <app-alerta tipo="error" titulo="No pudimos reemplazar al profesional">
-                  <p>{{ problema.mensaje }}</p>
-                  @if (problema.motivo) {
-                    <p>Motivo que dio el servidor: {{ problema.motivo }}</p>
-                  }
-                </app-alerta>
-              }
-              <div class="campo">
-                <label for="atencion-profesional-nuevo">Profesional que continúa</label>
-                <select
-                  id="atencion-profesional-nuevo"
-                  (change)="elegirProfesional($any($event.target).value)"
-                >
-                  <option value="" [selected]="profesionalNuevo() === null">
-                    Elegí un profesional
-                  </option>
-                  @for (profesional of profesionales(); track profesional.membershipId) {
-                    <option
-                      [value]="profesional.membershipId"
-                      [selected]="profesionalNuevo() === profesional.membershipId"
-                      [disabled]="profesional.membershipId === atencion.profesionalId"
-                    >
-                      {{ profesional.nombre }}
-                      @if (profesional.membershipId === atencion.profesionalId) {
-                        (atiende ahora)
-                      }
-                    </option>
-                  }
-                </select>
-              </div>
-              <app-confirmacion-con-motivo
-                idCampo="atencion-motivo-reemplazo"
-                titulo="Motivo del reemplazo"
-                [mostrarTitulo]="false"
-                etiqueta="Motivo (obligatorio)"
-                textoError="Escribí por qué se reemplaza al profesional: es obligatorio."
-                textoConfirmar="Reemplazar"
-                [enviando]="enviandoReemplazo() || reemplazoSinDestino()"
-                (confirmado)="reemplazar($event)"
-                (cancelado)="cancelarReemplazo()"
-              />
-            </app-panel-lateral>
-          }
-        }
-      </details>
-    } @else {
-      @if (casoIgnorado()) {
-        <p class="ayuda" role="status">
-          Esta atención ya estaba iniciada, así que conserva el caso con el que empezó y no el que
-          elegiste.
-        </p>
-      }
-      @if (esGrupal() && !cerrada()) {
-        <p class="ayuda">
-          El caso lo fijó la derivación de la clase y no se cambia desde acá. Si era otro, cerrá
-          esta atención con lo que pasó y derivá al participante al caso que corresponde.
-        </p>
-      }
-    }
-
-    <app-pestanas-internas
-      etiqueta="Partes de la atención"
-      [pestanas]="pestanas()"
-      [(activa)]="pestanaActiva"
-    />
-
+  <div class="atencion atencion--continua">
     <!-- 1. Evaluación -->
     <section
-      class="atencion__panel"
-      role="tabpanel"
+      class="atencion__panel atencion__panel--evaluacion"
       id="panel-evaluacion"
-      aria-labelledby="pestana-evaluacion"
-      [hidden]="pestanaActiva() !== 'evaluacion'"
+      aria-label="Evaluación"
     >
-      @if (cerrada()) {
-        <p class="aviso-irreversible">
-          Esta atención ya no se edita. Corregirla es una <b>enmienda</b>: con un motivo
-          obligatorio, y dejando la versión anterior intacta y consultable.
-          @if (atencion.fueEnmendada) {
-            <b>Esta atención ya fue enmendada</b>: lo que se ve acá es la última versión.
+      @if (enmendando()) {
+        <p class="ayuda">La evaluación se está corrigiendo en el panel de la enmienda.</p>
+      } @else if (cerrada()) {
+        <!-- En lectura, un resumen: sólo lo que se cargó (27/11/2026). -->
+        <div class="atencion__titulo-con-linea">
+          <h2 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h2>
+          @if (hayPrevia()) {
+            <p class="previa previa--en-fila">
+              <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
+            </p>
           }
-          @if (atencion.enmendableHasta) {
-            <br />Se puede enmendar hasta el {{ instanteEnPalabras(atencion.enmendableHasta) }}.
-          }
-        </p>
-        @if (hayPrevia()) {
-          <p class="previa"><span class="previa__rotulo">La vez anterior:</span> {{ previa() }}</p>
+        </div>
+        @if (hayEvaluacion()) {
+          <dl class="atencion__resumen-lectura">
+            @if (dolorEva() !== null) {
+              <div>
+                <dt>Dolor</dt>
+                <dd>{{ dolorEva() }}/10</dd>
+              </div>
+            }
+            @if (dolorZona()) {
+              <div>
+                <dt>Zona</dt>
+                <dd>{{ dolorZona() }}</dd>
+              </div>
+            }
+            @if (dolorLateralidad(); as lado) {
+              <div>
+                <dt>Lado</dt>
+                <dd>{{ etiquetaDeLado(lado) }}</dd>
+              </div>
+            }
+            @if (evolucion(); as evolucionElegida) {
+              <div>
+                <dt>Evolución</dt>
+                <dd>{{ etiquetaDeEvolucion(evolucionElegida) }}</dd>
+              </div>
+            }
+            @if (objetivoSesion()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Objetivo de la sesión</dt>
+                <dd>{{ objetivoSesion() }}</dd>
+              </div>
+            }
+            @if (motivoClinico()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Motivo clínico</dt>
+                <dd>{{ motivoClinico() }}</dd>
+              </div>
+            }
+            @if (limitacionFuncional()) {
+              <div class="atencion__resumen-lectura--ancho">
+                <dt>Limitación funcional</dt>
+                <dd>{{ limitacionFuncional() }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p class="estado estado--vacio">No se cargó evaluación en esta atención.</p>
         }
       } @else {
-        <div class="atencion__fila-titulo">
-          <h3 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h3>
-          <app-ayuda titulo="Evaluación">
-            <p>
-              Ningún campo de esta pantalla es obligatorio. Un seguimiento normal se carga con el
-              dolor y la evolución, y con eso alcanza.
-            </p>
-            <p>
-              <b>Sesión rápida</b> y <b>Evaluación completa</b> deciden cuánto ves, no qué hace
-              falta: cambiar de modo no borra nada de lo que ya cargaste.
-            </p>
-            <p>Volvé a tocar el número de dolor elegido para dejarlo sin cargar.</p>
-            <p>
-              «Sin referencia» es la evolución de la primera sesión: decir «igual» cuando no hay
-              contra qué comparar sería inventar un dato clínico.
-            </p>
-          </app-ayuda>
-          <app-segmentado
-            class="paso__extremo"
-            etiqueta="Cuánto mostrar"
-            [opciones]="opcionesDeModo"
-            [valor]="modo()"
-            (valorChange)="cambiarModo($event === 'COMPLETA')"
-          />
-        </div>
-
-        <app-dictado-de-evaluacion
-          (aplicar)="aplicarDictado($event)"
-          (problema)="avisarDictado($event)"
-        />
-
-        <fieldset class="grupo-plano">
-          <legend>Dolor (EVA, escala 0 a 10)</legend>
-          @if (hayPrevia()) {
-            <p class="previa"><span class="previa__rotulo">La vez pasada:</span> {{ previa() }}</p>
-          }
-          <app-escala
-            etiqueta="Dolor de 0 a 10"
-            [valor]="dolorEva()"
-            (valorChange)="dolorEva.set($event)"
-          />
-        </fieldset>
-
-        <fieldset class="grupo-plano">
-          <legend>Zona <span class="campo__opcional">(opcional, podés marcar varias)</span></legend>
-          <app-chips
-            etiqueta="Zona"
-            idOtra="atencion-zona"
-            [opciones]="opcionesDeZona"
-            [multiple]="true"
-            [permitirOtra]="true"
-            [valor]="zonasSugeridasElegidas()"
-            [textoOtra]="otraZona()"
-            (valorChange)="elegirZonas($event)"
-            (textoOtraChange)="escribirOtraZona($event)"
-          />
-          @if (faltaZona()) {
-            <p id="ayuda-zona" class="campo__error">
-              Elegiste un lado sin decir de qué zona, y el servidor va a rechazarlo.
-            </p>
-          }
-        </fieldset>
-
-        <div class="fila-de-chips">
-          <fieldset class="grupo-plano">
-            <legend>
-              Lado <span class="campo__opcional">(opcional)</span>
-              <app-ayuda titulo="Sobre el lado">
-                <p>
-                  <b>«No aplica»</b> no es lo mismo que no marcar nada: una zona central no tiene
-                  lado, y decirlo distingue «no corresponde» de «no lo cargué».
-                </p>
-              </app-ayuda>
-            </legend>
-            <app-chips
-              id="atencion-lateralidad"
-              etiqueta="Lado"
-              [opciones]="opcionesDeLado"
-              [valor]="dolorLateralidad()"
-              (valorChange)="elegirLateralidad(texto($event))"
-            />
-          </fieldset>
-
-          <fieldset class="grupo-plano">
-            <legend>Evolución</legend>
-            <app-chips
-              etiqueta="Evolución"
-              [opciones]="opcionesDeEvolucion"
-              [valor]="evolucion()"
-              (valorChange)="elegirEvolucionDe($event)"
-            />
-          </fieldset>
-        </div>
-
-        <div class="grilla-12">
-          <app-texto-opcional
-            class="campo campo--12"
-            idCampo="atencion-objetivo"
-            etiqueta="Objetivo de esta sesión"
-            [valor]="objetivoSesion()"
-            (valorChange)="objetivoSesion.set($event)"
-          />
-          @if (completa()) {
-            <app-texto-opcional
-              class="campo campo--6"
-              idCampo="atencion-motivo"
-              etiqueta="Motivo clínico"
-              descripcion="Lo que trae al paciente, en tus palabras. No es un diagnóstico: el diagnóstico es un acto médico que este sistema no registra."
-              [valor]="motivoClinico()"
-              (valorChange)="motivoClinico.set($event)"
-            />
-            <app-texto-opcional
-              class="campo campo--6"
-              idCampo="atencion-limitacion"
-              etiqueta="Limitación funcional"
-              [valor]="limitacionFuncional()"
-              (valorChange)="limitacionFuncional.set($event)"
-            />
-          }
-        </div>
-
-        <div class="pie-tarjeta">
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="guardando() || tratamientoEnVuelo()"
-            (click)="guardarEvaluacion()"
-          >
-            Guardar evaluación
-          </button>
-        </div>
+        <ng-container *ngTemplateOutlet="formularioDeEvaluacion" />
       }
     </section>
+
+    <!-- El formulario de la evaluación: en la tarjeta (carga y lectura) y en el panel de enmienda. -->
+    <ng-template #formularioDeEvaluacion>
+      <div class="atencion__fila-titulo">
+        <h2 id="titulo-evaluacion" class="atencion__titulo-panel">Evaluación</h2>
+        <app-ayuda titulo="Evaluación">
+          <p>
+            Ningún campo de esta pantalla es obligatorio. Un seguimiento normal se carga con el
+            dolor y la evolución, y con eso alcanza.
+          </p>
+          <p>
+            <b>Sesión rápida</b> y <b>Evaluación completa</b> deciden cuánto ves, no qué hace falta:
+            cambiar de modo no borra nada de lo que ya cargaste.
+          </p>
+          <p>Volvé a tocar el número de dolor elegido para dejarlo sin cargar.</p>
+          <p>
+            «Sin referencia» es la evolución de la primera sesión: decir «igual» cuando no hay
+            contra qué comparar sería inventar un dato clínico.
+          </p>
+        </app-ayuda>
+        @if (hayPrevia()) {
+          <p class="previa previa--en-fila">
+            <span class="previa__rotulo">La vez pasada:</span> {{ previa() }}
+          </p>
+        }
+        <!-- El micrófono rojo a la derecha del título, como en la ficha de ingreso; no en lectura. -->
+        @if (!cerrada() || enmendando()) {
+          <app-dictado-de-evaluacion
+            (aplicar)="aplicarDictado($event)"
+            (problema)="avisarDictado($event)"
+          />
+        }
+      </div>
+
+      <fieldset class="grupo-plano">
+        <legend>Dolor (EVA, escala 0 a 10)</legend>
+        <app-escala
+          etiqueta="Dolor de 0 a 10"
+          [valor]="dolorEva()"
+          (valorChange)="dolorEva.set($event)"
+        />
+      </fieldset>
+
+      <fieldset class="grupo-plano">
+        <legend>Zona <span class="campo__opcional">(opcional, podés marcar varias)</span></legend>
+        <app-chips
+          etiqueta="Zona"
+          idOtra="atencion-zona"
+          [opciones]="opcionesDeZona"
+          [multiple]="true"
+          [permitirOtra]="true"
+          [valor]="zonasSugeridasElegidas()"
+          [textoOtra]="otraZona()"
+          (valorChange)="elegirZonas($event)"
+          (textoOtraChange)="escribirOtraZona($event)"
+        />
+        @if (faltaZona()) {
+          <p id="ayuda-zona" class="campo__error">
+            Elegiste un lado sin decir de qué zona, y el servidor va a rechazarlo.
+          </p>
+        }
+      </fieldset>
+
+      <div class="fila-de-chips">
+        <fieldset class="grupo-plano">
+          <legend>
+            Lado <span class="campo__opcional">(opcional)</span>
+            <app-ayuda titulo="Sobre el lado">
+              <p>
+                <b>«No aplica»</b> no es lo mismo que no marcar nada: una zona central no tiene
+                lado, y decirlo distingue «no corresponde» de «no lo cargué».
+              </p>
+            </app-ayuda>
+          </legend>
+          <app-chips
+            id="atencion-lateralidad"
+            etiqueta="Lado"
+            [opciones]="opcionesDeLado"
+            [valor]="dolorLateralidad()"
+            (valorChange)="elegirLateralidad(texto($event))"
+          />
+        </fieldset>
+
+        <fieldset class="grupo-plano">
+          <legend>Evolución</legend>
+          <app-chips
+            etiqueta="Evolución"
+            [opciones]="opcionesDeEvolucion"
+            [valor]="evolucion()"
+            (valorChange)="elegirEvolucionDe($event)"
+          />
+        </fieldset>
+      </div>
+
+      <div class="grilla-12">
+        <app-texto-opcional
+          class="campo campo--12"
+          idCampo="atencion-objetivo"
+          etiqueta="Objetivo de esta sesión"
+          [valor]="objetivoSesion()"
+          (valorChange)="objetivoSesion.set($event)"
+        />
+        @if (completa()) {
+          <app-texto-opcional
+            class="campo campo--6"
+            idCampo="atencion-motivo"
+            etiqueta="Motivo clínico"
+            descripcion="Lo que trae al paciente, en tus palabras. No es un diagnóstico: el diagnóstico es un acto médico que este sistema no registra."
+            [valor]="motivoClinico()"
+            (valorChange)="motivoClinico.set($event)"
+          />
+          <app-texto-opcional
+            class="campo campo--6"
+            idCampo="atencion-limitacion"
+            etiqueta="Limitación funcional"
+            [valor]="limitacionFuncional()"
+            (valorChange)="limitacionFuncional.set($event)"
+          />
+        }
+      </div>
+    </ng-template>
 
     <!-- 2. Mediciones y 3. Tratamiento: los bloques de siempre, cada uno en su panel. -->
     @if (bloques(); as b) {
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--mediciones"
         id="panel-mediciones"
-        aria-labelledby="pestana-mediciones"
-        [hidden]="pestanaActiva() !== 'mediciones'"
+        aria-label="Mediciones"
       >
         @if (cerrada()) {
           <app-mediciones-de-sesion
@@ -603,11 +686,9 @@
         }
       </section>
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--tratamiento"
         id="panel-tratamiento"
-        aria-labelledby="pestana-tratamiento"
-        [hidden]="pestanaActiva() !== 'tratamiento'"
+        aria-label="Tratamiento"
       >
         @if (cerrada()) {
           <app-tratamientos-de-sesion
@@ -632,45 +713,43 @@
       </section>
     } @else {
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--mediciones"
         id="panel-mediciones"
-        aria-labelledby="pestana-mediciones"
-        [hidden]="pestanaActiva() !== 'mediciones'"
+        aria-label="Mediciones"
       >
         <p class="estado estado--vacio">Sin mediciones para mostrar.</p>
       </section>
       <section
-        class="atencion__panel"
-        role="tabpanel"
+        class="atencion__panel atencion__panel--tratamiento"
         id="panel-tratamiento"
-        aria-labelledby="pestana-tratamiento"
-        [hidden]="pestanaActiva() !== 'tratamiento'"
+        aria-label="Tratamiento"
       >
         <p class="estado estado--vacio">Sin tratamientos para mostrar.</p>
       </section>
     }
 
     <!-- 4. Notas -->
-    <section
-      class="atencion__panel"
-      role="tabpanel"
-      id="panel-notas"
-      aria-labelledby="pestana-notas"
-      [hidden]="pestanaActiva() !== 'notas'"
-    >
-      @if (cerrada()) {
-        @if (notasDelBorrador(atencion.borrador); as notasGuardadas) {
-          <pre class="comparacion">{{ notasGuardadas }}</pre>
-        } @else {
-          <p class="estado estado--vacio">Esta atención no tiene notas.</p>
-        }
-      } @else {
+    <section class="atencion__panel atencion__panel--notas" id="panel-notas" aria-label="Notas">
+      <div class="atencion__titulo-con-linea">
+        <h2 class="atencion__titulo-panel">Notas</h2>
+        <app-ayuda titulo="Notas">
+          <p>Lo que quieras anotar de la sesión. Es opcional.</p>
+          <p>
+            Se guarda solo después de un momento sin escribir, o con <b>Guardar</b>. Con un
+            conflicto con otra pestaña el guardado automático se frena hasta que lo resuelvas.
+          </p>
+          <p>
+            Si el paciente vino, al cerrar estas notas quedan como la nota de cierre: tienen que
+            decir qué se hizo en la sesión.
+          </p>
+        </app-ayuda>
+      </div>
+      <fieldset class="atencion__lectura" [disabled]="cerrada() || enmendando()">
         <app-texto-opcional
-          class="campo"
+          class="campo atencion__notas-campo"
+          [class.atencion__falta]="avisoCierre() === 'nota' && faltaNota()"
           idCampo="atencion-notas"
-          etiqueta="Lo que quieras anotar"
-          descripcion="Se guarda solo después de un momento sin escribir. Con un conflicto con otra pestaña el guardado automático se frena hasta que lo resuelvas."
+          etiqueta="Notas de la sesión"
           [multilinea]="true"
           [filas]="8"
           [maxlength]="65000"
@@ -683,226 +762,392 @@
               ✓ Último guardado: {{ cuando }}
             </p>
           }
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="guardando() || tratamientoEnVuelo()"
-            (click)="guardarBorrador()"
-          >
-            Guardar ahora
-          </button>
         </div>
-      }
-    </section>
+      </fieldset>
 
-    <!--
-      5. Cierre (AKINE-06.05). Dos obligatorios y nada más: la asistencia siempre, y la nota SOLO si
-      el paciente vino. Todo lo demás es opcional porque lo es.
-    -->
-    <section
-      class="atencion__panel"
-      role="tabpanel"
-      id="panel-cierre"
-      aria-labelledby="pestana-cierre"
-      [hidden]="pestanaActiva() !== 'cierre'"
-    >
-      @if (cerrada()) {
-        @if (atencion.cierre; as cierre) {
-          <dl class="datos-atencion">
-            <div>
-              <dt>Asistencia</dt>
-              <dd>{{ etiquetaDeAsistencia(cierre.asistencia) }}</dd>
-            </div>
+      <!--
+        5. Cierre (AKINE-06.05). Dos obligatorios y nada más: la asistencia siempre, y la nota SOLO si
+        el paciente vino. Todo lo demás es opcional porque lo es.
+      -->
+      <div
+        class="atencion__panel--cierre"
+        [class.atencion__cierre]="!cerrada()"
+        [attr.id]="cerrada() ? null : 'panel-cierre'"
+        role="group"
+        aria-label="Cierre"
+      >
+        @if (!cerrada()) {
+          <h2 class="atencion__titulo-panel">Cierre</h2>
+          <fieldset
+            class="grupo-plano"
+            [attr.aria-describedby]="
+              avisoCierre() === 'asistencia' ? 'cierre-asistencia-error' : null
+            "
+          >
+            <legend>Asistencia</legend>
+            <app-segmentado
+              [class.atencion__falta]="avisoCierre() === 'asistencia'"
+              title="Falta decir si el paciente vino"
+              etiqueta="Asistencia"
+              [opciones]="asistencias"
+              [valor]="asistencia()"
+              (valorChange)="elegirAsistencia($event ?? '')"
+            />
+            @if (avisoCierre() === 'asistencia') {
+              <p class="visualmente-oculto" role="alert" id="cierre-asistencia-error">
+                Falta decir si el paciente vino. Sin eso no se sabe si hubo prestación, y es lo
+                único que el cierre siempre necesita.
+              </p>
+            }
+          </fieldset>
 
-            @if (cierre.notaDeCierre) {
-              <div>
-                <dt>Nota de cierre</dt>
-                <dd>{{ cierre.notaDeCierre }}</dd>
-              </div>
+          @if (presente()) {
+            <!-- La nota de cierre son las Notas de la atención (27/11/2026): no se escribe dos veces. -->
+            @if (avisoCierre() === 'nota' && faltaNota()) {
+              <p class="visualmente-oculto" role="alert" id="cierre-nota-error">
+                El paciente vino: escribí en Notas qué se hizo en la sesión. Es lo que queda como
+                nota de cierre.
+              </p>
             }
-            @if (cierre.respuestaTratamiento) {
-              <div>
-                <dt>Respuesta al tratamiento</dt>
-                <dd>{{ cierre.respuestaTratamiento }}</dd>
-              </div>
-            }
-            @if (cierre.tolerancia) {
-              <div>
-                <dt>Tolerancia</dt>
-                <dd>{{ etiquetaDeTolerancia(cierre.tolerancia) }}</dd>
-              </div>
-            }
-            @if (cierre.indicaciones) {
-              <div>
-                <dt>Indicaciones</dt>
-                <dd>{{ cierre.indicaciones }}</dd>
-              </div>
-            }
-            @if (cierre.proximaConducta) {
-              <div>
-                <dt>Próxima conducta</dt>
-                <dd>{{ etiquetaDeConducta(cierre.proximaConducta) }}</dd>
-              </div>
-            }
-          </dl>
-        }
-        <div class="pie-tarjeta">
-          <a
-            class="boton boton--secundario"
-            [routerLink]="['/atencion', 'sesiones', atencion.id, 'versiones']"
-          >
-            Ver las versiones
-          </a>
-          <a
-            class="boton"
-            [class.boton--secundario]="puedeProgramar()"
-            [routerLink]="['/atencion', 'sesiones', atencion.id, 'enmienda']"
-          >
-            Enmendar esta atención
-          </a>
-          @if (puedeProgramar()) {
-            @if (pacienteDeLaAtencion(); as personaId) {
-              <a class="boton boton--secundario" [routerLink]="['/pacientes', personaId]">
-                Volver al paciente
-              </a>
-            }
+          }
+
+          <!-- El aviso de lo irreversible va en el globo del botón y lo lee el lector de pantalla. -->
+          <p class="visualmente-oculto" id="aviso-cierre">
+            Cerrar le asigna a esta sesión su número dentro de la historia clínica del paciente, y
+            la deja sin poder editarse: después sólo se corrige con una enmienda. No cobra nada: lo
+            económico se maneja aparte.
+          </p>
+
+          <div class="pie-tarjeta">
             <button
               type="button"
               class="boton"
-              [disabled]="leyendoProximaSesion()"
-              (click)="programarProximaSesion()"
+              title="Cerrar le asigna su número en la historia clínica y la deja sin poder editarse (después, sólo con una enmienda). No cobra nada."
+              aria-describedby="aviso-cierre"
+              [disabled]="cerrando()"
+              (click)="pedirCierre()"
             >
-              Programar próxima sesión
+              <app-icono nombre="candado" />
+              Cerrar la atención
             </button>
-          }
-        </div>
-      } @else {
-        <fieldset
-          class="grupo-plano"
-          [attr.aria-describedby]="
-            avisoCierre() === 'asistencia' ? 'cierre-asistencia-error' : null
-          "
-        >
-          <legend>Asistencia</legend>
-          <app-segmentado
-            etiqueta="Asistencia"
-            [opciones]="asistencias"
-            [valor]="asistencia()"
-            (valorChange)="elegirAsistencia($event ?? '')"
-          />
-          @if (avisoCierre() === 'asistencia') {
-            <p class="campo__error" id="cierre-asistencia-error">
-              Falta decir si el paciente vino. Sin eso no se sabe si hubo prestación, y es lo único
-              que el cierre siempre necesita.
-            </p>
-          }
-        </fieldset>
-
-        @if (presente()) {
-          <div class="campo">
-            <label for="cierre-nota">Nota de cierre</label>
-            <textarea
-              appDictado
-              id="cierre-nota"
-              name="cierre-nota"
-              rows="3"
-              maxlength="2000"
-              autocapitalize="sentences"
-              [attr.aria-describedby]="
-                avisoCierre() === 'nota' && faltaNota()
-                  ? 'cierre-nota-error ayuda-cierre-nota'
-                  : 'ayuda-cierre-nota'
-              "
-              [attr.aria-invalid]="avisoCierre() === 'nota' && faltaNota() ? 'true' : null"
-              [value]="notaDeCierre()"
-              (input)="notaDeCierre.set($any($event.target).value)"
-            ></textarea>
-            @if (avisoCierre() === 'nota' && faltaNota()) {
-              <p class="campo__error" id="cierre-nota-error">
-                El paciente vino, así que hace falta la nota de cierre: es lo único que registra qué
-                se hizo en la sesión.
-              </p>
-            }
-            <p id="ayuda-cierre-nota" class="ayuda">
-              Qué se hizo en la sesión. Hace falta porque el paciente vino.
-            </p>
           </div>
-
-          <div class="fila-de-chips">
-            <fieldset class="grupo-plano">
-              <legend>Tolerancia <span class="campo__opcional">(opcional)</span></legend>
-              <app-chips
-                etiqueta="Tolerancia"
-                [opciones]="tolerancias"
-                [valor]="tolerancia()"
-                (valorChange)="elegirTolerancia(texto($event))"
-              />
-            </fieldset>
-            <fieldset class="grupo-plano">
-              <legend>Próxima conducta <span class="campo__opcional">(opcional)</span></legend>
-              <app-chips
-                etiqueta="Próxima conducta"
-                [opciones]="conductas"
-                [valor]="proximaConducta()"
-                (valorChange)="elegirConducta(texto($event))"
-              />
-            </fieldset>
-          </div>
-
-          <div class="grilla-12">
-            <app-texto-opcional
-              class="campo campo--6"
-              idCampo="cierre-respuesta"
-              etiqueta="Respuesta al tratamiento"
-              [valor]="respuestaTratamiento()"
-              (valorChange)="respuestaTratamiento.set($event)"
-            />
-            <app-texto-opcional
-              class="campo campo--6"
-              idCampo="cierre-indicaciones"
-              etiqueta="Indicaciones"
-              descripcion="Lo que el paciente se lleva."
-              [maxlength]="1000"
-              [valor]="indicaciones()"
-              (valorChange)="indicaciones.set($event)"
-            />
-          </div>
-        } @else if (asistencia() !== null) {
-          <p class="ayuda">
-            No vino, así que no hay nada más que completar: pedir el resultado de una atención que
-            no ocurrió sería pedir que se invente.
-          </p>
         }
 
-        <p class="aviso-irreversible">
-          Cerrar le asigna a esta sesión su número dentro de la historia clínica del paciente, y la
-          deja sin poder editarse: después sólo se corrige con una enmienda.
-          <b>No cobra nada</b>: lo económico se maneja aparte.
-        </p>
+        <!--
+          Con el paciente presente, lo opcional del cierre se completa en un panel al costado, no en
+          la tarjeta (27/11/2026): tolerancia, próxima conducta, respuesta e indicaciones.
+        -->
+        <!--
+          Enmienda en un panel al costado (27/11/2026): el motivo, la evaluación, la nota y lo
+          opcional del cierre. Tratamientos y mediciones no se tocan (el contrato admite omitirlos).
+        -->
+        @if (enmendando()) {
+          <app-panel-lateral
+            titulo="Enmendar la atención"
+            subtitulo="Queda como una versión nueva; la anterior se sigue pudiendo leer."
+            ancho="amplio"
+            (cerrar)="cancelarEnmienda()"
+          >
+            <div class="cierre-panel">
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="advertencia" />
+                  Motivo de la enmienda
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  [class.atencion__falta]="errorEnmienda() === 'motivo'"
+                  idCampo="enmienda-motivo"
+                  etiqueta="Motivo de la enmienda"
+                  [multilinea]="true"
+                  [filas]="2"
+                  [maxlength]="500"
+                  [valor]="motivoEnmienda()"
+                  (valorChange)="motivoEnmienda.set($event)"
+                />
+              </div>
 
-        <div class="pie-tarjeta">
-          <button type="button" class="boton" [disabled]="cerrando()" (click)="cerrar()">
-            Cerrar la atención
-          </button>
-        </div>
-      }
+              <ng-container *ngTemplateOutlet="formularioDeEvaluacion" />
 
-      <!--
-        Documento de la obra social (0.202.0): es lo administrativo de la atencion, y por eso va al
-        final del cierre y no en una pestaña propia. Se adjunta sin salir de la pantalla. Solo se
-        muestra cuando se sabe de quien es la atencion; si hay cobertura no se sabe aca, asi que no
-        avisa la falta.
-      -->
-      @if (pacienteDeLaAtencion(); as personaId) {
-        <div class="atencion__documentos">
-          <app-documentos-de-prestacion
-            [personaId]="personaId"
-            [sesionId]="atencion.id"
-            [turnoId]="atencion.turnoId"
-            [puedeEditar]="true"
-          />
-        </div>
-      }
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="documento" />
+                  Nota de cierre
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="enmienda-nota"
+                  etiqueta="Nota de cierre"
+                  [multilinea]="true"
+                  [filas]="4"
+                  [maxlength]="2000"
+                  [valor]="notaEnmienda()"
+                  (valorChange)="notaEnmienda.set($event)"
+                />
+              </div>
+
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="exito" />
+                  Tolerancia <span class="campo__opcional">(opcional)</span>
+                </legend>
+                <app-chips
+                  etiqueta="Tolerancia"
+                  [opciones]="tolerancias"
+                  [valor]="tolerancia()"
+                  (valorChange)="elegirTolerancia(texto($event))"
+                />
+              </fieldset>
+
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="calendario" />
+                  Próxima conducta <span class="campo__opcional">(opcional)</span>
+                </legend>
+                <app-chips
+                  etiqueta="Próxima conducta"
+                  [opciones]="conductas"
+                  [valor]="proximaConducta()"
+                  (valorChange)="elegirConducta(texto($event))"
+                />
+              </fieldset>
+
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="documento" />
+                  Respuesta al tratamiento <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="enmienda-respuesta"
+                  etiqueta="Respuesta al tratamiento"
+                  [multilinea]="true"
+                  [filas]="2"
+                  [valor]="respuestaTratamiento()"
+                  (valorChange)="respuestaTratamiento.set($event)"
+                />
+              </div>
+
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="info" />
+                  Indicaciones <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="enmienda-indicaciones"
+                  etiqueta="Indicaciones"
+                  [multilinea]="true"
+                  [filas]="2"
+                  [maxlength]="1000"
+                  [valor]="indicaciones()"
+                  (valorChange)="indicaciones.set($event)"
+                />
+              </div>
+            </div>
+            <p class="ayuda">
+              Tratamientos y mediciones no cambian con esta enmienda. No se pueden enmendar la
+              asistencia, los números de sesión, la actividad, el profesional ni las fechas.
+            </p>
+            <div class="pie-tarjeta">
+              <button type="button" class="boton boton--secundario" (click)="cancelarEnmienda()">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="boton"
+                [disabled]="enviandoEnmienda()"
+                (click)="guardarEnmienda()"
+              >
+                <app-icono nombre="tilde" />
+                Guardar la enmienda
+              </button>
+            </div>
+          </app-panel-lateral>
+        }
+
+        @if (cierreAbierto()) {
+          <app-panel-lateral
+            titulo="Cerrar la atención"
+            subtitulo="Todo lo de este panel es opcional."
+            (cerrar)="cierreAbierto.set(false)"
+          >
+            <div class="cierre-panel">
+              <!-- Micrófono rojo, como el de la evaluación y la ficha: dicta y carga los campos. -->
+              <div class="cierre-panel__dictado">
+                <span class="cierre-panel__dictado-texto">Dictar el cierre</span>
+                <app-dictado-de-cierre
+                  (cargar)="cargarDictadoDeCierre($event)"
+                  (problema)="avisarDictado($event)"
+                />
+              </div>
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="exito" />
+                  Tolerancia <span class="campo__opcional">(opcional)</span>
+                </legend>
+                <app-chips
+                  etiqueta="Tolerancia"
+                  [opciones]="tolerancias"
+                  [valor]="tolerancia()"
+                  (valorChange)="elegirTolerancia(texto($event))"
+                />
+              </fieldset>
+
+              <fieldset class="cierre-panel__grupo">
+                <legend class="cierre-panel__titulo">
+                  <app-icono nombre="calendario" />
+                  Próxima conducta <span class="campo__opcional">(opcional)</span>
+                </legend>
+                <app-chips
+                  etiqueta="Próxima conducta"
+                  [opciones]="conductas"
+                  [valor]="proximaConducta()"
+                  (valorChange)="elegirConducta(texto($event))"
+                />
+              </fieldset>
+
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="documento" />
+                  Respuesta al tratamiento <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="cierre-respuesta"
+                  etiqueta="Respuesta al tratamiento"
+                  [multilinea]="true"
+                  [filas]="2"
+                  [valor]="respuestaTratamiento()"
+                  (valorChange)="respuestaTratamiento.set($event)"
+                />
+              </div>
+
+              <div class="cierre-panel__grupo">
+                <p class="cierre-panel__titulo" aria-hidden="true">
+                  <app-icono nombre="info" />
+                  Indicaciones <span class="campo__opcional">(opcional)</span>
+                </p>
+                <app-texto-opcional
+                  class="campo cierre-panel__campo"
+                  idCampo="cierre-indicaciones"
+                  etiqueta="Indicaciones"
+                  descripcion="Lo que el paciente se lleva."
+                  [multilinea]="true"
+                  [filas]="2"
+                  [maxlength]="1000"
+                  [valor]="indicaciones()"
+                  (valorChange)="indicaciones.set($event)"
+                />
+              </div>
+            </div>
+            <p class="aviso-irreversible">
+              Cerrar le asigna a esta sesión su número en la historia clínica y la deja sin poder
+              editarse: después sólo se corrige con una enmienda. <b>No cobra nada.</b>
+            </p>
+            <div class="pie-tarjeta">
+              <button
+                type="button"
+                class="boton boton--secundario"
+                (click)="cierreAbierto.set(false)"
+              >
+                Volver
+              </button>
+              <button type="button" class="boton" [disabled]="cerrando()" (click)="cerrar()">
+                <app-icono nombre="candado" />
+                Confirmar el cierre
+              </button>
+            </div>
+          </app-panel-lateral>
+        }
+      </div>
     </section>
+
+    <!-- El cierre de una atención cerrada, en su propia tarjeta: asistencia y devoluciones. -->
+    @if (cerrada()) {
+      <section
+        class="atencion__panel atencion__panel--cierre-lectura"
+        id="panel-cierre"
+        aria-labelledby="titulo-cierre"
+      >
+        <div class="atencion__titulo-con-linea">
+          <h2 id="titulo-cierre" class="atencion__titulo-panel">Cierre</h2>
+        </div>
+        @if (atencion.cierre; as cierre) {
+          <dl class="atencion__devoluciones">
+            <div>
+              <dt>Asistencia</dt>
+              <dd>
+                <span
+                  class="marca-estado atencion__devolucion"
+                  [class.marca-estado--activa]="cierre.asistencia === 'PRESENTE'"
+                  [class.marca-estado--revocada]="cierre.asistencia !== 'PRESENTE'"
+                >
+                  <app-icono [nombre]="cierre.asistencia === 'PRESENTE' ? 'tilde' : 'cerrar'" />
+                  {{ etiquetaDeAsistencia(cierre.asistencia) }}
+                </span>
+              </dd>
+            </div>
+            @if (opcionDe(tolerancias, cierre.tolerancia); as opcion) {
+              <div>
+                <dt>Tolerancia</dt>
+                <dd>
+                  <span
+                    class="marca-estado atencion__devolucion"
+                    [class]="claseDeTono(opcion.tono)"
+                  >
+                    @if (opcion.icono) {
+                      <app-icono [nombre]="opcion.icono" />
+                    }
+                    {{ opcion.etiqueta }}
+                  </span>
+                </dd>
+              </div>
+            }
+            @if (opcionDe(conductas, cierre.proximaConducta); as opcion) {
+              <div>
+                <dt>Próxima conducta</dt>
+                <dd>
+                  <span
+                    class="marca-estado atencion__devolucion"
+                    [class]="claseDeTono(opcion.tono)"
+                  >
+                    @if (opcion.icono) {
+                      <app-icono [nombre]="opcion.icono" />
+                    }
+                    {{ opcion.etiqueta }}
+                  </span>
+                </dd>
+              </div>
+            }
+            <div class="atencion__devoluciones--ancho">
+              <dt>Respuesta al tratamiento</dt>
+              <dd>{{ cierre.respuestaTratamiento || '—' }}</dd>
+            </div>
+            <div class="atencion__devoluciones--ancho">
+              <dt>Indicaciones</dt>
+              <dd>{{ cierre.indicaciones || '—' }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+    }
+
+    <!--
+      Documento de la obra social (recepción): es lo administrativo de la atención y por eso va
+      último, en su tarjeta, con la atención abierta o cerrada. Se adjunta sin salir de la pantalla.
+      Sólo se muestra cuando se sabe de quién es la atención; si hay cobertura no se sabe acá, así
+      que no avisa la falta.
+    -->
+    @if (pacienteDeLaAtencion(); as personaId) {
+      <div class="atencion__panel atencion__panel--documentos">
+        <app-documentos-de-prestacion
+          [personaId]="personaId"
+          [sesionId]="atencion.id"
+          [turnoId]="atencion.turnoId"
+          [puedeEditar]="true"
+        />
+      </div>
+    }
   </div>
 }

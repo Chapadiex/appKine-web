@@ -161,7 +161,7 @@ export function migasDePersona(
     return [...(datos.masMigas ?? [])];
   }
   const nombre = datos.persona ? nombreDePersona(datos.persona) : datos.nombreAlternativo || null;
-  const migas: Miga[] = [{ etiqueta: 'Padrón', ruta: '/pacientes' }];
+  const migas: Miga[] = [{ etiqueta: 'Pacientes', ruta: '/pacientes' }];
   if (nombre !== null) {
     migas.push(
       datos.actual === 'ficha'

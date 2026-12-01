@@ -146,14 +146,14 @@ describe('BarraSuperior', () => {
       permisos(true);
       const dueno = {};
       TestBed.inject(MigasStore).publicar(dueno, [
-        { etiqueta: 'Padrón', ruta: '/pacientes' },
+        { etiqueta: 'Pacientes', ruta: '/pacientes' },
         { etiqueta: 'Pérez, Ana', ruta: ['/pacientes', 7] },
         { etiqueta: 'Coberturas del paciente' },
       ]);
       const html = await abrir('/pacientes/7/coberturas');
 
       const ubicacion = html.querySelector('nav[aria-label="Ubicación"]')!;
-      expect(pasos(ubicacion)).toEqual(['Padrón', 'Pérez, Ana', 'Coberturas del paciente']);
+      expect(pasos(ubicacion)).toEqual(['Pacientes', 'Pérez, Ana', 'Coberturas del paciente']);
       expect(enlace(html, 'Pérez, Ana')?.getAttribute('href')).toBe('/pacientes/7');
       // En telefono queda solo el paso anterior, como "volver".
       expect(ubicacion.querySelector('.ubicacion__paso--padre')?.textContent?.trim()).toBe(

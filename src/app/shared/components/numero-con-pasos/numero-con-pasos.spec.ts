@@ -105,4 +105,115 @@ describe('NumeroConPasos', () => {
     mas.click();
     expect(fixture.componentInstance.valor()).toBe(2026);
   });
+
+  it('sin valor arranca en cero, o en el paso cuando es mayor a 1 (minutos de a 5)', async () => {
+    const simple = await montar({ decimales: 0 });
+    simple.mas.click();
+    expect(simple.fixture.componentInstance.valor()).toBe(0);
+
+    const deACinco = await montar({ decimales: 0 });
+    deACinco.fixture.componentRef.setInput('paso', 5);
+    deACinco.fixture.componentRef.setInput('min', 1);
+    await deACinco.fixture.whenStable();
+    deACinco.mas.click();
+    deACinco.mas.click();
+    // 5 y 10, no 1 y 6: los toques siguientes caen en múltiplos redondos.
+    expect(deACinco.fixture.componentInstance.valor()).toBe(10);
+  });
+
+  it('un número por debajo del mínimo no se emite a medio escribir y se marca al salir', async () => {
+    const { fixture, campo, escribir } = await montar({ valor: 170, decimales: 0 });
+    fixture.componentRef.setInput('min', 100);
+    await fixture.whenStable();
+    const invalidos: boolean[] = [];
+    fixture.componentInstance.invalido.subscribe((v) => invalidos.push(v));
+
+    // «17» puede ser el comienzo de «175»: todavía no es un error.
+    escribir('17');
+    await fixture.whenStable();
+    expect(fixture.componentInstance.valor()).toBe(170);
+    expect(campo.getAttribute('aria-invalid')).toBeNull();
+
+    campo.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(invalidos).toEqual([true]);
+    // Sigue a la vista lo que se escribió, para poder corregirlo.
+    expect(campo.value).toBe('17');
+  });
+
+  it('− se apaga en el mínimo y ningún paso se sale del rango', async () => {
+    const { fixture, menos, mas } = await montar({ valor: 1, max: 3, decimales: 0 });
+    fixture.componentRef.setInput('min', 0);
+    await fixture.whenStable();
+
+    menos.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.valor()).toBe(0);
+    expect(menos.disabled).toBe(true);
+
+    fixture.componentRef.setInput('paso', 5);
+    await fixture.whenStable();
+    mas.click();
+    expect(fixture.componentInstance.valor()).toBe(3);
+  });
+
+  it('mantener apretado repite el paso, frena en el tope y el click de soltar no suma otro', async () => {
+    const { fixture, mas } = await montar({ valor: 5, max: 10, decimales: 0 });
+    const valor = (): number | null => fixture.componentInstance.valor();
+    vi.useFakeTimers();
+    try {
+      // El botón secundario del mouse no hace nada.
+      mas.dispatchEvent(new PointerEvent('pointerdown', { button: 2 }));
+      vi.advanceTimersByTime(2000);
+      expect(valor()).toBe(5);
+
+      mas.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+      vi.advanceTimersByTime(450);
+      expect(valor()).toBe(6);
+      vi.advanceTimersByTime(120);
+      expect(valor()).toBe(7);
+      mas.dispatchEvent(new PointerEvent('pointerup'));
+      // El click que el navegador manda al soltar: la repetición ya sumó, no cuenta de nuevo.
+      mas.click();
+      expect(valor()).toBe(7);
+      mas.click();
+      expect(valor()).toBe(8);
+
+      mas.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+      vi.advanceTimersByTime(5000);
+      expect(valor()).toBe(10);
+      mas.dispatchEvent(new PointerEvent('pointerleave'));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('dentro de un formulario recibe el valor, avisa cambios y toque, y se deshabilita', async () => {
+    const { fixture, campo, menos, mas, escribir } = await montar({ decimales: 1 });
+    const componente = fixture.componentInstance;
+    const cambios: (number | null)[] = [];
+    let toques = 0;
+    componente.registerOnChange((v) => cambios.push(v));
+    componente.registerOnTouched(() => toques++);
+
+    componente.writeValue(72.5);
+    await fixture.whenStable();
+    expect(campo.value).toBe('72,5');
+    // Lo que escribe el formulario no es un cambio de la persona.
+    expect(cambios).toEqual([]);
+
+    escribir('73');
+    campo.dispatchEvent(new Event('blur'));
+    expect(cambios).toEqual([73]);
+    expect(toques).toBe(1);
+
+    componente.setDisabledState(true);
+    await fixture.whenStable();
+    expect([campo.disabled, menos.disabled, mas.disabled]).toEqual([true, true, true]);
+
+    componente.writeValue(null);
+    await fixture.whenStable();
+    expect(campo.value).toBe('');
+  });
 });

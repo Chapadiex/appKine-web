@@ -63,3 +63,17 @@
   background: var(--color-peligro-fondo);
   color: var(--color-peligro-texto);
 }
+
+/* Compacto: botones angostos, campo chico y el ancho justo, para filas de carga apretadas. */
+:host(.numero-con-pasos--compacto) {
+  width: max-content;
+}
+
+:host(.numero-con-pasos--compacto) .numero-con-pasos__paso {
+  width: 2rem;
+  font-size: var(--tipo-base);
+}
+
+:host(.numero-con-pasos--compacto) .numero-con-pasos__campo {
+  width: 3.25rem;
+}

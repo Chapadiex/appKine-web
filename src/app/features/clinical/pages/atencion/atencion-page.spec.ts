@@ -5,6 +5,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
@@ -16,11 +17,7 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
-import {
-  PERMISO_SESION_REASSIGN,
-  PERMISO_SESION_REGISTER,
-  PERMISO_TURNO_MANAGE,
-} from '../../../../core/models/permisos';
+import { PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
@@ -36,7 +33,6 @@ const VER = `/api/v1/consultorios/${CONSULTORIO}/sesiones/${SESION}`;
 const BORRADOR = `${VER}/borrador`;
 const EVALUACION = `${VER}/evaluacion`;
 const CIERRE = `${VER}/cierre`;
-const CASO = `${VER}/caso`;
 const TURNO_URL = `/api/v1/consultorios/${CONSULTORIO}/turnos/${TURNO}`;
 const PERSONA = 9;
 const DATOS_ADMIN = `/api/v1/historias-clinicas/por-persona/${PERSONA}/datos-administrativos`;
@@ -274,7 +270,7 @@ describe('AtencionPage', () => {
   it('validation-error explica la escala y la lateralidad sin zona', async () => {
     const fixture = await montar();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     httpMock.expectOne(esEvaluacion()).flush(
       {
         type: 'https://akine.app/problems/validation-error',
@@ -292,13 +288,15 @@ describe('AtencionPage', () => {
   // 3. La previa
   // -------------------------------------------------------------------------------------
 
-  it('muestra la evaluación previa dentro del bloque de dolor', async () => {
+  it('muestra la evaluación previa en la fila del título de la evaluación', async () => {
     const fixture = await montar();
 
-    const bloqueDeDolor = grupoDeDolor(fixture);
-    expect(bloqueDeDolor).toContain('La vez pasada');
-    expect(bloqueDeDolor).toContain('dolor 7/10');
-    expect(bloqueDeDolor).toContain('evolucion IGUAL');
+    const previa =
+      (fixture.nativeElement as HTMLElement).querySelector('.atencion__fila-titulo .previa')
+        ?.textContent ?? '';
+    expect(previa).toContain('La vez pasada');
+    expect(previa).toContain('dolor 7/10');
+    expect(previa).toContain('evolucion IGUAL');
   });
 
   it('sin previa dice que es la primera sesión, en vez de dejar el hueco vacío', async () => {
@@ -318,7 +316,7 @@ describe('AtencionPage', () => {
   it('guarda la evaluación con todos los campos clínicos vacios', async () => {
     const fixture = await montar();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     const cuerpo = pedido.request.body as Record<string, unknown>;
 
@@ -361,7 +359,7 @@ describe('AtencionPage', () => {
     fixture.nativeElement.querySelector('#atencion-zona').dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['dolorLateralidad']).toBe('NO_APLICA');
 
@@ -384,7 +382,7 @@ describe('AtencionPage', () => {
       (fixture.nativeElement.querySelector('#atencion-objetivo') as HTMLInputElement).value,
     ).toBe('Reducir dolor en flexion');
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['modo']).toBe('COMPLETA');
     pedido.flush({ ...ABIERTA, version: 4 });
@@ -397,7 +395,7 @@ describe('AtencionPage', () => {
     apretar(fixture, '6');
     apretar(fixture, '6');
 
-    apretar(fixture, 'Guardar evaluación');
+    guardarLaEvaluacion(fixture);
     const pedido = httpMock.expectOne(esEvaluacion());
     expect((pedido.request.body as Record<string, unknown>)['dolorEva']).toBeUndefined();
     pedido.flush({ ...ABIERTA, version: 4 });
@@ -438,21 +436,19 @@ describe('AtencionPage', () => {
     httpMock.expectNone(esCierre());
     // Validacion en el campo (UX-12): debajo de la nota, que queda marcada como invalida.
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector('#cierre-nota-error')?.textContent).toContain(
-      'hace falta la nota de cierre',
-    );
-    const nota = raiz.querySelector('#cierre-nota') as HTMLTextAreaElement;
-    expect(nota.getAttribute('aria-invalid')).toBe('true');
-    expect(nota.getAttribute('aria-describedby')).toContain('cierre-nota-error');
+    expect(raiz.querySelector('#cierre-nota-error')?.textContent).toContain('escribí en Notas');
   });
 
   it('cerrar no exige tolerancia, indicaciones ni próxima conducta', async () => {
     const fixture = await montar();
 
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Terapia manual lumbar, 30 minutos.');
+    escribirNotas(fixture, 'Terapia manual lumbar, 30 minutos.');
     fixture.detectChanges();
+    // Con el paciente presente, «Cerrar la atención» abre el panel de lo opcional y ahí se confirma.
     apretar(fixture, 'Cerrar la atención');
+    httpMock.expectNone(esCierre());
+    apretar(fixture, 'Confirmar el cierre');
 
     const pedido = httpMock.expectOne(esCierre());
     const cuerpo = pedido.request.body as Record<string, unknown>;
@@ -475,13 +471,18 @@ describe('AtencionPage', () => {
 
     // Nada editable: dejar los campos seria ofrecer un guardado que el backend rechaza siempre
     // con 409 `sesion-cerrada`.
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
     expect(fixture.nativeElement.querySelector('#cierre-nota')).toBeNull();
     expect(rotulosDeBoton(fixture)).not.toContain('Guardar evaluación');
     expect(rotulosDeBoton(fixture)).not.toContain('Cerrar la atención');
 
     // El correlativo por historia clinica es lo que el profesional cuenta.
-    expect(texto(fixture)).toContain('Sesión número 8');
+    expect(texto(fixture)).toContain('N.º 8');
     // Y el resultado, ademas, es un aviso global (UX-12).
     const [aviso] = TestBed.inject(AvisosStore).avisos();
     expect(aviso?.titulo).toBe('Atención cerrada');
@@ -492,12 +493,14 @@ describe('AtencionPage', () => {
     const fixture = await montar();
 
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Terapia manual.');
-    // Tolerancia y conducta son chips (modo táctil): un toque, sin menú.
+    escribirNotas(fixture, 'Terapia manual.');
+    fixture.detectChanges();
+    apretar(fixture, 'Cerrar la atención');
+    // Tolerancia y conducta son chips del panel lateral del cierre: un toque, sin menú.
     apretar(fixture, 'Regular');
     apretar(fixture, 'Alta');
     fixture.detectChanges();
-    apretar(fixture, 'Cerrar la atención');
+    apretar(fixture, 'Confirmar el cierre');
 
     const pedido = httpMock.expectOne(esCierre());
     const cuerpo = pedido.request.body as Record<string, unknown>;
@@ -520,28 +523,44 @@ describe('AtencionPage', () => {
     expect(texto(fixture)).toContain('Alta');
   });
 
-  it('cambiar de pestaña conserva lo escrito', async () => {
+  it('un solo «Guardar» guarda la evaluación y después las notas, con la versión nueva', async () => {
     const fixture = await montar();
-    escribirEn(fixture, '#atencion-objetivo', 'Ganar rango de hombro');
-    fixture.detectChanges();
+    escribirNotas(fixture, 'Notas para guardar');
+    apretar(fixture, 'Guardar');
 
-    apretar(fixture, 'Notas');
+    const evaluacion = httpMock.expectOne(esEvaluacion());
+    httpMock.expectNone(esBorrador());
+    evaluacion.flush({ ...ABIERTA, version: 4 });
+    await estabilizar(fixture);
+
+    const borrador = httpMock.expectOne(esBorrador());
+    expect(borrador.request.body).toEqual(expect.objectContaining({ version: 4 }));
+    borrador.flush({ ...ABIERTA, version: 5 });
+    await estabilizar(fixture);
+  });
+
+  it('muestra todas las partes de la atención a la vez, sin pestañas', async () => {
+    const fixture = await montar();
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector<HTMLElement>('#panel-evaluacion')?.hidden).toBe(true);
-    expect(raiz.querySelector<HTMLElement>('#panel-notas')?.hidden).toBe(false);
 
-    apretar(fixture, 'Evaluación');
-    expect(raiz.querySelector<HTMLElement>('#panel-evaluacion')?.hidden).toBe(false);
-    expect(raiz.querySelector<HTMLInputElement>('#atencion-objetivo')?.value).toBe(
-      'Ganar rango de hombro',
-    );
+    for (const parte of ['evaluacion', 'mediciones', 'tratamiento', 'notas', 'cierre']) {
+      const panel = raiz.querySelector<HTMLElement>(`#panel-${parte}`);
+      expect(panel, parte).not.toBeNull();
+      expect(panel?.hidden, parte).toBe(false);
+    }
+    expect(raiz.querySelector('[role="tab"]')).toBeNull();
   });
 
   it('una sesión que ya venia cerrada se abre directamente en lectura', async () => {
     const fixture = await montar(CERRADA);
 
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
-    expect(texto(fixture)).toContain('Sesión número 8');
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
+    expect(texto(fixture)).toContain('N.º 8');
   });
 
   it('un 409 sesion-cerrada al guardar relee y pasa a lectura, sin ofrecer reintentar', async () => {
@@ -565,8 +584,13 @@ describe('AtencionPage', () => {
     httpMock.expectOne(esVer()).flush(CERRADA);
     await estabilizar(fixture);
 
-    expect(fixture.nativeElement.querySelector('#atencion-notas')).toBeNull();
-    expect(texto(fixture)).toContain('Sesión número 8');
+    // En lectura las notas se ven en el mismo campo, deshabilitado.
+    expect(
+      (fixture.nativeElement.querySelector('#atencion-notas') as HTMLTextAreaElement).matches(
+        ':disabled',
+      ),
+    ).toBe(true);
+    expect(texto(fixture)).toContain('N.º 8');
     expect(rotulosDeBoton(fixture)).not.toContain('Reintentar');
   });
 
@@ -601,7 +625,7 @@ describe('AtencionPage', () => {
 
     // Nada se inicio todavia: el caso solo cuenta al crear la sesion.
     httpMock.expectNone(esIniciar());
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
     expect(texto(fixture)).not.toContain('Caso 3');
     const elegido = fixture.nativeElement.querySelector(
       'input[name="caso"]:checked',
@@ -617,6 +641,79 @@ describe('AtencionPage', () => {
 
     expect(texto(fixture)).toContain('Caso 1');
     expect(texto(fixture)).not.toContain('conserva el caso con el que empezó');
+  });
+
+  it('sin casos activos pregunta si se crea el diagnóstico, lo crea y empieza dentro de él', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockReturnValue(true);
+    const fixture = crearSinMontar();
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === TURNO_URL)
+      .flush({ id: TURNO, personaId: PERSONA, ofertaId: 4 });
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === DATOS_ADMIN)
+      .flush({ personaId: PERSONA, historiaClinicaId: 70, tieneHistoriaClinica: true, casos: [] });
+    for (const r of httpMock.match((p) => p.method === 'GET' && p.url.endsWith('/ofertas'))) {
+      r.flush([{ id: 4, requiereCasoClinico: false }]);
+    }
+    await estabilizar(fixture);
+
+    httpMock.expectNone(esIniciar());
+    expect(texto(fixture)).toContain('¿Querés crear un diagnóstico?');
+    apretar(fixture, 'Sí, crear diagnóstico');
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url.endsWith('/diagnosticos'))
+      .flush([{ id: 1, nombre: 'Lumbalgia mecánica', propia: false }]);
+    await estabilizar(fixture);
+
+    // Sin diagnóstico no sale nada.
+    apretar(fixture, 'Crear diagnóstico e iniciar');
+    expect(texto(fixture)).toContain('Escribí el diagnóstico presuntivo');
+    httpMock.expectNone((p) => p.method === 'POST');
+
+    const campo = fixture.nativeElement.querySelector('#caso-diagnostico') as HTMLInputElement;
+    campo.value = 'Lumbalgia mecánica';
+    campo.dispatchEvent(new Event('input'));
+    apretar(fixture, 'Crear diagnóstico e iniciar');
+    const alta = httpMock.expectOne((p) => p.method === 'POST' && p.url.includes('/70/casos'));
+    expect(alta.request.body).toEqual({ diagnosticoPresuntivo: 'Lumbalgia mecánica', ofertaId: 4 });
+    alta.flush({ id: 55, numeroCaso: 1, estado: 'ACTIVO', ofertaId: 4 });
+    await estabilizar(fixture);
+
+    const inicio = httpMock.expectOne(esIniciar());
+    expect(inicio.request.params.get('casoId')).toBe('55');
+    inicio.flush({ ...ABIERTA, casoId: 55 });
+    await estabilizar(fixture);
+    responderBloques();
+  });
+
+  it('cada caso muestra su diagnóstico, leído con el motivo de la atención', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockReturnValue(true);
+    const fixture = crearSinMontar();
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === TURNO_URL)
+      .flush({ id: TURNO, personaId: PERSONA, ofertaId: 4 });
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === DATOS_ADMIN)
+      .flush({
+        personaId: PERSONA,
+        historiaClinicaId: 70,
+        tieneHistoriaClinica: true,
+        casos: [CASO_RODILLA, CASO_HOMBRO],
+      });
+    for (const r of httpMock.match((p) => p.method === 'GET' && p.url.endsWith('/ofertas'))) {
+      r.flush([]);
+    }
+    const lectura = httpMock.expectOne((p) => p.method === 'GET' && p.url.includes('/70/casos'));
+    expect(lectura.request.headers.get('X-Justificacion-Acceso')).toBe(
+      'Atención del turno: elegir caso clínico',
+    );
+    lectura.flush([
+      { id: 31, numeroCaso: 1, diagnosticoPresuntivo: 'Esguince de rodilla' },
+      { id: 32, numeroCaso: 2 },
+    ]);
+    await estabilizar(fixture);
+
+    expect(texto(fixture)).toContain('Esguince de rodilla');
   });
 
   it('"Sin caso" inicia sin casoId', async () => {
@@ -635,20 +732,6 @@ describe('AtencionPage', () => {
     expect(texto(fixture)).not.toContain('conserva el caso con el que empezó');
   });
 
-  it('si la sesión ya existia con otro caso, conserva ese y lo dice', async () => {
-    const fixture = crearSinMontar();
-    responderCasos([CASO_RODILLA, CASO_HOMBRO], 5);
-    await estabilizar(fixture);
-
-    apretar(fixture, 'Iniciar atención');
-    httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
-    await estabilizar(fixture);
-    responderBloques();
-
-    expect(texto(fixture)).toContain('conserva el caso con el que empezó');
-    expect(texto(fixture)).toContain('Caso 1');
-  });
-
   it('un caso que se cerro mientras se elegia vuelve a preguntar', async () => {
     const fixture = crearSinMontar();
     responderCasos([CASO_RODILLA]);
@@ -664,7 +747,7 @@ describe('AtencionPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('ya no está activo');
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
   });
 
   it('si no se pueden leer los casos, inicia igual sin caso', async () => {
@@ -681,81 +764,6 @@ describe('AtencionPage', () => {
   // -------------------------------------------------------------------------------------
   // Caso clinico con la atencion abierta (contrato 0.102.0)
   // -------------------------------------------------------------------------------------
-
-  /** Inicia con dos casos activos y la sesion asociada al primero. */
-  async function abiertaConCaso(): Promise<ComponentFixture<AtencionPage>> {
-    const fixture = crearSinMontar();
-    responderCasos([CASO_RODILLA, CASO_HOMBRO]);
-    await estabilizar(fixture);
-    apretar(fixture, 'Iniciar atención');
-    httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
-    await estabilizar(fixture);
-    responderBloques();
-    await estabilizar(fixture);
-    return fixture;
-  }
-
-  it('cambia el caso de la atención abierta y el próximo autosave usa la versión nueva', async () => {
-    const fixture = await abiertaConCaso();
-    const selector = fixture.nativeElement.querySelector('#atencion-caso') as HTMLSelectElement;
-    expect(selector.value).toBe('31');
-    expect(botonCaso(fixture).disabled).toBe(true);
-
-    elegir(fixture, '#atencion-caso', '32');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-
-    const cambio = httpMock.expectOne((p) => p.method === 'PUT' && p.url === CASO);
-    expect(cambio.request.body).toEqual({ casoId: 32, version: 3 });
-    cambio.flush({ ...ABIERTA, casoId: 32, version: 4 });
-    await estabilizar(fixture);
-
-    // El resultado es un aviso global (UX-12); el selector ya muestra el caso vigente.
-    expect(TestBed.inject(AvisosStore).avisos()[0]?.descripcion).toContain(
-      'quedo asociada al Caso 2',
-    );
-    expect(texto(fixture)).not.toContain('Último guardado');
-    guardarAhora(fixture);
-    const guardado = httpMock.expectOne(esBorrador());
-    expect((guardado.request.body as { version: number }).version).toBe(4);
-    guardado.flush({ ...ABIERTA, casoId: 32, version: 5 });
-  });
-
-  it('"Sin caso" quita el caso: el casoId no viaja', async () => {
-    const fixture = await abiertaConCaso();
-
-    elegir(fixture, '#atencion-caso', '');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-
-    const cambio = httpMock.expectOne((p) => p.method === 'PUT' && p.url === CASO);
-    expect(cambio.request.body).toEqual({ version: 3 });
-    cambio.flush({ ...ABIERTA, version: 4 });
-    await estabilizar(fixture);
-    expect(TestBed.inject(AvisosStore).avisos()[0]?.descripcion).toContain(
-      'La atención quedo sin caso',
-    );
-  });
-
-  it('un caso que se cerro mientras se elegia lo dice y vuelve el selector al caso actual', async () => {
-    const fixture = await abiertaConCaso();
-
-    elegir(fixture, '#atencion-caso', '32');
-    fixture.detectChanges();
-    apretar(fixture, 'Guardar el caso');
-    httpMock
-      .expectOne((p) => p.method === 'PUT' && p.url === CASO)
-      .flush(
-        { type: 'https://akine.app/problems/caso-clinico-cerrado', status: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await estabilizar(fixture);
-
-    expect(texto(fixture)).toContain('ya no está activo');
-    expect((fixture.nativeElement.querySelector('#atencion-caso') as HTMLSelectElement).value).toBe(
-      '31',
-    );
-  });
 
   it('sin casos activos ni caso asociado no ofrece el selector', async () => {
     const fixture = await montar();
@@ -849,15 +857,13 @@ describe('AtencionPage', () => {
   it('una sesión cerrada ofrece enmendar y ver las versiones', async () => {
     const fixture = await montar({ ...CERRADA, fueEnmendada: true });
 
-    const enlaces = Array.from(
-      fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    ).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
-    expect(enlaces).toContainEqual([
-      'Enmendar esta atención',
-      `/atencion/sesiones/${SESION}/enmienda`,
-    ]);
-    expect(enlaces).toContainEqual(['Ver las versiones', `/atencion/sesiones/${SESION}/versiones`]);
-    expect(texto(fixture)).toContain('ya fue enmendada');
+    const versiones = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[aria-label="Versiones"]',
+    );
+    expect(versiones?.getAttribute('href')).toBe(`/atencion/sesiones/${SESION}/versiones`);
+    // Enmendar abre el panel lateral de la enmienda, en la misma pantalla.
+    expect(rotulosDeBoton(fixture)).toContain('Enmendar');
+    expect(texto(fixture)).toContain('Enmendada');
   });
 
   // -------------------------------------------------------------------------------------
@@ -887,7 +893,7 @@ describe('AtencionPage', () => {
       await estabilizar(fixture);
 
       httpMock.expectNone(esIniciar());
-      expect(texto(fixture)).not.toContain('Antes de empezar: caso clínico');
+      expect(texto(fixture)).not.toContain('Caso de esta atención');
     });
 
     it('si el turno se dio para un caso no lo vuelve a preguntar', async () => {
@@ -896,7 +902,7 @@ describe('AtencionPage', () => {
       responderTurno({ casoId: 31 });
       await estabilizar(fixture);
 
-      expect(texto(fixture)).not.toContain('Antes de empezar: caso clínico');
+      expect(texto(fixture)).not.toContain('Caso de esta atención');
       httpMock.expectOne(esIniciar()).flush({ ...ABIERTA, casoId: 31 });
       await estabilizar(fixture);
       responderBloques();
@@ -913,11 +919,6 @@ describe('AtencionPage', () => {
       };
       httpMock.expectOne(PROXIMA).flush(contexto);
       await estabilizar(fixture);
-
-      const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
-        (a) => [a.textContent?.trim(), a.getAttribute('href')],
-      );
-      expect(enlaces).toContainEqual(['Volver al paciente', `/pacientes/${PERSONA}`]);
 
       apretar(fixture, 'Programar próxima sesión');
 
@@ -1046,10 +1047,9 @@ describe('AtencionPage', () => {
       responderBloques();
       await estabilizar(fixture);
 
-      expect(texto(fixture)).toContain('Atención en curso');
+      expect(texto(fixture)).toContain('En curso');
       expect(texto(fixture)).toContain('Participante de la clase grupal Rehabilitacion de rodilla');
       expect(texto(fixture)).not.toContain('clase 40');
-      expect(texto(fixture)).toContain('lo fijó la derivación');
       expect(fixture.nativeElement.querySelector('#atencion-caso')).toBeNull();
       // La vuelta al panel de la clase es el paso anterior de la ruta de navegacion de la barra.
       expect(TestBed.inject(MigasStore).migas()).toEqual([
@@ -1067,7 +1067,7 @@ describe('AtencionPage', () => {
         );
       await estabilizar(fixture);
       expect(texto(fixture)).toContain('no existen');
-      expect(texto(fixture)).not.toContain('Atención en curso');
+      expect(texto(fixture)).not.toContain('En curso');
     });
   });
 
@@ -1092,7 +1092,7 @@ describe('AtencionPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('exige un caso clínico');
-    expect(texto(fixture)).toContain('Antes de empezar: caso clínico');
+    expect(texto(fixture)).toContain('Caso de esta atención');
     expect(fixture.nativeElement.querySelector('input[name="caso"][value=""]')).toBeNull();
 
     apretarRadio(fixture, '31');
@@ -1143,55 +1143,14 @@ describe('AtencionPage', () => {
   it('cerrar presente sin caso en una oferta que lo exige explica el 409', async () => {
     const fixture = await montar();
     apretarRadio(fixture, 'PRESENTE');
-    escribirEn(fixture, '#cierre-nota', 'Se trabajo movilidad.');
+    escribirNotas(fixture, 'Se trabajo movilidad.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
+    apretar(fixture, 'Confirmar el cierre');
     httpMock.expectOne(esCierre()).flush(CASO_REQUERIDO, { status: 409, statusText: 'Conflict' });
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('exige un caso clínico');
-    expect(texto(fixture)).toContain('Atención en curso');
-  });
-
-  it('el reemplazo del profesional solo se ofrece con sesión:reassign y manda motivo y versión', async () => {
-    const fixture = await montar({ ...ABIERTA, ofertaId: 4, profesionalId: 7 }, [
-      PERMISO_SESION_REGISTER,
-      PERMISO_SESION_REASSIGN,
-    ]);
-
-    apretar(fixture, 'Reemplazar profesional');
-    httpMock
-      .expectOne((p) => p.url === `/api/v1/consultorios/${CONSULTORIO}/ofertas/4/habilitaciones`)
-      .flush({
-        restringidaPorProfesional: true,
-        profesionales: [
-          { membershipId: 7, nombre: 'Lopez, Ana', estado: 'ACTIVO' },
-          { membershipId: 8, nombre: 'Diaz, Bruno', estado: 'ACTIVO' },
-        ],
-      });
-    await estabilizar(fixture);
-
-    elegir(fixture, '#atencion-profesional-nuevo', '8');
-    fixture.detectChanges();
-    escribirEn(fixture, '#atencion-motivo-reemplazo', 'Licencia de la profesional');
-    fixture.detectChanges();
-    // El reemplazo se completa en un panel lateral: el boton que lo abre sigue a la vista.
-    const panel = (fixture.nativeElement as HTMLElement).querySelector('dialog.panel-lateral');
-    expect(panel).not.toBeNull();
-    (panel?.querySelector('button[type="submit"]') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    const pedido = httpMock.expectOne((p) => p.method === 'PUT' && p.url === `${VER}/profesional`);
-    expect(pedido.request.body).toEqual({
-      profesionalId: 8,
-      motivo: 'Licencia de la profesional',
-      version: 3,
-    });
-    pedido.flush({ ...ABIERTA, ofertaId: 4, profesionalId: 8, version: 4 });
-    await estabilizar(fixture);
-    const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Profesional reemplazado');
-    expect(aviso?.descripcion).toContain('ahora la continua Diaz, Bruno');
-    expect((fixture.nativeElement as HTMLElement).querySelector('dialog.panel-lateral')).toBeNull();
+    expect(texto(fixture)).toContain('En curso');
   });
 
   it('sin sesión:reassign no se ofrece reemplazar', async () => {
@@ -1201,7 +1160,12 @@ describe('AtencionPage', () => {
 
   it('una atención cerrada dice hasta cuando se puede enmendar', async () => {
     const fixture = await montar({ ...CERRADA, enmendableHasta: '2026-10-15T12:48:00Z' });
-    expect(texto(fixture)).toContain('Se puede enmendar hasta');
+    const enmendar = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.getAttribute('aria-label') === 'Enmendar');
+    expect(enmendar?.getAttribute('data-globo') ?? enmendar?.title).toContain(
+      'Se puede enmendar hasta',
+    );
   });
 
   async function montar(
@@ -1323,14 +1287,21 @@ describe('AtencionPage', () => {
     campo.dispatchEvent(new Event('input'));
   }
 
+  /** Cada guardado por separado: el botón único «Guardar» los encadena (ver su propio test). */
   function guardarAhora(fixture: ComponentFixture<AtencionPage>): void {
-    apretar(fixture, 'Guardar ahora');
+    fixture.componentInstance['guardarBorrador']();
+    fixture.detectChanges();
+  }
+
+  function guardarLaEvaluacion(fixture: ComponentFixture<AtencionPage>): void {
+    fixture.componentInstance['guardarEvaluacion']();
+    fixture.detectChanges();
   }
 
   function apretar(fixture: ComponentFixture<AtencionPage>, rotulo: string): void {
     const boton = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => (b.textContent ?? '').trim().startsWith(rotulo));
+    ).find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(rotulo));
     if (boton === undefined) {
       throw new Error(`No hay ningún botón rotulado "${rotulo}".`);
     }
@@ -1381,19 +1352,6 @@ describe('AtencionPage', () => {
     return (p: HttpRequest<unknown>) => p.method === 'PUT' && p.url === EVALUACION;
   }
 
-  /** Elige un valor en un `select` y dispara el `change` que la pantalla escucha. */
-  function elegir(fixture: ComponentFixture<AtencionPage>, selector: string, valor: string): void {
-    const campo = fixture.nativeElement.querySelector(selector) as HTMLSelectElement;
-    campo.value = valor;
-    campo.dispatchEvent(new Event('change'));
-  }
-
-  function botonCaso(fixture: ComponentFixture<AtencionPage>): HTMLButtonElement {
-    return Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((b) => (b.textContent ?? '').trim() === 'Guardar el caso') as HTMLButtonElement;
-  }
-
   function esCierre() {
     return (p: HttpRequest<unknown>) => p.method === 'POST' && p.url === CIERRE;
   }
@@ -1402,6 +1360,6 @@ describe('AtencionPage', () => {
   function rotulosDeBoton(fixture: ComponentFixture<AtencionPage>): string[] {
     return Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).map((boton) => (boton.textContent ?? '').trim());
+    ).map((boton) => (boton.getAttribute('aria-label') ?? boton.textContent ?? '').trim());
   }
 });

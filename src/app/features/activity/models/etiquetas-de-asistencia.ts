@@ -22,6 +22,16 @@ export const RESULTADOS: readonly {
   { valor: 'AUSENTE', etiqueta: 'Ausente' },
 ];
 
+/** Inicial del resultado para el historial compacto: P presente, T tarde, A ausente. */
+export function inicialDeResultado(resultado: string | undefined): string {
+  return { PRESENTE: 'P', PRESENTE_TARDE: 'T', AUSENTE: 'A' }[resultado ?? ''] ?? '—';
+}
+
+/** El motivo de una corrección si lo escribió alguien; el fijo de la pantalla no se muestra. */
+export function motivoEscrito(motivo: string | undefined): string | null {
+  return motivo && motivo !== MOTIVO_DE_CORRECCION ? motivo : null;
+}
+
 export function etiquetaDeResultado(resultado: string | undefined): string {
   return RESULTADOS.find((r) => r.valor === resultado)?.etiqueta ?? 'Sin marcar';
 }
@@ -52,7 +62,7 @@ export function etiquetaDeEstadoDeInscripcion(estado: string | undefined): strin
 
 const TIPOS_DE_EVENTO: Readonly<Record<string, string>> = {
   REGISTRO: 'Registro',
-  CORRECCION: 'Correccion',
+  CORRECCION: 'Corrección',
 };
 
 export function etiquetaDeEvento(tipo: string | undefined): string {
@@ -129,7 +139,8 @@ export function armarLote(
       resultado: marca.resultado as RegistrarAsistenciaResultadoEnum,
     };
     if (esCorreccion(participante, marca)) {
-      item.motivo = marca.motivo.trim();
+      // Sin campo en pantalla (27/11/2026): el backend exige motivo y va uno fijo.
+      item.motivo = marca.motivo.trim() || MOTIVO_DE_CORRECCION;
     }
     const observaciones = marca.observaciones?.trim() ?? '';
     if (observaciones !== '') {
@@ -140,21 +151,8 @@ export function armarLote(
   return items;
 }
 
-/** Correcciones del lote que todavia no tienen motivo: se frena antes de salir a la red. */
-export function correccionesSinMotivo(
-  participantes: readonly ParticipanteOperativo[],
-  marcas: ReadonlyMap<number, Marca>,
-): number[] {
-  return participantes
-    .filter((p) => {
-      const id = p.inscripcion?.id;
-      const marca = id === undefined ? undefined : marcas.get(id);
-      return (
-        marca !== undefined && tieneLugar(p) && esCorreccion(p, marca) && marca.motivo.trim() === ''
-      );
-    })
-    .map((p) => p.inscripcion?.id as number);
-}
+/** Motivo que acompaña una corrección hecha desde la pantalla de asistencia. */
+export const MOTIVO_DE_CORRECCION = 'Corregida desde la asistencia de la clase';
 
 /** `09:00` en la zona dada, o vacio. */
 export function horaEnZona(instante: string | undefined, zona: string): string {
@@ -168,7 +166,7 @@ export function horaEnZona(instante: string | undefined, zona: string): string {
   const opciones: Intl.DateTimeFormatOptions = {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   };
   try {
     return new Intl.DateTimeFormat('es-AR', { ...opciones, timeZone: zona || undefined }).format(
@@ -212,5 +210,8 @@ export function descripcionDeEvento(evento: {
   const cambio = evento.resultadoAnterior
     ? `${etiquetaDeResultado(evento.resultadoAnterior)} a ${nuevo}`
     : nuevo;
-  return evento.motivo ? `${cambio} — motivo: ${evento.motivo}` : cambio;
+  // El motivo fijo de la pantalla no agrega nada: sólo se muestra uno escrito por alguien.
+  return evento.motivo && evento.motivo !== MOTIVO_DE_CORRECCION
+    ? `${cambio} — motivo: ${evento.motivo}`
+    : cambio;
 }

@@ -60,304 +60,219 @@
 
   @case ('lista') {
     @if (historia(); as hc) {
-      <!-- DP-47: la ficha de ingreso y lo declarado se cargan en un solo lugar, Datos declarados. -->
-      <p class="historia__declarados-enlace">
-        <a
-          class="boton boton--secundario"
-          [routerLink]="['/pacientes', idDePersona(), 'datos-declarados']"
-        >
-          <app-icono nombre="documento" />
-          Ficha de ingreso y datos declarados
-        </a>
-      </p>
-
-      <section class="tarjeta" aria-labelledby="titulo-paciente">
-        <h2 id="titulo-paciente">Historia clínica</h2>
-        <dl class="historia__datos">
-          @if (hc.personaDocumento) {
-            <div>
-              <dt>Documento</dt>
-              <dd>{{ hc.personaDocumento }}</dd>
-            </div>
-          }
-          <div>
-            <dt>Historia abierta</dt>
-            <dd>{{ fechaYHora(hc.abiertaEn) }}</dd>
-          </div>
-          <div class="historia__acceso">
-            <dt>Acceso (cada lectura queda auditada)</dt>
-            <dd>
-              @if (justificacion(); as motivo) {
-                Con motivo declarado: «{{ motivo }}»
-              } @else {
-                Por relación asistencial
-              }
-            </dd>
-          </div>
-        </dl>
-
-        <div class="historia__resumen">
-          <div>
-            <div class="historia__subtitulo">
-              <h3>Resumen clínico</h3>
-              @if (puedeEscribir() && !editandoResumen()) {
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--chico"
-                  (click)="editarResumen()"
-                >
-                  {{ hc.resumen ? 'Editar' : 'Escribir' }}
-                </button>
-              }
-            </div>
-            @if (editandoResumen()) {
-              <form class="historia__carga" (submit)="$event.preventDefault(); guardarResumen()">
-                <div class="campo">
-                  <label for="hc-resumen">Resumen clínico</label>
-                  <textarea
-                    id="hc-resumen"
-                    rows="5"
-                    [value]="resumenEscrito()"
-                    (input)="resumenEscrito.set($any($event.target).value)"
-                  ></textarea>
+      <!-- Sesiones en una columna a la derecha, compacta (27/11/2026). -->
+      <div class="historia__columnas">
+        <div class="historia__principal">
+          <section class="tarjeta" aria-labelledby="titulo-paciente">
+            <h2 id="titulo-paciente">Historia clínica</h2>
+            <dl class="historia__datos">
+              @if (hc.personaDocumento) {
+                <div>
+                  <dt>Documento</dt>
+                  <dd>{{ hc.personaDocumento }}</dd>
                 </div>
-                @if (errorResumen(); as mensaje) {
-                  <p class="campo__error" role="alert">{{ mensaje }}</p>
+              }
+              <div>
+                <dt>Historia abierta</dt>
+                <dd>{{ fechaYHora(hc.abiertaEn) }}</dd>
+              </div>
+              <div class="historia__acceso">
+                <dt>Acceso (cada lectura queda auditada)</dt>
+                <dd>
+                  @if (justificacion(); as motivo) {
+                    Con motivo declarado: «{{ motivo }}»
+                  } @else {
+                    Por relación asistencial
+                  }
+                </dd>
+              </div>
+            </dl>
+
+            <div class="historia__resumen">
+              <div>
+                <div class="historia__subtitulo">
+                  <h3>Resumen clínico</h3>
+                  @if (puedeEscribir() && !editandoResumen()) {
+                    <button
+                      type="button"
+                      class="boton boton--secundario boton--chico"
+                      (click)="editarResumen()"
+                    >
+                      {{ hc.resumen ? 'Editar' : 'Escribir' }}
+                    </button>
+                  }
+                </div>
+                @if (editandoResumen()) {
+                  <form
+                    class="historia__carga"
+                    (submit)="$event.preventDefault(); guardarResumen()"
+                  >
+                    <div class="campo">
+                      <label for="hc-resumen">Resumen clínico</label>
+                      <textarea
+                        id="hc-resumen"
+                        rows="5"
+                        [value]="resumenEscrito()"
+                        (input)="resumenEscrito.set($any($event.target).value)"
+                      ></textarea>
+                    </div>
+                    @if (errorResumen(); as mensaje) {
+                      <p class="campo__error" role="alert">{{ mensaje }}</p>
+                    }
+                    <div class="historia__acciones-carga">
+                      <button
+                        type="submit"
+                        class="boton boton--primario boton--chico"
+                        [disabled]="guardandoResumen()"
+                      >
+                        {{ guardandoResumen() ? 'Guardando…' : 'Guardar resumen' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        (click)="cancelarResumen()"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                } @else if (hc.resumen) {
+                  <p class="historia__cuerpo">{{ hc.resumen }}</p>
+                } @else {
+                  <p class="estado estado--vacio">Sin resumen cargado.</p>
                 }
-                <div class="historia__acciones-carga">
-                  <button
-                    type="submit"
-                    class="boton boton--primario boton--chico"
-                    [disabled]="guardandoResumen()"
-                  >
-                    {{ guardandoResumen() ? 'Guardando…' : 'Guardar resumen' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="boton boton--secundario boton--chico"
-                    (click)="cancelarResumen()"
-                  >
-                    Cancelar
-                  </button>
+              </div>
+              <div>
+                <div class="historia__subtitulo">
+                  <h3>Antecedentes vigentes</h3>
+                  @if (puedeEscribir() && !agregandoAntecedente()) {
+                    <button
+                      type="button"
+                      class="boton boton--secundario boton--chico"
+                      (click)="abrirAltaDeAntecedente()"
+                    >
+                      <app-icono nombre="agregar" />
+                      Agregar
+                    </button>
+                  }
                 </div>
-              </form>
-            } @else if (hc.resumen) {
-              <p class="historia__cuerpo">{{ hc.resumen }}</p>
-            } @else {
-              <p class="estado estado--vacio">Sin resumen cargado.</p>
-            }
-          </div>
-          <div>
-            <div class="historia__subtitulo">
-              <h3>Antecedentes vigentes</h3>
-              @if (puedeEscribir() && !agregandoAntecedente()) {
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--chico"
-                  (click)="abrirAltaDeAntecedente()"
-                >
-                  <app-icono nombre="agregar" />
-                  Agregar
-                </button>
-              }
-            </div>
-            @if (agregandoAntecedente()) {
-              <form
-                class="historia__carga"
-                (submit)="$event.preventDefault(); guardarAntecedente()"
-              >
-                <fieldset class="grupo-plano">
-                  <legend>Tipo</legend>
-                  <app-chips
-                    id="hc-antecedente-tipo"
-                    etiqueta="Tipo de antecedente"
-                    [opciones]="opcionesDeTipo"
-                    [deseleccionable]="false"
-                    [valor]="tipoNuevo()"
-                    (valorChange)="elegirTipo($event)"
-                  />
-                </fieldset>
-                <div class="campo">
-                  <label for="hc-antecedente-descripcion">Descripción</label>
-                  <textarea
-                    id="hc-antecedente-descripcion"
-                    rows="3"
-                    maxlength="1000"
-                    [value]="descripcionNueva()"
-                    (input)="descripcionNueva.set($any($event.target).value)"
-                    [attr.aria-invalid]="intentoAntecedente() && !descripcionNueva().trim()"
-                    aria-describedby="error-antecedente-nuevo"
-                  ></textarea>
-                </div>
-                @if (tipoNuevo() === 'QUIRURGICO') {
-                  <div class="historia__cirugia">
-                    <fieldset class="grupo-plano historia__zona">
-                      <legend>Zona <span class="campo__opcional">(opcional)</span></legend>
+                @if (agregandoAntecedente()) {
+                  <form
+                    class="historia__carga"
+                    (submit)="$event.preventDefault(); guardarAntecedente()"
+                  >
+                    <fieldset class="grupo-plano">
+                      <legend>Tipo</legend>
                       <app-chips
-                        etiqueta="Zona de la cirugía"
-                        idOtra="hc-antecedente-zona"
-                        [opciones]="opcionesDeZona"
-                        [permitirOtra]="true"
-                        [valor]="zonaEnChips().chip"
-                        [textoOtra]="zonaEnChips().otra"
-                        (valorChange)="elegirZonaDeCirugia($event)"
-                        (textoOtraChange)="zonaNueva.set($event)"
+                        id="hc-antecedente-tipo"
+                        etiqueta="Tipo de antecedente"
+                        [opciones]="opcionesDeTipo"
+                        [deseleccionable]="false"
+                        [valor]="tipoNuevo()"
+                        (valorChange)="elegirTipo($event)"
                       />
                     </fieldset>
                     <div class="campo">
-                      <label for="hc-antecedente-anio"
-                        >Año <span class="campo__opcional">(opcional)</span></label
-                      >
-                      <app-numero-con-pasos
-                        idCampo="hc-antecedente-anio"
-                        etiqueta="Año"
-                        [min]="1900"
-                        [max]="anioMaximo"
-                        [valor]="anioNumero()"
-                        [desdeVacio]="anioMaximo"
-                        (invalido)="anioInvalido.set($event)"
-                        (valorChange)="anioNuevo.set($event === null ? '' : '' + $event)"
-                      />
+                      <label for="hc-antecedente-descripcion">Descripción</label>
+                      <textarea
+                        id="hc-antecedente-descripcion"
+                        rows="3"
+                        maxlength="1000"
+                        [value]="descripcionNueva()"
+                        (input)="descripcionNueva.set($any($event.target).value)"
+                        [attr.aria-invalid]="intentoAntecedente() && !descripcionNueva().trim()"
+                        aria-describedby="error-antecedente-nuevo"
+                      ></textarea>
                     </div>
-                    <app-texto-opcional
-                      class="campo"
-                      idCampo="hc-antecedente-lugar"
-                      etiqueta="Dónde"
-                      [maxlength]="160"
-                      [valor]="lugarNuevo()"
-                      (valorChange)="lugarNuevo.set($event)"
-                    />
-                  </div>
-                }
-                @if (intentoAntecedente() && !descripcionNueva().trim()) {
-                  <p id="error-antecedente-nuevo" class="campo__error" role="alert">
-                    Escribí la descripción.
-                  </p>
-                } @else if (errorAntecedente(); as mensaje) {
-                  <p id="error-antecedente-nuevo" class="campo__error" role="alert">
-                    {{ mensaje }}
-                  </p>
-                }
-                <div class="historia__acciones-carga">
-                  <button
-                    type="submit"
-                    class="boton boton--primario boton--chico"
-                    [disabled]="guardandoAntecedente()"
-                  >
-                    {{ guardandoAntecedente() ? 'Guardando…' : 'Guardar antecedente' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="boton boton--secundario boton--chico"
-                    (click)="cancelarAltaDeAntecedente()"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </form>
-            }
-            @if (hc.antecedentes?.length) {
-              <ul class="historia__antecedentes">
-                @for (antecedente of hc.antecedentes; track antecedente.id) {
-                  <li>
-                    <b>{{ rotuloDeAntecedente(antecedente) }}:</b> {{ antecedente.descripcion }}
-                    @if (detalleDe(antecedente); as detalle) {
-                      <span class="historia__detalle">· {{ detalle }}</span>
+                    @if (tipoNuevo() === 'QUIRURGICO') {
+                      <div class="historia__cirugia">
+                        <fieldset class="grupo-plano historia__zona">
+                          <legend>Zona <span class="campo__opcional">(opcional)</span></legend>
+                          <app-chips
+                            etiqueta="Zona de la cirugía"
+                            idOtra="hc-antecedente-zona"
+                            [opciones]="opcionesDeZona"
+                            [permitirOtra]="true"
+                            [valor]="zonaEnChips().chip"
+                            [textoOtra]="zonaEnChips().otra"
+                            (valorChange)="elegirZonaDeCirugia($event)"
+                            (textoOtraChange)="zonaNueva.set($event)"
+                          />
+                        </fieldset>
+                        <div class="campo">
+                          <label for="hc-antecedente-anio"
+                            >Año <span class="campo__opcional">(opcional)</span></label
+                          >
+                          <app-numero-con-pasos
+                            idCampo="hc-antecedente-anio"
+                            etiqueta="Año"
+                            [min]="1900"
+                            [max]="anioMaximo"
+                            [valor]="anioNumero()"
+                            [desdeVacio]="anioMaximo"
+                            (invalido)="anioInvalido.set($event)"
+                            (valorChange)="anioNuevo.set($event === null ? '' : '' + $event)"
+                          />
+                        </div>
+                        <app-texto-opcional
+                          class="campo"
+                          idCampo="hc-antecedente-lugar"
+                          etiqueta="Dónde"
+                          [maxlength]="160"
+                          [valor]="lugarNuevo()"
+                          (valorChange)="lugarNuevo.set($event)"
+                        />
+                      </div>
                     }
-                    @if (marcaDeclarado(antecedente); as marca) {
-                      <span class="marca-estado marca-estado--info">{{ marca }}</span>
+                    @if (intentoAntecedente() && !descripcionNueva().trim()) {
+                      <p id="error-antecedente-nuevo" class="campo__error" role="alert">
+                        Escribí la descripción.
+                      </p>
+                    } @else if (errorAntecedente(); as mensaje) {
+                      <p id="error-antecedente-nuevo" class="campo__error" role="alert">
+                        {{ mensaje }}
+                      </p>
                     }
-                  </li>
+                    <div class="historia__acciones-carga">
+                      <button
+                        type="submit"
+                        class="boton boton--primario boton--chico"
+                        [disabled]="guardandoAntecedente()"
+                      >
+                        {{ guardandoAntecedente() ? 'Guardando…' : 'Guardar antecedente' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        (click)="cancelarAltaDeAntecedente()"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
                 }
-              </ul>
-            } @else if (!agregandoAntecedente()) {
-              <p class="estado estado--vacio">Sin antecedentes registrados.</p>
-            }
-          </div>
-        </div>
-      </section>
-
-      <app-casos-de-la-historia [historiaClinicaId]="hc.id!" (cambiaron)="huboCambios()" />
-
-      <!-- Las sesiones a mano (13/11/2026): cada atencion se abre sin pasar por su turno. -->
-      <app-sesiones-de-la-historia
-        [historiaClinicaId]="hc.id!"
-        [justificacion]="justificacion()"
-        [recargas]="recargas()"
-      />
-
-      <div class="historia__columnas">
-        <div class="historia__principal">
-          <app-timeline-clinico
-            [historiaClinicaId]="hc.id!"
-            [justificacion]="justificacion()"
-            [recargas]="recargas()"
-            [seleccionado]="claveElegida()"
-            [marcasDeAdjuntos]="marcasDeAdjuntos()"
-            (elegido)="elegir($event)"
-          />
-        </div>
-
-        <div class="historia__lateral">
-          @if (seleccion(); as evento) {
-            <section class="tarjeta" aria-labelledby="titulo-detalle">
-              <h2 id="titulo-detalle">
-                {{ etiquetaDeOrigen(evento.origen) }} · {{ fechaYHora(evento.ocurrioEn) }}
-              </h2>
-
-              @switch (evento.origen) {
-                @case ('ENTRADA_CLINICA') {
-                  <app-detalle-de-entrada
-                    [entradaId]="evento.referencia!"
-                    [justificacion]="justificacion()"
-                  />
+                @if (hc.antecedentes?.length) {
+                  <ul class="historia__antecedentes">
+                    @for (antecedente of hc.antecedentes; track antecedente.id) {
+                      <li>
+                        <b>{{ rotuloDeAntecedente(antecedente) }}:</b> {{ antecedente.descripcion }}
+                        @if (detalleDe(antecedente); as detalle) {
+                          <span class="historia__detalle">· {{ detalle }}</span>
+                        }
+                        @if (marcaDeclarado(antecedente); as marca) {
+                          <span class="marca-estado marca-estado--info">{{ marca }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else if (!agregandoAntecedente()) {
+                  <p class="estado estado--vacio">Sin antecedentes registrados.</p>
                 }
-                @case ('ADJUNTO_CLINICO') {
-                  @if (marcasDeAdjuntos().get(evento.referencia!); as marca) {
-                    <p>
-                      <span class="marca-estado marca-estado--info">{{ marca }}</span>
-                    </p>
-                  }
-                  <app-visor-de-adjunto
-                    [historiaClinicaId]="hc.id!"
-                    [adjuntoId]="evento.referencia!"
-                    [justificacion]="justificacion()"
-                  />
-                }
-                @case ('ANTECEDENTE_CLINICO') {
-                  @if (antecedenteElegido(); as antecedente) {
-                    <p>
-                      <b>{{ rotuloDeAntecedente(antecedente) }}:</b> {{ antecedente.descripcion }}
-                      @if (detalleDe(antecedente); as detalle) {
-                        <span class="historia__detalle">· {{ detalle }}</span>
-                      }
-                    </p>
-                  } @else {
-                    <p class="ayuda">
-                      Este antecedente ya no esta vigente. Sigue registrado en la historia con su
-                      motivo de baja, pero esta pantalla solo muestra los vigentes.
-                    </p>
-                  }
-                }
-                @case ('SESION') {
-                  <p class="ayuda">
-                    Sesión cerrada. Lo que se registró en ella se ve en la atención.
-                  </p>
-                  <div class="acciones">
-                    <a class="boton" [routerLink]="['/atencion/sesiones', evento.referencia]">
-                      Abrir la atención
-                    </a>
-                  </div>
-                }
-              }
-
-              <div class="acciones">
-                <button type="button" class="boton boton--secundario" (click)="cerrarDetalle()">
-                  Cerrar el detalle
-                </button>
               </div>
-            </section>
-          }
+            </div>
+          </section>
+
+          <app-casos-de-la-historia [historiaClinicaId]="hc.id!" (cambiaron)="huboCambios()" />
 
           <section class="tarjeta" aria-labelledby="titulo-registrar">
             <h2 id="titulo-registrar">Registrar en la historia</h2>
@@ -378,6 +293,14 @@
               />
             </details>
           </section>
+        </div>
+        <div class="historia__lateral">
+          <!-- Las sesiones a mano (13/11/2026): cada atencion se abre sin pasar por su turno. -->
+          <app-sesiones-de-la-historia
+            [historiaClinicaId]="hc.id!"
+            [justificacion]="justificacion()"
+            [recargas]="recargas()"
+          />
         </div>
       </div>
     }

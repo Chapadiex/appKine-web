@@ -1,4 +1,7 @@
-/* Reglas de atencion.css que usa sólo esta pantalla (separadas el 16/11/2026 por el tope de 16 kB). */
+/*
+ * Reglas de atencion.css que usa sólo esta pantalla (separadas el 16/11/2026 por el tope de 16 kB).
+ * Siguen en atencion-cierre-y-lectura.css.
+ */
 
 /*
  * La evaluacion previa, pegada al campo de dolor.
@@ -62,6 +65,7 @@
 .fila-de-chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--esp-6);
   align-items: start;
 }
 
@@ -105,14 +109,50 @@
 }
 
 /*
- * Atención en pestañas (modo táctil, 16/11/2026). Cabecera fija con los datos y "Cerrar ▸", la
- * fila de pestañas y un panel que scrollea por dentro: la página entra entera en una tablet
- * apaisada (1024×768) y el botón de cierre nunca queda fuera de la vista.
+ * La atención en una sola pantalla (27/11/2026): la cabecera fija con los datos y "Cerrar ▸", y
+ * debajo cada parte en su tarjeta. Mediciones y tratamiento van lado a lado en pantalla ancha;
+ * todo lo demás ocupa el ancho entero.
  */
-.atencion--pestanas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
+.atencion--continua {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'evaluacion tratamiento'
+    'mediciones notas';
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+/*
+ * Mitad y mitad (27/11/2026): a la izquierda la evaluación, a la derecha el tratamiento aplicado,
+ * que es lo que se hizo en la sesión. Debajo, el examen físico y las notas; el cierre a todo el
+ * ancho.
+ */
+.atencion--continua > .atencion__panel--evaluacion {
+  grid-area: evaluacion;
+}
+
+.atencion--continua > .atencion__panel--tratamiento {
+  grid-area: tratamiento;
+}
+
+.atencion--continua > .atencion__panel--mediciones {
+  grid-area: mediciones;
+}
+
+.atencion--continua > .atencion__panel--notas {
+  grid-area: notas;
+}
+
+@media (max-width: 64rem) {
+  .atencion--continua {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'evaluacion'
+      'tratamiento'
+      'mediciones'
+      'notas';
+  }
 }
 
 .atencion__cabecera {
@@ -167,19 +207,14 @@
   min-height: var(--alto-tocable);
 }
 
-/*
- * El panel activo usa el alto que queda: 100dvh menos la barra superior, la cabecera de la página,
- * la de la atención y las pestañas. Lo que no entra scrollea dentro del panel, no la página.
- */
+/* Cada parte de la atención es una tarjeta; la página scrollea entera, como cualquier otra. */
 .atencion__panel {
-  max-height: calc(100dvh - var(--atencion-reservado, 18rem));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--esp-2) var(--esp-1) var(--esp-4);
-}
-
-.atencion__panel[hidden] {
-  display: none;
+  min-width: 0;
+  padding: var(--esp-6) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  scroll-margin-top: 6rem;
 }
 
 .atencion__fila-titulo {
@@ -191,8 +226,12 @@
 }
 
 .atencion__titulo-panel {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tipo-lg);
+}
+
+.atencion__fila-titulo .atencion__titulo-panel {
   margin: 0;
-  font-size: var(--tipo-md);
 }
 
 .atencion__panel .pie-tarjeta {
@@ -203,17 +242,550 @@
   margin-bottom: var(--esp-4);
 }
 
-/* En pantalla angosta (teléfono) el panel no se encierra: scrollea la página como siempre. */
 @media (max-width: 40rem) {
   .atencion__panel {
-    max-height: none;
-    overflow: visible;
+    padding: var(--esp-5);
   }
 }
 
-/* El documento de la obra social, al pie del cierre: separado de lo clinico por una linea. */
-.atencion__documentos {
-  margin-top: var(--esp-6);
-  padding-top: var(--esp-5);
+/* Paso previo «caso clínico»: más grande, para leerlo y tocarlo cómodo. */
+.paso-caso h2 {
+  font-size: var(--tipo-xl);
+}
+
+.paso-caso .ayuda {
+  max-width: 48rem;
+  font-size: var(--tipo-base);
+  line-height: 1.5;
+}
+
+.paso-caso legend {
+  font-size: var(--tipo-lg);
+}
+
+.paso-caso .opcion-radio {
+  min-height: 4rem;
+  padding: var(--esp-6) var(--esp-7);
+  font-size: var(--tipo-lg);
+  gap: var(--esp-5);
+}
+
+.paso-caso .opcion-radio input[type='radio'] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.paso-caso .pie-tarjeta .boton {
+  min-height: 3rem;
+  padding-inline: var(--esp-8);
+  font-size: var(--tipo-base);
+}
+
+.paso-caso .opciones-tarjeta {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 20rem));
+  justify-content: center;
+  gap: var(--esp-5);
+}
+
+.paso-caso__nuevo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 26rem));
+  justify-content: center;
+  gap: var(--esp-5) var(--esp-6);
+  margin-bottom: var(--esp-6);
+}
+
+.paso-caso__nuevo .campo label {
+  font-size: var(--tipo-base);
+}
+
+/* Los dos campos del mismo alto: el buscador trae su propio input con la lupa. */
+.paso-caso__nuevo .campo input,
+.paso-caso__nuevo ::ng-deep .buscador-con-alta__campo input {
+  box-sizing: border-box;
+  block-size: 3rem;
+  min-height: 3rem;
+  font-size: var(--tipo-base);
+}
+
+/* Cada opción del paso es una tarjeta: radio a la izquierda, contenido apilado y centrado. */
+.paso-caso .paso-caso__opcion {
+  position: relative;
+  align-items: center;
+  gap: var(--esp-6);
+  min-height: 6.5rem;
+  padding: var(--esp-6) var(--esp-7);
+  border-width: var(--borde-medio);
+}
+
+.paso-caso .paso-caso__opcion:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--color-acento);
+}
+
+.paso-caso .paso-caso__opcion input[type='radio'] {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+}
+
+.paso-caso__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.paso-caso__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-semi);
+  color: var(--color-texto);
+}
+
+.paso-caso__dato {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--tipo-base);
+  color: var(--color-texto-suave);
+}
+
+.paso-caso__diagnostico {
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+/* Tarjeta de caso: cabecera con número y fecha, el diagnóstico debajo. */
+.paso-caso__tarjeta {
+  flex: 1;
+}
+
+.paso-caso__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-5);
+  padding-bottom: var(--esp-3);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.paso-caso__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-secundaria);
+  font-size: var(--tipo-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-texto-suave);
+}
+
+.paso-caso .paso-caso__opcion:has(input:checked) .paso-caso__fecha {
+  background: var(--color-superficie);
+}
+
+/* "Nuevo diagnóstico": tarjeta de acción, punteada y centrada, con el + en un círculo. */
+.paso-caso .paso-caso__opcion--nueva {
+  justify-content: center;
+  border-style: dashed;
+  border-color: var(--color-acento);
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.paso-caso .paso-caso__opcion--nueva input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.paso-caso .paso-caso__opcion--nueva:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-offset);
+}
+
+.paso-caso .paso-caso__opcion--nueva:has(input:checked) {
+  border-style: solid;
+}
+
+.paso-caso__opcion--nueva .paso-caso__tarjeta {
+  align-items: center;
+  flex: none;
+}
+
+.paso-caso__mas {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-seleccion);
+  color: var(--color-acento);
+  font-size: var(--tipo-lg);
+}
+
+.paso-caso__opcion--nueva .paso-caso__titulo {
+  color: var(--color-acento);
+}
+
+/* Posible duplicado: el aviso con las dos salidas, cerrar el anterior o mantener los dos. */
+.paso-caso__duplicado {
+  display: grid;
+  gap: var(--esp-5);
+  max-width: 52rem;
+  margin: 0 auto var(--esp-6);
+  padding: var(--esp-6) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-aviso);
+  border-radius: var(--radio-md);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  font-size: var(--tipo-lg);
+  line-height: 1.5;
+}
+
+.paso-caso__duplicado p {
+  margin: 0;
+}
+
+.paso-caso__duplicado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+}
+
+.paso-caso__duplicado-acciones .boton {
+  min-height: 3rem;
+  padding-inline: var(--esp-8);
+  font-size: var(--tipo-base);
+}
+
+/* "La vez pasada" en la misma fila que el título de la evaluación, sin margen propio. */
+.previa--en-fila {
+  margin: 0;
+  padding-block: var(--esp-2);
+}
+
+/* El modo de la evaluación vive en la cabecera, a la izquierda de "Cerrar ▸". */
+.atencion__modo {
+  margin-left: auto;
+  margin-bottom: 0;
+}
+
+.atencion__modo + .atencion__ir-a-cierre {
+  margin-left: 0;
+}
+
+/* El diagnóstico de la atención, grande al lado del título de la página. */
+.atencion__diagnostico-titulo {
+  padding: var(--esp-2) var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-seleccion);
+  color: var(--color-texto);
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-semi);
+  line-height: 1.3;
+}
+
+/* Datos y acciones de la atención dentro de la cabecera de la página, en una sola fila. */
+.atencion__datos-cabecera .datos-atencion--en-linea {
+  font-size: var(--tipo-sm);
+}
+
+.atencion__acciones-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+}
+
+.atencion__acciones-cabecera .atencion__modo {
+  margin: 0;
+}
+
+.atencion__acciones-cabecera .atencion__ir-a-cierre {
+  margin: 0;
+}
+
+/*
+ * Examen físico y tratamiento ya traen su propia tarjeta: el panel no agrega otra alrededor, así no
+ * queda una tarjeta dentro de otra.
+ */
+.atencion__panel.atencion__panel--mediciones,
+.atencion__panel.atencion__panel--tratamiento {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/*
+ * Las dos tarjetas de cada fila del mismo alto (27/11/2026): evaluación con tratamiento, examen
+ * físico con notas. El bloque de examen o tratamiento estira su tarjeta hasta el alto de la fila.
+ */
+.atencion--continua {
+  align-items: stretch;
+}
+
+.atencion__panel--mediciones,
+.atencion__panel--tratamiento {
+  display: flex;
+  flex-direction: column;
+}
+
+.atencion__panel--mediciones > *,
+.atencion__panel--tratamiento > * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+:host ::ng-deep .atencion__panel--mediciones > * > .tarjeta,
+:host ::ng-deep .atencion__panel--tratamiento > * > .tarjeta {
+  flex: 1;
+  margin: 0;
+}
+
+/* Sin aire sobrante al pie de cada parte: lo último no suma margen debajo. */
+.atencion__panel {
+  padding-bottom: var(--esp-5);
+}
+
+.atencion__panel > :last-child,
+.atencion__panel > .grilla-12:last-child,
+.atencion__panel > .grilla-12:last-child > .campo {
+  margin-bottom: 0;
+}
+
+/*
+ * El aviso de «todavía no hay…» compacto dentro de la atención: a tamaño completo hacía más alta la
+ * tarjeta de tratamiento o de examen, y la evaluación de al lado se estiraba con un hueco abajo.
+ */
+:host ::ng-deep .atencion__panel .estado-vacio {
+  gap: var(--esp-2);
+  padding: var(--esp-5) var(--esp-6);
+}
+
+:host ::ng-deep .atencion__panel .estado-vacio__icono {
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--tipo-lg);
+}
+
+/* El cierre, compacto al lado de las notas (27/11/2026). */
+.atencion__panel--cierre .atencion__titulo-panel {
+  font-size: var(--tipo-md);
+}
+
+.atencion__panel--cierre .aviso-irreversible {
+  font-size: var(--tipo-xs);
+}
+
+/*
+ * Notas y cierre en un mismo sector (27/11/2026): el cierre va al final de las notas y, mientras
+ * se edita, en una sola fila: «Cierre», la asistencia y «Cerrar la atención» a la derecha. Lo que
+ * aparece al elegir «Vino» (nota, tolerancia, conducta) baja debajo, a todo el ancho.
+ */
+.atencion__panel--cierre:has(> fieldset) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+  padding-block: var(--esp-4) 0;
+}
+
+.atencion__panel--cierre:has(> fieldset) > * {
+  flex-basis: 100%;
+  order: 3;
+}
+
+.atencion__panel--cierre:has(> fieldset) > .atencion__titulo-panel {
+  flex-basis: auto;
+  order: 0;
+  margin: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano {
+  display: flex;
+  flex-basis: auto;
+  align-items: center;
+  gap: var(--esp-4);
+  order: 1;
+  margin: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano > legend {
+  float: left;
+  margin: 0;
+  padding: 0;
+}
+
+.atencion__panel--cierre > fieldset.grupo-plano > .campo__error {
+  flex-basis: 100%;
+}
+
+.atencion__panel--cierre > .pie-tarjeta {
+  flex-basis: auto;
+  order: 2;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+}
+
+/* El pie de las notas (sólo «Último guardado») sin su línea: la separación la da el cierre. */
+.atencion__panel--notas > .pie-tarjeta {
+  margin-top: var(--esp-2);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/*
+ * «Sesión rápida / Evaluación completa» del mismo alto que «Guardar» y «Cerrar ▸», alineado al
+ * centro con ellos y con el texto centrado en cada mitad.
+ */
+.atencion__acciones-cabecera {
+  --alto-tocable: var(--alto-control);
+  align-items: center;
+}
+
+.atencion__acciones-cabecera .boton {
+  min-height: var(--alto-control);
+}
+
+:host ::ng-deep .atencion__acciones-cabecera .segmentado-tactil__opcion {
+  justify-content: center;
+  min-width: 9rem;
+  font-size: var(--tipo-sm);
+}
+
+/*
+ * Tamaños fijos en pantalla ancha (27/11/2026): las tarjetas no cambian de alto cuando algo crece
+ * (evaluación completa, «Más datos», más registros, notas largas): lo que no entra se desplaza por
+ * dentro de cada una. El cierre es lo único que se estira, hacia abajo, al elegir «Vino».
+ */
+@media (min-width: 64.01rem) {
+  /* El examen físico mide lo que su contenido (la tabla ya se limita a tres filas): no estira la
+     fila de las notas y el cierre. */
+  .atencion--continua > .atencion__panel--mediciones {
+    align-self: stretch;
+  }
+
+  .atencion__panel--tratamiento > *,
+  .atencion__panel--mediciones > * {
+    min-height: 100%;
+  }
+}
+
+/* Sin hueco debajo de las notas: el pie sólo ocupa lugar cuando dice «Último guardado». */
+.atencion__panel--notas > .pie-tarjeta:not(:has(.pie-tarjeta__nota)) {
+  display: none;
+}
+
+/*
+ * El cierre vive dentro de la tarjeta de las notas, al final, separado por una línea (27/11/2026):
+ * no es un bloque aparte de la grilla.
+ */
+.atencion__cierre {
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-4);
   border-top: var(--borde-fino) solid var(--color-borde);
+  scroll-margin-top: 6rem;
+}
+
+.atencion__panel--notas {
+  display: flex;
+  flex-direction: column;
+}
+
+.atencion__panel--notas > app-texto-opcional {
+  margin-bottom: 0;
+}
+
+/* Título de las notas con su «?» y la línea debajo, como los de examen físico y tratamiento. */
+.atencion__titulo-con-linea {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding-bottom: var(--esp-3);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.atencion__titulo-con-linea > .atencion__titulo-panel {
+  margin: 0;
+}
+
+/* El rótulo del campo de notas sólo para el lector de pantalla: lo explica el «?» del título. */
+:host ::ng-deep .atencion__notas-campo .texto-opcional__etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/*
+ * Examen físico de alto fijo en pantalla ancha (27/11/2026): no crece con más mediciones (la tabla
+ * scrollea desde la cuarta) ni se achica con menos; si algo extra no entra, desplaza por dentro.
+ * No se estira con la fila: si el cierre crece al elegir «Vino», crece sólo la tarjeta de notas.
+ */
+@media (min-width: 64.01rem) {
+  .atencion--continua > .atencion__panel--mediciones {
+    align-self: start;
+    height: calc(22.25rem - 1px);
+    overflow-y: auto;
+  }
+}
+
+/* Un pixel menos de relleno al pie de cada tarjeta. */
+.atencion--continua > .atencion__panel {
+  padding-bottom: calc(var(--esp-5) - 1px);
+}
+
+/*
+ * Falta un dato para cerrar (27/11/2026): sin cartel que rompa la fila. Se marca el control con un
+ * borde rojo sutil y un latido corto; el mensaje lo lee el lector de pantalla.
+ */
+:host ::ng-deep .atencion__falta .segmentado-tactil,
+:host ::ng-deep .atencion__falta textarea {
+  border-color: var(--color-peligro);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-peligro) 18%, transparent);
+  animation: falta 360ms ease;
+}
+
+@keyframes falta {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .atencion__falta .segmentado-tactil,
+  :host ::ng-deep .atencion__falta textarea {
+    animation: none;
+  }
+}
+
+/*
+ * Tratamiento y examen no llevan relleno propio: su tarjeta interna es la que se ve y tiene que
+ * llegar al alto de la fila (la regla de relleno de todas las tarjetas los alcanzaba y quedaban más
+ * cortos que la evaluación).
+ */
+.atencion--continua > .atencion__panel.atencion__panel--tratamiento,
+.atencion--continua > .atencion__panel.atencion__panel--mediciones {
+  padding: 0;
 }

@@ -6,21 +6,6 @@
       : 'Asistencia'
   "
 >
-  @if (puedeAtender()) {
-    <app-ayuda titulo="Sobre esta pantalla">
-      <p>
-        La atención clínica de la clase es la de cada participante que estuvo y fue derivado a un
-        caso.
-      </p>
-    </app-ayuda>
-  }
-  @if (puedeAtender()) {
-    <div cabeceraAcciones>
-      <a class="boton boton--secundario" [routerLink]="['/atencion/clases', claseId()]"
-        >Atención clínica de la clase</a
-      >
-    </div>
-  }
 </app-cabecera-de-pagina>
 
 @switch (estado().tipo) {
@@ -55,27 +40,46 @@
             }}</span>
           </p>
           <ul class="contadores" aria-label="Resumen de la asistencia">
-            <li>Presentes: {{ clase.presentes ?? 0 }}</li>
-            <li>Ausentes: {{ clase.ausentes ?? 0 }}</li>
-            <li>Sin resolver: {{ clase.sinResolver ?? 0 }}</li>
-            <li>Lugares: {{ clase.ocupados ?? 0 }} de {{ clase.capacidadEfectiva ?? '—' }}</li>
-            <li>En espera: {{ clase.enEspera ?? 0 }}</li>
+            <li class="contador contador--presentes">
+              <app-icono nombre="exito" />Presentes: {{ clase.presentes ?? 0 }}
+            </li>
+            <li class="contador contador--ausentes">
+              <app-icono nombre="error" />Ausentes: {{ clase.ausentes ?? 0 }}
+            </li>
+            <li class="contador contador--sin-resolver">
+              <app-icono nombre="advertencia" />Sin resolver: {{ clase.sinResolver ?? 0 }}
+            </li>
+            <li class="contador">
+              <app-icono nombre="pacientes" />Lugares: {{ clase.ocupados ?? 0 }} de
+              {{ clase.capacidadEfectiva ?? '—' }}
+            </li>
+            <li class="contador">
+              <app-icono nombre="horarios" />En espera: {{ clase.enEspera ?? 0 }}
+            </li>
           </ul>
           @if (puedeGestionarClase()) {
             <div class="acciones">
               @if (clase.estado === 'PROGRAMADA') {
-                <button type="button" class="boton" [disabled]="enviando()" (click)="iniciar()">
+                <button
+                  type="button"
+                  class="boton boton--chico"
+                  [disabled]="enviando()"
+                  (click)="iniciar()"
+                >
+                  <app-icono nombre="repetir" />
                   Iniciar clase
                 </button>
               }
               @if (clase.estado === 'EN_CURSO' && puedeCerrarClase()) {
                 <button
                   type="button"
-                  class="boton boton--secundario"
+                  class="boton boton--secundario boton--chico"
                   [disabled]="enviando() || pendientes().length > 0"
                   aria-describedby="ayuda-cierre"
+                  title="Al cerrar, quienes tenían lugar y nadie marcó quedan ausentes"
                   (click)="cerrar()"
                 >
+                  <app-icono nombre="candado" />
                   Cerrar clase
                 </button>
               }
@@ -91,12 +95,12 @@
         }
         @if (clase.estado === 'REALIZADA') {
           <p class="ayuda">
-            La clase ya cerro. Podés corregir una asistencia: cada correccion pide motivo y el
-            resultado anterior queda en el historial.
+            La clase ya cerro. Podés corregir una asistencia: el resultado anterior queda en el
+            historial.
           </p>
         }
         @if (puedeGestionarClase() && clase.estado === 'EN_CURSO' && puedeCerrarClase()) {
-          <p id="ayuda-cierre" class="ayuda">
+          <p id="ayuda-cierre" class="visualmente-oculto">
             Al cerrar, quienes tenian lugar y nadie marco quedan ausentes.
             @if (pendientes().length > 0) {
               Guarda o descarta los cambios antes de cerrar.
@@ -112,11 +116,7 @@
       <div aria-live="polite">
         @if (lote(); as resumen) {
           <section class="tarjeta" aria-labelledby="titulo-resultado-lote" akineFocoAlMontar>
-            <h2 id="titulo-resultado-lote">Resultado</h2>
-            <p class="estado estado--ok">
-              Se guardaron {{ resumen.exitosos }}
-              {{ resumen.exitosos === 1 ? 'participante' : 'participantes' }}.
-            </p>
+            <h2 id="titulo-resultado-lote">Para revisar</h2>
             @if (resumen.fallos.length > 0) {
               <p class="estado estado--error">
                 {{ resumen.fallos.length }} no se pudieron guardar y siguen marcados para
@@ -130,20 +130,10 @@
                 }
               </ul>
             }
-            @if (resumen.consumos.length > 0) {
-              <h3>Pases</h3>
-              <ul>
-                @for (consumo of resumen.consumos; track consumo.inscripcionId) {
-                  <li>
-                    <b>{{ consumo.nombre }}</b>: {{ consumo.texto }}
-                  </li>
-                }
-              </ul>
-            }
-            @if (resumen.devengos.length > 0) {
+            @if (devengosARevisar(resumen).length > 0) {
               <h3>Deudas de la clase</h3>
               <ul>
-                @for (devengo of resumen.devengos; track devengo.inscripcionId) {
+                @for (devengo of devengosARevisar(resumen); track devengo.inscripcionId) {
                   <li>
                     <b>{{ devengo.aviso ? 'Revisar: ' : '' }}{{ devengo.nombre }}</b
                     >: {{ devengo.texto }}
@@ -158,14 +148,47 @@
         <div class="titulo-con-acciones">
           <h2 id="titulo-participantes" tabindex="-1">Participantes</h2>
           @if (participantes().length > 0 && admite() && puedeMarcar()) {
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              [disabled]="enviando()"
-              (click)="presentesLosSinMarcar()"
-            >
-              Marcar presentes a los sin marcar
-            </button>
+            <div class="acciones acciones--arriba">
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="enviando()"
+                (click)="presentesLosSinMarcar()"
+              >
+                <app-icono nombre="tilde" />
+                Marcar presentes a los sin marcar
+              </button>
+              <span class="pie-cambios" role="status">
+                @if (pendientes().length > 0) {
+                  {{ pendientes().length }} sin guardar
+                } @else {
+                  Sin cambios por guardar
+                }
+              </span>
+              <button
+                type="button"
+                class="boton boton--chico"
+                [disabled]="enviando() || pendientes().length === 0"
+                (click)="guardar()"
+              >
+                <app-icono nombre="tilde" />
+                Guardar asistencia
+                @if (pendientes().length > 0) {
+                  ({{ pendientes().length }})
+                }
+              </button>
+              @if (pendientes().length > 0) {
+                <button
+                  type="button"
+                  class="boton boton--secundario boton--chico"
+                  [disabled]="enviando()"
+                  (click)="descartar()"
+                >
+                  <app-icono nombre="cerrar" />
+                  Descartar cambios
+                </button>
+              }
+            </div>
           }
         </div>
 
@@ -204,12 +227,10 @@
                   <th scope="col" appOrdenable [tabla]="orden" columna="apellido">Participante</th>
                   <th scope="col" appOrdenable [tabla]="orden" columna="estado">Inscripción</th>
                   <th scope="col">Registrado</th>
+                  <th scope="col">Corregida</th>
                   @if (admite() && puedeMarcar()) {
                     <th scope="col">Marcar</th>
                   }
-                  <th scope="col" class="tabla__acciones">
-                    <span class="visualmente-oculto">Historial</span>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -226,11 +247,61 @@
                     <td>{{ etiquetaDeInscripcion(p.inscripcion?.estado) }}</td>
                     <td>
                       {{ etiquetaDeResultado(p.asistencia?.resultado) }}
+                    </td>
+                    <td>
                       @if ((p.asistencia?.correcciones ?? 0) > 0) {
-                        <br /><span class="ayuda"
-                          >Corregida {{ p.asistencia?.correcciones }}
-                          {{ p.asistencia?.correcciones === 1 ? 'vez' : 'veces' }}</span
-                        >
+                        <span class="registrado__corregida">
+                          <span class="ayuda"
+                            >{{ p.asistencia?.correcciones }}
+                            {{ p.asistencia?.correcciones === 1 ? 'vez' : 'veces' }}</span
+                          >
+                          <!-- El historial en un globo junto al botón, leído al abrirlo (27/11/2026). -->
+                          <app-ayuda
+                            icono="horarios"
+                            [titulo]="'Historial de ' + nombre(p)"
+                            (abierto)="verHistorial(p)"
+                          >
+                            @if (historial(); as h) {
+                              @if (h.asistenciaId === p.asistencia?.id) {
+                                @if (h.error) {
+                                  <p class="estado estado--error">{{ h.error.mensaje }}</p>
+                                } @else if (h.eventos === null) {
+                                  <p class="estado estado--cargando">Cargando el historial…</p>
+                                } @else if (h.eventos.length === 0) {
+                                  <p class="estado estado--vacio">Sin eventos registrados.</p>
+                                } @else {
+                                  <p class="historial__leyenda">P presente · T tarde · A ausente</p>
+                                  <ol class="historial">
+                                    @for (e of h.eventos; track e.id) {
+                                      <li [title]="cambio(e)">
+                                        {{ fechaHora(e.ocurridoEn, zona()) }} ·
+                                        <b>{{ etiquetaDeEvento(e.tipo) }}</b>
+                                        @if (e.resultadoAnterior) {
+                                          <span
+                                            class="inicial"
+                                            [attr.data-resultado]="e.resultadoAnterior"
+                                            >{{ inicial(e.resultadoAnterior) }}</span
+                                          >
+                                          →
+                                        }
+                                        <span
+                                          class="inicial"
+                                          [attr.data-resultado]="e.resultadoNuevo"
+                                          >{{ inicial(e.resultadoNuevo) }}</span
+                                        >
+                                        @if (motivoEscrito(e.motivo); as motivo) {
+                                          · {{ motivo }}
+                                        }
+                                      </li>
+                                    }
+                                  </ol>
+                                }
+                              }
+                            }
+                          </app-ayuda>
+                        </span>
+                      } @else {
+                        <span class="ayuda">—</span>
                       }
                     </td>
                     @if (admite() && puedeMarcar()) {
@@ -259,64 +330,11 @@
                               </label>
                             }
                           </fieldset>
-                          @if (corrige(p)) {
-                            <div class="campo motivo-correccion">
-                              <label [for]="'motivo-' + p.inscripcion?.id">
-                                Motivo de la correccion
-                              </label>
-                              <input
-                                [id]="'motivo-' + p.inscripcion?.id"
-                                type="text"
-                                maxlength="500"
-                                [value]="marcaDe(p)?.motivo ?? ''"
-                                [attr.aria-invalid]="faltaMotivo(p) ? 'true' : null"
-                                [attr.aria-describedby]="
-                                  faltaMotivo(p) ? 'error-motivo-' + p.inscripcion?.id : null
-                                "
-                                (input)="escribirMotivo(p, $any($event.target).value)"
-                              />
-                              @if (faltaMotivo(p)) {
-                                <p [id]="'error-motivo-' + p.inscripcion?.id" class="campo__error">
-                                  Escribi por que se corrige.
-                                </p>
-                              }
-                            </div>
-                          }
-                          @if (marcaDe(p); as marca) {
-                            <div class="campo observaciones-asistencia">
-                              <label [for]="'observaciones-' + p.inscripcion?.id">
-                                Observaciones (opcional)
-                              </label>
-                              <input
-                                [id]="'observaciones-' + p.inscripcion?.id"
-                                type="text"
-                                maxlength="500"
-                                [value]="marca.observaciones ?? ''"
-                                [attr.aria-describedby]="'aviso-observaciones-' + p.inscripcion?.id"
-                                (input)="escribirObservaciones(p, $any($event.target).value)"
-                              />
-                              <p [id]="'aviso-observaciones-' + p.inscripcion?.id" class="ayuda">
-                                {{ avisoObservaciones }}
-                              </p>
-                            </div>
-                          }
                         } @else {
                           <span class="ayuda">Sin lugar en la clase</span>
                         }
                       </td>
                     }
-                    <td class="tabla__acciones">
-                      @if (p.asistencia?.id) {
-                        <button
-                          type="button"
-                          class="boton boton--secundario boton--chico"
-                          (click)="verHistorial(p)"
-                        >
-                          Historial
-                          <span class="visualmente-oculto">de {{ nombre(p) }}</span>
-                        </button>
-                      }
-                    </td>
                   </tr>
                 }
               </tbody>
@@ -336,75 +354,8 @@
           } @else if ((clase.totalPages ?? 1) > 1) {
             <p class="ayuda">Guarda o descarta los cambios para ver otra página.</p>
           }
-
-          @if (admite() && puedeMarcar()) {
-            <div class="acciones acciones--pie">
-              <span class="pie-cambios" role="status">
-                @if (pendientes().length > 0) {
-                  {{ pendientes().length }} sin guardar
-                } @else {
-                  Sin cambios por guardar
-                }
-              </span>
-              <button
-                type="button"
-                class="boton"
-                [disabled]="enviando() || pendientes().length === 0"
-                (click)="guardar()"
-              >
-                Guardar asistencia
-                @if (pendientes().length > 0) {
-                  ({{ pendientes().length }})
-                }
-              </button>
-              @if (pendientes().length > 0) {
-                <button
-                  type="button"
-                  class="boton boton--secundario"
-                  [disabled]="enviando()"
-                  (click)="descartar()"
-                >
-                  Descartar cambios
-                </button>
-              }
-            </div>
-          }
         }
       </section>
-
-      @if (historial(); as h) {
-        <section
-          class="tarjeta"
-          aria-labelledby="titulo-historial"
-          aria-live="polite"
-          akineFocoAlMontar
-        >
-          <h2 id="titulo-historial">Historial de {{ h.nombre }}</h2>
-          @if (h.error) {
-            <app-alerta tipo="error" titulo="No pudimos leer el historial">
-              <p>{{ h.error.mensaje }}</p>
-            </app-alerta>
-          } @else if (h.eventos === null) {
-            <p class="estado estado--cargando">Cargando el historial…</p>
-          } @else if (h.eventos.length === 0) {
-            <p class="estado estado--vacio">Sin eventos registrados.</p>
-          } @else {
-            <ol class="historial">
-              @for (e of h.eventos; track e.id) {
-                <li>
-                  {{ fechaHora(e.ocurridoEn, zona()) }} · <b>{{ etiquetaDeEvento(e.tipo) }}</b>:
-                  {{ cambio(e) }}
-                </li>
-              }
-            </ol>
-          }
-          <div class="acciones">
-            <button type="button" class="boton boton--secundario" (click)="cerrarHistorial()">
-              Cerrar historial
-            </button>
-          </div>
-        </section>
-      }
     }
   }
 }

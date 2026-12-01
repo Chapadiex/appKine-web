@@ -647,6 +647,14 @@ a.flujo__secundario {
   white-space: nowrap;
 }
 
+/* Botones del detalle del turno: un poco más altos, con ícono a la izquierda del texto. */
+.flujo__acciones-grilla > .boton,
+.flujo__seccion--peligro > .boton {
+  min-height: 2.875rem;
+  gap: var(--esp-3);
+  font-size: var(--tipo-base);
+}
+
 /* "Agregar a Google Calendar" y "Copiar enlace" bajo el cuándo: un enlace y un botón que se ven igual. */
 .flujo__enlace {
   /* 24 px de alto como minimo: se tocan con el dedo (WCAG 2.5.8). `e2e/movil.spec.ts` lo mide. */

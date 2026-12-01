@@ -15,6 +15,7 @@ import { Subscription } from 'rxjs';
 import { EventoClinicoResponse } from '../../../../../api/generated/model/evento-clinico-response';
 import { Ayuda } from '../../../../../shared/components/ayuda/ayuda';
 import { EstadoVacio } from '../../../../../shared/components/estado-vacio/estado-vacio';
+import { Icono } from '../../../../../shared/components/icono/icono';
 import { traducirErrorHistoria } from '../../../models/historia-errors';
 import { HistoriaClinicaApi, Justificacion } from '../../../services/historia-clinica-api';
 
@@ -24,7 +25,11 @@ const SOLO_SESIONES = { casoId: null, origenes: ['SESION' as const], desde: null
 const DIA = new Intl.DateTimeFormat('es-AR', { day: '2-digit' });
 const MES = new Intl.DateTimeFormat('es-AR', { month: 'short' });
 const ANIO = new Intl.DateTimeFormat('es-AR', { year: 'numeric' });
-const HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' });
+const HORA = new Intl.DateTimeFormat('es-AR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 const DIA_DE_SEMANA = new Intl.DateTimeFormat('es-AR', { weekday: 'long' });
 
 interface SesionDeLaLista {
@@ -77,7 +82,7 @@ function aLista(evento: EventoClinicoResponse, ahora: Date): SesionDeLaLista | n
  */
 @Component({
   selector: 'app-sesiones-de-la-historia',
-  imports: [RouterLink, Ayuda, EstadoVacio],
+  imports: [RouterLink, Ayuda, EstadoVacio, Icono],
   templateUrl: './sesiones-de-la-historia.html',
   styleUrl: '../historia-clinica.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

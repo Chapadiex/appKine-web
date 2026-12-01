@@ -41,7 +41,7 @@
 
   @if (editable()) {
     <fieldset class="grupo-plano">
-      <legend>Registrar una medición</legend>
+      <legend class="visualmente-oculto">Registrar una medición</legend>
 
       @if (error(); as problema) {
         @if (origenDelError() === 'registrar') {
@@ -99,13 +99,12 @@
 
           <fieldset class="carga-medicion__lado">
             <legend>Lado</legend>
-            <app-chips
+            <app-eleccion-con-iconos
               id="medicion-lado"
               etiqueta="Lado"
               [opciones]="opcionesDeLado"
-              [deseleccionable]="false"
               [valor]="lado()"
-              (valorChange)="elegirLado(textoDe($event))"
+              (valorChange)="elegirLado($event ?? 'NO_APLICA')"
             />
           </fieldset>
 
@@ -116,6 +115,7 @@
                   Valor{{ elegida.unidad ? ' (' + elegida.unidad + ')' : '' }}
                 </label>
                 <app-numero-con-pasos
+                  compacto
                   idCampo="medicion-valor"
                   [etiqueta]="elegida.name ?? 'Valor'"
                   [decimales]="1"
@@ -250,12 +250,13 @@
                     @if (medida.actual) {
                       <button
                         type="button"
-                        class="boton boton--secundario boton--chico"
+                        class="boton boton--secundario boton--chico quitar-fila"
+                        [title]="'Quitar ' + medida.nombre"
                         [disabled]="guardando()"
                         (click)="quitar(medida)"
                       >
-                        Quitar<span class="visualmente-oculto">
-                          {{ medida.nombre }}, {{ ladoLegible(medida.lateralidad) }}</span
+                        <app-icono nombre="papelera" /><span class="visualmente-oculto"
+                          >Quitar {{ medida.nombre }}, {{ ladoLegible(medida.lateralidad) }}</span
                         >
                       </button>
                     } @else {
@@ -277,7 +278,6 @@
           </tbody>
         </table>
       </div>
-      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de mediciones" />
     }
   }
 </section>

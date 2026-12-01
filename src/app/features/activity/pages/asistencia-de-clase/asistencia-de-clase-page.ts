@@ -11,7 +11,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { DetalleOperativoDeClase } from '../../../../api/generated/model/detalle-operativo-de-clase';
 import { EventoDeAsistencia } from '../../../../api/generated/model/evento-de-asistencia';
@@ -21,7 +20,6 @@ import {
   PERMISO_ASISTENCIA_MANAGE,
   PERMISO_CLASE_MANAGE,
   PERMISO_INSCRIPCION_MANAGE,
-  PERMISO_SESION_REGISTER,
 } from '../../../../core/models/permisos';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -41,9 +39,9 @@ import {
   ResultadoAsistencia,
   admiteAsistencia,
   armarLote,
-  correccionesSinMotivo,
   descripcionDeEvento,
-  esCorreccion,
+  inicialDeResultado,
+  motivoEscrito,
   etiquetaDeEstadoDeClase,
   etiquetaDeEstadoDeInscripcion,
   etiquetaDeEvento,
@@ -64,10 +62,11 @@ import {
 } from '../../../../shared/components/tabla/orden-de-servidor';
 import { DetalleOperativoRequestParams } from '../../../../api/generated/api/asistencia-de-clases.serviceInterface';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { Icono } from '../../../../shared/components/icono/icono';
 
 type EstadoCarga =
   | { readonly tipo: 'cargando' }
@@ -126,14 +125,14 @@ interface Historial {
 @Component({
   selector: 'app-asistencia-de-clase-page',
   imports: [
-    Ayuda,
+    Icono,
     CabeceraDePagina,
-    RouterLink,
     Paginacion,
     FocoAlMontar,
     ColumnaOrdenable,
     EstadoVacio,
     Alerta,
+    Ayuda,
   ],
   templateUrl: './asistencia-de-clase-page.html',
   styleUrl: '../../asistencia.css',
@@ -157,12 +156,12 @@ export class AsistenciaDeClasePage {
   protected readonly etiquetaDeInscripcion = etiquetaDeEstadoDeInscripcion;
   protected readonly etiquetaDeEvento = etiquetaDeEvento;
   protected readonly cambio = descripcionDeEvento;
+  protected readonly inicial = inicialDeResultado;
+  protected readonly motivoEscrito = motivoEscrito;
   protected readonly nombre = nombreDeParticipante;
   protected readonly tieneLugar = tieneLugar;
   protected readonly hora = horaEnZona;
   protected readonly fechaHora = fechaHoraEnZona;
-  /** Leyenda del campo de observaciones (U-46 d): el contrato las declara operativas. */
-  protected readonly avisoObservaciones = 'Operativas: no anotes datos de salud.';
 
   protected readonly estado = signal<EstadoCarga>({ tipo: 'cargando' });
   protected readonly pagina = signal(0);
@@ -186,7 +185,6 @@ export class AsistenciaDeClasePage {
   protected readonly marcas = signal<ReadonlyMap<number, Marca>>(new Map());
   protected readonly enviando = signal(false);
   protected readonly errorAccion = signal<ErrorAsistencia | null>(null);
-  protected readonly faltanMotivos = signal<readonly number[]>([]);
   protected readonly lote = signal<{
     exitosos: number;
     fallos: readonly FalloDeItem[];
@@ -226,11 +224,6 @@ export class AsistenciaDeClasePage {
       (this.permisos.tiene(PERMISO_CLASE_MANAGE) &&
         this.permisos.tiene(PERMISO_ASISTENCIA_MANAGE) &&
         this.permisos.tiene(PERMISO_INSCRIPCION_MANAGE)),
-  );
-
-  /** Ofrece la atencion clinica de la clase (AKINE-08.05). Sin permisos cargados, se ofrece. */
-  protected readonly puedeAtender = computed(
-    () => !this.permisos.cargados() || this.permisos.tiene(PERMISO_SESION_REGISTER),
   );
 
   /** Respuesta mas nueva pedida: una vieja que llega tarde no pisa a la nueva. */
@@ -357,16 +350,6 @@ export class AsistenciaDeClasePage {
     return this.marcaDe(participante)?.resultado ?? participante.asistencia?.resultado;
   }
 
-  protected corrige(participante: ParticipanteOperativo): boolean {
-    const marca = this.marcaDe(participante);
-    return marca !== undefined && esCorreccion(participante, marca);
-  }
-
-  protected faltaMotivo(participante: ParticipanteOperativo): boolean {
-    const id = participante.inscripcion?.id;
-    return id !== undefined && this.faltanMotivos().includes(id);
-  }
-
   protected marcar(participante: ParticipanteOperativo, resultado: ResultadoAsistencia): void {
     const id = participante.inscripcion?.id;
     if (id === undefined) {
@@ -377,32 +360,11 @@ export class AsistenciaDeClasePage {
     this.marcas.set(siguiente);
   }
 
-  protected escribirMotivo(participante: ParticipanteOperativo, motivo: string): void {
-    const id = participante.inscripcion?.id;
-    const marca = id === undefined ? undefined : this.marcas().get(id);
-    if (id === undefined || marca === undefined) {
-      return;
-    }
-    const siguiente = new Map(this.marcas());
-    siguiente.set(id, { ...marca, motivo });
-    this.marcas.set(siguiente);
-    if (motivo.trim() !== '') {
-      this.faltanMotivos.update((ids) => ids.filter((otro) => otro !== id));
-    }
-  }
-
-  protected escribirObservaciones(
-    participante: ParticipanteOperativo,
-    observaciones: string,
-  ): void {
-    const id = participante.inscripcion?.id;
-    const marca = id === undefined ? undefined : this.marcas().get(id);
-    if (id === undefined || marca === undefined) {
-      return;
-    }
-    const siguiente = new Map(this.marcas());
-    siguiente.set(id, { ...marca, observaciones });
-    this.marcas.set(siguiente);
+  /** Sólo las deudas que piden revisión: las que salieron bien no necesitan estar a la vista. */
+  protected devengosARevisar(resumen: {
+    devengos: readonly DevengoDeItem[];
+  }): readonly DevengoDeItem[] {
+    return resumen.devengos.filter((devengo) => devengo.aviso);
   }
 
   /** Marca presentes a los que tienen lugar y nadie resolvio todavia. No toca lo registrado. */
@@ -424,7 +386,6 @@ export class AsistenciaDeClasePage {
 
   protected descartar(): void {
     this.marcas.set(new Map());
-    this.faltanMotivos.set([]);
     // "Descartar cambios" desaparece sin pendientes: el foco vuelve a la lista.
     this.enfocarDespues('#titulo-participantes');
   }
@@ -432,17 +393,6 @@ export class AsistenciaDeClasePage {
   protected guardar(): void {
     const ids = this.ids();
     if (ids === null || this.enviando()) {
-      return;
-    }
-    const sinMotivo = correccionesSinMotivo(this.participantes(), this.marcas());
-    this.faltanMotivos.set(sinMotivo);
-    if (sinMotivo.length > 0) {
-      this.errorAccion.set({
-        mensaje:
-          'Hay correcciones sin motivo. Cambiar una asistencia ya registrada necesita explicar ' +
-          'por que.',
-        causa: 'motivo-obligatorio',
-      });
       return;
     }
     const items = this.pendientes();
@@ -455,7 +405,14 @@ export class AsistenciaDeClasePage {
     this.empezarAccion();
     this.api.registrarLote(ids.consultorioId, ids.claseId, items).subscribe({
       next: (resultado) => {
-        this.lote.set(resumirLote(resultado, nombres));
+        const resumen = resumirLote(resultado, nombres);
+        // Lo que salió bien se confirma con un aviso que se va solo; la tarjeta queda sólo para
+        // lo que hay que mirar: fallas y deudas a revisar (27/11/2026).
+        if (resumen.exitosos > 0) {
+          this.avisos.exito('Asistencia guardada');
+        }
+        const hayQueMirar = resumen.fallos.length > 0 || resumen.devengos.some((d) => d.aviso);
+        this.lote.set(hayQueMirar ? resumen : null);
         // Las que salieron bien ya estan en el servidor; las fallidas quedan para reintentar.
         const fallidas = new Set(
           (resultado.items ?? []).filter((i) => !i.resultado).map((i) => i.inscripcionId),
@@ -498,10 +455,6 @@ export class AsistenciaDeClasePage {
         }
       },
     });
-  }
-
-  protected cerrarHistorial(): void {
-    this.historial.set(null);
   }
 
   // ------------------------------------------------------------------ comun

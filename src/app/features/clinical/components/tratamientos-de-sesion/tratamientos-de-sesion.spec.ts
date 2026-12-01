@@ -104,7 +104,7 @@ describe('TratamientosDeSesion', () => {
 
     // La zona escrita en "Otra…" del combo; el lado, un chip.
     escribir(fixture, '#tratamiento-zona', 'rodilla');
-    tocar(fixture, '#tratamiento-lateralidad', 'Der');
+    tocar(fixture, '#tratamiento-lateralidad', 'Derecha');
     escribir(fixture, '#tratamiento-duracion', '15');
     elegir(fixture, '#tratamiento-espacio', '30');
     apretar(fixture, 'Agregar un parámetro');
@@ -179,22 +179,16 @@ describe('TratamientosDeSesion', () => {
     expect(fixture.nativeElement.querySelector('#parametro-clave-0')).toBeNull();
   });
 
-  it('la baja exige motivo y adopta la versión que devuelve, sin releer la sesión', async () => {
+  it('quitar es directo, con el motivo fijo, y adopta la versión que devuelve sin releer', async () => {
     const fixture = await montar(true, [REGISTRADO]);
     const versiones: number[] = [];
     const enVuelo: boolean[] = [];
     fixture.componentInstance.versionCambio.subscribe((v) => versiones.push(v));
     fixture.componentInstance.enVuelo.subscribe((v) => enVuelo.push(v));
 
-    apretar(fixture, 'Dar de baja');
-    apretar(fixture, 'Confirmar la baja');
-    expect(texto(fixture)).toContain('Falta el motivo');
-    httpMock.expectNone((p) => p.method === 'DELETE');
-
-    escribir(fixture, '#baja-motivo-900', 'El paciente refirio molestia');
-    apretar(fixture, 'Confirmar la baja');
+    apretar(fixture, 'Quitar');
     const baja = httpMock.expectOne((p) => p.method === 'DELETE' && p.url === `${BASE}/900`);
-    expect(baja.request.body).toEqual({ motivo: 'El paciente refirio molestia', version: 7 });
+    expect(baja.request.body).toEqual({ motivo: 'Quitado desde la atención', version: 7 });
     baja.flush({ ...REGISTRADO, vigente: false, sesionVersion: 9 });
     await estabilizar(fixture);
 
@@ -202,14 +196,7 @@ describe('TratamientosDeSesion', () => {
     expect(versiones).toEqual([9]);
     expect(enVuelo).toEqual([true, false]);
     expect(texto(fixture)).not.toContain('1. Electroterapia');
-    expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Tratamiento dado de baja');
-  });
-
-  it('cancelar la baja no manda nada', async () => {
-    const fixture = await montar(true, [REGISTRADO]);
-    apretar(fixture, 'Dar de baja');
-    apretar(fixture, 'No dar de baja');
-    expect(fixture.nativeElement.querySelector('#baja-motivo-900')).toBeNull();
+    expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Tratamiento quitado');
   });
 
   it('un 409 de versión se le pasa a la pantalla, que es la que sabe releer', async () => {
@@ -281,7 +268,7 @@ describe('TratamientosDeSesion', () => {
 
   it('avisa la lateralidad sin zona antes de que el servidor la rechace', async () => {
     const fixture = await montar();
-    tocar(fixture, '#tratamiento-lateralidad', 'Izq');
+    tocar(fixture, '#tratamiento-lateralidad', 'Izquierda');
     expect(texto(fixture)).toContain('sin decir de qué zona');
   });
 
@@ -377,7 +364,7 @@ describe('TratamientosDeSesion', () => {
   ) {
     const grupo = fixture.nativeElement.querySelector(selector) as HTMLElement;
     const chip = Array.from(grupo.querySelectorAll('button')).find(
-      (b) => (b.textContent ?? '').trim() === rotulo,
+      (b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim() === rotulo,
     );
     if (chip === undefined) {
       throw new Error(`No hay ningún chip rotulado "${rotulo}" en ${selector}.`);

@@ -161,13 +161,24 @@ export function instanteEnPalabras(instante: string | undefined): string {
   if (Number.isNaN(fecha.getTime())) {
     return '';
   }
-  return new Intl.DateTimeFormat('es-AR', {
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(fecha);
+  return fechaNumerica(fecha);
+}
+
+const FECHA_NUMERICA = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "26/11/2026 21:37": siempre dd/mm/aaaa y la hora en 24 horas, sin la coma de Intl. */
+export function fechaNumerica(fecha: Date): string {
+  const partes = Object.fromEntries(
+    FECHA_NUMERICA.formatToParts(fecha).map((parte) => [parte.type, parte.value]),
+  );
+  return `${partes['day']}/${partes['month']}/${partes['year']} ${partes['hour']}:${partes['minute']}`;
 }
 
 /**
@@ -235,4 +246,25 @@ export function notasDelBorrador(borrador: string | undefined | null): string {
   } catch {
     return borrador;
   }
+}
+
+/** "24/10/2026": la fecha de apertura del caso, para la tarjeta del paso de caso. */
+export function fechaDeCaso(caso: CasoAdministrativoResponse): string {
+  return parteDelInstante(caso.abiertoEn, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** "18:51": la hora de apertura del caso. */
+export function horaDeCaso(caso: CasoAdministrativoResponse): string {
+  return parteDelInstante(caso.abiertoEn, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+
+function parteDelInstante(
+  instante: string | undefined,
+  formato: Intl.DateTimeFormatOptions,
+): string {
+  const fecha = instante ? new Date(instante) : null;
+  if (fecha === null || Number.isNaN(fecha.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat('es-AR', formato).format(fecha);
 }

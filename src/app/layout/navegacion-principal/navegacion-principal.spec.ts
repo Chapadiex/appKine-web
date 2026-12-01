@@ -152,7 +152,7 @@ describe('NavegacionPrincipal', () => {
 
     expect(enlaces(fixture)).not.toContain('Horarios de profesionales');
     // DP-22: el padron exige `paciente:read`.
-    expect(enlaces(fixture)).not.toContain('Padrón');
+    expect(enlaces(fixture)).not.toContain('Pacientes');
     // Las que se autorizan por pertenencia no dependen de los permisos y se ven igual.
     expect(enlaces(fixture)).toContain('Agenda');
 
@@ -203,14 +203,14 @@ describe('NavegacionPrincipal', () => {
     expect(enlaces(fixture)).toContain('Espacios habilitados');
     expect(enlaces(fixture)).toContain('Agenda');
     expect(enlaces(fixture)).toContain('Buscar disponibilidad');
-    expect(enlaces(fixture)).not.toContain('Padrón');
+    expect(enlaces(fixture)).not.toContain('Pacientes');
 
     // Pacientes tiene una sola seccion: su enlace va directo, sin cabecera que desplegar.
     TestBed.inject(PermissionsStore).cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_READ] });
     fixture.detectChanges();
     expect(rotulos(fixture)).not.toContain('Pacientes');
-    expect(enlaces(fixture)).toContain('Padrón');
+    expect(enlaces(fixture)).toContain('Pacientes');
 
     TestBed.inject(PermissionsStore).cargar().subscribe();
     httpMock

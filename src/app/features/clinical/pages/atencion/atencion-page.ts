@@ -2,7 +2,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -10,8 +9,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Icono } from '../../../../shared/components/icono/icono';
+import { BuscadorConAlta } from '../../../../shared/components/buscador-con-alta/buscador-con-alta';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Subscription, catchError, map, of, switchMap } from 'rxjs';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Chips, OpcionChip } from '../../../../shared/components/chips/chips';
@@ -19,10 +22,6 @@ import { OPCIONES_DE_ZONA } from '../../models/zonas-del-cuerpo';
 import { Escala } from '../../../../shared/components/escala/escala';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
-import {
-  PestanaInterna,
-  PestanasInternas,
-} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 
 import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { ClinicalApi } from '../../services/clinical-api';
@@ -42,6 +41,7 @@ import {
   CerrarSesionToleranciaEnum,
 } from '../../../../api/generated/model/cerrar-sesion';
 import { GuardarEvaluacion } from '../../../../api/generated/model/guardar-evaluacion';
+import { EnmendarSesion } from '../../../../api/generated/model/enmendar-sesion';
 import {
   GuardarEvaluacionDolorLateralidadEnum,
   GuardarEvaluacionEvolucionEnum,
@@ -51,7 +51,15 @@ import { Sesion } from '../../../../api/generated/model/sesion';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
-import { PERMISO_SESION_REASSIGN, PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
+import {
+  PERMISO_HC_READ,
+  PERMISO_HC_WRITE,
+  PERMISO_SESION_REASSIGN,
+  PERMISO_TURNO_MANAGE,
+} from '../../../../core/models/permisos';
+import { CasosApi } from '../../casos/casos-api';
+import { traducirErrorCaso } from '../../casos/casos-errors';
+import { HistoriaClinicaApi } from '../../services/historia-clinica-api';
 import { ProfesionalElegible } from '../../services/clinical-api';
 import {
   ASISTENCIAS,
@@ -70,6 +78,8 @@ import {
   notasDelBorrador,
   resumenDePrevia,
   rotuloDeCaso,
+  fechaDeCaso,
+  horaDeCaso,
 } from '../../models/etiquetas-de-atencion';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -79,6 +89,8 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PropuestaDeEvaluacionDictada } from '../../../../api/generated/model/propuesta-de-evaluacion-dictada';
 import { Dictado } from '../../../../shared/dictado/dictado.directive';
 import { DictadoDeEvaluacion } from '../../components/dictado-de-evaluacion/dictado-de-evaluacion';
+import { DictadoDeCierre } from '../../components/dictado-de-cierre/dictado-de-cierre';
+import { CierreDictado } from '../../models/dictado-de-cierre';
 import { publicarMigas } from '../../../../core/services/migas.store';
 
 /** Milisegundos de quietud antes de que el autosave dispare. */
@@ -190,22 +202,25 @@ const ESPERA_AUTOSAVE = 1_500;
     Alerta,
     Ayuda,
     RouterLink,
+    NgTemplateOutlet,
+    Icono,
+    BuscadorConAlta,
+    ReactiveFormsModule,
     MedicionesDeSesion,
     TratamientosDeSesion,
     ConfirmacionConMotivo,
     PanelLateral,
     Dictado,
     DictadoDeEvaluacion,
+    DictadoDeCierre,
     Chips,
     Escala,
     Segmentado,
     TextoOpcional,
-    PestanasInternas,
     DocumentosDePrestacion,
   ],
-  host: { '(window:resize)': 'ajustarAltoDelPanel()' },
   templateUrl: './atencion-page.html',
-  styleUrls: ['../../atencion.css', './atencion-pestanas.css'],
+  styleUrls: ['../../atencion.css', './atencion-pestanas.css', './atencion-cierre-y-lectura.css'],
 })
 export class AtencionPage {
   /** Ruta de navegacion de la barra superior. */
@@ -217,6 +232,8 @@ export class AtencionPage {
   });
 
   private readonly api = inject(ClinicalApi);
+  private readonly casosApi = inject(CasosApi);
+  private readonly historiasApi = inject(HistoriaClinicaApi);
   private readonly avisos = inject(AvisosStore);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -236,27 +253,27 @@ export class AtencionPage {
   protected readonly lateralidades = LATERALIDADES;
   protected readonly zonas = ZONAS_SUGERIDAS;
   protected readonly asistencias = ASISTENCIAS;
-  protected readonly tolerancias = TOLERANCIAS;
-  protected readonly conductas = CONDUCTAS;
+  /** Tolerancia con color e ícono (27/11/2026): buena en verde, regular en amarillo, mala en rojo. */
+  protected readonly tolerancias: readonly OpcionChip[] = TOLERANCIAS.map((o) => ({
+    ...o,
+    ...(o.valor === 'BUENA'
+      ? { tono: 'mejor', icono: 'exito' }
+      : o.valor === 'REGULAR'
+        ? { tono: 'igual', icono: 'advertencia' }
+        : { tono: 'peor', icono: 'error' }),
+  }));
+  /** Próxima conducta con ícono; el alta en verde y la reevaluación en amarillo. */
+  protected readonly conductas: readonly OpcionChip[] = CONDUCTAS.map((o) => ({
+    ...o,
+    ...(o.valor === 'CONTINUA'
+      ? { etiqueta: 'Continúa el tratamiento', tono: 'neutro', icono: 'repetir' }
+      : o.valor === 'ALTA'
+        ? { tono: 'mejor', icono: 'tilde' }
+        : o.valor === 'DERIVA'
+          ? { tono: 'neutro', icono: 'derecha' }
+          : { etiqueta: 'Reevalúa', tono: 'igual', icono: 'buscar' }),
+  }));
 
-  // --- Modo táctil (16/11/2026): la atención en cinco pestañas, todo lo que se elige con un toque.
-  /** La pestaña visible. Las otras quedan en el DOM, ocultas: lo escrito en ellas no se pierde. */
-  protected readonly pestanaActiva = signal<PestanaDeAtencion>('evaluacion');
-  protected readonly pestanas = computed<readonly PestanaInterna[]>(() => [
-    {
-      id: 'evaluacion',
-      etiqueta: 'Evaluación',
-      conDatos:
-        this.dolorEva() !== null ||
-        this.evolucion() !== null ||
-        this.dolorZona() !== '' ||
-        this.objetivoSesion() !== '',
-    },
-    { id: 'mediciones', etiqueta: 'Mediciones' },
-    { id: 'tratamiento', etiqueta: 'Tratamiento' },
-    { id: 'notas', etiqueta: 'Notas', conDatos: this.notas().trim() !== '' },
-    { id: 'cierre', etiqueta: 'Cierre', conDatos: this.asistencia() !== null },
-  ]);
   protected readonly opcionesDeModo: readonly OpcionChip[] = [
     { valor: GuardarEvaluacionModoEnum.RAPIDA, etiqueta: 'Sesión rápida' },
     { valor: GuardarEvaluacionModoEnum.COMPLETA, etiqueta: 'Evaluación completa' },
@@ -307,6 +324,25 @@ export class AtencionPage {
   private ofertaConsultada: number | null = null;
   /** Paciente del turno, para enlazar a su historia cuando hace falta abrir un caso. */
   protected readonly personaDelTurno = signal<number | null>(null);
+
+  // --- Abrir un caso desde la atencion ---------------------------------------------------
+  /** `true` con la opcion "Abrir un caso nuevo" elegida (o sin casos activos). */
+  protected readonly creandoCaso = signal(false);
+  /** El diagnostico del caso nuevo: se busca en el catalogo o se escribe uno que no esta. */
+  protected readonly diagnosticoNuevo = new FormControl('', { nonNullable: true });
+  /** Nombres del catalogo de diagnosticos, cargados al elegir crear uno. */
+  protected readonly catalogoDeDiagnosticos = signal<readonly string[]>([]);
+  protected readonly objetivoNuevo = signal('');
+  protected readonly abriendoCaso = signal(false);
+  protected readonly errorDelCaso = signal<string | null>(null);
+  /** El backend avisó posible duplicado: el siguiente intento lo confirma. */
+  protected readonly confirmarDuplicado = signal(false);
+  /** Abrir un caso es `hc:write`: sin el permiso no se ofrece, y el backend decide igual. */
+  protected readonly puedeAbrirCaso = computed(() => this.permisos.tiene(PERMISO_HC_WRITE));
+  /** Diagnostico presuntivo de cada caso activo, por id: se lee aparte porque es contenido clinico. */
+  protected readonly diagnosticos = signal<ReadonlyMap<number, string>>(new Map());
+  private historiaDelTurno: number | null = null;
+  private ofertaDelTurno: number | null = null;
 
   // --- Reemplazo del profesional (DP-43, U-24) -------------------------------------------
   /** Solo el `CONSULTORIO_ADMIN` lo tiene. Ocultar el boton es UX: el backend responde 403. */
@@ -378,7 +414,16 @@ export class AtencionPage {
 
   // --- Cierre de la atencion (AKINE-06.05) ------------------------------------------------
   protected readonly asistencia = signal<CerrarSesionAsistenciaEnum | null>(null);
-  protected readonly notaDeCierre = signal('');
+  // --- Enmienda en el panel lateral (27/11/2026) ------------------------------------------
+  protected readonly enmendando = signal(false);
+  protected readonly motivoEnmienda = signal('');
+  protected readonly notaEnmienda = signal('');
+  protected readonly enviandoEnmienda = signal(false);
+  /** Qué falta para mandar la enmienda: se marca el campo, sin cartel. */
+  protected readonly errorEnmienda = signal<'motivo' | null>(null);
+
+  /** El panel lateral con lo opcional del cierre (sólo con el paciente presente). */
+  protected readonly cierreAbierto = signal(false);
   protected readonly indicaciones = signal('');
   protected readonly respuestaTratamiento = signal('');
   protected readonly tolerancia = signal<CerrarSesionToleranciaEnum | null>(null);
@@ -436,9 +481,7 @@ export class AtencionPage {
    * paciente presente aunque haya tratamientos estructurados (AKINE-06.04), porque es el resumen
    * de lo que se hizo. Con `AUSENTE` no aplica, y por eso se calcula contra {@link presente}.
    */
-  protected readonly faltaNota = computed(
-    () => this.presente() && this.notaDeCierre().trim() === '',
-  );
+  protected readonly faltaNota = computed(() => this.presente() && this.notas().trim() === '');
 
   /** Lo que los bloques de examen y tratamientos necesitan: sede y sesion, o nada. */
   protected readonly bloques = computed(() => {
@@ -470,12 +513,6 @@ export class AtencionPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    afterRenderEffect(() => {
-      this.pestanaActiva();
-      this.sesion();
-      this.error();
-      this.ajustarAltoDelPanel();
-    });
     effect(() => {
       // Depende de la ruta y del contexto: cambiar de sede invalida el turno, que es de la
       // sede anterior.
@@ -533,23 +570,44 @@ export class AtencionPage {
 
     this.limpiarApertura();
     this.api.casosDelTurno(consultorioId, turnoId).subscribe((delTurno) => {
-      const { ofertaId, personaId, sesionId, casoId, casos } = delTurno;
+      const { ofertaId, personaId, sesionId, casoId, casos, historiaClinicaId } = delTurno;
       this.casos.set(casos);
       this.personaDelTurno.set(personaId ?? null);
+      this.historiaDelTurno = historiaClinicaId ?? null;
+      this.ofertaDelTurno = ofertaId ?? null;
       // Lo que el turno ya sabe no se pregunta: si ya tiene atencion se abre esa, y si se dio para un
       // caso, la atencion es de ese caso (TURNO - Tecnico §39 y §40).
       if (sesionId !== undefined) {
         this.abrirSesion(consultorioId, sesionId);
         return;
       }
-      if (casos.length === 0 || casos.some((caso) => caso.id === casoId)) {
+      if (casos.some((caso) => caso.id === casoId)) {
         this.iniciar();
         return;
+      }
+      if (casos.length === 0) {
+        if (!this.puedeAbrirCaso() || personaId === undefined || ofertaId === undefined) {
+          this.iniciar();
+          return;
+        }
+        // Se pregunta si quiere crear el diagnostico: no se abre el formulario de entrada.
       }
       // Se sugiere el caso de la misma oferta solo si es uno: con dos, elegir por el profesional
       // seria adivinar de cual de los dos tratamientos es esta sesion.
       const deLaOferta = casos.filter((caso) => caso.ofertaId === ofertaId);
       this.casoElegido.set(deLaOferta.length === 1 ? (deLaOferta[0].id ?? null) : null);
+      // Si la oferta exige caso, "Sin caso" no se ofrece desde el principio: evita el 409 al iniciar.
+      if (ofertaId !== undefined && this.ofertaConsultada !== ofertaId) {
+        this.ofertaConsultada = ofertaId;
+        this.api.requiereCasoClinico(consultorioId, ofertaId).subscribe((requiere) => {
+          this.requiereCaso.update((antes) => antes || requiere);
+          // Exige caso y hay uno solo: se elige solo, no hay nada que adivinar.
+          if (requiere && casos.length === 1 && this.casoElegido() === null) {
+            this.casoElegido.set(casos[0].id ?? null);
+          }
+        });
+      }
+      this.leerDiagnosticos(historiaClinicaId, casos.length);
       this.abriendo.set(false);
       this.eligiendoCaso.set(true);
     });
@@ -584,7 +642,6 @@ export class AtencionPage {
     // El cierre arranca vacio en cada apertura. Arrastrar la asistencia de la atencion anterior
     // -otro turno, otro paciente- seria proponer un hecho clinico que nadie afirmo.
     this.asistencia.set(null);
-    this.notaDeCierre.set('');
     this.indicaciones.set('');
     this.respuestaTratamiento.set('');
     this.tolerancia.set(null);
@@ -595,13 +652,206 @@ export class AtencionPage {
     this.casoIgnorado.set(false);
     this.requiereCaso.set(false);
     this.ofertaConsultada = null;
+    this.creandoCaso.set(false);
+    this.diagnosticoNuevo.setValue('');
+    this.objetivoNuevo.set('');
+    this.errorDelCaso.set(null);
+    this.historiaDelTurno = null;
+    this.confirmarDuplicado.set(false);
+    this.diagnosticos.set(new Map());
+    this.ofertaDelTurno = null;
     this.personaDelTurno.set(null);
     this.reemplazando.set(false);
   }
 
   protected elegirCaso(valor: string): void {
+    this.creandoCaso.set(valor === 'nuevo');
+    if (valor === 'nuevo' && this.catalogoDeDiagnosticos().length === 0) {
+      this.casosApi.diagnosticos().subscribe({
+        next: (lista) => this.catalogoDeDiagnosticos.set(lista.map((d) => d.nombre)),
+        error: () => undefined,
+      });
+    }
     const id = Number(valor);
     this.casoElegido.set(Number.isFinite(id) && id > 0 ? id : null);
+  }
+
+  /**
+   * El diagnostico de cada caso, para elegir sabiendo de que tratamiento se trata. Es una lectura
+   * clinica auditada con su motivo (DP-03); si no hay permiso o falla, las tarjetas siguen sin el.
+   */
+  private leerDiagnosticos(historiaId: number | undefined, cantidad: number): void {
+    if (historiaId === undefined || cantidad === 0 || !this.permisos.tiene(PERMISO_HC_READ)) {
+      return;
+    }
+    this.casosApi.listar(historiaId, JUSTIFICACION_AL_ELEGIR).subscribe({
+      next: (casos) =>
+        this.diagnosticos.set(
+          new Map(
+            casos
+              .filter((caso) => caso.id !== undefined && !!caso.diagnosticoPresuntivo)
+              .map((caso) => [caso.id!, caso.diagnosticoPresuntivo!] as const),
+          ),
+        ),
+      error: () => undefined,
+    });
+  }
+
+  /** "Caso 1 · Artrosis de rodilla": el caso de la atencion abierta y su diagnostico, para el titulo. */
+  protected readonly diagnosticoDeLaAtencion = computed(() => {
+    const casoId = this.sesion()?.casoId;
+    const diagnostico = casoId === undefined ? undefined : this.diagnosticos().get(casoId);
+    if (!diagnostico) {
+      return null;
+    }
+    const numero = this.casos().find((caso) => caso.id === casoId)?.numeroCaso;
+    return numero === undefined ? diagnostico : `Caso ${numero} · ${diagnostico}`;
+  });
+
+  /** "Caso 2 (Fractura de radio distal)": el caso que choca, con su diagnostico si se pudo leer. */
+  protected rotuloDelAnterior(caso: CasoAdministrativoResponse): string {
+    const diagnostico = caso.id === undefined ? undefined : this.diagnosticos().get(caso.id);
+    return `Caso ${caso.numeroCaso ?? ''}${diagnostico ? ` (${diagnostico})` : ''}`;
+  }
+
+  /** El caso activo de la misma actividad del turno: el que hace saltar el posible duplicado. */
+  protected casoDeLaMismaActividad(): CasoAdministrativoResponse | null {
+    return this.casos().find((caso) => caso.ofertaId === this.ofertaDelTurno) ?? null;
+  }
+
+  /**
+   * Ante el posible duplicado: cierra el caso anterior de la misma actividad y abre el nuevo. El
+   * cierre lleva motivo y la version leida en el momento (RF-M10-006), y queda en su historial.
+   */
+  protected reemplazarCaso(): void {
+    const anterior = this.casoDeLaMismaActividad();
+    if (anterior?.id === undefined) {
+      this.confirmarCaso();
+      return;
+    }
+    const id = anterior.id;
+    this.abriendoCaso.set(true);
+    this.errorDelCaso.set(null);
+    this.casosApi
+      .ver(id, JUSTIFICACION_DEL_TURNO)
+      .pipe(
+        switchMap((caso) =>
+          this.casosApi.cerrar(
+            id,
+            'Se reemplaza por un diagnóstico nuevo desde la atención',
+            caso.version ?? 0,
+            JUSTIFICACION_DEL_TURNO,
+          ),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.casos.update((lista) => lista.filter((caso) => caso.id !== id));
+          this.confirmarDuplicado.set(false);
+          this.abriendoCaso.set(false);
+          this.confirmarCaso();
+        },
+        error: (error: unknown) => {
+          this.abriendoCaso.set(false);
+          this.errorDelCaso.set(traducirErrorCaso(error).mensaje);
+        },
+      });
+  }
+
+  /**
+   * El diagnostico del caso de la atencion, para la cabecera. Si ya se leyo al elegir el caso no se
+   * vuelve a pedir; si no, es una lectura clinica auditada con el motivo de la atencion (DP-03).
+   */
+  private leerDiagnosticoDelCaso(casoId: number | undefined): void {
+    if (
+      casoId === undefined ||
+      this.diagnosticos().has(casoId) ||
+      !this.permisos.tiene(PERMISO_HC_READ)
+    ) {
+      return;
+    }
+    this.casosApi.ver(casoId, JUSTIFICACION_DE_LA_ATENCION).subscribe({
+      next: (caso) => {
+        const diagnostico = caso.diagnosticoPresuntivo;
+        if (diagnostico) {
+          this.diagnosticos.update((mapa) => new Map(mapa).set(casoId, diagnostico));
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** El boton principal del paso: con caso nuevo, primero lo abre y despues inicia en el. */
+  protected confirmarCaso(): void {
+    if (!this.creandoCaso()) {
+      this.iniciar();
+      return;
+    }
+    const diagnostico = this.diagnosticoNuevo.value.trim();
+    const personaId = this.personaDelTurno();
+    const ofertaId = this.ofertaDelTurno;
+    if (!diagnostico) {
+      this.errorDelCaso.set('Escribí el diagnóstico presuntivo para crearlo.');
+      return;
+    }
+    if (personaId === null || ofertaId === null) {
+      return;
+    }
+    this.abriendoCaso.set(true);
+    this.errorDelCaso.set(null);
+    const objetivo = this.objetivoNuevo().trim();
+    const historia$ =
+      this.historiaDelTurno !== null
+        ? of(this.historiaDelTurno)
+        : this.historiasApi
+            .abrir(personaId, JUSTIFICACION_DEL_TURNO)
+            .pipe(map((historia) => historia.id ?? null));
+    const enElCatalogo = this.catalogoDeDiagnosticos().some(
+      (nombre) => nombre.localeCompare(diagnostico, 'es', { sensitivity: 'base' }) === 0,
+    );
+    const catalogo$ = enElCatalogo
+      ? of(null)
+      : this.casosApi.agregarDiagnostico(diagnostico).pipe(catchError(() => of(null)));
+    catalogo$
+      .pipe(
+        switchMap(() => historia$),
+        switchMap((historiaId) => {
+          if (historiaId === null) {
+            throw new Error('Sin historia clínica');
+          }
+          this.historiaDelTurno = historiaId;
+          return this.casosApi.abrir(
+            historiaId,
+            {
+              diagnosticoPresuntivo: diagnostico,
+              ofertaId,
+              ...(objetivo ? { objetivoTerapeutico: objetivo } : {}),
+              ...(this.confirmarDuplicado() ? { confirmaPosibleDuplicado: true } : {}),
+            },
+            JUSTIFICACION_DEL_TURNO,
+          );
+        }),
+      )
+      .subscribe({
+        next: (caso) => {
+          this.abriendoCaso.set(false);
+          this.creandoCaso.set(false);
+          this.casos.update((lista) => [...lista, caso as CasoAdministrativoResponse]);
+          this.casoElegido.set(caso.id ?? null);
+          if (caso.id !== undefined) {
+            const id = caso.id;
+            this.diagnosticos.update((mapa) => new Map(mapa).set(id, diagnostico));
+          }
+          this.avisos.exito('Diagnóstico creado');
+          this.iniciar();
+        },
+        error: (error: unknown) => {
+          this.abriendoCaso.set(false);
+          const traducido = traducirErrorCaso(error);
+          this.errorDelCaso.set(traducido.mensaje);
+          this.confirmarDuplicado.set(traducido.causa === 'posible-duplicado');
+        },
+      });
   }
 
   /**
@@ -643,6 +893,11 @@ export class AtencionPage {
           this.requiereCaso.set(true);
           if (this.casos().length > 0) {
             this.eligiendoCaso.set(true);
+            // El aviso del paso ya lo explica: sin el error rojo repetido abajo.
+            this.error.set(null);
+            if (this.casos().length === 1) {
+              this.casoElegido.set(this.casos()[0].id ?? null);
+            }
           }
         }
       },
@@ -659,6 +914,8 @@ export class AtencionPage {
   }
 
   protected readonly rotuloDeCaso = rotuloDeCaso;
+  protected readonly fechaDeCaso = fechaDeCaso;
+  protected readonly horaDeCaso = horaDeCaso;
 
   protected elegirCasoNuevo(valor: string): void {
     const id = Number(valor);
@@ -828,6 +1085,7 @@ export class AtencionPage {
   private adoptar(sesion: Sesion): void {
     this.sesion.set(sesion);
     this.consultarSiRequiereCaso(sesion);
+    this.leerDiagnosticoDelCaso(sesion.casoId);
     this.version.set(sesion.version ?? 0);
     this.casoNuevo.set(sesion.casoId ?? null);
     this.notas.set(notasDelBorrador(sesion.borrador));
@@ -926,7 +1184,15 @@ export class AtencionPage {
    * dato cargado, y "no lo cargue" tiene que seguir siendo distinguible de "lo cargue vacio"
    * —que es el mismo motivo por el que `NO_APLICA` existe—.
    */
-  protected guardarEvaluacion(): void {
+  /**
+   * El único «Guardar» de la pantalla (27/11/2026): la evaluación y después las notas. En serie y no
+   * a la vez, porque las dos escrituras llevan la versión de la sesión y chocarían.
+   */
+  protected guardarTodo(): void {
+    this.guardarEvaluacion(true);
+  }
+
+  protected guardarEvaluacion(conNotas = false): void {
     const consultorioId = this.tenantContext.consultorioId();
     const sesionId = this.sesion()?.id;
     if (consultorioId === null || sesionId === undefined) {
@@ -955,7 +1221,9 @@ export class AtencionPage {
       next: (sesion) => {
         this.guardando.set(false);
         this.adoptarSoloVersion(sesion);
-        if (notasPendientes) {
+        if (conNotas) {
+          this.guardarBorrador();
+        } else if (notasPendientes) {
           this.programarAutosave();
         }
       },
@@ -968,6 +1236,47 @@ export class AtencionPage {
   // -------------------------------------------------------------------------------------
 
   /** Rotulo visible de lo que quedo registrado en el cierre. Vacio si el campo no se cargo. */
+  /** Hay algo cargado en la evaluación: si no, el resumen de lectura lo dice. */
+  protected readonly hayEvaluacion = computed(
+    () =>
+      this.dolorEva() !== null ||
+      this.dolorZona() !== '' ||
+      this.dolorLateralidad() !== null ||
+      this.evolucion() !== null ||
+      this.objetivoSesion() !== '' ||
+      this.motivoClinico() !== '' ||
+      this.limitacionFuncional() !== '',
+  );
+
+  protected etiquetaDeLado(valor: string): string {
+    return etiquetaDe(LATERALIDADES, valor);
+  }
+
+  protected etiquetaDeEvolucion(valor: string): string {
+    return etiquetaDe(EVOLUCIONES, valor);
+  }
+
+  /** La opción (con tono e ícono) que corresponde a un valor guardado, para el cierre en lectura. */
+  protected opcionDe(
+    opciones: readonly OpcionChip[],
+    valor: string | undefined,
+  ): OpcionChip | null {
+    return valor ? (opciones.find((opcion) => opcion.valor === valor) ?? null) : null;
+  }
+
+  /** Clase de la pastilla según el tono de la opción: verde, amarillo, rojo o neutra. */
+  protected claseDeTono(tono: OpcionChip['tono']): string {
+    const clase =
+      tono === 'mejor'
+        ? 'marca-estado--activa'
+        : tono === 'igual'
+          ? 'marca-estado--suspendida'
+          : tono === 'peor'
+            ? 'marca-estado--revocada'
+            : 'marca-estado--neutra';
+    return `marca-estado atencion__devolucion ${clase}`;
+  }
+
   protected etiquetaDeTolerancia(valor: string | undefined): string {
     return etiquetaDe(TOLERANCIAS, valor);
   }
@@ -1008,6 +1317,115 @@ export class AtencionPage {
    * el mismo `numeroSesion`, asi que un segundo cierre no es un error que la pantalla tenga que
    * interceptar. Lo unico que se bloquea es el envio mientras hay uno en vuelo.
    */
+  /**
+   * «Cerrar la atención» de la tarjeta: sin asistencia o con el paciente presente y sin notas,
+   * avisa; si no vino, cierra; si vino, abre el panel con lo opcional para confirmar ahí.
+   */
+  protected pedirCierre(): void {
+    if (this.asistencia() === null || this.faltaNota() || !this.presente()) {
+      this.cerrar();
+      return;
+    }
+    this.avisoCierre.set(null);
+    this.cierreAbierto.set(true);
+  }
+
+  /**
+   * Carga en el panel lo que se entendió del dictado del cierre: sólo los campos reconocidos, y los
+   * textos se suman a lo que ya estaba escrito. No cierra: se confirma con el botón.
+   */
+  protected cargarDictadoDeCierre(dictado: CierreDictado): void {
+    if (dictado.tolerancia) {
+      this.tolerancia.set(dictado.tolerancia);
+    }
+    if (dictado.proximaConducta) {
+      this.proximaConducta.set(dictado.proximaConducta);
+    }
+    const sumar = (antes: string, nuevo: string | undefined) =>
+      nuevo ? (antes.trim() ? `${antes.trim()} ${nuevo}` : nuevo) : antes;
+    this.respuestaTratamiento.update((antes) => sumar(antes, dictado.respuestaTratamiento));
+    this.indicaciones.update((antes) => sumar(antes, dictado.indicaciones));
+    const cargado = [
+      dictado.tolerancia && 'tolerancia',
+      dictado.proximaConducta && 'próxima conducta',
+      dictado.respuestaTratamiento && 'respuesta al tratamiento',
+      dictado.indicaciones && 'indicaciones',
+    ].filter(Boolean);
+    this.avisos.exito('Dictado cargado', { descripcion: `Se completó: ${cargado.join(', ')}.` });
+  }
+
+  /** Abre el panel de enmienda con lo que tiene la atención cerrada (su última versión). */
+  protected abrirEnmienda(): void {
+    const cierre = this.sesion()?.cierre;
+    this.elegirTolerancia(cierre?.tolerancia ?? '');
+    this.elegirConducta(cierre?.proximaConducta ?? '');
+    this.respuestaTratamiento.set(cierre?.respuestaTratamiento ?? '');
+    this.indicaciones.set(cierre?.indicaciones ?? '');
+    this.notaEnmienda.set(cierre?.notaDeCierre ?? this.notas());
+    this.motivoEnmienda.set('');
+    this.errorEnmienda.set(null);
+    this.enmendando.set(true);
+  }
+
+  /** Cierra el panel sin mandar nada y vuelve a mostrar lo que tiene la atención. */
+  protected cancelarEnmienda(): void {
+    this.enmendando.set(false);
+    const sesion = this.sesion();
+    if (sesion) {
+      this.adoptar(sesion);
+    }
+  }
+
+  /** Manda la enmienda: una versión nueva de la evaluación y del cierre, con su motivo. */
+  protected guardarEnmienda(): void {
+    const consultorioId = this.tenantContext.consultorioId();
+    const sesion = this.sesion();
+    const motivo = this.motivoEnmienda().trim();
+    if (consultorioId === null || sesion?.id === undefined) {
+      return;
+    }
+    if (!motivo) {
+      this.errorEnmienda.set('motivo');
+      enfocarDespuesDePintar('#enmienda-motivo');
+      return;
+    }
+    const cuerpo: EnmendarSesion = {
+      version: sesion.version ?? 0,
+      motivo,
+      dolorEva: this.dolorEva() ?? undefined,
+      dolorZona: textoOAusente(this.dolorZona()),
+      dolorLateralidad: (this.dolorLateralidad() ??
+        undefined) as EnmendarSesion['dolorLateralidad'],
+      evolucion: (this.evolucion() ?? undefined) as EnmendarSesion['evolucion'],
+      objetivoSesion: textoOAusente(this.objetivoSesion()),
+      motivoClinico: textoOAusente(this.motivoClinico()),
+      limitacionFuncional: textoOAusente(this.limitacionFuncional()),
+      notaDeCierre: textoOAusente(this.notaEnmienda()),
+      respuestaTratamiento: textoOAusente(this.respuestaTratamiento()),
+      tolerancia: (this.tolerancia() ?? undefined) as EnmendarSesion['tolerancia'],
+      indicaciones: textoOAusente(this.indicaciones()),
+      proximaConducta: (this.proximaConducta() ?? undefined) as EnmendarSesion['proximaConducta'],
+    };
+    this.enviandoEnmienda.set(true);
+    this.errorEnmienda.set(null);
+    this.api.enmendar(consultorioId, sesion.id, cuerpo).subscribe({
+      next: (enmendada) => {
+        this.enviandoEnmienda.set(false);
+        this.enmendando.set(false);
+        this.adoptar(enmendada);
+        this.avisos.exito('Enmienda guardada', {
+          descripcion: 'Quedó como una versión nueva; la anterior se sigue pudiendo leer.',
+        });
+      },
+      error: (error: unknown) => {
+        this.enviandoEnmienda.set(false);
+        this.avisos.error('No pudimos guardar la enmienda', {
+          descripcion: traducirErrorAtencion(error).mensaje,
+        });
+      },
+    });
+  }
+
   protected cerrar(): void {
     const consultorioId = this.tenantContext.consultorioId();
     const sesionId = this.sesion()?.id;
@@ -1025,14 +1443,16 @@ export class AtencionPage {
 
     if (this.faltaNota()) {
       this.avisoCierre.set('nota');
-      enfocarDespuesDePintar('#cierre-nota');
+      enfocarDespuesDePintar('#atencion-notas');
       return;
     }
 
     const cuerpo: CerrarSesion = {
       version: this.version(),
       asistencia,
-      notaDeCierre: textoOAusente(this.notaDeCierre()),
+      // Las Notas son la nota de cierre: el contrato admite hasta 2000 caracteres y las notas
+      // completas siguen guardadas en el borrador.
+      notaDeCierre: textoOAusente(this.notas().slice(0, LARGO_NOTA_DE_CIERRE)),
       indicaciones: textoOAusente(this.indicaciones()),
       respuestaTratamiento: textoOAusente(this.respuestaTratamiento()),
       tolerancia: this.tolerancia() ?? undefined,
@@ -1040,6 +1460,7 @@ export class AtencionPage {
     };
 
     this.cancelarAutosave();
+    this.cierreAbierto.set(false);
     this.cerrando.set(true);
     this.avisoCierre.set(null);
     this.error.set(null);
@@ -1270,25 +1691,11 @@ export class AtencionPage {
     return typeof valor === 'string' ? valor : '';
   }
 
-  /**
-   * El panel activo ocupa lo que queda de la ventana hasta el padding inferior del contenido: así la
-   * página no scrollea en una tablet. Se mide porque lo de arriba (caso, avisos, la gestión plegada)
-   * cambia de alto según la atención.
-   */
-  protected ajustarAltoDelPanel(): void {
-    const host = this.host.nativeElement;
-    const panel = host.querySelector<HTMLElement>('.atencion__panel:not([hidden])');
-    if (!panel) {
-      return;
-    }
-    const arriba = panel.getBoundingClientRect().top + window.scrollY;
-    const main = host.closest('main');
-    const abajo = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-    host.style.setProperty('--atencion-reservado', `${Math.ceil(arriba + abajo)}px`);
-  }
-
+  /** "Cerrar ▸" de la cabecera: lleva al cierre, que ahora esta al final de la misma pantalla. */
   protected irACierre(): void {
-    this.pestanaActiva.set('cierre');
+    this.host.nativeElement
+      .querySelector('#panel-cierre')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected cambiarModo(completa: boolean): void {
@@ -1376,11 +1783,24 @@ function enfocarDespuesDePintar(selector: string): void {
   setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus());
 }
 
-type PestanaDeAtencion = 'evaluacion' | 'mediciones' | 'tratamiento' | 'notas' | 'cierre';
-
 const TONO_DE_EVOLUCION: Record<GuardarEvaluacionEvolucionEnum, OpcionChip['tono']> = {
   [GuardarEvaluacionEvolucionEnum.MEJOR]: 'mejor',
   [GuardarEvaluacionEvolucionEnum.IGUAL]: 'igual',
   [GuardarEvaluacionEvolucionEnum.PEOR]: 'peor',
   [GuardarEvaluacionEvolucionEnum.SIN_REFERENCIA]: 'neutro',
 };
+
+/**
+ * Motivo de acceso (DP-03) al abrir la historia o un caso desde la atencion de un turno: lo que se
+ * hace es exactamente eso, y queda auditado con ese texto.
+ */
+const JUSTIFICACION_DEL_TURNO = 'Atención del turno: abrir caso clínico';
+
+/** Motivo de acceso al leer el diagnostico de los casos para elegir con cual seguir (DP-03). */
+const JUSTIFICACION_AL_ELEGIR = 'Atención del turno: elegir caso clínico';
+
+/** Motivo de acceso al leer el diagnostico del caso de la atencion abierta (DP-03). */
+const JUSTIFICACION_DE_LA_ATENCION = 'Atención en curso: diagnóstico del caso';
+
+/** Largo máximo de la nota de cierre en el contrato. */
+const LARGO_NOTA_DE_CIERRE = 2000;

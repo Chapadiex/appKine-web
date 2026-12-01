@@ -60,6 +60,8 @@ export interface CasosDelTurno {
   readonly sesionId?: number;
   /** Caso para el que se dio el turno: la atencion hereda ese y no se pregunta. */
   readonly casoId?: number;
+  /** Historia del paciente: hace falta para abrir un caso desde la atencion. Ausente si no tiene. */
+  readonly historiaClinicaId?: number;
   /** Casos ACTIVOS de la historia del paciente. Vacio si no tiene historia o ningun caso vivo. */
   readonly casos: readonly CasoAdministrativoResponse[];
 }
@@ -131,6 +133,7 @@ export class ClinicalApi {
             map((datos) => ({
               ofertaId: turno.ofertaId,
               personaId: turno.personaId,
+              historiaClinicaId: datos.historiaClinicaId,
               sesionId: turno.operativo?.sesionId,
               casoId: turno.operativo?.casoId,
               casos: (datos.casos ?? []).filter(

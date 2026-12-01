@@ -149,7 +149,11 @@ export class TelegramDelCentro {
   /** "26/11/2026 10:30"; el dato es un instante. */
   protected fechaYHora(instante: string | undefined): string {
     return instante
-      ? new Date(instante).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+      ? new Date(instante).toLocaleString('es-AR', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+          hourCycle: 'h23',
+        })
       : '';
   }
 

@@ -138,6 +138,17 @@ export class App {
         },
         () => undefined,
       );
+      // Globos de ayuda con estilo en lugar del title nativo, para toda la app. Van en su chunk: no
+      // hacen falta para la primera pantalla y con ellos la carga inicial pasaba el tope.
+      import('./core/services/globos-de-ayuda').then(
+        (m) => {
+          if (!destruido) {
+            this.injector.get(m.GlobosDeAyuda).iniciar();
+          }
+        },
+        // Sin el chunk quedan los title nativos del navegador.
+        () => undefined,
+      );
       // Pie institucional del centro: decide solo si se dibuja (contexto y datos cargados).
       import('./layout/pie-institucional/pie-institucional').then(
         (m) => {

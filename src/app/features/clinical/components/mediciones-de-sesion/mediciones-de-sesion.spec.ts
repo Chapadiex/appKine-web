@@ -93,7 +93,7 @@ describe('MedicionesDeSesion', () => {
 
     // Modo táctil: con siete medidas o menos se eligen con un toque, y el lado también.
     tocar(fixture, '#medicion-definicion', 'Flexion de rodilla');
-    tocar(fixture, '#medicion-lado', 'Izq');
+    tocar(fixture, '#medicion-lado', 'Izquierda');
     escribir(fixture, '#medicion-valor', '97,5');
     apretar(fixture, 'Registrar la medición');
 
@@ -196,7 +196,7 @@ describe('MedicionesDeSesion', () => {
     const lado = fixture.nativeElement.querySelector(
       '#medicion-lado button[aria-pressed="true"]',
     ) as HTMLButtonElement | null;
-    expect(lado?.textContent?.trim()).toBe('Izq');
+    expect(lado?.getAttribute('aria-label')).toBe('Izquierda');
     httpMock.expectNone((p) => p.method === 'PUT');
   });
 
@@ -264,12 +264,11 @@ describe('MedicionesDeSesion', () => {
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
   });
 
-  it('la tabla ordena por medida, lleva el pie estandar y el formulario va en la grilla de 12 (UX-14)', async () => {
+  it('la tabla ordena por medida, muestra todas las filas sin páginas y el formulario va en una fila', async () => {
     const fixture = await montar();
     const raiz = fixture.nativeElement as HTMLElement;
-    expect(raiz.querySelector('.paginacion-pie__resumen')?.textContent).toContain(
-      'Mostrando 1–3 de 3',
-    );
+    expect(raiz.querySelector('.paginacion-pie__resumen')).toBeNull();
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(3);
 
     const medida = raiz.querySelector('th.tabla__columna-ordenable button') as HTMLButtonElement;
     medida.click();
@@ -331,7 +330,7 @@ describe('MedicionesDeSesion', () => {
   function tocar(fixture: ComponentFixture<MedicionesDeSesion>, selector: string, rotulo: string) {
     const grupo = fixture.nativeElement.querySelector(selector) as HTMLElement;
     const chip = Array.from(grupo.querySelectorAll('button')).find((b) =>
-      (b.textContent ?? '').trim().startsWith(rotulo),
+      (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(rotulo),
     );
     if (chip === undefined) {
       throw new Error(`No hay ningún chip rotulado "${rotulo}" en ${selector}.`);

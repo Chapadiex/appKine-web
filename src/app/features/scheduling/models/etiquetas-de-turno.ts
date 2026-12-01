@@ -119,7 +119,7 @@ export function fechaHoraEnZona(instante: string | undefined, timezone: string):
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
     timeZone: zonaValida(timezone),
   }).format(fecha);
 }

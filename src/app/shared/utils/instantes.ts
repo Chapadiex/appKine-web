@@ -169,7 +169,7 @@ export function formatearInstante(
     // Reloj de 24 horas: en la tabla de espacios, 'a. m.'/'p. m.' agrega dos palabras a cada
     // celda de vigencia y la medianoche se lee '12:00 a. m.', que es justo la hora que mas
     // aparece cuando una vigencia arranca al principio de un dia.
-    hour12: false,
+    hourCycle: 'h23',
     timeZone: zonaOVacio(zona),
   });
 }
@@ -189,7 +189,7 @@ export function formatearHora(
   return fecha.toLocaleTimeString('es-AR', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
     timeZone: zonaOVacio(zona),
   });
 }

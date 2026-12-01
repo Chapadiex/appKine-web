@@ -11,11 +11,15 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { Icono, NombreDeIcono } from '../icono/icono';
+
 /** Una opción que se elige con un toque. `tono` pinta la evolución (mejor, igual, peor). */
 export interface OpcionChip {
   readonly valor: string;
   readonly etiqueta: string;
   readonly tono?: 'mejor' | 'igual' | 'peor' | 'neutro';
+  /** Ícono opcional delante de la etiqueta (27/11/2026). */
+  readonly icono?: NombreDeIcono;
 }
 
 type ValorDeChips = string | readonly string[] | null;
@@ -34,6 +38,7 @@ type ValorDeChips = string | readonly string[] | null;
 @Component({
   selector: 'app-chips',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icono],
   styleUrl: './chips.css',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => Chips), multi: true }],
   host: { role: 'group', '[attr.aria-label]': 'etiqueta()', class: 'chips-tactiles' },
@@ -53,6 +58,9 @@ type ValorDeChips = string | readonly string[] | null;
         (keydown)="alTeclear($event, i)"
         (blur)="alTocar()"
       >
+        @if (opcion.icono) {
+          <app-icono [nombre]="opcion.icono" />
+        }
         {{ opcion.etiqueta }}
       </button>
     }

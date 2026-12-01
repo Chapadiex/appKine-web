@@ -156,7 +156,8 @@ const PANTALLAS: readonly Pantalla[] = [
     listo: async (page) => {
       await page.getByRole('button', { name: 'Marcar presentes a los sin marcar' }).click();
       await page.getByRole('button', { name: /Guardar asistencia/ }).click();
-      await expect(page.getByRole('region', { name: 'Resultado' })).toBeVisible();
+      // La tarjeta se titula «Para revisar» y sale solo si algo no se guardo (27/11/2026).
+      await expect(page.getByRole('region', { name: 'Para revisar' })).toBeVisible();
     },
   },
   {

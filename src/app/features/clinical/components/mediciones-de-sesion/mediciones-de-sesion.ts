@@ -40,7 +40,6 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
-import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 
 /** Causas que no son de este bloque sino de la atencion entera: las resuelve la pantalla. */
@@ -70,14 +69,19 @@ const CAUSAS_DE_LA_ATENCION = new Set(['version-vieja', 'sesion-cerrada', 'sesio
  *
  * <p><b>Completitud informa y no gatea</b>: "4 de 18" no impide cerrar.
  */
+import {
+  EleccionConIconos,
+  OpcionConIcono,
+} from '../../../../shared/components/eleccion-con-iconos/eleccion-con-iconos';
+
 @Component({
   imports: [
+    EleccionConIconos,
     Alerta,
     Ayuda,
     ColumnaOrdenable,
     EstadoVacio,
     Icono,
-    PieDeTabla,
     Chips,
     NumeroConPasos,
     Segmentado,
@@ -149,10 +153,14 @@ export class MedicionesDeSesion {
         etiqueta: (d.name ?? 'Medida') + (d.unidad ? ` (${d.unidad})` : ''),
       }));
   });
-  protected readonly opcionesDeLado: readonly OpcionChip[] = LADOS_DE_MEDICION.map((o) => ({
-    valor: o.valor,
-    etiqueta: o.valor === 'IZQUIERDA' ? 'Izq' : o.valor === 'DERECHA' ? 'Der' : 'Sin lado',
-  }));
+  /** El lado con íconos (27/11/2026): ocupa la mitad que los chips con texto. */
+  protected readonly opcionesDeLado: readonly OpcionConIcono[] = LADOS_DE_MEDICION.map((o) =>
+    o.valor === 'IZQUIERDA'
+      ? { valor: o.valor, etiqueta: 'Izquierda', icono: 'izquierda' }
+      : o.valor === 'DERECHA'
+        ? { valor: o.valor, etiqueta: 'Derecha', icono: 'derecha' }
+        : { valor: o.valor, etiqueta: 'Sin lado', icono: 'menos' },
+  );
   protected readonly opcionesSiNo: readonly OpcionChip[] = [
     { valor: 'true', etiqueta: 'Positivo' },
     { valor: 'false', etiqueta: 'Negativo' },
@@ -207,6 +215,8 @@ export class MedicionesDeSesion {
    * queda el del servidor, que es el del catalogo.
    */
   protected readonly tabla = tablaLocal(this.medidas, {
+    // Sin páginas (27/11/2026): todas las filas en la tabla, que muestra tres y scrollea.
+    porPagina: 500,
     columnas: {
       medida: (medida) => medida.nombre,
       lado: (medida) => ladoLegible(medida.lateralidad),

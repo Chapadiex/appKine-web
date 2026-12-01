@@ -48,27 +48,36 @@ const ROTULOS: Readonly<Record<keyof PropuestaDeEvaluacionDictada, string>> = {
       <div class="dictado-evaluacion">
         @switch (paso()) {
           @case ('reposo') {
-            <button type="button" class="boton boton--secundario boton--chico" (click)="grabar()">
-              <app-icono nombre="microfono" /> Dictar evaluación
+            <button
+              type="button"
+              class="dictado-boton"
+              aria-label="Dictar la evaluación"
+              title="Dictar la evaluación: decí dolor, zona, lado, evolución u objetivo"
+              (click)="grabar()"
+            >
+              <app-icono nombre="microfono" />
             </button>
           }
           @case ('grabando') {
-            <button type="button" class="boton boton--peligro boton--chico" (click)="terminar()">
-              <app-icono nombre="detener" /> Terminar dictado
-            </button>
             <button
               type="button"
-              class="boton boton--secundario boton--chico"
-              (click)="descartar()"
+              class="dictado-boton dictado-boton--grabando"
+              aria-label="Terminar el dictado"
+              title="Terminar el dictado (Escape descarta)"
+              (click)="terminar()"
+              (keydown.escape)="descartar()"
             >
-              Descartar
+              <app-icono nombre="detener" />
             </button>
-            <span class="dictado-evaluacion__estado"
-              >Grabando… decí dolor, zona, lado, evolución u objetivo.</span
+            <span class="visualmente-oculto" role="status"
+              >Grabando: decí dolor, zona, lado, evolución u objetivo.</span
             >
           }
           @case ('procesando') {
-            <span class="dictado-evaluacion__estado" role="status">Procesando el dictado…</span>
+            <button type="button" class="dictado-boton" aria-label="Procesando el dictado" disabled>
+              <span class="dictado-boton__giro" aria-hidden="true"></span>
+            </button>
+            <span class="visualmente-oculto" role="status">Procesando el dictado…</span>
           }
           @case ('revision') {
             <div class="dictado-evaluacion__revision" role="group" aria-labelledby="dictado-titulo">
@@ -122,12 +131,75 @@ const ROTULOS: Readonly<Record<keyof PropuestaDeEvaluacionDictada, string>> = {
     }
   `,
   styles: `
+    :host {
+      display: contents;
+    }
     .dictado-evaluacion {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 0.5rem;
-      margin-block: 0.25rem 0.75rem;
+      margin-left: auto;
+    }
+    /* Micrófono redondo con contorno rojo, como el de la ficha; grabando se rellena y late. */
+    .dictado-boton {
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--alto-tocable);
+      block-size: var(--alto-tocable);
+      padding: 0;
+      border: var(--borde-medio) solid var(--color-peligro);
+      border-radius: 50%;
+      background: var(--color-superficie);
+      color: var(--color-peligro-texto);
+      font-size: 1.15rem;
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+    @media (hover: hover) {
+      .dictado-boton:not(:disabled):hover {
+        transform: scale(1.06);
+      }
+    }
+    .dictado-boton:focus-visible {
+      outline: var(--foco-grosor) solid var(--color-foco);
+      outline-offset: var(--foco-offset);
+    }
+    .dictado-boton:disabled {
+      cursor: progress;
+    }
+    .dictado-boton--grabando {
+      background: var(--color-peligro);
+      color: var(--color-accion-texto);
+      animation: latido 1.2s ease-out infinite;
+    }
+    @keyframes latido {
+      0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-peligro) 55%, transparent);
+      }
+      100% {
+        box-shadow: 0 0 0 0.6rem transparent;
+      }
+    }
+    .dictado-boton__giro {
+      inline-size: 1rem;
+      block-size: 1rem;
+      border: 2px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      animation: giro 0.8s linear infinite;
+    }
+    @keyframes giro {
+      to {
+        transform: rotate(1turn);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dictado-boton--grabando,
+      .dictado-boton__giro {
+        animation: none;
+      }
     }
     .dictado-evaluacion__estado {
       color: var(--color-texto-suave);

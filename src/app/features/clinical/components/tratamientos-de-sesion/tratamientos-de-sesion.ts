@@ -154,8 +154,23 @@ export function parametrosParaEnviar(
  * <p>Dar de baja exige motivo y no libera el orden. La respuesta trae la version nueva de la
  * sesion, igual que el alta.
  */
+import {
+  EleccionConIconos,
+  OpcionConIcono,
+} from '../../../../shared/components/eleccion-con-iconos/eleccion-con-iconos';
+
 @Component({
-  imports: [Alerta, Ayuda, EstadoVacio, Icono, Chips, NumeroConPasos, Segmentado, TextoOpcional],
+  imports: [
+    EleccionConIconos,
+    Alerta,
+    Ayuda,
+    EstadoVacio,
+    Icono,
+    Chips,
+    NumeroConPasos,
+    Segmentado,
+    TextoOpcional,
+  ],
   selector: 'app-tratamientos-de-sesion',
   templateUrl: './tratamientos-de-sesion.html',
   styleUrls: ['../../atencion.css', '../examen-tactil.css'],
@@ -217,17 +232,16 @@ export class TratamientosDeSesion {
   protected readonly duracionNumero = computed(() => numeroDe(this.duracion()));
 
   // --- Modo táctil (16/11/2026) ------------------------------------------------------------
-  protected readonly opcionesDeLado: readonly OpcionChip[] = LATERALIDADES.map((o) => ({
-    valor: o.valor,
-    etiqueta:
-      o.valor === 'IZQUIERDA'
-        ? 'Izq'
-        : o.valor === 'DERECHA'
-          ? 'Der'
-          : o.valor === 'BILATERAL'
-            ? 'Ambos'
-            : 'No aplica',
-  }));
+  /** El lado con íconos (27/11/2026): ocupa la mitad que los chips con texto. */
+  protected readonly opcionesDeLado: readonly OpcionConIcono[] = LATERALIDADES.map((o) =>
+    o.valor === 'IZQUIERDA'
+      ? { valor: o.valor, etiqueta: 'Izquierda', icono: 'izquierda' }
+      : o.valor === 'DERECHA'
+        ? { valor: o.valor, etiqueta: 'Derecha', icono: 'derecha' }
+        : o.valor === 'BILATERAL'
+          ? { valor: o.valor, etiqueta: 'Ambos lados', icono: 'ambos' }
+          : { valor: o.valor, etiqueta: 'No aplica', icono: 'menos' },
+  );
   protected readonly opcionesSiNo: readonly OpcionChip[] = [
     { valor: 'si', etiqueta: 'Sí' },
     { valor: 'no', etiqueta: 'No' },
@@ -509,10 +523,15 @@ export class TratamientosDeSesion {
       });
   }
 
+  /**
+   * Quitar un tratamiento cargado (27/11/2026): directo, sin pedir el motivo. La baja sigue siendo
+   * lógica y auditada; el motivo que exige el contrato va fijo.
+   */
   protected pedirBaja(tratamientoId: number | undefined): void {
     this.dandoDeBaja.set(tratamientoId ?? null);
-    this.motivoBaja.set('');
+    this.motivoBaja.set(MOTIVO_DE_QUITAR);
     this.aviso.set('');
+    this.confirmarBaja();
   }
 
   protected cancelarBaja(): void {
@@ -554,7 +573,7 @@ export class TratamientosDeSesion {
           }
           this.tratamientos.update((lista) => lista.filter((t) => t.id !== tratamientoId));
           this.cancelarBaja();
-          this.avisos.exito('Tratamiento dado de baja');
+          this.avisos.exito('Tratamiento quitado');
         },
         error: (error: unknown) => this.fallo(error),
       });
@@ -623,3 +642,6 @@ function textoOAusente(valor: string): string | undefined {
   const limpio = valor.trim();
   return limpio === '' ? undefined : limpio;
 }
+
+/** Motivo de la baja al quitar un tratamiento desde la atención: el contrato lo exige. */
+const MOTIVO_DE_QUITAR = 'Quitado desde la atención';

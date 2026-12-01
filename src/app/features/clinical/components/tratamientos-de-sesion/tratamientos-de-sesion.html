@@ -31,7 +31,7 @@
 
   @if (editable()) {
     <fieldset class="grupo-plano">
-      <legend>Registrar un tratamiento</legend>
+      <legend class="visualmente-oculto">Registrar un tratamiento</legend>
 
       @if (error(); as problema) {
         @if (origenDelError() === 'registrar') {
@@ -116,12 +116,13 @@
 
           <fieldset class="carga-medicion__lado">
             <legend>Lado</legend>
-            <app-chips
+            <app-eleccion-con-iconos
               id="tratamiento-lateralidad"
               etiqueta="Lado"
+              deseleccionable
               [opciones]="opcionesDeLado"
               [valor]="lateralidad()"
-              (valorChange)="elegirLateralidad(textoDe($event))"
+              (valorChange)="elegirLateralidad($event ?? '')"
             />
           </fieldset>
 
@@ -130,6 +131,7 @@
               >Minutos <span class="campo__opcional">(opc.)</span></label
             >
             <app-numero-con-pasos
+              compacto
               idCampo="tratamiento-duracion"
               etiqueta="Minutos"
               [paso]="5"
@@ -173,7 +175,7 @@
           el lado alcanzan para un registro normal. Llega abierto si ya hay algo cargado.
         -->
         <details
-          class="seccion-plegable"
+          class="seccion-plegable seccion-plegable--boton"
           [open]="parametros().length > 0 || observacion() !== '' || tecnica() !== ''"
         >
           <summary>
@@ -416,68 +418,20 @@
               <td>{{ tratamiento.duracionMinutos || '—' }}</td>
               @if (editable()) {
                 <td class="tabla__acciones">
-                  @if (dandoDeBaja() !== tratamiento.id) {
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [disabled]="bloqueado()"
-                      (click)="pedirBaja(tratamiento.id)"
+                  <button
+                    type="button"
+                    class="boton boton--secundario boton--chico quitar-fila"
+                    [title]="'Quitar ' + tratamiento.practicaNombre"
+                    [disabled]="bloqueado()"
+                    (click)="pedirBaja(tratamiento.id)"
+                  >
+                    <app-icono nombre="papelera" /><span class="visualmente-oculto"
+                      >Quitar {{ tratamiento.orden }}. {{ tratamiento.practicaNombre }}</span
                     >
-                      Dar de baja<span class="visualmente-oculto">
-                        {{ tratamiento.orden }}. {{ tratamiento.practicaNombre }}</span
-                      >
-                    </button>
-                  }
+                  </button>
                 </td>
               }
             </tr>
-            @if (editable() && dandoDeBaja() === tratamiento.id) {
-              <tr>
-                <td colspan="6">
-                  <div class="baja-en-fila">
-                    <div class="campo">
-                      <label [for]="'baja-motivo-' + tratamiento.id">
-                        Por qué se da de baja {{ tratamiento.practicaNombre }}
-                      </label>
-                      <input
-                        type="text"
-                        [id]="'baja-motivo-' + tratamiento.id"
-                        maxlength="500"
-                        [attr.aria-describedby]="
-                          aviso() && avisoDe() === 'baja'
-                            ? 'baja-motivo-error-' + tratamiento.id
-                            : null
-                        "
-                        [attr.aria-invalid]="aviso() && avisoDe() === 'baja' ? 'true' : null"
-                        [value]="motivoBaja()"
-                        (input)="motivoBaja.set($any($event.target).value)"
-                        (keydown.enter)="confirmarBaja()"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      class="boton boton--chico"
-                      [disabled]="bloqueado()"
-                      (click)="confirmarBaja()"
-                    >
-                      Confirmar la baja
-                    </button>
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      (click)="cancelarBaja()"
-                    >
-                      No dar de baja
-                    </button>
-                  </div>
-                  @if (aviso() && avisoDe() === 'baja') {
-                    <p class="campo__error" [id]="'baja-motivo-error-' + tratamiento.id">
-                      {{ aviso() }}
-                    </p>
-                  }
-                </td>
-              </tr>
-            }
           }
         </tbody>
       </table>

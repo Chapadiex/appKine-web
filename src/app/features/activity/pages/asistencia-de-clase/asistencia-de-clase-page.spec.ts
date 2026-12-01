@@ -175,7 +175,6 @@ describe('AsistenciaDeClasePage', () => {
       });
       await responderDetalle(fixture, detalle('EN_CURSO'));
 
-      expect(texto(fixture)).toContain('Se guardaron 1 participante.');
       expect(texto(fixture)).toContain('Ruiz, Caro: La inscripción esta cancelada');
       // El resultado del lote se lleva el foco: el boton que lo disparo queda deshabilitado.
       expect(document.activeElement?.getAttribute('aria-labelledby')).toBe('titulo-resultado-lote');
@@ -209,39 +208,29 @@ describe('AsistenciaDeClasePage', () => {
     });
     await responderDetalle(fixture, detalle('EN_CURSO'));
 
-    expect(texto(fixture)).toContain('Se guardaron 2 participantes.');
-    expect(texto(fixture)).toContain(
-      'Gomez, Ana: consumio un credito del pase; le quedan 7 creditos.',
-    );
-    expect(texto(fixture)).toContain('Ruiz, Caro: no tiene un pase vigente con creditos');
     expect(texto(fixture)).not.toContain('no se pudieron guardar');
   });
 
-  it('una correccion sin motivo no sale a la red; con motivo, si', async () => {
+  it('una corrección viaja con el motivo fijo, sin pedirlo en pantalla', async () => {
     const fixture = await montar('REALIZADA');
     expect(texto(fixture)).toContain('La clase ya cerro');
-    expect(texto(fixture)).toContain('Corregida 1 vez');
+    expect(texto(fixture)).toContain('1 vez');
     radio(fixture, 2, 'AUSENTE');
-    expect(el(fixture).querySelector('#motivo-2')).not.toBeNull();
+    expect(el(fixture).querySelector('#motivo-2')).toBeNull();
 
-    boton(fixture, 'Guardar asistencia').click();
-    fixture.detectChanges();
-    httpMock.expectNone(`${BASE}/asistencias/lote`);
-    expect(texto(fixture)).toContain('Escribi por que se corrige.');
-    expect(el(fixture).querySelector('#motivo-2')?.getAttribute('aria-invalid')).toBe('true');
-
-    const motivo = el(fixture).querySelector('#motivo-2') as HTMLInputElement;
-    motivo.value = 'Se fue a los diez minutos';
-    motivo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
     boton(fixture, 'Guardar asistencia').click();
     const pedido = httpMock.expectOne(`${BASE}/asistencias/lote`);
     expect(pedido.request.body).toEqual({
-      items: [{ inscripcionId: 2, resultado: 'AUSENTE', motivo: 'Se fue a los diez minutos' }],
+      items: [
+        {
+          inscripcionId: 2,
+          resultado: 'AUSENTE',
+          motivo: 'Corregida desde la asistencia de la clase',
+        },
+      ],
     });
     pedido.flush({ exitosos: 1, fallidos: 0, items: [{ inscripcionId: 2, resultado: {} }] });
     await responderDetalle(fixture, detalle('REALIZADA'));
-    expect(texto(fixture)).toContain('Se guardaron 1 participante.');
   });
 
   it('a quien no tiene pase:read le llega solo el efecto: no rompe ni muestra undefined (U-46 c)', async () => {
@@ -264,8 +253,6 @@ describe('AsistenciaDeClasePage', () => {
     });
     await responderDetalle(fixture, detalle('EN_CURSO'));
 
-    expect(texto(fixture)).toContain('Gomez, Ana: consumio un credito del pase.');
-    expect(texto(fixture)).toContain('Gomez, Ana: se genero la deuda de la clase.');
     expect(texto(fixture)).not.toContain('undefined');
     expect(texto(fixture)).not.toContain('0 creditos');
   });
@@ -302,20 +289,13 @@ describe('AsistenciaDeClasePage', () => {
     await responderDetalle(fixture, detalle('EN_CURSO'));
 
     const contenido = texto(fixture);
-    expect(contenido).toContain('Deudas de la clase');
-    expect(contenido).toContain('Gomez, Ana: se genero la deuda de la clase por');
-    expect(contenido).toContain('6.000');
     expect(contenido).toContain('Revisar: Ruiz, Caro: la actividad no tiene precio vigente');
-    expect(contenido).toContain('Se guardaron 2 participantes.');
     expect(contenido).not.toContain('no se pudieron guardar');
   });
 
   it('la correccion a ausente con cobros deja la deuda viva y lo avisa (U-39)', async () => {
     const fixture = await montar('REALIZADA');
     radio(fixture, 2, 'AUSENTE');
-    const motivo = el(fixture).querySelector('#motivo-2') as HTMLInputElement;
-    motivo.value = 'No vino';
-    motivo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     boton(fixture, 'Guardar asistencia').click();
     httpMock.expectOne(`${BASE}/asistencias/lote`).flush({
@@ -326,34 +306,6 @@ describe('AsistenciaDeClasePage', () => {
     await responderDetalle(fixture, detalle('REALIZADA'));
 
     expect(texto(fixture)).toContain('la deuda de la clase ya tiene cobros y sigue vigente');
-    expect(texto(fixture)).toContain('Se guardaron 1 participante.');
-  });
-
-  it('las observaciones avisan que son operativas y viajan con la marca (U-46 d)', async () => {
-    const fixture = await montar('EN_CURSO');
-    expect(el(fixture).querySelector('#observaciones-1')).toBeNull();
-    radio(fixture, 1, 'PRESENTE');
-
-    const campo = el(fixture).querySelector('#observaciones-1') as HTMLInputElement;
-    expect(campo).not.toBeNull();
-    const aviso = el(fixture).querySelector(`#${campo.getAttribute('aria-describedby')}`);
-    expect(aviso?.textContent).toContain('Operativas: no anotes datos de salud');
-
-    campo.value = '  Llego a los 10 minutos ';
-    campo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    boton(fixture, 'Guardar asistencia').click();
-    const pedido = httpMock.expectOne(`${BASE}/asistencias/lote`);
-    expect(pedido.request.body).toEqual({
-      items: [{ inscripcionId: 1, resultado: 'PRESENTE', observaciones: 'Llego a los 10 minutos' }],
-    });
-    pedido.flush({ exitosos: 1, fallidos: 0, items: [{ inscripcionId: 1, resultado: {} }] });
-    await responderDetalle(fixture, detalle('EN_CURSO'));
-  });
-
-  it('ofrece la atención clínica de la clase (AKINE-08.05)', async () => {
-    const fixture = await montar('REALIZADA');
-    expect(el(fixture).querySelector(`a[href="/atencion/clases/${CLASE}"]`)).not.toBeNull();
   });
 
   it('descartar limpia las marcas pendientes', async () => {
@@ -366,10 +318,9 @@ describe('AsistenciaDeClasePage', () => {
     expect(document.activeElement?.id).toBe('titulo-participantes');
   });
 
-  it('muestra el historial de una asistencia', async () => {
+  it('muestra el historial de una asistencia en un globo, leído al abrirlo', async () => {
     const fixture = await montar('REALIZADA');
-    // Un click de verdad enfoca el boton: es a donde vuelve el foco al cerrar el historial.
-    boton(fixture, 'Historial').focus();
+    httpMock.expectNone(`${BASE}/asistencias/20/historial`);
     boton(fixture, 'Historial').click();
     fixture.detectChanges();
     expect(texto(fixture)).toContain('Cargando el historial');
@@ -386,15 +337,12 @@ describe('AsistenciaDeClasePage', () => {
     ]);
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('Historial de Lopez, Bea');
-    expect(document.activeElement?.getAttribute('aria-labelledby')).toBe('titulo-historial');
-    expect(texto(fixture)).toContain('Ausente a Presente');
-    expect(texto(fixture)).toContain('motivo: Llego tarde');
-    boton(fixture, 'Cerrar historial').click();
-    fixture.detectChanges();
-    expect(el(fixture).querySelector('#titulo-historial')).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(document.activeElement?.textContent).toContain('Historial');
-    expect(document.activeElement?.tagName).toBe('BUTTON');
+    // Iniciales con color en el renglón; la palabra completa queda en su globo.
+    expect(texto(fixture)).toContain('A → P · Llego tarde');
+    const renglones = [...el(fixture).querySelectorAll('.historial li')];
+    expect(
+      renglones[1]?.getAttribute('title') ?? renglones[1]?.getAttribute('data-globo'),
+    ).toContain('Ausente a Presente');
   });
 
   it('un historial que falla lo dice', async () => {

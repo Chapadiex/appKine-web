@@ -3,7 +3,6 @@ import {
   Marca,
   admiteAsistencia,
   armarLote,
-  correccionesSinMotivo,
   etiquetaDeEstadoDeClase,
   etiquetaDeEstadoDeInscripcion,
   etiquetaDeEvento,
@@ -50,18 +49,6 @@ describe('etiquetas-de-asistencia', () => {
     expect(armarLote([PRESENTE], marcas([2, { resultado: 'PRESENTE', motivo: '' }]))).toEqual([]);
   });
 
-  it('detecta las correcciones sin motivo', () => {
-    expect(
-      correccionesSinMotivo(
-        [SIN_MARCAR, PRESENTE],
-        marcas(
-          [1, { resultado: 'AUSENTE', motivo: '' }],
-          [2, { resultado: 'AUSENTE', motivo: ' ' }],
-        ),
-      ),
-    ).toEqual([2]);
-  });
-
   it('solo se marca con la clase en curso o realizada, y con lugar', () => {
     expect(admiteAsistencia('EN_CURSO')).toBe(true);
     expect(admiteAsistencia('REALIZADA')).toBe(true);
@@ -77,7 +64,7 @@ describe('etiquetas-de-asistencia', () => {
     expect(etiquetaDeEstadoDeClase('X')).toBe('Sin estado');
     expect(etiquetaDeEstadoDeInscripcion('LISTA_ESPERA')).toBe('En lista de espera');
     expect(etiquetaDeEstadoDeInscripcion(undefined)).toBe('Sin estado');
-    expect(etiquetaDeEvento('CORRECCION')).toBe('Correccion');
+    expect(etiquetaDeEvento('CORRECCION')).toBe('Corrección');
     expect(etiquetaDeEvento(undefined)).toBe('Evento');
     expect(nombreDeParticipante(SIN_MARCAR)).toBe('Gomez, Ana');
     expect(nombreDeParticipante(EN_ESPERA)).toBe('Inscripción 3');
