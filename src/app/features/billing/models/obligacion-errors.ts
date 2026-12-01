@@ -108,7 +108,7 @@ const MENSAJE_SUSCRIPCION_SUSPENDIDA =
   'La suscripción de la organización esta suspendida, así que no se pueden anular deudas.';
 
 const MENSAJE_CONFLICTO =
-  'El servidor rechazo la operación por un conflicto con lo que ya hay guardado. Recarga la ' +
+  'El servidor rechazo la operación por un conflicto con lo que ya hay guardado. Recarga ' +
   'Pagos y saldos para ver el estado actual.';
 
 /**
