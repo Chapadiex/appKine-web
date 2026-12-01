@@ -161,6 +161,18 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly marcasDeServicios = marcasDeServicios;
   protected readonly marcaDePlan = marcaDePlan;
   protected readonly detalleDeServicio = DETALLE_DE_SERVICIO;
+
+  /** El globo del plan de una fila: los topes salen del catálogo de planes. */
+  protected globoDePlanDeFila(centro: PlatformOrganizationResponse): string {
+    const plan = this.planes().find((p) => p.code === centro.planCode);
+    const nombre = this.planDeFila(centro).texto;
+    return plan ? this.globoDePlan(nombre, topesDelPlan(plan)) : nombre;
+  }
+
+  /** El globo de un plan: el nombre en mayúsculas y cada tope en su renglón. */
+  protected globoDePlan(nombre: string, ...topes: string[]): string {
+    return [nombre.toUpperCase(), ...topes.flatMap((t) => t.split(' · '))].join('\n');
+  }
   protected readonly nombreVisibleDePlan = nombreVisibleDePlan;
   protected readonly siglasDePlan = SIGLAS_DE_PLAN;
   protected readonly serviciosEnTexto = serviciosEnTexto;

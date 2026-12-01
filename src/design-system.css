@@ -1800,6 +1800,9 @@ input[type='checkbox']:disabled {
   position: absolute;
   z-index: 1000;
   max-width: 18rem;
+  /* Un "
+" en el texto es un renglón nuevo (detalle de un plan en la consola). */
+  white-space: pre-line;
   padding: var(--esp-3) var(--esp-5);
   border-radius: var(--radio-md);
   background: var(--color-texto-fuerte);

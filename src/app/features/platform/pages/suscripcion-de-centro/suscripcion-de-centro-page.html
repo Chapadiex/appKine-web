@@ -168,7 +168,7 @@
                     <span
                       class="marca-plan"
                       [class]="'marca-plan ' + plan.clase"
-                      [attr.data-globo]="plan.sigla ? plan.texto : null"
+                      [attr.data-globo]="globoDePlanDeFila(c)"
                       [attr.tabindex]="plan.sigla ? 0 : null"
                     >
                       @if (plan.sigla) {
@@ -289,13 +289,12 @@
             <span
               [class]="'marca-plan ' + planVigente.clase"
               [attr.data-globo]="
-                planVigente.texto +
-                ' · ' +
-                rotuloDeTope(c.maxSedes) +
-                ' · ' +
-                rotuloDeProfesionales(c.maxProfesionales) +
-                ' · ' +
-                rotuloDePacientes(c.maxPacientes)
+                globoDePlan(
+                  planVigente.texto,
+                  rotuloDeTope(c.maxSedes),
+                  rotuloDeProfesionales(c.maxProfesionales),
+                  rotuloDePacientes(c.maxPacientes)
+                )
               "
               tabindex="0"
             >
@@ -309,7 +308,7 @@
             @for (s of marcasDeServicios(c.servicios); track s.valor) {
               <span
                 [class]="'marca-servicio marca-servicio--' + s.icono"
-                [attr.data-globo]="s.texto"
+                [attr.data-globo]="detalleDeServicio[s.valor] ?? s.texto"
                 tabindex="0"
               >
                 <app-icono [nombre]="s.icono" />
@@ -544,7 +543,7 @@
                 @let marca = marcaDePlan(plan.code, plan.name);
                 <label
                   class="elegible"
-                  [attr.data-globo]="marca.texto + ' · ' + topesDelPlan(plan)"
+                  [attr.data-globo]="globoDePlan(marca.texto, topesDelPlan(plan))"
                 >
                   <input
                     class="visualmente-oculto"
