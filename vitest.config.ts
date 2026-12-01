@@ -32,5 +32,12 @@ export default defineConfig({
      * el timeout es un detector de bugs, no un colchon.
      */
     testTimeout: 15_000,
+    /**
+     * Dos reintentos en el CI (01/12/2026). Los tests con tiempos -`recorrido-inicial.spec.ts`
+     * es el caso medido- fallaban una vez cada tanto y obligaban a relanzar el run entero.
+     * Vitest marca el test reintentado como inestable en el reporte, asi que no queda oculto.
+     * En local no se reintenta: ahi un flake se quiere ver.
+     */
+    retry: process.env['CI'] ? 2 : 0,
   },
 });
