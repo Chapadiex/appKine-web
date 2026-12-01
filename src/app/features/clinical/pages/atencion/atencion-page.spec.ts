@@ -857,9 +857,6 @@ describe('AtencionPage', () => {
   it('una sesión cerrada ofrece enmendar y ver las versiones', async () => {
     const fixture = await montar({ ...CERRADA, fueEnmendada: true });
 
-    const enlaces = Array.from(
-      fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    ).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     const versiones = (fixture.nativeElement as HTMLElement).querySelector(
       'a[aria-label="Versiones"]',
     );
