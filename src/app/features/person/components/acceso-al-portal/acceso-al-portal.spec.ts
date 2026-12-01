@@ -63,7 +63,11 @@ describe('AccesoAlPortal', () => {
     boton(fixture, 'Invitar al portal').click();
     const pedido = httpMock.expectOne(URL);
     expect(pedido.request.method).toBe('POST');
-    pedido.flush({ estado: 'INVITADO', email: 'ana@ejemplo.test', invitadoEn: '2026-11-30T12:00:00Z' });
+    pedido.flush({
+      estado: 'INVITADO',
+      email: 'ana@ejemplo.test',
+      invitadoEn: '2026-11-30T12:00:00Z',
+    });
     await estabilizar(fixture);
 
     expect(exito).toHaveBeenCalledWith('Invitación enviada');

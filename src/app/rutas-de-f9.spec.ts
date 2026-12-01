@@ -95,7 +95,10 @@ describe('Guards de las pantallas de F9 por rol', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: SessionService, useValue: { estado: () => 'activa', restaurando: () => false, esPaciente: () => false } },
+        {
+          provide: SessionService,
+          useValue: { estado: () => 'activa', restaurando: () => false, esPaciente: () => false },
+        },
         {
           provide: PermissionsStore,
           useValue: {

@@ -36,7 +36,10 @@ describe('Rutas de la raiz de la app', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: SessionService, useValue: { estado: () => 'activa', restaurando: () => false, esPaciente: () => false } },
+        {
+          provide: SessionService,
+          useValue: { estado: () => 'activa', restaurando: () => false, esPaciente: () => false },
+        },
         TERMINOS_AL_DIA,
         { provide: PlatformRoleStore, useValue: { resolver: () => of(false) } },
       ],
