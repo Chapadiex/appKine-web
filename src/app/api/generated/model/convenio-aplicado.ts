@@ -13,7 +13,10 @@
  * Convenio y arancel aplicados a la prestacion, **congelados al devengar** (RN-M16-003/004). Cambiar el convenio despues no los modifica. Los tres `requeria*` son los requisitos documentales del convenio el dia de la prestacion (RF-M21-003).
  */
 export interface ConvenioAplicado { 
-    arancelId?: number;
+    /**
+     * Arancel del convenio. Nulo si salio de una regla de cobertura
+     */
+    arancelId?: number | null;
     /**
      * Cobertura del paciente que se aplico
      */
@@ -21,12 +24,15 @@ export interface ConvenioAplicado {
     /**
      * Codigo del convenio, inmutable
      */
-    convenioCodigo?: string;
-    convenioId?: number;
+    convenioCodigo?: string | null;
+    /**
+     * Convenio aplicado. Nulo si salio de una regla de cobertura y el plan no tiene convenio
+     */
+    convenioId?: number | null;
     /**
      * Nombre del convenio el dia de la prestacion
      */
-    convenioNombre?: string;
+    convenioNombre?: string | null;
     /**
      * La parte del paciente
      */
@@ -44,6 +50,10 @@ export interface ConvenioAplicado {
      */
     importeTotal?: number;
     planId?: number;
+    /**
+     * Regla de cobertura que se aplico (V65). Nula si salio de un arancel de convenio
+     */
+    reglaId?: number | null;
     /**
      * El convenio exigia autorizacion previa
      */

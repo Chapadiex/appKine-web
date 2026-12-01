@@ -14,17 +14,17 @@
  */
 export interface CoberturaParaOfertaArancel { 
     /**
-     * Arancel
+     * Arancel del convenio. Nulo si salio de una regla de cobertura
      */
-    arancelId?: number;
+    arancelId?: number | null;
     /**
      * Codigo del convenio
      */
-    convenioCodigo?: string;
+    convenioCodigo?: string | null;
     /**
-     * Convenio del que salio
+     * Convenio del que salio. Nulo si salio de una regla de cobertura y el plan no tiene convenio
      */
-    convenioId?: number;
+    convenioId?: number | null;
     /**
      * Precio de la oferta menos B, nunca negativo. Nulo si la oferta no tiene precio
      */
