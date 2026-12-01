@@ -1,0 +1,107 @@
+.turno {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.turno--apagado {
+  opacity: 0.85;
+}
+
+.turno__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+.turno__cuando {
+  margin: 0;
+  font-size: var(--tipo-md);
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+  text-transform: capitalize;
+}
+
+.turno__que {
+  margin: 0;
+  font-weight: 600;
+}
+
+.turno__dato {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  color: var(--color-texto-suave);
+}
+
+.turno__acciones {
+  display: grid;
+  gap: var(--esp-2);
+  justify-items: start;
+  margin-top: var(--esp-2);
+}
+
+.turno__acciones .boton,
+.turno__acciones .boton-texto {
+  min-height: var(--alto-tocable);
+}
+
+/* Calendario y cancelar en la misma fila; en pantallas muy angostas, se apilan. */
+.turno__fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  width: 100%;
+}
+
+.turno__fila .boton-texto {
+  margin-left: auto;
+}
+
+.turno__confirmar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.turno__confirmar p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.turno__nota {
+  margin: 0;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+/* Rediseño 01/12: más aire y la franja con el color principal del centro. */
+.turno {
+  gap: var(--esp-2);
+  padding: var(--esp-4);
+  border: 1px solid var(--color-borde-sutil);
+  border-left: 4px solid var(--color-accion-fondo);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.turno--apagado {
+  border-left-color: var(--color-borde);
+}
+
+.turno__ver {
+  justify-self: start;
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  color: var(--color-accion-fondo);
+  text-decoration: none;
+}
+
+.turno__ver:hover {
+  text-decoration: underline;
+}

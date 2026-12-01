@@ -87,3 +87,6 @@ export const SEGMENTO_HORARIOS = 'horarios';
 
 /** Horario semanal del profesional: la ruta vacia de la feature de horarios. */
 export const RUTA_HORARIOS = `/${SEGMENTO_HORARIOS}`;
+
+/** Portal del paciente: la app de la persona atendida, con su propio shell. */
+export const RUTA_PORTAL = '/portal';

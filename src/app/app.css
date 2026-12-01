@@ -261,3 +261,10 @@
   margin: 0;
   padding: 0;
 }
+
+/* Portal del paciente: trae su propio shell, sin los márgenes del equipo (ya va sin barra). */
+.shell--portal .contenido {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}

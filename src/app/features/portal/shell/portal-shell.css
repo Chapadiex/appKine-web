@@ -1,0 +1,162 @@
+/*
+ * Shell del portal del paciente. Todo color sale de los tokens que pinta la marca del centro
+ * (MarcaStore): --color-accion-fondo es su color principal y --color-seleccion su tinte. Sin marca
+ * cargada se ven los de AKINE.
+ */
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--color-superficie-sutil);
+}
+
+.portal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+/* Cabecera con el color principal del centro. */
+.portal__cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  padding-top: calc(var(--esp-3) + env(safe-area-inset-top));
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--color-accion-fondo) 30%, transparent);
+}
+
+.portal__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--alto-tocable);
+  min-width: 0;
+  color: inherit;
+  font-weight: 650;
+  font-size: var(--tipo-md);
+  text-decoration: none;
+}
+
+/* El logo va sobre una placa clara: un logo oscuro no se pierde sobre el color del centro. */
+.portal__logo {
+  max-height: 2rem;
+  max-width: 7rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  object-fit: contain;
+}
+
+.portal__inicial {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radio-pastilla);
+  background: color-mix(in srgb, var(--color-accion-texto) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accion-texto) 35%, transparent);
+  font-weight: 700;
+}
+
+.portal__centro {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal__cuenta {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--alto-tocable);
+  min-height: var(--alto-tocable);
+  border-radius: var(--radio-pastilla);
+  color: inherit;
+}
+
+.portal__cuenta:hover,
+.portal__cuenta.activo {
+  background: color-mix(in srgb, var(--color-accion-texto) 18%, transparent);
+}
+
+.portal__cuenta:focus-visible,
+.portal__marca:focus-visible {
+  outline: 2px solid var(--color-accion-texto);
+  outline-offset: 2px;
+}
+
+.portal__contenido {
+  flex: 1;
+  padding: var(--esp-4);
+  /* Lugar para la navegación inferior fija. */
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+/* Navegación inferior: el destino activo lleva una pastilla con el tinte del centro. */
+.portal__nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--esp-1) var(--esp-2) calc(var(--esp-1) + env(safe-area-inset-bottom));
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 12%);
+}
+
+.portal__destino {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 3.5rem;
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.portal__destino-icono {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 2rem;
+  border-radius: var(--radio-pastilla);
+  transition: background-color 150ms ease;
+}
+
+.portal__destino.activo {
+  color: var(--color-texto-fuerte);
+  font-weight: 650;
+}
+
+.portal__destino.activo .portal__destino-icono {
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+}
+
+.portal__destino:focus-visible {
+  outline: 2px solid var(--color-foco);
+  outline-offset: -2px;
+  border-radius: var(--radio-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal__destino-icono {
+    transition: none;
+  }
+}

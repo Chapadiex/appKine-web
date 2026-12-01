@@ -162,6 +162,12 @@ export const routes: Routes = [
     title: 'AKINE - Recepción',
   },
   {
+    path: 'portal',
+    canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
+    loadComponent: () => import('./pages/portal/portal-page').then((m) => m.PortalPage),
+    title: 'AKINE - Portal del paciente',
+  },
+  {
     path: 'auditoria',
     canActivate: [permissionGuard(PERMISO_AUDITORIA_READ)],
     loadComponent: () => import('./pages/audit/audit-page').then((m) => m.AuditPage),

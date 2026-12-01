@@ -12,7 +12,7 @@ import {
 import { PARAM_MOTIVO, avisoDelMotivo } from '../../models/motivo-de-seleccion';
 import { SessionService } from '../../../../core/services/session.service';
 import { TenantContext } from '../../../../core/services/tenant-context.store';
-import { RUTA_LOGIN } from '../../../../core/models/rutas';
+import { RUTA_LOGIN, RUTA_PORTAL } from '../../../../core/models/rutas';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 
 /** Destino cuando nadie pidio volver a ningun lado. */
@@ -289,6 +289,10 @@ export class ContextSelectorPage {
    */
   private destino(): string {
     const solicitado = destinoInterno(this.ruta.snapshot.queryParamMap.get(PARAM_VOLVER_A));
+    // Un paciente entra al portal: las pantallas del equipo no son para él.
+    if (this.session.esPaciente()) {
+      return solicitado?.startsWith(RUTA_PORTAL) ? solicitado : RUTA_PORTAL;
+    }
     if (solicitado === null || solicitado.startsWith(RUTA_SELECTOR_CONTEXTO)) {
       return DESTINO_POR_DEFECTO;
     }

@@ -1,0 +1,296 @@
+/*
+ * Estilos comunes de las pantallas del portal del paciente. El color sale de la marca del centro:
+ * --color-accion-fondo (principal), --color-seleccion (su tinte) y --color-accion-texto.
+ */
+:host {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.pagina__encabezado {
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.pagina__titulo {
+  margin: 0;
+  font-size: var(--tipo-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--color-texto-fuerte);
+}
+
+.pagina__bajada {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.pagina__seccion {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.pagina__subtitulo {
+  margin: 0;
+  font-size: var(--tipo-md);
+  font-weight: 650;
+  color: var(--color-texto-fuerte);
+}
+
+.pagina__vacio,
+.pagina__suave {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.pagina__accion {
+  justify-self: stretch;
+  justify-content: center;
+  min-height: 3rem;
+  border-radius: var(--radio-lg);
+  font-weight: 600;
+}
+
+/* --- Tarjeta con cabecera de ícono ------------------------------------------------------ */
+.bloque {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.bloque__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.bloque__cabecera .pagina__subtitulo {
+  flex: 1;
+}
+
+.chip-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radio-md);
+  background: var(--color-seleccion);
+  color: var(--color-accion-fondo);
+}
+
+.bloque__contador {
+  min-width: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  color: var(--color-texto);
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* --- Estado vacío: ícono en un círculo, una frase y, si hay, qué hacer --------------------- */
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-4) var(--esp-3);
+  text-align: center;
+}
+
+.vacio__icono {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  color: var(--color-texto-suave);
+}
+
+.vacio__titulo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+}
+
+.vacio__texto {
+  margin: 0;
+  max-width: 28ch;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+/* --- Listas e ítems ---------------------------------------------------------------------- */
+.pagina__lista {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) 0;
+  border-top: 1px solid var(--color-borde-sutil);
+}
+
+.item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.item__cuerpo {
+  display: grid;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.pagina__resumen-titulo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+}
+
+/* --- Pestañas tipo segmento -------------------------------------------------------------- */
+.pagina__pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+}
+
+.pagina__pestana {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pagina__pestana[aria-pressed='true'] {
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+/* --- Avance ------------------------------------------------------------------------------ */
+.pagina__barra {
+  height: 0.625rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  overflow: hidden;
+}
+
+.pagina__barra-relleno {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accion-fondo);
+}
+
+/* --- Inicio: bienvenida y accesos ---------------------------------------------------------- */
+.bienvenida {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-4);
+  border-radius: var(--radio-lg);
+  background: linear-gradient(
+    135deg,
+    var(--color-accion-fondo),
+    color-mix(in srgb, var(--color-accion-fondo) 70%, #000)
+  );
+  color: var(--color-accion-texto);
+}
+
+.bienvenida__saludo {
+  margin: 0;
+  color: inherit;
+  font-size: var(--tipo-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bienvenida__texto {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.accesos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-3);
+}
+
+.acceso {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-2);
+  min-width: 0;
+  min-height: 7rem;
+  padding: var(--esp-4);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.acceso:hover {
+  border-color: var(--color-accion-fondo);
+}
+
+.acceso:active {
+  transform: scale(0.98);
+}
+
+.acceso__titulo {
+  font-weight: 650;
+  color: var(--color-texto-fuerte);
+}
+
+.acceso__dato {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso {
+    transition: none;
+  }
+}
+
+.acceso__cuerpo {
+  display: grid;
+  min-width: 0;
+}
+
+.acceso__dato {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vacio--compacto {
+  padding: var(--esp-3);
+  gap: var(--esp-1);
+}

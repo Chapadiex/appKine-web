@@ -1,0 +1,18 @@
+@if (!instalada()) {
+  <section class="tarjeta" aria-labelledby="titulo-instalar">
+    <h2 id="titulo-instalar">Tené el portal en tu teléfono</h2>
+    @if (pedido()) {
+      <p>Instalalo y abrilo como cualquier app, sin buscar el enlace.</p>
+      <button type="button" class="boton" (click)="instalar()">Instalar la app</button>
+    } @else if (esIos()) {
+      <p>
+        En el iPhone: tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.
+      </p>
+    } @else {
+      <p>
+        Desde el menú del navegador elegí <strong>Instalar app</strong> o
+        <strong>Agregar a la pantalla principal</strong>.
+      </p>
+    }
+  </section>
+}

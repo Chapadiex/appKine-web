@@ -133,6 +133,12 @@ api/plataforma.service.ts
 api/plataforma.serviceInterface.ts
 api/platform.service.ts
 api/platform.serviceInterface.ts
+api/portal-del-paciente-acceso.service.ts
+api/portal-del-paciente-acceso.serviceInterface.ts
+api/portal-del-paciente-configuracion.service.ts
+api/portal-del-paciente-configuracion.serviceInterface.ts
+api/portal-del-paciente.service.ts
+api/portal-del-paciente.serviceInterface.ts
 api/presentaciones.service.ts
 api/presentaciones.serviceInterface.ts
 api/recepcion-del-centro.service.ts
@@ -174,6 +180,7 @@ model/abrir-caso-clinico-request.ts
 model/accept-invitacion-request.ts
 model/accepted-invitacion-response.ts
 model/accepted-response.ts
+model/acceso-al-portal-response.ts
 model/access-token-response.ts
 model/accion-propuesta.ts
 model/account-response.ts
@@ -306,6 +313,7 @@ model/compra-directa-request.ts
 model/compra-iniciada-response.ts
 model/conectar-bot-de-telegram.ts
 model/configuracion-de-renovacion-de-abono.ts
+model/configuracion-del-portal-response.ts
 model/confirmar-accion.ts
 model/confirmar-liquidacion-de-honorarios-request.ts
 model/conflicto-de-agenda.ts
@@ -504,6 +512,7 @@ model/intento-de-pago-page-response.ts
 model/intento-de-pago-response.ts
 model/interpretacion-dto.ts
 model/intervalo-horario-response.ts
+model/invitacion-en-bloque-response.ts
 model/invitacion-preview-response.ts
 model/invitacion-response.ts
 model/invitacion-token-request.ts
@@ -558,6 +567,7 @@ model/ocupacion-response.ts
 model/ocurrencia-elegida.ts
 model/ocurrencia-omitida-de-serie.ts
 model/ocurrencia-prevista.ts
+model/oferta-elegible-del-portal-response.ts
 model/oferta-response.ts
 model/opcion-de-aclaracion-response.ts
 model/opcion-de-persona-del-asistente.ts
@@ -608,6 +618,18 @@ model/politica-de-agenda.ts
 model/politica-de-enmienda.ts
 model/politica-de-prepago-request.ts
 model/politica-de-recepcion.ts
+model/portal-asistencia-response.ts
+model/portal-clases-response.ts
+model/portal-disponibilidad-request.ts
+model/portal-horario-response.ts
+model/portal-inicio-response.ts
+model/portal-inscripcion-response.ts
+model/portal-oferta-response.ts
+model/portal-pase-response.ts
+model/portal-reserva-request.ts
+model/portal-servicio-del-plan-response.ts
+model/portal-tratamiento-response.ts
+model/portal-turno-response.ts
 model/practica-de-oferta.ts
 model/practicas-de-oferta-response.ts
 model/precio-a-cargar.ts
@@ -702,6 +724,7 @@ model/retirar-recepcion.ts
 model/revertir-consumo-request.ts
 model/revertir-derivacion.ts
 model/revertir-movimiento-de-caja.ts
+model/revocar-acceso-al-portal-request.ts
 model/saldo-autorizacion-response.ts
 model/saldo-dado-de-baja.ts
 model/seccion-de-reporte-response.ts
@@ -782,6 +805,7 @@ model/update-bloque-request.ts
 model/update-calendario-request.ts
 model/update-catalogo-concepto-request.ts
 model/update-cobertura-request.ts
+model/update-configuracion-del-portal-request.ts
 model/update-consultorio-request.ts
 model/update-contratacion-request.ts
 model/update-convenio-request.ts

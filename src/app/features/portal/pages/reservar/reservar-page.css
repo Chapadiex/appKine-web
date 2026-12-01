@@ -1,0 +1,231 @@
+/* Reservar: servicio, día y horario. Selección con el color principal del centro. */
+.opciones {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.opcion,
+.horario {
+  display: grid;
+  gap: 0.125rem;
+  min-height: var(--alto-tocable);
+  padding: var(--esp-3);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.opcion:hover,
+.horario:hover {
+  border-color: var(--color-accion-fondo);
+}
+
+.opcion[aria-checked='true'],
+.horario[aria-pressed='true'] {
+  border-color: var(--color-accion-fondo);
+  box-shadow: inset 0 0 0 1px var(--color-accion-fondo);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+}
+
+.opcion__titulo,
+.horario__hora {
+  font-weight: 650;
+}
+
+.opcion__detalle,
+.horario__con {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+/* --- Filtros ----------------------------------------------------------------------------- */
+.filtros {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.pagina__pestanas--tres {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.filtro-profesional select {
+  width: 100%;
+  min-height: var(--alto-tocable);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+/* --- Días: una página de cinco, sin desplazamiento horizontal ----------------------------- */
+.semana {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--esp-1);
+}
+
+.semana__flecha {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: transparent;
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.semana__flecha:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.semana__flecha:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--esp-1);
+}
+
+.dia {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: var(--esp-2) 0;
+  border: 1px solid transparent;
+  border-radius: var(--radio-lg);
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dia:hover {
+  background: var(--color-hover);
+}
+
+.dia__semana {
+  font-size: var(--tipo-xs);
+  color: var(--color-texto-suave);
+  text-transform: capitalize;
+}
+
+.dia__numero {
+  font-weight: 650;
+  font-size: var(--tipo-sm);
+}
+
+/* Cuántos horarios libres tiene el día: un punto con número. */
+.dia__libres {
+  min-width: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-seleccion);
+  color: var(--color-accion-fondo);
+  font-size: var(--tipo-2xs);
+  font-weight: 700;
+  line-height: 1.25rem;
+}
+
+.dia[aria-pressed='true'] {
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+}
+
+.dia[aria-pressed='true'] .dia__semana {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.dia[aria-pressed='true'] .dia__libres {
+  background: color-mix(in srgb, var(--color-accion-texto) 25%, transparent);
+  color: var(--color-accion-texto);
+}
+
+/* --- Horarios ----------------------------------------------------------------------------- */
+.horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: var(--esp-2);
+}
+
+.horario {
+  justify-items: center;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opcion,
+  .horario {
+    transition: none;
+  }
+}
+
+/* --- Filtros del servicio: sede en pastillas y buscador ------------------------------------ */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  min-height: 2.25rem;
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--alto-tocable);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+}
+
+.buscador:focus-within {
+  border-color: var(--color-accion-fondo);
+  box-shadow: 0 0 0 2px var(--color-seleccion);
+}
+
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+}

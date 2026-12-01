@@ -1,0 +1,51 @@
+@if (store.cargando() && !inicio()) {
+  <p class="estado estado--cargando" role="status">Cargando…</p>
+} @else if (inicio(); as i) {
+  <header class="bienvenida">
+    <h1 class="bienvenida__saludo">Hola, {{ i.nombre }}</h1>
+    <p class="bienvenida__texto">{{ i.centro }}</p>
+  </header>
+
+  <section class="pagina__seccion" aria-labelledby="titulo-proximo">
+    <h2 id="titulo-proximo" class="pagina__subtitulo">Tu próximo turno</h2>
+    @if (i.proximoTurno; as turno) {
+      <app-tarjeta-de-turno [turno]="turno" [resumen]="true" />
+    } @else {
+      <div class="bloque vacio vacio--compacto">
+        <p class="vacio__titulo">No tenés turnos próximos</p>
+        <p class="vacio__texto">Elegí el día y el horario que te quede mejor.</p>
+      </div>
+    }
+    <a class="boton pagina__accion" routerLink="/portal/reservar">
+      <app-icono nombre="agregar" /> Reservar turno
+    </a>
+  </section>
+
+  <section aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen" class="visualmente-oculto">Resumen</h2>
+    <div class="accesos">
+      <a class="acceso" routerLink="/portal/tratamiento">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="pacientes" /></span>
+        <span class="acceso__cuerpo">
+          <span class="acceso__titulo">Tratamiento</span>
+          @if (avance(); as a) {
+            <span class="acceso__dato">{{ a.realizadas }} de {{ a.planificadas }} sesiones</span>
+          } @else {
+            <span class="acceso__dato">Sin tratamiento</span>
+          }
+        </span>
+      </a>
+      <a class="acceso" routerLink="/portal/clases">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="actividades" /></span>
+        <span class="acceso__cuerpo">
+          <span class="acceso__titulo">Clases</span>
+          @if (proximaClase(); as clase) {
+            <span class="acceso__dato">{{ clase }}</span>
+          } @else {
+            <span class="acceso__dato">{{ i.creditosVigentes }} créditos</span>
+          }
+        </span>
+      </a>
+    </div>
+  </section>
+}

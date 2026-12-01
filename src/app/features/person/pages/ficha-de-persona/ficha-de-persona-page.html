@@ -279,6 +279,10 @@
       </section>
     }
 
+    <ng-container *akinePermiso="permisoManage">
+      <app-acceso-al-portal [personaId]="personaIdNumerico()" />
+    </ng-container>
+
     <!-- Documentacion. El detalle vive en su propia pantalla; aca va el recuento y la entrada. -->
     <section class="tarjeta" aria-labelledby="titulo-documentacion">
       <div class="titulo-con-ayuda titulo-con-ayuda--seccion">

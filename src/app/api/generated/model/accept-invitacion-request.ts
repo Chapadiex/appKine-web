@@ -27,6 +27,10 @@ export interface AcceptInvitacionRequest {
      */
     nombre?: string;
     /**
+     * Solo en invitaciones de paciente (roleCode PACIENTE): numero de documento, que tiene que coincidir con el que tiene cargado el centro. Al quinto error la invitacion se cancela
+     */
+    numeroDocumento?: string;
+    /**
      * Contrasena elegida. Obligatoria solo si el invitado no tiene cuenta todavia. Misma politica que el registro
      */
     password?: string;

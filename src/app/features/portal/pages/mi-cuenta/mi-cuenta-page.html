@@ -1,0 +1,87 @@
+<header class="pagina__encabezado">
+  <h1 class="pagina__titulo">Mi cuenta</h1>
+</header>
+
+@if (store.inicio(); as i) {
+  <section class="bloque" aria-labelledby="titulo-datos">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="perfil" /></span>
+      <div class="item__cuerpo">
+        <h2 id="titulo-datos" class="pagina__subtitulo">{{ i.nombre }}</h2>
+        <p class="pagina__suave">Paciente de {{ i.centro }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-reglas">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="info" /></span>
+      <h2 id="titulo-reglas" class="pagina__subtitulo">Reglas del centro</h2>
+    </div>
+    <ul class="pagina__lista">
+      @if ((i.anticipacionMinimaHoras ?? 0) > 0) {
+        <li class="item">
+          <span class="item__cuerpo"
+            >Reservás con al menos {{ i.anticipacionMinimaHoras }} h de anticipación.</span
+          >
+        </li>
+      }
+      <li class="item">
+        <span class="item__cuerpo">
+          @if ((i.cancelacionHastaHoras ?? 0) > 0) {
+            Cancelás hasta {{ i.cancelacionHastaHoras }} h antes del turno.
+          } @else {
+            Cancelás hasta la hora del turno.
+          }
+        </span>
+      </li>
+      <li class="item">
+        <span class="item__cuerpo"
+          >Podés tener hasta {{ i.maxTurnosFuturos }} turnos reservados desde acá.</span
+        >
+      </li>
+    </ul>
+  </section>
+}
+
+<section class="bloque" aria-labelledby="titulo-tema">
+  <div class="bloque__cabecera">
+    <span class="chip-icono" aria-hidden="true"><app-icono nombre="preferencias" /></span>
+    <h2 id="titulo-tema" class="pagina__subtitulo">Apariencia</h2>
+  </div>
+  <div class="pagina__pestanas" role="group" aria-labelledby="titulo-tema">
+    <button
+      type="button"
+      class="pagina__pestana"
+      [attr.aria-pressed]="preferencias.tema() !== 'oscuro'"
+      (click)="preferencias.elegirTema('claro')"
+    >
+      Claro
+    </button>
+    <button
+      type="button"
+      class="pagina__pestana"
+      [attr.aria-pressed]="preferencias.tema() === 'oscuro'"
+      (click)="preferencias.elegirTema('oscuro')"
+    >
+      Oscuro
+    </button>
+  </div>
+</section>
+
+<app-instalar-app />
+
+<section class="bloque" aria-labelledby="titulo-sesion">
+  <h2 id="titulo-sesion" class="visualmente-oculto">Sesión</h2>
+  <a class="boton boton--secundario pagina__accion" routerLink="/auth/olvide-mi-contrasena">
+    <app-icono nombre="candado" /> Cambiar contraseña
+  </a>
+  <button
+    type="button"
+    class="boton boton--secundario pagina__accion"
+    [disabled]="saliendo()"
+    (click)="salir()"
+  >
+    <app-icono nombre="salir" /> Cerrar sesión
+  </button>
+</section>

@@ -48,6 +48,10 @@ export class SessionService {
   private readonly tenantStore = inject(TenantContextStore);
 
   private readonly scope = signal<AccessTokenResponseScopeEnum | null>(null);
+  /** Rol de la membership que gobierna el contexto, tal como lo dice el token (PACIENTE en el portal). */
+  private readonly rol = signal<string | null>(null);
+  readonly rolDelContexto: Signal<string | null> = this.rol.asReadonly();
+  readonly esPaciente: Signal<boolean> = computed(() => this.rol() === 'PACIENTE');
   private readonly contextosDisponibles = signal<readonly AuthorizedContextResponse[]>([]);
   private readonly contextoElegido = signal<AuthorizedContextResponse | null>(null);
   private readonly identidad = signal(0);
@@ -328,6 +332,11 @@ export class SessionService {
 
     this.tokenStore.set(token);
     this.scope.set(respuesta.scope ?? AccessTokenResponseScopeEnum.PRE_CONTEXT);
+    this.rol.set(
+      respuesta.scope === AccessTokenResponseScopeEnum.CONTEXT
+        ? (respuesta.roleCode ?? null)
+        : null,
+    );
 
     if (respuesta.scope !== AccessTokenResponseScopeEnum.CONTEXT) {
       // El refresh puede DEGRADAR a pre_context si la membership dejo de ser accesible
@@ -399,6 +408,7 @@ export class SessionService {
 
   private limpiarEstadoDeContexto(): void {
     this.contextoElegido.set(null);
+    this.rol.set(null);
     this.contextosDisponibles.set([]);
     this.tenantStore.clear();
   }

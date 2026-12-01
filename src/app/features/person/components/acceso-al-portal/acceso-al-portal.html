@@ -1,0 +1,72 @@
+<section class="tarjeta" aria-labelledby="titulo-portal-persona">
+  <h2 id="titulo-portal-persona"><app-icono nombre="perfil" />Portal del paciente</h2>
+  @if (acceso(); as a) {
+    @switch (a.estado) {
+      @case ('ACTIVO') {
+        <p>
+          <span class="marca-estado marca-estado--activa">Con acceso</span>
+          desde el {{ fecha(a.activoDesde) }} · {{ a.email }}
+        </p>
+      }
+      @case ('INVITADO') {
+        <p>
+          <span class="marca-estado marca-estado--info">Invitada</span>
+          el {{ fecha(a.invitadoEn) }} · {{ a.email }}
+        </p>
+        <button
+          type="button"
+          class="boton boton--secundario boton--chico"
+          [disabled]="ocupado()"
+          (click)="reenviar()"
+        >
+          Reenviar invitación
+        </button>
+      }
+      @default {
+        <p>
+          <span class="marca-estado marca-estado--neutra">
+            {{ a.estado === 'REVOCADO' ? 'Sin acceso' : 'Sin invitar' }}</span
+          >
+          @if (a.revocadoMotivo) {
+            · {{ a.revocadoMotivo }}
+          }
+        </p>
+        @if (motivoSinInvitar(); as m) {
+          <p class="ayuda">{{ m }}</p>
+        } @else {
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            [disabled]="ocupado()"
+            (click)="invitar()"
+          >
+            Invitar al portal
+          </button>
+        }
+      }
+    }
+    @if (a.estado === 'ACTIVO' || a.estado === 'INVITADO') {
+      @if (revocando()) {
+        <div class="campo">
+          <label for="portal-motivo">Motivo para quitar el acceso</label>
+          <input id="portal-motivo" maxlength="280" [(ngModel)]="motivo" />
+        </div>
+        <button
+          type="button"
+          class="boton boton--peligro boton--chico"
+          [disabled]="ocupado() || motivo.trim() === ''"
+          (click)="revocar()"
+        >
+          Quitar acceso
+        </button>
+        <button type="button" class="boton-texto" (click)="revocando.set(false)">Volver</button>
+      } @else {
+        <button type="button" class="boton-texto" (click)="revocando.set(true)">
+          Quitar acceso
+        </button>
+      }
+    }
+  } @else {
+    <p class="estado estado--cargando">Leyendo el acceso al portal&hellip;</p>
+  }
+</section>

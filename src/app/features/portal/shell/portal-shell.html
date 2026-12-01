@@ -1,0 +1,40 @@
+<div class="portal">
+  <header class="portal__cabecera">
+    <a class="portal__marca" routerLink="/portal">
+      @if (marca.logoUrl(); as logo) {
+        <img class="portal__logo" [src]="logo" alt="" />
+      } @else {
+        <span class="portal__inicial" aria-hidden="true">{{
+          (store.inicio()?.centro ?? 'A').charAt(0)
+        }}</span>
+      }
+      <span class="portal__centro">{{ store.inicio()?.centro ?? 'Mi portal' }}</span>
+    </a>
+    <a class="portal__cuenta" routerLink="/portal/cuenta" routerLinkActive="activo">
+      <app-icono nombre="perfil" />
+      <span class="visualmente-oculto">Mi cuenta</span>
+    </a>
+  </header>
+
+  <div class="portal__contenido">
+    @if (store.error(); as error) {
+      <p class="estado estado--error" role="alert">{{ error }}</p>
+    }
+    <router-outlet />
+  </div>
+
+  <nav class="portal__nav" aria-label="Secciones del portal">
+    @for (destino of destinos; track destino.ruta) {
+      <a
+        class="portal__destino"
+        [routerLink]="destino.ruta"
+        routerLinkActive="activo"
+        [routerLinkActiveOptions]="{ exact: destino.exacta }"
+        ariaCurrentWhenActive="page"
+      >
+        <span class="portal__destino-icono"><app-icono [nombre]="destino.icono" /></span>
+        <span>{{ destino.etiqueta }}</span>
+      </a>
+    }
+  </nav>
+</div>
