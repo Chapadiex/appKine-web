@@ -272,6 +272,7 @@ export class App {
   protected readonly conBarraLateral = computed(
     () =>
       this.navegacionMontada() &&
+      !this.esPortal() &&
       !this.session.restaurando() &&
       ((this.session.estado() === 'activa' && this.tenant.context() !== null) ||
         (this.session.estado() !== 'anonimo' &&
@@ -310,6 +311,9 @@ export class App {
    * pedido de prueba (`/prueba`) y la compra directa (`/comprar`, `/compra/resultado`): sin barra
    * superior ni lateral, a todo el ancho y siempre en claro. Traen su propia cabecera y su pie.
    */
+  /** Portal del paciente: trae su propio shell (cabecera con la marca y navegación inferior). */
+  protected readonly esPortal = computed(() => /^\/portal(\/|\?|$)/.test(this.url()));
+
   protected readonly esLanding = computed(() =>
     /^\/(terminos|privacidad|prueba|comprar|compra\/resultado)?(#|\?|$)/.test(this.url()),
   );
@@ -351,7 +355,7 @@ export class App {
   /** F1 abre o cierra el manual, salvo en las pantallas de acceso (sin sesión no hay ficha). */
   @HostListener('document:keydown.f1', ['$event'])
   protected alternarManual(evento: Event): void {
-    if (this.esAcceso() || this.esLanding() || this.tenant.context() === null) {
+    if (this.esAcceso() || this.esLanding() || this.esPortal() || this.tenant.context() === null) {
       return;
     }
     evento.preventDefault();

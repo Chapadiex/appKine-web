@@ -1,0 +1,30 @@
+<h1 class="pagina__titulo">Mi cuenta</h1>
+
+@if (store.inicio(); as i) {
+  <section class="tarjeta pagina__seccion" aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos" class="pagina__subtitulo">{{ i.nombre }}</h2>
+    <p class="pagina__suave">Paciente de {{ i.centro }}</p>
+    <p class="pagina__suave">
+      Reglas del centro: reservás con al menos {{ i.anticipacionMinimaHoras }} h de anticipación,
+      cancelás hasta {{ i.cancelacionHastaHoras }} h antes y podés tener
+      {{ i.maxTurnosFuturos }} turnos reservados desde acá.
+    </p>
+  </section>
+}
+
+<app-instalar-app />
+
+<section class="pagina__seccion" aria-labelledby="titulo-sesion">
+  <h2 id="titulo-sesion" class="visualmente-oculto">Sesión</h2>
+  <a class="boton boton--secundario pagina__accion" routerLink="/auth/olvide-mi-contrasena"
+    >Cambiar contraseña</a
+  >
+  <button
+    type="button"
+    class="boton boton--secundario pagina__accion"
+    [disabled]="saliendo()"
+    (click)="salir()"
+  >
+    Cerrar sesión
+  </button>
+</section>

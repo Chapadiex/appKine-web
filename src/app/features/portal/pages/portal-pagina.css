@@ -1,0 +1,92 @@
+/* Estilos comunes de las pantallas del portal del paciente. */
+:host {
+  display: grid;
+  gap: var(--esp-5);
+}
+
+.pagina__titulo {
+  margin: 0;
+  font-size: var(--tipo-xl);
+  color: var(--color-texto-fuerte);
+}
+
+.pagina__seccion {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.pagina__subtitulo {
+  margin: 0;
+  font-size: var(--tipo-md);
+  color: var(--color-texto-fuerte);
+}
+
+.pagina__vacio,
+.pagina__suave {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.pagina__accion {
+  justify-self: stretch;
+  justify-content: center;
+  min-height: var(--alto-tocable);
+}
+
+.pagina__resumen {
+  display: grid;
+  gap: var(--esp-1);
+  color: var(--color-texto);
+  text-decoration: none;
+  min-height: var(--alto-tocable);
+}
+
+.pagina__resumen-titulo {
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+}
+
+.pagina__lista {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagina__pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-secundaria);
+}
+
+.pagina__pestana {
+  min-height: var(--alto-tocable);
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagina__pestana[aria-pressed='true'] {
+  background: var(--color-superficie);
+  color: var(--color-texto-fuerte);
+  font-weight: 600;
+}
+
+.pagina__barra {
+  height: 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  overflow: hidden;
+}
+
+.pagina__barra-relleno {
+  height: 100%;
+  background: var(--color-acento);
+}

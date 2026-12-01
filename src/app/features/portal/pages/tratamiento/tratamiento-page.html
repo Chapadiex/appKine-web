@@ -1,0 +1,43 @@
+<h1 class="pagina__titulo">Mi tratamiento</h1>
+
+@if (cargando()) {
+  <p class="estado estado--cargando" role="status">Cargando…</p>
+} @else if (error(); as e) {
+  <p class="estado estado--error" role="alert">{{ e }}</p>
+} @else if (tratamientos().length === 0) {
+  <p class="pagina__vacio">No tenés un tratamiento en curso.</p>
+} @else {
+  @for (t of tratamientos(); track t.numeroCaso) {
+    <section class="tarjeta pagina__seccion" [attr.aria-labelledby]="'caso-' + t.numeroCaso">
+      <h2 class="pagina__subtitulo" [id]="'caso-' + t.numeroCaso">
+        Tratamiento {{ t.numeroCaso }} · En curso
+      </h2>
+      @for (s of t.servicios; track s.nombre) {
+        <div class="pagina__seccion">
+          <p class="pagina__resumen-titulo">
+            {{ s.nombre }}: {{ s.realizadas }} de {{ s.planificadas }} sesiones
+          </p>
+          <div
+            class="pagina__barra"
+            role="progressbar"
+            [attr.aria-label]="'Avance de ' + s.nombre"
+            [attr.aria-valuenow]="s.realizadas"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="s.planificadas"
+          >
+            <div
+              class="pagina__barra-relleno"
+              [style.width.%]="porcentaje(s.realizadas, s.planificadas)"
+            ></div>
+          </div>
+        </div>
+      } @empty {
+        <p class="pagina__vacio">Tu profesional todavía no cargó el plan de sesiones.</p>
+      }
+      @if (t.proximoTurno; as turno) {
+        <h3 class="pagina__resumen-titulo">Próximo turno de este tratamiento</h3>
+        <app-tarjeta-de-turno [turno]="turno" [telefono]="marca.marca()?.telefono" />
+      }
+    </section>
+  }
+}

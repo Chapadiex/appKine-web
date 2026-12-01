@@ -63,6 +63,10 @@ export interface Turno {
     observaciones?: string;
     ofertaId?: number;
     /**
+     * Desde donde se reservo: AGENDA, DISPONIBILIDAD, PACIENTE (recepcion desde la ficha), PORTAL (el propio paciente), etc. Ausente en turnos viejos.
+     */
+    origen?: string;
+    /**
      * Persona del padron para la que se reservo
      */
     personaId?: number;

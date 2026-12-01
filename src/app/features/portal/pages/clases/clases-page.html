@@ -1,0 +1,68 @@
+<h1 class="pagina__titulo">Mis clases</h1>
+
+@if (cargando()) {
+  <p class="estado estado--cargando" role="status">Cargando…</p>
+} @else if (error(); as e) {
+  <p class="estado estado--error" role="alert">{{ e }}</p>
+} @else if (clases(); as c) {
+  <section class="pagina__seccion" aria-labelledby="titulo-proximas">
+    <h2 id="titulo-proximas" class="pagina__subtitulo">Próximas clases</h2>
+    <ul class="pagina__lista">
+      @for (i of c.inscripciones; track i.claseId) {
+        <li class="tarjeta">
+          <p class="pagina__resumen-titulo">{{ i.titulo }}</p>
+          <p class="pagina__suave">{{ cuando(i.inicio) }}</p>
+          @if (i.estado === 'LISTA_ESPERA') {
+            <span class="marca-estado marca-estado--info">
+              <app-icono nombre="info" /> En lista de espera, puesto {{ i.posicionEspera }}
+            </span>
+          }
+        </li>
+      } @empty {
+        <li class="pagina__vacio">No estás inscripto en ninguna clase próxima.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="pagina__seccion" aria-labelledby="titulo-pases">
+    <h2 id="titulo-pases" class="pagina__subtitulo">Pases y abonos</h2>
+    <ul class="pagina__lista">
+      @for (p of c.pases; track p.id) {
+        <li class="tarjeta">
+          <p class="pagina__resumen-titulo">{{ p.nombre }}</p>
+          <p>{{ p.creditosDisponibles }} créditos · vence el {{ p.vigenciaHasta }}</p>
+          <span
+            class="marca-estado"
+            [class.marca-estado--activa]="p.vigente"
+            [class.marca-estado--neutra]="!p.vigente"
+          >
+            <app-icono [nombre]="p.vigente ? 'tilde' : 'cerrar'" />
+            {{ p.vigente ? 'Vigente' : 'No vigente' }}
+          </span>
+        </li>
+      } @empty {
+        <li class="pagina__vacio">No tenés pases.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="pagina__seccion" aria-labelledby="titulo-asistencias">
+    <h2 id="titulo-asistencias" class="pagina__subtitulo">Asistencias de los últimos 90 días</h2>
+    <ul class="pagina__lista">
+      @for (a of c.asistencias; track a.claseId) {
+        <li class="tarjeta">
+          <p class="pagina__resumen-titulo">{{ a.titulo }}</p>
+          <p class="pagina__suave">{{ cuando(a.inicio) }}</p>
+          <span
+            class="marca-estado"
+            [class.marca-estado--activa]="resultado(a.resultado).icono === 'exito'"
+          >
+            <app-icono [nombre]="resultado(a.resultado).icono" /> {{ resultado(a.resultado).texto }}
+          </span>
+        </li>
+      } @empty {
+        <li class="pagina__vacio">Sin asistencias registradas.</li>
+      }
+    </ul>
+  </section>
+}

@@ -1,0 +1,38 @@
+@if (store.cargando() && !inicio()) {
+  <p class="estado estado--cargando" role="status">Cargando…</p>
+} @else if (inicio(); as i) {
+  <h1 class="pagina__titulo">Hola, {{ i.nombre }}</h1>
+
+  <section class="pagina__seccion" aria-labelledby="titulo-proximo">
+    <h2 id="titulo-proximo" class="pagina__subtitulo">Tu próximo turno</h2>
+    @if (i.proximoTurno; as turno) {
+      <app-tarjeta-de-turno [turno]="turno" [telefono]="marca.marca()?.telefono" />
+    } @else {
+      <p class="pagina__vacio">No tenés turnos próximos.</p>
+    }
+    <a class="boton pagina__accion" routerLink="/portal/reservar">
+      <app-icono nombre="agregar" /> Reservar turno
+    </a>
+  </section>
+
+  <section class="pagina__seccion" aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen" class="visualmente-oculto">Resumen</h2>
+    <a class="tarjeta pagina__resumen" routerLink="/portal/tratamiento">
+      <span class="pagina__resumen-titulo">Tratamiento</span>
+      @if (avance(); as a) {
+        <span>{{ a.realizadas }} de {{ a.planificadas }} sesiones</span>
+      } @else {
+        <span class="pagina__suave">Sin tratamiento en curso</span>
+      }
+    </a>
+    <a class="tarjeta pagina__resumen" routerLink="/portal/clases">
+      <span class="pagina__resumen-titulo">Clases</span>
+      @if (proximaClase(); as clase) {
+        <span>Próxima: {{ clase }}</span>
+      }
+      <span [class.pagina__suave]="!i.creditosVigentes"
+        >{{ i.creditosVigentes }} créditos disponibles</span
+      >
+    </a>
+  </section>
+}

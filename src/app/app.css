@@ -261,3 +261,14 @@
   margin: 0;
   padding: 0;
 }
+
+/* Portal del paciente: trae su propio shell, sin la columna ni los márgenes del equipo. */
+.shell--portal {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell--portal .contenido {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}

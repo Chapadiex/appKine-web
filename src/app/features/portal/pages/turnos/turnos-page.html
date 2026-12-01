@@ -1,0 +1,55 @@
+<h1 class="pagina__titulo">Mis turnos</h1>
+
+<div class="pagina__pestanas" role="group" aria-label="Qué turnos ver">
+  <button
+    type="button"
+    class="pagina__pestana"
+    [attr.aria-pressed]="cuando() === 'PROXIMOS'"
+    (click)="elegir('PROXIMOS')"
+  >
+    Próximos
+  </button>
+  <button
+    type="button"
+    class="pagina__pestana"
+    [attr.aria-pressed]="cuando() === 'PASADOS'"
+    (click)="elegir('PASADOS')"
+  >
+    Anteriores
+  </button>
+</div>
+
+@if (cargando()) {
+  <p class="estado estado--cargando" role="status">Cargando turnos…</p>
+} @else if (error(); as e) {
+  <p class="estado estado--error" role="alert">{{ e }}</p>
+} @else if (turnos().length === 0) {
+  <div class="pagina__seccion">
+    <p class="pagina__vacio">
+      {{
+        cuando() === 'PROXIMOS'
+          ? 'No tenés turnos próximos.'
+          : 'No hay turnos en los últimos seis meses.'
+      }}
+    </p>
+  </div>
+} @else {
+  <ul class="pagina__lista">
+    @for (turno of turnos(); track turno.id) {
+      <li>
+        <app-tarjeta-de-turno
+          [turno]="turno"
+          [telefono]="marca.marca()?.telefono"
+          [ocupado]="cancelando() === turno.id"
+          (cancelar)="cancelar($event)"
+        />
+      </li>
+    }
+  </ul>
+}
+
+@if (cuando() === 'PROXIMOS') {
+  <a class="boton pagina__accion" routerLink="/portal/reservar"
+    ><app-icono nombre="agregar" /> Reservar turno</a
+  >
+}

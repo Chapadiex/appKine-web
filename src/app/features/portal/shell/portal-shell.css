@@ -1,0 +1,110 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: var(--color-superficie-sutil);
+}
+
+.portal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.portal__cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde-sutil);
+}
+
+.portal__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--alto-tocable);
+  color: var(--color-texto-fuerte);
+  font-weight: 600;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.portal__logo {
+  max-height: 2rem;
+  max-width: 6rem;
+  object-fit: contain;
+}
+
+.portal__inicial {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-acento);
+  color: var(--color-superficie);
+}
+
+.portal__centro {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal__cuenta {
+  display: grid;
+  place-items: center;
+  min-width: var(--alto-tocable);
+  min-height: var(--alto-tocable);
+  border-radius: var(--radio-pastilla);
+  color: var(--color-texto);
+}
+
+.portal__cuenta.activo {
+  background: var(--color-acento-claro);
+}
+
+.portal__contenido {
+  flex: 1;
+  padding: var(--esp-4);
+  /* Lugar para la navegación inferior fija. */
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+.portal__nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde-sutil);
+}
+
+.portal__destino {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-1);
+  min-height: 3.5rem;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  text-decoration: none;
+}
+
+.portal__destino.activo {
+  color: var(--color-acento);
+  font-weight: 600;
+}

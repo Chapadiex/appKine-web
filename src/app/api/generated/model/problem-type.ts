@@ -524,6 +524,32 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_MODELO_NO_DISPONIBLE = 'https://akine.app/problems/modelo-no-disponible',
 
-    HTTPS___AKINE_APP_PROBLEMS_SUGERENCIA_YA_RESPONDIDA = 'https://akine.app/problems/sugerencia-ya-respondida'
+    HTTPS___AKINE_APP_PROBLEMS_SUGERENCIA_YA_RESPONDIDA = 'https://akine.app/problems/sugerencia-ya-respondida',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_DOCUMENTO_NO_COINCIDE = 'https://akine.app/problems/portal-documento-no-coincide',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_SIN_ACCESO = 'https://akine.app/problems/portal-sin-acceso',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_APAGADO = 'https://akine.app/problems/portal-apagado',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_SIN_EMAIL = 'https://akine.app/problems/portal-sin-email',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_SIN_DOCUMENTO = 'https://akine.app/problems/portal-sin-documento',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_YA_ES_COLABORADOR = 'https://akine.app/problems/portal-ya-es-colaborador',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_ACCESO_EXISTENTE = 'https://akine.app/problems/portal-acceso-existente',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_INVITACION_EN_BLOQUE_EN_CURSO = 'https://akine.app/problems/portal-invitacion-en-bloque-en-curso',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_OFERTA_NO_RESERVABLE = 'https://akine.app/problems/portal-oferta-no-reservable',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_FUERA_DE_VENTANA = 'https://akine.app/problems/portal-fuera-de-ventana',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_TOPE_DE_TURNOS = 'https://akine.app/problems/portal-tope-de-turnos',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_CANCELACION_FUERA_DE_PLAZO = 'https://akine.app/problems/portal-cancelacion-fuera-de-plazo',
+
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_PLAN_SIN_SESIONES = 'https://akine.app/problems/portal-plan-sin-sesiones'
 }
 

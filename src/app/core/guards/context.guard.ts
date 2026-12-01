@@ -3,8 +3,26 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { DiaDeLaSede } from '../services/dia-de-la-sede';
 import { SessionService } from '../services/session.service';
-import { PARAM_VOLVER_A, RUTA_LOGIN, RUTA_SELECTOR_CONTEXTO } from '../models/rutas';
+import { PARAM_VOLVER_A, RUTA_LOGIN, RUTA_PORTAL, RUTA_SELECTOR_CONTEXTO } from '../models/rutas';
 import { trasRestaurarSesion } from './tras-restaurar-sesion';
+
+function esDelPortal(url: string): boolean {
+  return (
+    url === RUTA_PORTAL || url.startsWith(`${RUTA_PORTAL}/`) || url.startsWith(`${RUTA_PORTAL}?`)
+  );
+}
+
+/**
+ * Las rutas del portal del paciente: con contexto activo de rol `PACIENTE`. Cualquier otra cuenta
+ * vuelve a la raiz, donde la landing la manda a su inicio.
+ */
+export const pacienteGuard: CanActivateFn = (_ruta, estado) => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+  return trasRestaurarSesion(estado, () =>
+    session.esPaciente() ? true : router.createUrlTree(['/']),
+  );
+};
 
 /**
  * Sesion sin contexto elegido, al selector de Organizacion + Consultorio (DP-02).
@@ -35,8 +53,14 @@ export const contextGuard: CanActivateFn = (_ruta, estado) => {
     const situacion = session.estado();
 
     if (situacion === 'activa') {
+      // Un paciente no tiene nada que hacer en las pantallas del equipo: su lugar es el portal.
+      if (session.esPaciente() && !esDelPortal(estado.url)) {
+        return router.createUrlTree([RUTA_PORTAL]);
+      }
       // Ya con el contexto resuelto por la restauracion; se dispara y no se espera.
-      diaDeLaSede.cargar();
+      if (!session.esPaciente()) {
+        diaDeLaSede.cargar();
+      }
       return true;
     }
 

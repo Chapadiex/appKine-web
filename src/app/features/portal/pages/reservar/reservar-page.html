@@ -1,0 +1,99 @@
+@if (reservado(); as turno) {
+  <h1 class="pagina__titulo">¡Listo! Tu turno quedó reservado</h1>
+  <app-tarjeta-de-turno [turno]="turno" />
+  <a class="boton pagina__accion" routerLink="/portal/turnos">Ver mis turnos</a>
+} @else {
+  <h1 class="pagina__titulo">Reservar turno</h1>
+
+  @if (error(); as e) {
+    <p class="estado estado--error" role="alert">{{ e }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="estado estado--cargando" role="status">Cargando servicios…</p>
+  } @else if (ofertas().length === 0) {
+    <p class="pagina__vacio">
+      Por ahora tu centro no tiene servicios para reservar desde el portal. Podés pedir tu turno
+      llamando al centro.
+    </p>
+  } @else {
+    <section class="pagina__seccion" aria-labelledby="paso-servicio">
+      <h2 id="paso-servicio" class="pagina__subtitulo">1. Servicio</h2>
+      <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
+        @for (o of ofertas(); track o.ofertaId) {
+          <button
+            type="button"
+            class="opcion"
+            role="radio"
+            [attr.aria-checked]="oferta()?.ofertaId === o.ofertaId"
+            (click)="elegirOferta(o)"
+          >
+            <span class="opcion__titulo">{{ o.nombre }}</span>
+            <span class="opcion__detalle"
+              >{{ o.consultorioNombre }} · {{ o.duracionMinutos }} min</span
+            >
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (oferta()) {
+      <section class="pagina__seccion" aria-labelledby="paso-dia">
+        <h2 id="paso-dia" class="pagina__subtitulo">2. Día</h2>
+        @if (buscando()) {
+          <p class="estado estado--cargando" role="status">Buscando horarios…</p>
+        } @else if (dias().length === 0) {
+          <p class="pagina__vacio">
+            No hay horarios libres en los próximos días. Probá más adelante o llamá al centro.
+          </p>
+        } @else {
+          <div class="dias">
+            @for (d of dias(); track d.dia) {
+              <button
+                type="button"
+                class="dia"
+                [attr.aria-pressed]="dia() === d.dia"
+                (click)="elegirDia(d.dia)"
+              >
+                {{ d.etiqueta }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (dia() && horariosDelDia().length > 0) {
+      <section class="pagina__seccion" aria-labelledby="paso-horario">
+        <h2 id="paso-horario" class="pagina__subtitulo">3. Horario</h2>
+        <div class="horarios">
+          @for (h of horariosDelDia(); track h.desde + '-' + h.profesionalId) {
+            <button
+              type="button"
+              class="horario"
+              [attr.aria-pressed]="horario() === h"
+              (click)="elegirHorario(h)"
+            >
+              <span class="horario__hora">{{ hora(h) }}</span>
+              @if (h.profesionalNombre) {
+                <span class="horario__con">{{ h.profesionalNombre }}</span>
+              }
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (horario(); as h) {
+      <button
+        type="button"
+        class="boton pagina__accion"
+        [disabled]="enviando()"
+        (click)="confirmar()"
+      >
+        <app-icono nombre="tilde" />
+        {{ enviando() ? 'Reservando…' : 'Confirmar ' + hora(h) }}
+      </button>
+    }
+  }
+}

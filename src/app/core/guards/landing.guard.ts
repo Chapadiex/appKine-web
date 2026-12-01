@@ -5,6 +5,7 @@ import { catchError, map, of } from 'rxjs';
 import { RUTA_INICIO } from '../../layout/navegacion-principal/secciones';
 import { PlatformRoleStore } from '../services/platform-role.store';
 import { SessionService } from '../services/session.service';
+import { RUTA_PORTAL } from '../models/rutas';
 import { trasRestaurarSesion } from './tras-restaurar-sesion';
 
 /** La consola de la administración de plataforma (`features/platform`). */
@@ -31,6 +32,9 @@ export const landingGuard: CanActivateFn = (_ruta, estado) => {
   return trasRestaurarSesion(estado, () => {
     if (session.estado() === 'anonimo') {
       return true;
+    }
+    if (session.esPaciente()) {
+      return router.createUrlTree([RUTA_PORTAL]);
     }
     return rolDePlataforma.resolver().pipe(
       catchError(() => of(false)),

@@ -17,6 +17,7 @@
   [class.shell--sin-barra]="!conBarraLateral()"
   [class.shell--acceso]="esAcceso()"
   [class.shell--landing]="esLanding()"
+  [class.shell--portal]="esPortal()"
 >
   <!--
     La navegacion va DESPUES del skip link: el skip link tiene que seguir siendo el primer
@@ -41,7 +42,7 @@
       Pantallas de acceso (login, registro, contexto…): sin barra superior. El logo va arriba de la
       tarjeta y el pie lleva los enlaces de ayuda (diseño del canvas, 22/10/2026).
     -->
-    <header class="cabecera" [hidden]="esAcceso() || esLanding()">
+    <header class="cabecera" [hidden]="esAcceso() || esLanding() || esPortal()">
       <app-barra-superior-diferida [menuAbierto]="menuAbierto()" (alternarMenu)="alternarMenu()" />
     </header>
 
@@ -63,7 +64,7 @@
     </div>
 
     <!-- Prueba gratis (18/11/2026): dias que quedan, o solo lectura si termino. -->
-    @if (!esAcceso() && !esLanding()) {
+    @if (!esAcceso() && !esLanding() && !esPortal()) {
       <app-franja-de-prueba />
       <app-franja-de-solo-lectura />
     }
