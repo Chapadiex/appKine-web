@@ -130,7 +130,7 @@ export class CobrosPage {
     personaId: this.personaId(),
     persona: null,
     actual: 'cuenta-corriente',
-    masMigas: [{ etiqueta: 'Cuenta corriente', ruta: this.rutaCuenta() }],
+    masMigas: [{ etiqueta: 'Pagos y saldos', ruta: this.rutaCuenta() }],
   }));
 
   protected readonly medioEnPalabras = medioEnPalabras;

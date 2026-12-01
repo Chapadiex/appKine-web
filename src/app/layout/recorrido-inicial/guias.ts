@@ -86,8 +86,8 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
         objetivo: { selector: '.filtros-barra__principal' },
       },
       {
-        titulo: 'Entrá a su cuenta corriente',
-        texto: 'En la ficha, «Cuenta corriente» muestra lo que debe por cada atención o venta.',
+        titulo: 'Entrá a Pagos y saldos',
+        texto: 'En la ficha, «Pagos y saldos» muestra lo que debe por cada atención o venta.',
       },
       {
         titulo: 'Registrá el cobro',
@@ -155,6 +155,13 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
         titulo: 'Precios del plan',
         texto:
           'En cada plan cargás cuánto paga por cada actividad, para todas las sedes, y si querés un tope de sesiones por mes. El paciente paga la diferencia.',
+      },
+      {
+        titulo: 'O por reglas, en Coberturas',
+        texto:
+          'En Coberturas cargás el arancel de cada práctica y qué paga cada obra social (todo, un porcentaje o un monto). El coseguro del paciente sale solo.',
+        ruta: '/contratacion/coberturas',
+        objetivo: { selector: 'app-cabecera-de-pagina' },
       },
       {
         titulo: 'Que la actividad la acepte',

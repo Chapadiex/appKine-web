@@ -236,7 +236,7 @@ describe('PasesDePersonaPage', () => {
     expect(aviso?.titulo).toBe('Pase vendido');
     expect(aviso?.descripcion).toContain('"Pack Pilates 8": 8 creditos hasta el 29/11/2026');
     expect(aviso?.descripcion).toContain('Quedo una deuda de');
-    expect(aviso?.accion?.etiqueta).toBe('Cobrar desde la cuenta corriente');
+    expect(aviso?.accion?.etiqueta).toBe('Cobrar desde Pagos y saldos');
   });
 
   it('producto no vendible muestra el motivo del servidor', async () => {
@@ -263,7 +263,7 @@ describe('PasesDePersonaPage', () => {
     responderPases();
     await asentar(fixture);
     expect(textoDe(fixture)).not.toContain('Vender un pase');
-    expect(textoDe(fixture)).not.toContain('Cuenta corriente');
+    expect(textoDe(fixture)).not.toContain('Pagos y saldos');
     httpMock.expectNone((r) => r.url === `${BASE}/productos`);
   });
 
@@ -500,7 +500,7 @@ describe('PasesDePersonaPage', () => {
       await asentar(fixture);
       const texto = textoDe(fixture);
       expect(avisos()).toContain('Pase anulado. "Pack Pilates 8": su saldo se descarto.');
-      expect(avisos()).toContain('quedo anulada: no se borra, sigue en la cuenta corriente');
+      expect(avisos()).toContain('quedo anulada: no se borra, sigue en Pagos y saldos');
       // Un pase anulado ya no ofrece anularse ni ajustarse.
       expect(texto).not.toContain('Ajustar saldo');
       expect(boton(fixture, 'Anular Pack Pilates 8')).toBeNull();
@@ -522,7 +522,7 @@ describe('PasesDePersonaPage', () => {
     expect(avisos()).toContain('La venta no tenia deuda.');
   });
 
-  it('una deuda con cobros no deja anular y lleva a la cuenta corriente', async () => {
+  it('una deuda con cobros no deja anular y lleva a Pagos y saldos', async () => {
     const fixture = await montar([PASE], PRODUCTOS, ADMIN);
     clickear(fixture, 'Anular');
     escribir(fixture, '#anulacion-motivo', 'Vendido por error');
@@ -533,7 +533,7 @@ describe('PasesDePersonaPage', () => {
     await asentar(fixture);
     const texto = textoDe(fixture).replace(/\s+/g, ' ');
     expect(texto).toContain('la deuda de esta venta ya tiene cobros ($ 15.000,00 cobrados)');
-    expect(texto).toContain('Ir a la cuenta corriente');
+    expect(texto).toContain('Ir a Pagos y saldos');
   });
 
   it('ofrece anular solo lo que el backend marca anulable, y muestra los creditos usados', async () => {

@@ -30,14 +30,14 @@ export function avisoDeDevengo(devengo: DevengoDeClase | undefined): AvisoDeDeve
       return { texto: 'ya tenia la deuda de esta clase: no se genero otra.', aviso: false };
     case 'ANULADA':
       return {
-        texto: 'se anulo la deuda de la clase. No se borra: queda anulada en la cuenta corriente.',
+        texto: 'se anulo la deuda de la clase. No se borra: queda anulada en Pagos y saldos.',
         aviso: false,
       };
     case 'CON_COBROS':
       return {
         texto:
           'la deuda de la clase ya tiene cobros y sigue vigente. La asistencia quedo corregida ' +
-          'igual; para regularizar, se anula el cobro y después la deuda desde la cuenta corriente.',
+          'igual; para regularizar, se anula el cobro y después la deuda desde Pagos y saldos.',
         aviso: true,
       };
     case 'SIN_PRECIO':

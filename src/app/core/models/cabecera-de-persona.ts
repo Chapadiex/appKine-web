@@ -124,7 +124,7 @@ export function modeloDeCabeceraDePersona(
     );
   }
   if (actual === 'cuenta-corriente' || tiene(PERMISO_COBRO_REGISTER)) {
-    pestanas.push({ etiqueta: 'Cuenta corriente', ruta: `${rutaFicha}/cuenta-corriente` });
+    pestanas.push({ etiqueta: 'Pagos y saldos', ruta: `${rutaFicha}/cuenta-corriente` });
   }
   if (actual === 'pases' || tiene(PERMISO_PASE_READ)) {
     pestanas.push({ etiqueta: 'Pases', ruta: `${rutaFicha}/pases` });

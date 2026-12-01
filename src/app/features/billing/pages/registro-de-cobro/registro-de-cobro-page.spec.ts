@@ -329,7 +329,7 @@ describe('RegistroDeCobroPage', () => {
   // -------------------------------------------------------------------------------------
 
   describe('modo prepago (E-6)', () => {
-    it('manda un anticipo puro con el turno, sin leer la cuenta corriente', async () => {
+    it('manda un anticipo puro con el turno, sin leer Pagos y saldos', async () => {
       const fixture = await montarPrepago();
 
       expect(texto(fixture)).toContain('Registrar un prepago');

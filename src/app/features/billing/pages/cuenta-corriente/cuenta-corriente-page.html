@@ -1,4 +1,4 @@
-<app-cabecera-de-ficha [modelo]="cabecera()" titulo="Cuenta corriente">
+<app-cabecera-de-ficha [modelo]="cabecera()" titulo="Pagos y saldos">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
       Lo que esta persona debe en <b>todo el centro</b>, no solo en esta sede: una deuda es una sola
@@ -32,7 +32,7 @@
 </app-cabecera-de-ficha>
 
 @if (mensajeError(); as mensaje) {
-  <app-alerta tipo="error" titulo="No se pudo cargar la cuenta corriente">
+  <app-alerta tipo="error" titulo="No se pudo cargar Pagos y saldos">
     <p>{{ mensaje }}</p>
     <p class="alerta__acciones">
       @if (faltaContexto()) {
@@ -69,7 +69,7 @@
     </app-filtros>
 
     @if (cargando()) {
-      <p class="estado estado--cargando">Cargando la cuenta corriente…</p>
+      <p class="estado estado--cargando">Cargando pagos y saldos…</p>
     }
 
     @if (vacia()) {
@@ -351,7 +351,7 @@
         @if (recargable()) {
           <p class="alerta__acciones">
             <button type="button" class="boton boton--secundario" (click)="cargar()">
-              Recargar la cuenta corriente
+              Recargar Pagos y saldos
             </button>
           </p>
         }
@@ -406,7 +406,7 @@
               class="boton boton--secundario"
               (click)="recargarTrasImputacion()"
             >
-              Recargar la cuenta corriente
+              Recargar Pagos y saldos
             </button>
           </p>
         </app-alerta>

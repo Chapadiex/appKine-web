@@ -391,7 +391,7 @@ describe('CuentaCorrientePage', () => {
       'Ir a los pases de la persona',
     );
     // No es un dato viejo: recargar no lo destraba.
-    expect(rotulosDeBoton(fixture)).not.toContain('Recargar la cuenta corriente');
+    expect(rotulosDeBoton(fixture)).not.toContain('Recargar Pagos y saldos');
   });
 
   it('ante obligacion-already-anulada no lo trata como una falla, y ofrece recargar', async () => {
@@ -403,7 +403,7 @@ describe('CuentaCorrientePage', () => {
 
     // El estado buscado ya esta: reintentar la misma anulacion no aporta nada.
     expect(texto(fixture)).toContain('ya estaba anulada');
-    expect(rotulosDeBoton(fixture)).toContain('Recargar la cuenta corriente');
+    expect(rotulosDeBoton(fixture)).toContain('Recargar Pagos y saldos');
   });
 
   it('ante concurrent-modification dice que no se piso nada y manda a recargar', async () => {
@@ -414,7 +414,7 @@ describe('CuentaCorrientePage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('No se piso nada');
-    expect(rotulosDeBoton(fixture)).toContain('Recargar la cuenta corriente');
+    expect(rotulosDeBoton(fixture)).toContain('Recargar Pagos y saldos');
   });
 
   // -------------------------------------------------------------------------------------
@@ -534,7 +534,7 @@ describe('CuentaCorrientePage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture)).toContain('ya no alcanza');
-    expect(rotulosDeBoton(fixture)).toContain('Recargar la cuenta corriente');
+    expect(rotulosDeBoton(fixture)).toContain('Recargar Pagos y saldos');
   });
 
   // -------------------------------------------------------------------------------------

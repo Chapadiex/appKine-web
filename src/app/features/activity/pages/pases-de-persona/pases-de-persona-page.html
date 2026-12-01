@@ -7,7 +7,7 @@
     </p>
   </app-ayuda>
   <div cabeceraAcciones *akinePermiso="permisoCobro">
-    <a class="boton boton--secundario" [routerLink]="rutaCuentaCorriente()">Cuenta corriente</a>
+    <a class="boton boton--secundario" [routerLink]="rutaCuentaCorriente()">Pagos y saldos</a>
   </div>
 </app-cabecera-de-ficha>
 
@@ -18,7 +18,7 @@
       <app-ayuda titulo="Vender un pase">
         <p>
           Vender crea el pase con sus creditos y una deuda a nombre de la persona. No cobra: el pago
-          se registra después, desde la cuenta corriente.
+          se registra después, desde Pagos y saldos.
         </p>
       </app-ayuda>
     </div>
@@ -514,7 +514,7 @@
         @if (fallo.causa === 'pase-con-cobros') {
           <p class="alerta__acciones" *akinePermiso="permisoCobro">
             <a class="boton boton--secundario" [routerLink]="rutaCuentaCorriente()"
-              >Ir a la cuenta corriente</a
+              >Ir a Pagos y saldos</a
             >
           </p>
         }
@@ -526,7 +526,7 @@
       [mostrarTitulo]="false"
       etiqueta="Motivo de la anulacion"
       ayuda="El pase pasa a Anulado y su saldo se descarta. La deuda de la venta queda anulada, no
-        borrada: sigue en la cuenta corriente como anulada, con este motivo. Solo se anula un pase
+        borrada: sigue en Pagos y saldos como anulada, con este motivo. Solo se anula un pase
         sin creditos usados y cuya deuda no tenga cobros."
       textoError="El motivo es obligatorio para anular un pase."
       textoConfirmar="Anular pase"
