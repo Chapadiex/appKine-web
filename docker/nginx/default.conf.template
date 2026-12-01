@@ -161,6 +161,22 @@ server {
     # con el nonce anterior, y la CSP bloquearia sus propios estilos y scripts. Sigue siendo el
     # archivo que apunta a los nombres con hash del despliegue vigente, asi que tampoco se
     # cachea sin pedirlo de nuevo.
+    # PWA (portal del paciente): el service worker se revalida siempre y no cae en el fallback a
+    # index.html (un 200 con HTML lo registraria roto); el manifest con su Content-Type propio.
+    location = /sw.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        types { application/javascript js; }
+        try_files $uri =404;
+    }
+
+    location = /manifest.webmanifest {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        types { application/manifest+json webmanifest; }
+        try_files $uri =404;
+    }
+
     location = /index.html {
         include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "no-store" always;

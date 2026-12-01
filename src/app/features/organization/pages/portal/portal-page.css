@@ -1,0 +1,33 @@
+.portal-config {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.portal-config fieldset {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.portal-config legend {
+  margin-bottom: var(--esp-2);
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+}
+
+.portal-config__reglas {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--alto-tocable);
+}
+
+.portal-config__sede {
+  color: var(--color-texto-suave);
+}

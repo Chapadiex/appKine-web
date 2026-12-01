@@ -153,6 +153,14 @@ export function traducirErrorInvitacion(error: unknown): ErrorInvitacion {
       return { mensaje: MENSAJE_VENCIDA, causa: 'vencida', segundosDeEspera: 0 };
     case 'invitacion-ya-resuelta':
       return { mensaje: MENSAJE_YA_RESUELTA, causa: 'ya-resuelta', segundosDeEspera: 0 };
+    case 'portal-documento-no-coincide':
+      // Portal del paciente: no dice si falta o no coincide, igual que el backend.
+      return {
+        mensaje:
+          'El documento no coincide con el que tiene cargado el centro. Revisalo; si sigue sin coincidir, consultá con tu centro.',
+        causa: 'validacion',
+        segundosDeEspera: 0,
+      };
     case 'colaborador-ya-vinculado':
       return { mensaje: MENSAJE_YA_VINCULADO, causa: 'ya-vinculado', segundosDeEspera: 0 };
     case 'plan-limit-exceeded':

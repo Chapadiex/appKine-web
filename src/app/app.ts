@@ -8,6 +8,7 @@ import {
   Injector,
   ViewContainerRef,
   afterNextRender,
+  isDevMode,
   computed,
   effect,
   inject,
@@ -104,6 +105,11 @@ export class App {
     let destruido = false;
     inject(DestroyRef).onDestroy(() => (destruido = true));
     afterNextRender(() => {
+      // PWA (portal del paciente): un service worker mínimo, sin caché de datos (public/sw.js).
+      // Solo en producción: en desarrollo interferiría con la recarga en caliente.
+      if (!isDevMode() && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      }
       // La barra lateral: hasta que llega, el shell se dibuja sin su columna (`conBarraLateral`).
       import('./layout/navegacion-principal/navegacion-principal').then(
         (m) => {

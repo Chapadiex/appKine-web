@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { OfertaElegibleDelPortalResponse } from './oferta-elegible-del-portal-response';
 
 
 /**
@@ -37,6 +38,10 @@ export interface ConfiguracionDelPortalResponse {
      * Turnos futuros reservados desde el portal que un paciente puede tener a la vez
      */
     maxTurnosFuturos?: number;
+    /**
+     * Ofertas individuales activas del centro, para elegir cuales son reservables
+     */
+    ofertasElegibles?: Array<OfertaElegibleDelPortalResponse>;
     /**
      * Ofertas que el paciente puede reservar desde el portal
      */

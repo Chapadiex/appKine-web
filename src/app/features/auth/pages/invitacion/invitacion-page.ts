@@ -34,7 +34,12 @@ type Estado =
   | { readonly tipo: 'cargando' }
   | { readonly tipo: 'error'; readonly mensaje: string; readonly causa: CausaInvitacion }
   | { readonly tipo: 'listo'; readonly invitacion: InvitacionPreviewResponse }
-  | { readonly tipo: 'aceptada'; readonly cuentaCreada: boolean; readonly administra: boolean }
+  | {
+      readonly tipo: 'aceptada';
+      readonly cuentaCreada: boolean;
+      readonly administra: boolean;
+      readonly paciente?: boolean;
+    }
   | { readonly tipo: 'rechazada' };
 
 /**
@@ -133,6 +138,14 @@ export class InvitacionPage {
    * administrador. A esa persona se le da la bienvenida, no se la invita "a colaborar".
    */
   protected readonly administra = computed(() => this.invitacion()?.roleCode === 'ORG_ADMIN');
+  /** Portal del paciente: se pide el documento y no se habla de "sumarse al equipo". */
+  protected readonly esPaciente = computed(() => {
+    const actual = this.estado();
+    return actual.tipo === 'aceptada'
+      ? actual.paciente === true
+      : this.invitacion()?.roleCode === 'PACIENTE';
+  });
+  protected readonly documentoFaltante = signal(false);
 
   /**
    * La ilustración según lo que contrató el centro (19/11/2026): una persona sola para
@@ -253,6 +266,16 @@ export class InvitacionPage {
 
     const cuerpo: AcceptInvitacionRequest = { token };
 
+    if (this.esPaciente()) {
+      const documento = this.formularioAlta.controls.numeroDocumento.value.trim();
+      this.documentoFaltante.set(documento === '');
+      if (documento === '') {
+        this.enfocar('#invitacion-documento-paciente');
+        return;
+      }
+      cuerpo.numeroDocumento = documento;
+    }
+
     if (this.invitacion()?.perfil) {
       this.formularioAlta.controls.nombre.setValidators([textoRequerido]);
       this.formularioAlta.controls.apellido.setValidators([textoRequerido]);
@@ -332,6 +355,7 @@ export class InvitacionPage {
           tipo: 'aceptada',
           cuentaCreada: respuesta.cuentaCreada === true,
           administra: this.administra(),
+          paciente: this.esPaciente(),
         });
       },
       error: (error: unknown) => {

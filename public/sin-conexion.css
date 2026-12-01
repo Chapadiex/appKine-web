@@ -1,0 +1,31 @@
+/* Página sin conexión: se sirve desde el service worker, sin la app ni sus tokens. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1.5rem;
+  background: Canvas;
+  color: CanvasText;
+}
+
+main {
+  max-width: 24rem;
+  text-align: center;
+}
+
+a {
+  display: inline-block;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  background: LinkText;
+  color: Canvas;
+  text-decoration: none;
+  font-weight: 600;
+}

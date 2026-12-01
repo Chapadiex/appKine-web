@@ -107,6 +107,12 @@
             @if (requiereRegistro()) {
               <p class="acceso-texto">Creá tu cuenta y después entrá para configurar tu centro.</p>
             }
+          } @else if (esPaciente()) {
+            <h1 id="titulo-invitacion">Tu portal de paciente</h1>
+            <p class="acceso-texto">
+              <b>{{ datos.organizacionNombre }}</b> te da acceso a su portal: tus turnos, tu
+              tratamiento y tus clases, desde el teléfono.
+            </p>
           } @else {
             <h1 id="titulo-invitacion">Te invitaron a AKINE</h1>
             <p class="acceso-texto">
@@ -114,11 +120,14 @@
             </p>
           }
 
-          <!-- El correo de la cuenta que se crea, bien a la vista: es lo que hay que confirmar. -->
-          <div class="invitacion__correo">
-            <span class="invitacion__correo-rotulo">Tu cuenta</span>
-            <span class="invitacion__correo-valor">{{ datos.email }}</span>
-          </div>
+          <!-- El correo de la cuenta que se crea, bien a la vista: es lo que hay que confirmar.
+               Para un paciente no viaja: todavía no probó que es esa persona. -->
+          @if (datos.email) {
+            <div class="invitacion__correo">
+              <span class="invitacion__correo-rotulo">Tu cuenta</span>
+              <span class="invitacion__correo-valor">{{ datos.email }}</span>
+            </div>
+          }
           @if (datos.consultorioNombre) {
             <dl class="invitacion__datos">
               <dt>Sede</dt>
@@ -140,6 +149,24 @@
             <app-alerta tipo="error" titulo="No pudimos responder la invitación">
               <p>{{ mensaje }}</p>
             </app-alerta>
+          }
+
+          @if (esPaciente()) {
+            <div class="campo">
+              <label for="invitacion-documento-paciente">Tu número de documento</label>
+              <input
+                id="invitacion-documento-paciente"
+                inputmode="numeric"
+                autocomplete="off"
+                formControlName="numeroDocumento"
+                [attr.aria-invalid]="documentoFaltante()"
+                aria-describedby="ayuda-documento-paciente"
+              />
+              <p id="ayuda-documento-paciente" class="ayuda">
+                Lo pedimos para confirmar que sos vos. Tiene que coincidir con el que tiene cargado
+                el centro.
+              </p>
+            </div>
           }
 
           @if (datos.perfil) {
@@ -326,9 +353,16 @@
     @case ('aceptada') {
       <div class="invitacion__listo">
         <h1 id="titulo-invitacion">
-          {{ aceptoAdministrar() ? 'Tu cuenta está lista' : 'Ya sos parte del equipo' }}
+          {{
+            aceptoAdministrar() || esPaciente() ? 'Tu cuenta está lista' : 'Ya sos parte del equipo'
+          }}
         </h1>
-        @if (cuentaReciencreada()) {
+        @if (esPaciente()) {
+          <p class="acceso-texto">
+            Entrá con tu correo y tu contraseña para ver tus turnos. Desde el teléfono podés
+            instalar el portal como una app.
+          </p>
+        } @else if (cuentaReciencreada()) {
           <p class="acceso-texto">
             Tu cuenta quedó creada y activa. Entrá con tu correo y la contraseña que acabás de
             elegir.

@@ -385,6 +385,7 @@ export * from './ocupacion-response';
 export * from './ocurrencia-elegida';
 export * from './ocurrencia-omitida-de-serie';
 export * from './ocurrencia-prevista';
+export * from './oferta-elegible-del-portal-response';
 export * from './oferta-response';
 export * from './opcion-de-aclaracion-response';
 export * from './opcion-de-persona-del-asistente';

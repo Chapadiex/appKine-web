@@ -51,6 +51,7 @@ import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore, OpcionesDeAviso } from '../../../../core/services/avisos.store';
+import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
 
 /** Confirmacion abierta sobre la ficha. Solo una a la vez. */
 type TipoDeBaja = 'persona' | 'perfil';
@@ -120,6 +121,7 @@ interface ConteoPorCategoria {
   selector: 'app-ficha-de-persona-page',
   imports: [
     AccionesDeFila,
+    AccesoAlPortal,
     Alerta,
     Ayuda,
     Icono,
@@ -144,6 +146,7 @@ export class FichaDePersonaPage {
 
   /** De la ruta. `withComponentInputBinding` lo liga solo. */
   readonly personaId = input.required<string>();
+  protected readonly personaIdNumerico = computed(() => Number(this.personaId()));
 
   protected readonly permisoManage = PERMISO_PACIENTE_MANAGE;
   protected readonly permisoCobro = PERMISO_COBRO_REGISTER;

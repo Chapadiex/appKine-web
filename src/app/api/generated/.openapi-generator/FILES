@@ -561,6 +561,7 @@ model/ocupacion-response.ts
 model/ocurrencia-elegida.ts
 model/ocurrencia-omitida-de-serie.ts
 model/ocurrencia-prevista.ts
+model/oferta-elegible-del-portal-response.ts
 model/oferta-response.ts
 model/opcion-de-aclaracion-response.ts
 model/opcion-de-persona-del-asistente.ts
