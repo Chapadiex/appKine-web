@@ -447,7 +447,8 @@ export class RecorridoInicial {
     this.pasos.set(pasos ? pasos.map((p) => this.pasoDeTarea(p)) : this.armarPasos());
     this.entrar();
     // Puede pedirse justo antes de cambiar de pantalla: se vuelve a medir cuando ya se dibujó.
-    setTimeout(() => this.medir(), 600);
+    const intento = this.intento;
+    setTimeout(() => this.medirSiSigue(intento), 600);
     afterNextRender(
       () => this.tarjeta()?.nativeElement.querySelector<HTMLElement>('.boton:last-child')?.focus(),
       { injector: this.injector },
@@ -533,9 +534,11 @@ export class RecorridoInicial {
     if (paso?.grupo && !paso.grupo.open) {
       paso.grupo.open = true;
     }
-    // El grupo se despliega con una transición corta: se mide ahora y cuando termina.
-    requestAnimationFrame(() => this.medir());
-    setTimeout(() => this.medir(), 260);
+    // Se mide ya, para no dejar en pantalla el resaltado del paso anterior hasta el próximo cuadro,
+    // y otra vez cuando termina la transición corta con la que se despliega el grupo.
+    this.medir();
+    requestAnimationFrame(() => this.medirSiSigue(intento));
+    setTimeout(() => this.medirSiSigue(intento), 260);
   }
 
   /** La pantalla carga sus datos después de navegar: busca lo marcado un rato antes de rendirse. */
@@ -557,6 +560,13 @@ export class RecorridoInicial {
     const grupo = this.paso()?.grupo;
     if (grupo) {
       grupo.open = false;
+    }
+  }
+
+  /** Una medición diferida no pisa el resaltado si mientras tanto se cambió de paso o se cerró. */
+  private medirSiSigue(intento: number): void {
+    if (intento === this.intento) {
+      this.medir();
     }
   }
 

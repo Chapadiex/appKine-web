@@ -97,6 +97,23 @@ describe('RecorridoInicial', () => {
     expect(anfitrion.querySelector('.recorrido__velo')).not.toBeNull();
   });
 
+  it('al pasar a un paso que sólo explica, el resaltado anterior se va en el acto', async () => {
+    pasos.mostrarGuias();
+    await estabilizar();
+    boton('Dar un turno').click();
+    await estabilizar(200);
+    expect(anfitrion.querySelector('.recorrido__resaltado')).not.toBeNull();
+
+    // Sin esperar el próximo cuadro: en una máquina cargada puede tardar más que lo que mira la persona.
+    boton('Siguiente').click();
+    fixture.detectChanges();
+    expect(anfitrion.querySelector('.recorrido__resaltado')).toBeNull();
+
+    // Las mediciones que la guía dejó programadas no lo vuelven a poner.
+    await estabilizar(700);
+    expect(anfitrion.querySelector('.recorrido__resaltado')).toBeNull();
+  });
+
   it('una guía por tarea lleva a su pantalla, marca el botón y avanza hasta el final', async () => {
     const router = TestBed.inject(Router);
     pasos.mostrarGuias();
