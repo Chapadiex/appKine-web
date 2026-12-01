@@ -82,6 +82,13 @@ export const PLANES: readonly Plan[] = [
   },
 ];
 
+/** Los topes de cada plan, cortos: entran en un renglón y la tarjeta del plan no cambia de alto. */
+export const TOPES_EN_UNA_LINEA: Record<CodigoDePlan, string> = {
+  base: '1 sede · 2 profesionales · 20 pacientes',
+  crecimiento: 'Hasta 3 sedes · 6 profesionales · 60 pacientes',
+  red: 'Sedes a convenir · profesionales y pacientes sin tope',
+};
+
 const PLAN_POR_SEDES: Record<CantidadDeSedes, CodigoDePlan> = {
   una: 'base',
   'hasta-tres': 'crecimiento',

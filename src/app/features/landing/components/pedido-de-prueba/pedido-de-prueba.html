@@ -17,8 +17,21 @@
     </p>
   </div>
 } @else {
-  <h3 class="pedido__titulo" id="pedido-titulo">Pedí tu prueba</h3>
-  <p class="pedido__bajada">Los campos con <span aria-hidden="true">*</span> son obligatorios.</p>
+  <div class="pedido__encabezado">
+    <h3 class="pedido__titulo" id="pedido-titulo">Pedí tu prueba</h3>
+    <p class="pedido__bajada">Los campos con <span aria-hidden="true">*</span> son obligatorios.</p>
+    <!-- En escritorio el aviso ocupa el lugar de este encabezado: el formulario no se mueve. -->
+    @if (actual.tipo === 'error') {
+      <app-alerta class="pedido__aviso" tipo="error" [titulo]="actual.titulo">
+        <p>
+          {{ actual.mensaje }}
+          @if (espera.activa()) {
+            Podés volver a enviar en {{ espera.segundos() }} segundos.
+          }
+        </p>
+      </app-alerta>
+    }
+  </div>
 
   <form
     class="pedido"
@@ -28,15 +41,6 @@
     novalidate
     aria-labelledby="pedido-titulo"
   >
-    @if (actual.tipo === 'error') {
-      <app-alerta tipo="error" [titulo]="actual.titulo">
-        <p>{{ actual.mensaje }}</p>
-        @if (espera.activa()) {
-          <p>Podés volver a enviar en {{ espera.segundos() }} segundos.</p>
-        }
-      </app-alerta>
-    }
-
     <div class="campo campo--3">
       <label for="pedido-nombre"
         >Nombre <span class="pedido__requerido" aria-hidden="true">*</span></label
@@ -101,7 +105,7 @@
       @if (mostrarError('email')) {
         <p class="campo__error pedido__error" id="pedido-email-error">
           <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-          >{{ errorDelServidor('email') ?? 'Escribí un correo válido: ahí te mandamos el acceso.' }}
+          >{{ errorDelServidor('email') ?? 'Escribí un correo válido.' }}
         </p>
       }
     </div>
@@ -236,7 +240,7 @@
       <textarea
         id="pedido-comentario"
         name="comentario"
-        rows="3"
+        rows="2"
         formControlName="comentario"
         [attr.maxlength]="maximoComentario"
         [attr.aria-invalid]="mostrarError('comentario')"
@@ -270,25 +274,25 @@
       />
     </div>
 
-    <div class="campo campo--12">
+    <p class="visualmente-oculto" aria-live="polite">{{ anuncio() }}</p>
+
+    <!-- Los términos y el botón en la misma fila. -->
+    <div class="pedido__cierre">
       <app-terminos-del-alta
         [terminos]="terminos"
         prefijo="pedido"
         accion="pedir la prueba"
         [mostrarError]="faltanTerminos()"
       />
-    </div>
-
-    <p class="visualmente-oculto" aria-live="polite">{{ anuncio() }}</p>
-
-    <div class="pedido__acciones">
-      <button type="submit" class="boton boton--grande" [disabled]="bloqueado()">
-        @if (enviando()) {
-          Enviando el pedido&hellip;
-        } @else {
-          Pedir la prueba gratis
-        }
-      </button>
+      <div class="pedido__acciones">
+        <button type="submit" class="boton boton--grande" [disabled]="bloqueado()">
+          @if (enviando()) {
+            Enviando el pedido&hellip;
+          } @else {
+            Pedir la prueba gratis
+          }
+        </button>
+      </div>
     </div>
   </form>
 }

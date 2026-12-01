@@ -2,15 +2,12 @@
   display: block;
 }
 
-/* El pie cierra con el azul noche de la banda de IA. */
+/* El pie de las páginas secundarias: banda blanca, como el de la portada. */
 .pie {
-  padding-block: var(--esp-9) clamp(2rem, 1.5rem + 2vw, 3.5rem);
-  background: var(--color-banda-fondo);
-  color: var(--color-banda-texto);
-}
-
-.pie .logo {
-  color: var(--color-banda-texto);
+  padding-block: var(--esp-9) clamp(2rem, 1.5rem + 2vw, 3rem);
+  border-block-start: var(--borde-fino) solid var(--lp-ink-100);
+  background: var(--lp-ink-0);
+  color: var(--lp-ink-500);
 }
 
 .pie__fila {
@@ -20,13 +17,16 @@
   gap: var(--esp-8);
 }
 
+/* La frase de la marca en dos renglones: los enlaces entran al lado, en la misma fila. */
 .pie__marca p {
+  max-width: 20rem;
   margin: var(--esp-4) 0 0;
+  text-wrap: pretty;
 }
 
 .pie__marca p,
 .pie__enlaces span {
-  color: var(--color-banda-texto-suave);
+  color: var(--lp-ink-400);
   font-size: var(--tipo-sm);
 }
 
@@ -38,21 +38,15 @@
   font-size: var(--tipo-sm);
 }
 
-.pie a:focus-visible {
-  outline-color: var(--color-banda-acento);
-}
-
 .pie__enlaces a {
-  color: inherit;
+  color: var(--lp-ink-500);
   font-weight: var(--peso-medio);
   text-decoration: none;
   text-underline-offset: 0.3em;
+  transition: color 160ms ease;
 }
 
 .pie__enlaces a:hover {
+  color: var(--lp-primary-700);
   text-decoration: underline;
-}
-
-.pie__marca p {
-  text-wrap: pretty;
 }

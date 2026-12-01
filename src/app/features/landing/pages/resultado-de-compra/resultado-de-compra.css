@@ -4,8 +4,10 @@
   display: grid;
   justify-items: start;
   gap: var(--esp-5);
+  width: 100%;
   max-width: 40rem;
   margin-inline: auto;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
   line-height: 1.55;
 }
 
@@ -19,8 +21,8 @@
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: var(--color-landing-menta-tinte);
-  color: var(--color-landing-menta);
+  background: var(--lp-primary-100);
+  color: var(--lp-primary-700);
   font-size: 1.5rem;
 }
 
@@ -50,9 +52,10 @@
 
 .resultado-compra__situacion {
   color: var(--color-texto-fuerte);
+  font-family: var(--lp-fuente-titulo);
   font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
-  font-weight: var(--peso-fuerte);
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -71,16 +74,15 @@
 .resultado-compra__accion {
   min-height: 3rem;
   padding-inline: var(--esp-8);
-  border-radius: var(--radio-pastilla);
+  border-radius: 8px;
 }
 
-/* Página corta: el pie queda abajo y no aparece el fondo de la app debajo. */
-.prueba-pagina {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+/* El botón principal lleva el degradé de la marca, como en la portada. */
+.resultado-compra__accion:not(.boton--secundario) {
+  border-color: transparent;
+  background-image: var(--lp-degrade);
 }
 
-.cuerpo {
-  flex: 1;
+.resultado-compra__accion:not(.boton--secundario):hover {
+  filter: brightness(1.07);
 }
