@@ -432,18 +432,17 @@ export class SuscripcionDeCentroPage implements OnInit {
    */
   protected periodoDeFila(
     centro: PlatformOrganizationResponse,
-  ): { titulo: string; desde: string; hasta: string } | null {
+  ): { meses: string; desde: string; hasta: string } | null {
     if (centro.status === 'PRUEBA' && centro.pruebaHasta) {
       return {
-        titulo: 'Prueba gratis',
+        meses: 'Prueba',
         desde: this.fechaDeFin(centro.createdAt),
         hasta: this.fechaDeFin(centro.pruebaHasta),
       };
     }
     if (!centro.pagadoHasta) return null;
-    const meses = centro.mesesDelPeriodo;
     return {
-      titulo: meses ? `${meses} ${meses === 1 ? 'mes' : 'meses'}` : 'Período pagado',
+      meses: centro.mesesDelPeriodo ? String(centro.mesesDelPeriodo) : '—',
       desde: centro.periodoDesde ? this.fechaDeFin(centro.periodoDesde) : '—',
       hasta: this.fechaDeFin(centro.pagadoHasta),
     };

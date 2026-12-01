@@ -308,18 +308,16 @@
   width: 100%;
 }
 
-/* Período de la suscripción: duración arriba, desde y hasta debajo (01/12/2026). */
+/* Período de la suscripción: desde y hasta, uno debajo del otro (01/12/2026). Los meses van en su columna. */
 .periodo {
   white-space: nowrap;
 }
 
-.periodo__titulo {
-  display: block;
-  font-weight: var(--peso-fuerte);
-}
-
 .periodo__fecha {
   display: block;
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-xs);
+}
+
+.tabla__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
