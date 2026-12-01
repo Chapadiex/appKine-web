@@ -69,9 +69,10 @@ describe('Prueba', () => {
       'prueba-ia=si',
     ]);
     expect(texto(raiz.querySelector('.elegir__nota'))).toContain('Plan Consultorio');
-    expect(texto(raiz.querySelector('.compra-total__usd'))).toBe('US$ 0');
-    // 65 del plan con los dos servicios + 15 de la IA.
-    expect(texto(raiz.querySelector('.compra-total__notas'))).toContain('US$ 80 por mes');
+    // El número grande es lo que se paga por mes al terminar: 65 del plan con los dos servicios + 15 de la IA.
+    expect(texto(raiz.querySelector('.compra-total__rotulo'))).toBe('Después de la prueba');
+    expect(texto(raiz.querySelector('.compra-total__usd'))).toBe('US$ 80');
+    expect(texto(raiz.querySelector('.compra-total__notas'))).toContain('Hoy no pagás nada');
     // El plan se arma en la tarjeta: el formulario no lo vuelve a preguntar.
     expect(raiz.querySelector('#pedido-sedes')).toBeNull();
     expect(raiz.querySelector('#pedido-nombre')).not.toBeNull();
@@ -86,7 +87,7 @@ describe('Prueba', () => {
       'prueba-ia=no',
     ]);
     expect(texto(raiz.querySelector('.elegir__nota'))).toContain('Plan Inicial');
-    expect(texto(raiz.querySelector('.compra-total__notas'))).toContain('US$ 15 por mes');
+    expect(texto(raiz.querySelector('.compra-total__usd'))).toBe('US$ 15');
   });
 
   it('cambiar una opción actualiza el plan y la dirección', async () => {
@@ -110,6 +111,7 @@ describe('Prueba', () => {
   it('sin precios no promete un monto para después', async () => {
     const raiz = await abrir('/prueba', null);
 
+    expect(texto(raiz.querySelector('.compra-total__usd'))).toBe('US$ 0');
     const notas = texto(raiz.querySelector('.compra-total__notas'));
     expect(notas).not.toContain('US$');
     expect(notas).toContain('elegís si seguís');
