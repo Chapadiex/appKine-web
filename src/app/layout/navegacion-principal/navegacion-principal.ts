@@ -19,10 +19,7 @@ import { ContadoresDePlataformaStore } from '../../core/services/contadores-de-p
 import { MarcaStore } from '../../core/services/marca.store';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { PlatformRoleStore } from '../../core/services/platform-role.store';
-import {
-  RUTA_INICIO_DE_PLATAFORMA,
-  RUTA_SOLICITUDES_DE_PLATAFORMA,
-} from '../../features/platform/models/rutas-de-plataforma';
+import { RUTA_INICIO_DE_PLATAFORMA } from '../../features/platform/models/rutas-de-plataforma';
 import {
   GRUPOS,
   GRUPOS_DE_PLATAFORMA,
@@ -92,8 +89,6 @@ export class NavegacionPrincipal {
     () => this.tenant.context()?.organizationName ?? '',
   );
 
-  protected readonly rutaPlataforma = RUTA_SOLICITUDES_DE_PLATAFORMA;
-  protected readonly seccionPlataforma = SECCION_PLATAFORMA;
   protected readonly esAdminDePlataforma = this.rolDePlataforma.esAdminDePlataforma;
 
   private readonly hayContexto = computed(
@@ -106,23 +101,12 @@ export class NavegacionPrincipal {
    * cambio, se piden apenas hay contexto: es lo que adelanta.
    */
   /**
-   * Consola de plataforma sin centro elegido (19/11/2026): la barra muestra sus grupos. Antes la
-   * consola quedaba sin barra y se recorria con pestañas sueltas.
+   * Consola de plataforma (19/11/2026): la barra muestra sus grupos. Desde el 01/12/2026 la cuenta
+   * de plataforma no trabaja en ningun centro, asi que es siempre este modo: tenga o no contexto y
+   * este en la pantalla que este (su perfil, el catalogo de servicios). Sin "Elegir centro".
    */
   protected readonly modoPlataforma = computed(
-    () =>
-      (!this.hayContexto() || this.enRutaDePlataforma()) &&
-      this.session.estado() !== 'anonimo' &&
-      this.rolDePlataforma.esAdminDePlataforma(),
-  );
-
-  /**
-   * Con centro elegido, la consola igual muestra solo sus grupos (19/11/2026): mezclados con
-   * Atencion, Servicios o Configuracion del centro parecian accesos de la plataforma. Desde el
-   * 01/12/2026 tampoco ofrece "Elegir centro": la consola es solo de la plataforma.
-   */
-  private readonly enRutaDePlataforma = computed(
-    () => this.url().split(/[?#]/)[0]?.startsWith('/plataforma') === true,
+    () => this.session.estado() !== 'anonimo' && this.rolDePlataforma.esAdminDePlataforma(),
   );
 
   protected readonly mostrarBarra = computed(
@@ -135,7 +119,7 @@ export class NavegacionPrincipal {
 
   /** Centro sin acceso por falta de pago (modo solo pago): no hay pantallas que ofrecer. */
   protected readonly grupos = computed<readonly GrupoDeSecciones[]>(() =>
-    this.tenant.soloPago()
+    this.tenant.soloPago() && !this.modoPlataforma()
       ? []
       : (this.modoPlataforma() ? GRUPOS_DE_PLATAFORMA : GRUPOS)
           .map((grupo) => ({
@@ -199,7 +183,7 @@ export class NavegacionPrincipal {
       if (!this.modoPlataforma()) {
         return;
       }
-      const enPlataforma = this.enRutaDePlataforma();
+      const enPlataforma = this.url().split(/[?#]/)[0]?.startsWith('/plataforma') === true;
       untracked(() =>
         enPlataforma ? this.contadores.refrescar() : this.contadores.asegurarCargados(),
       );
