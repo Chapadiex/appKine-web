@@ -238,11 +238,12 @@
 }
 
 .acceso {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
+  display: grid;
+  align-content: start;
+  gap: var(--esp-2);
   min-width: 0;
-  padding: var(--esp-3);
+  min-height: 7rem;
+  padding: var(--esp-4);
   border: 1px solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie);
