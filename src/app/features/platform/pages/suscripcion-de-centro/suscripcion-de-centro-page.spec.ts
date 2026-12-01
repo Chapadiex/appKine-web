@@ -74,6 +74,15 @@ describe('SuscripcionDeCentroPage', () => {
       .match((r) => r.url === COBROS && r.method === 'GET')
       .filter((r) => !r.cancelled)
       .forEach((r) => r.flush([]));
+    // Lo mismo con los precios (costo sugerido) y los ajustes (cambio programado y cargos).
+    httpMock
+      .match((r) => r.url === '/api/v1/platform/precios' && r.method === 'GET')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ precios: [], escalones: [] }));
+    httpMock
+      .match((r) => r.url.endsWith('/contratacion/ajustes') && r.method === 'GET')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ cargos: [] }));
     httpMock.verify();
   });
 

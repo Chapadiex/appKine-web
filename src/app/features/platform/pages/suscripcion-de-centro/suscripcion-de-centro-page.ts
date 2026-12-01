@@ -3,10 +3,14 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
+import { PagosService } from '../../../../api/generated/api/pagos.service';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { PlataformaService } from '../../../../api/generated/api/plataforma.service';
 import { ListPlatformOrganizationsRequestParams } from '../../../../api/generated/api/plataforma.serviceInterface';
+import { AjustesDeContratacionResponse } from '../../../../api/generated/model/ajustes-de-contratacion-response';
+import { CargoDeSuscripcionResponse } from '../../../../api/generated/model/cargo-de-suscripcion-response';
 import { CobroDeSuscripcionResponse } from '../../../../api/generated/model/cobro-de-suscripcion-response';
+import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
 import { ContratacionResponse } from '../../../../api/generated/model/contratacion-response';
 import { PlanResponse } from '../../../../api/generated/model/plan-response';
 import { PlatformOrganizationResponse } from '../../../../api/generated/model/platform-organization-response';
@@ -216,6 +220,165 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly opcionesDeMeses = Array.from({ length: 12 }, (_, i) => i + 1);
   /** Historial de cobros, el mas nuevo primero; `null` mientras se lee o si fallo. */
   protected readonly cobros = signal<readonly CobroDeSuscripcionResponse[] | null>(null);
+  private readonly pagos = inject(PagosService);
+  /** Precios vigentes: de ahí sale el costo sugerido de un cambio (01/12/2026). */
+  protected readonly precios = signal<PreciosVigentesResponse | null>(null);
+  /** Cambio programado y cargos de ajuste del centro elegido. */
+  protected readonly ajustes = signal<AjustesDeContratacionResponse | null>(null);
+  protected readonly resolviendoCargo = signal<number | null>(null);
+  protected readonly cancelandoProgramado = signal(false);
+  /** Lo que la plataforma escribió; null = el valor sugerido. */
+  protected readonly rigeDesdeElegido = signal<string | null>(null);
+  protected readonly costoElegido = signal<string | null>(null);
+
+  /** Precio mensual en dólares de un plan, sus servicios y la IA; null si falta algún precio. */
+  protected precioMensual(plan: string, servicios: readonly string[], ia: boolean): number | null {
+    const tanda = this.precios();
+    if (!tanda || servicios.length === 0) return null;
+    const clave =
+      servicios.includes('KINESIOLOGIA') && servicios.includes('ACTIVIDADES')
+        ? 'AMBOS'
+        : servicios.includes('KINESIOLOGIA')
+          ? 'KINESIOLOGIA'
+          : 'ACTIVIDADES';
+    const base = tanda.precios?.find(
+      (p) => p.concepto === 'PLAN' && p.codigo === plan && p.servicios === clave,
+    )?.montoMensual;
+    if (base === undefined || base === null) return null;
+    if (!ia) return base;
+    const adicional = tanda.precios?.find(
+      (p) => p.concepto === 'ADICIONAL' && p.codigo === 'IA',
+    )?.montoMensual;
+    return adicional === undefined || adicional === null ? null : base + adicional;
+  }
+
+  /** Precio de hoy y precio con lo elegido: decide si el cambio sube o baja. */
+  protected readonly preciosDelCambio = computed(() => {
+    const c = this.contratacion();
+    if (!c) return null;
+    return {
+      actual: this.precioMensual(
+        planEquivalente(c.planCode),
+        c.servicios ?? [],
+        tieneIa(c.adicionales),
+      ),
+      nuevo: this.precioMensual(this.planElegido(), this.serviciosElegidos(), this.iaElegida()),
+    };
+  });
+
+  /** Sube si cuesta más, o si no hay precios y se agrega algo. */
+  protected readonly esSubida = computed(() => {
+    const p = this.preciosDelCambio();
+    if (
+      p?.actual !== null &&
+      p?.actual !== undefined &&
+      p.nuevo !== null &&
+      p.nuevo !== undefined
+    ) {
+      return p.nuevo > p.actual;
+    }
+    return this.cambiosPendientes().some((cambio) => cambio.startsWith('Se agrega'));
+  });
+
+  private readonly hoyIso = new Date().toISOString().slice(0, 10);
+  protected readonly hoyIsoDeHoy = this.hoyIso;
+  protected readonly textoSubida =
+    'Sugerido: sube de plan, rige hoy y cobra la diferencia por los días que quedan.';
+  protected readonly textoBajada = 'Sugerido: baja de plan, rige al vencimiento y sin costo.';
+  protected readonly textoDeCargos = computed(() => {
+    const n = this.cargosPendientes();
+    return n === 1 ? '1 cargo' : n + ' cargos';
+  });
+
+  /**
+   * Política (decisión del usuario, 01/12/2026): subir o agregar rige hoy; bajar o quitar, al
+   * vencimiento del período pagado (o hoy si no hay período).
+   */
+  protected readonly rigeDesdeSugerido = computed(() => {
+    const pagadoHasta = this.contratacion()?.pagadoHasta?.slice(0, 10);
+    if (this.esSubida() || !pagadoHasta || pagadoHasta <= this.hoyIso) return this.hoyIso;
+    return pagadoHasta;
+  });
+
+  /** Subir a mitad de período: la diferencia por los días que quedan, sobre meses de 30 días. */
+  protected readonly costoSugerido = computed(() => {
+    const p = this.preciosDelCambio();
+    if (!this.esSubida() || !p || p.actual === null || p.nuevo === null) return 0;
+    const desde = new Date(`${this.rigeDesde()}T00:00:00`).getTime();
+    const hasta = this.contratacion()?.pagadoHasta;
+    if (!hasta) return 0;
+    const dias = Math.ceil((new Date(hasta).getTime() - desde) / 86_400_000);
+    if (dias <= 0) return 0;
+    return Math.round((p.nuevo - p.actual) * (dias / 30) * 100) / 100;
+  });
+
+  protected readonly rigeDesde = computed(
+    () => this.rigeDesdeElegido() ?? this.rigeDesdeSugerido(),
+  );
+  protected readonly costo = computed(() => this.costoElegido() ?? String(this.costoSugerido()));
+  protected readonly costoNumero = computed(() => {
+    const n = Number(this.costo().replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  });
+  protected readonly rigeHoy = computed(() => this.rigeDesde() <= this.hoyIso);
+  protected readonly fechaDeRige = computed(() =>
+    formatearFecha(new Date(`${this.rigeDesde()}T12:00:00`).toISOString()),
+  );
+
+  protected leerAjustes(orgId: number): void {
+    this.contratacionDeCentro.getAjustesDeContratacion({ orgId }).subscribe({
+      next: (ajustes) => this.ajustes.set(ajustes),
+      error: () => this.ajustes.set(null),
+    });
+  }
+
+  protected cancelarProgramado(): void {
+    const orgId = this.centro()?.id;
+    if (orgId === undefined || this.cancelandoProgramado()) return;
+    this.cancelandoProgramado.set(true);
+    this.contratacionDeCentro.cancelarCambioProgramado({ orgId }).subscribe({
+      next: () => {
+        this.cancelandoProgramado.set(false);
+        this.avisos.exito('Cambio programado cancelado');
+        this.leerAjustes(orgId);
+      },
+      error: () => {
+        this.cancelandoProgramado.set(false);
+        this.avisos.error('No pudimos cancelar el cambio programado');
+        this.leerAjustes(orgId);
+      },
+    });
+  }
+
+  protected resolverCargo(cargo: CargoDeSuscripcionResponse, pagado: boolean): void {
+    const orgId = this.centro()?.id;
+    if (orgId === undefined || cargo.id === undefined || this.resolviendoCargo() !== null) return;
+    this.resolviendoCargo.set(cargo.id);
+    this.contratacionDeCentro
+      .resolverCargoDeSuscripcion({ orgId, cargoId: cargo.id, resolverCargoRequest: { pagado } })
+      .subscribe({
+        next: () => {
+          this.resolviendoCargo.set(null);
+          this.avisos.exito(pagado ? 'Cargo registrado como pagado' : 'Cargo anulado');
+          this.leerAjustes(orgId);
+        },
+        error: () => {
+          this.resolviendoCargo.set(null);
+          this.avisos.error('No pudimos actualizar el cargo');
+          this.leerAjustes(orgId);
+        },
+      });
+  }
+
+  protected dolares(valor: number | undefined | null): string {
+    if (valor === undefined || valor === null) return '—';
+    return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  }
+
+  protected readonly cargosPendientes = computed(
+    () => (this.ajustes()?.cargos ?? []).filter((c) => c.estado === 'PENDIENTE').length,
+  );
+
   /** Pestaña del panel: la suscripción, o el historial de cobros en tabla. */
   protected readonly pestanaDelPanel = signal<'suscripcion' | 'cobros'>('suscripcion');
   protected readonly COBROS_POR_PAGINA = 10;
@@ -384,6 +547,10 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly hoy = formatearFecha(new Date().toISOString());
 
   constructor() {
+    this.pagos.getPreciosDePlataforma().subscribe({
+      next: (precios) => this.precios.set(precios),
+      error: () => this.precios.set(null),
+    });
     this.catalogoDePlanes.listPlans().subscribe({
       next: (planes) => this.planes.set(planesOfrecidos(planes)),
       error: () => this.planesNoDisponibles.set(true),
@@ -604,18 +771,32 @@ export class SuscripcionDeCentroPage implements OnInit {
           adicionales: this.iaElegida() ? [UpdateContratacionRequestAdicionalesEnum.IA] : [],
           contratar,
           version: c.version,
+          ...(this.rigeHoy()
+            ? {}
+            : { rigeDesde: new Date(`${this.rigeDesde()}T00:00:00`).toISOString() }),
+          ...(this.costoNumero() > 0 ? { costo: this.costoNumero() } : {}),
         },
       })
       .subscribe({
         next: (actualizada) => {
           this.enviando.set(false);
-          this.avisos.exito(contratar ? 'Pasó a contrato' : 'Contratación guardada', {
-            descripcion: contratar
-              ? `${nombre} dejó la prueba: la suscripción está activa.`
-              : `${nombre}: plan ${nombreVisibleDePlan(actualizada.planCode, actualizada.planNombre)}, ${serviciosEnTexto(
-                  actualizada.servicios,
-                )}.`,
-          });
+          const programado = !this.rigeHoy() && !contratar;
+          this.avisos.exito(
+            contratar
+              ? 'Pasó a contrato'
+              : programado
+                ? 'Cambio programado'
+                : 'Contratación guardada',
+            {
+              descripcion: contratar
+                ? `${nombre} dejó la prueba: la suscripción está activa.`
+                : programado
+                  ? `${nombre}: rige desde el ${this.fechaDeRige()}.`
+                  : `${nombre}: plan ${nombreVisibleDePlan(actualizada.planCode, actualizada.planNombre)}, ${serviciosEnTexto(
+                      actualizada.servicios,
+                    )}.`,
+            },
+          );
           this.mostrar(actualizada);
           // El listado muestra plan y estado: se relee la pagina en la que estaba.
           this.listar(this.paginaDeCentros()?.pagina ?? 0);
@@ -754,5 +935,9 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.planElegido.set(planEquivalente(contratacion.planCode));
     this.serviciosElegidos.set([...(contratacion.servicios ?? [])]);
     this.iaElegida.set(tieneIa(contratacion.adicionales));
+    this.rigeDesdeElegido.set(null);
+    this.costoElegido.set(null);
+    const orgId = this.centro()?.id;
+    if (orgId !== undefined) this.leerAjustes(orgId);
   }
 }

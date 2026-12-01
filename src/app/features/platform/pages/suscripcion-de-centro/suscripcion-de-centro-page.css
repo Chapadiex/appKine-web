@@ -515,3 +515,60 @@
 .panel-vence-cerca ::ng-deep .panel-lateral__cabecera {
   box-shadow: inset 4px 0 0 var(--color-aviso);
 }
+
+/* Cambio programado: aviso dentro del resumen, con su botón para cancelarlo. */
+.programado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.programado > app-icono {
+  color: var(--color-acento);
+}
+
+.programado__texto {
+  flex: 1;
+  margin: 0;
+}
+
+/* Fecha y costo del cambio, en una fila dentro del aviso. */
+.cambio__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+  gap: var(--esp-4);
+  margin-block: var(--esp-3);
+}
+
+.cambio__campos .campo {
+  margin: 0;
+}
+
+/* Cargos de ajuste en la pestaña Cobros. */
+.cargos {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.cargo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+}
+
+.cargo__datos {
+  flex: 1;
+  min-width: 12rem;
+}

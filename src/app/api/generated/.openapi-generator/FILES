@@ -205,6 +205,7 @@ model/agenda.ts
 model/agregar-item-a-presentacion.ts
 model/ajuste-de-presentacion.ts
 model/ajuste-de-saldo-de-pase.ts
+model/ajustes-de-contratacion-response.ts
 model/alcance-de-serie.ts
 model/alerta-de-autorizacion-response.ts
 model/alta-de-centro-request.ts
@@ -262,6 +263,7 @@ model/cambiar-fin-precio-particular-request.ts
 model/cambiar-politica-de-agenda.ts
 model/cambio-de-agenda.ts
 model/cambio-de-suscripcion-response.ts
+model/cambio-programado-response.ts
 model/cancel-invitacion-request.ts
 model/cancelacion-en-lote.ts
 model/cancelar-clase.ts
@@ -271,6 +273,7 @@ model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
 model/cargar-precios-request.ts
 model/cargar-tipo-de-cambio-request.ts
+model/cargo-de-suscripcion-response.ts
 model/caso-administrativo-response.ts
 model/caso-clinico.ts
 model/caso-de-agenda.ts
@@ -703,6 +706,7 @@ model/resend-activation-request.ts
 model/reservar-turno.ts
 model/resolve-catalogo-solicitud-request.ts
 model/resolver-autorizacion-request.ts
+model/resolver-cargo-request.ts
 model/resolver-pago-request.ts
 model/respuesta-asistente-response.ts
 model/resultado-de-accion.ts

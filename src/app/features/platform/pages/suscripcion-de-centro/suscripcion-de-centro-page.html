@@ -394,6 +394,30 @@
             </dd>
           </div>
         </dl>
+        @if (ajustes()?.cambioProgramado; as programado) {
+          <div class="programado" data-testid="cambio-programado">
+            <app-icono nombre="calendario" />
+            <p class="programado__texto">
+              <b>Cambio programado desde el {{ fechaDeFin(programado.rigeDesde) }}</b>
+              <span class="resumen__extra"
+                >Plan {{ programado.planNombre ?? programado.planCode }} ·
+                {{ serviciosEnTexto(programado.servicios) }} ·
+                {{ tieneIa(programado.adicionales) ? 'con IA' : 'sin IA' }}
+                @if (programado.costo) {
+                  · costo {{ dolares(programado.costo) }}
+                }
+              </span>
+            </p>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [disabled]="cancelandoProgramado()"
+              (click)="cancelarProgramado()"
+            >
+              Cancelar
+            </button>
+          </div>
+        }
         @if (c.soloLectura && !enPrueba()) {
           <p class="resumen__aviso">
             Solo lectura: el centro ve sus datos pero no carga nada nuevo.
@@ -423,6 +447,9 @@
           Cobros
           @if (cobros(); as lista) {
             <span class="pestanas-del-panel__cantidad">{{ lista.length }}</span>
+          }
+          @if (cargosPendientes() > 0) {
+            <span class="marca-estado marca-estado--suspendida">{{ textoDeCargos() }}</span>
           }
         </button>
       </div>
@@ -621,9 +648,46 @@
                     <li>{{ cambio }}</li>
                   }
                 </ul>
+                <div class="cambio__campos">
+                  <div class="campo">
+                    <label for="cambio-rige-desde">Rige desde</label>
+                    <input
+                      id="cambio-rige-desde"
+                      type="date"
+                      [min]="hoyIsoDeHoy"
+                      [value]="rigeDesde()"
+                      (input)="rigeDesdeElegido.set($any($event.target).value || null)"
+                    />
+                  </div>
+                  <div class="campo">
+                    <label for="cambio-costo">Costo del cambio</label>
+                    <span class="campo-importe">
+                      <span class="campo-importe__signo" aria-hidden="true">US$</span>
+                      <input
+                        id="cambio-costo"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [value]="costo()"
+                        (input)="costoElegido.set($any($event.target).value)"
+                      />
+                    </span>
+                  </div>
+                </div>
                 <p>
-                  <b>Rige desde hoy, {{ hoy }}</b
-                  >, en cuanto guardes. El período pagado y su vencimiento no cambian.
+                  @if (rigeHoy()) {
+                    <b>Rige desde hoy, {{ hoy }}</b
+                    >, en cuanto guardes.
+                  } @else {
+                    <b>Rige desde el {{ fechaDeRige() }}</b
+                    >: queda programado y se aplica ese día.
+                  }
+                  @if (costoNumero() > 0) {
+                    Queda un cargo pendiente de {{ dolares(costoNumero()) }}.
+                  } @else {
+                    Sin costo.
+                  }
+                  {{ esSubida() ? textoSubida : textoBajada }}
                 </p>
               </app-alerta>
             }
@@ -685,6 +749,48 @@
           </form>
         }
       } @else {
+        @if ((ajustes()?.cargos ?? []).length > 0) {
+          <h4 class="cobro__subtitulo">Cargos de ajuste</h4>
+          <ul class="cargos" data-testid="cargos">
+            @for (cargo of ajustes()?.cargos ?? []; track cargo.id) {
+              <li class="cargo">
+                <span class="cargo__datos">
+                  <b>{{ dolares(cargo.importe) }}</b> · {{ cargo.concepto }}
+                  <span class="resumen__extra"
+                    >{{ fechaDeFin(cargo.creadoEn) }}
+                    @if (cargo.nota) {
+                      · {{ cargo.nota }}
+                    }
+                  </span>
+                </span>
+                @if (cargo.estado === 'PENDIENTE') {
+                  <span class="marca-estado marca-estado--suspendida">Pendiente</span>
+                  <button
+                    type="button"
+                    class="boton boton--secundario boton--chico"
+                    [disabled]="resolviendoCargo() !== null"
+                    (click)="resolverCargo(cargo, true)"
+                  >
+                    Pagado
+                  </button>
+                  <button
+                    type="button"
+                    class="boton-texto"
+                    [disabled]="resolviendoCargo() !== null"
+                    (click)="resolverCargo(cargo, false)"
+                  >
+                    Anular
+                  </button>
+                } @else if (cargo.estado === 'PAGADO') {
+                  <span class="marca-estado marca-estado--activa">Pagado</span>
+                } @else {
+                  <span class="marca-estado marca-estado--neutra">Anulado</span>
+                }
+              </li>
+            }
+          </ul>
+          <h4 class="cobro__subtitulo">Cobros del período</h4>
+        }
         @if (errorDeHistorial()) {
           <p class="estado estado--vacio">No pudimos leer el historial de cobros.</p>
         } @else if (cobros(); as lista) {
