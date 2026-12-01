@@ -279,7 +279,7 @@ describe('CuentaCorrientePage', () => {
     // Que alguien no deba nada es el caso bueno. Y la aclaracion importa: sin ella, un
     // administrativo puede buscar el boton de "cargar una deuda", que no existe ni va a existir
     // -la obligacion se deriva del cierre de la sesion-.
-    expect(texto(fixture)).toContain('no tiene ninguna deuda registrada');
+    expect(texto(fixture)).toContain('no tiene ningún cargo registrado');
     expect(texto(fixture)).toContain('al cerrar una atención');
   });
 
@@ -288,18 +288,18 @@ describe('CuentaCorrientePage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     const resultados = () => raiz.querySelector('.filtros-barra__resultados')?.textContent?.trim();
 
-    expect(resultados()).toBe('1 deuda');
+    expect(resultados()).toBe('1 cargo');
     const buscador = raiz.querySelector<HTMLInputElement>('#buscar-deuda')!;
     buscador.value = 'kinesiologia';
     buscador.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(resultados()).toBe('1 deuda');
+    expect(resultados()).toBe('1 cargo');
 
     buscador.value = 'no existe';
     buscador.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(raiz.querySelector('app-estado-vacio')?.textContent).toContain(
-      'No hay deudas con esa búsqueda',
+      'No hay cargos con esa búsqueda',
     );
     apretar(fixture, 'Limpiar filtros');
     expect(raiz.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
@@ -479,7 +479,7 @@ describe('CuentaCorrientePage', () => {
     expect(texto(fixture)).toContain('Saldo a favor');
     expect(texto(fixture)).toContain('5.000,00');
 
-    apretar(fixture, 'Imputar a deudas');
+    apretar(fixture, 'Imputar a pendientes');
     // La deuda de otra sede no se ofrece: el backend exige la misma sede que el cobro.
     expect(fixture.nativeElement.querySelector(`#imputar-${ANTICIPO_ID}-9100`)).toBeNull();
 
@@ -510,7 +510,7 @@ describe('CuentaCorrientePage', () => {
   it('no manda la imputacion si supera el saldo a favor', async () => {
     const fixture = await montar([PENDIENTE], [{ ...ANTICIPO, saldoAFavor: 1000 }]);
 
-    apretar(fixture, 'Imputar a deudas');
+    apretar(fixture, 'Imputar a pendientes');
     escribirEn(fixture, `#imputar-${ANTICIPO_ID}-${PENDIENTE.id}`, '1000,01');
     fixture.detectChanges();
     apretar(fixture, 'Imputar');
@@ -523,7 +523,7 @@ describe('CuentaCorrientePage', () => {
   it('ante saldo-a-favor-insuficiente explica que otro lo uso y ofrece recargar', async () => {
     const fixture = await montar([PENDIENTE], [ANTICIPO]);
 
-    apretar(fixture, 'Imputar a deudas');
+    apretar(fixture, 'Imputar a pendientes');
     escribirEn(fixture, `#imputar-${ANTICIPO_ID}-${PENDIENTE.id}`, '3000');
     fixture.detectChanges();
     apretar(fixture, 'Imputar');
@@ -545,7 +545,7 @@ describe('CuentaCorrientePage', () => {
     'no tiene violaciones de accesibilidad',
     async () => {
       const fixture = await montar([PENDIENTE], [ANTICIPO]);
-      apretar(fixture, 'Imputar a deudas');
+      apretar(fixture, 'Imputar a pendientes');
       await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
     },
     TIMEOUT_AXE,

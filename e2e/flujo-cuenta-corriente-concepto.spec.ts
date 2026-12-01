@@ -84,7 +84,7 @@ test.describe('Cuenta corriente con concepto contra el backend real', () => {
     // --- La pantalla ------------------------------------------------------------------------
     await ingresar(page, centro);
     await navegar(page, `/pacientes/${persona.id}/cuenta-corriente`);
-    const tabla = page.getByRole('region', { name: 'Deudas de la persona' });
+    const tabla = page.getByRole('region', { name: 'Cargos de la persona' });
     const filaCoseguro = tabla.getByRole('row').filter({ hasText: 'Coseguro' });
     await expect(filaCoseguro).toContainText(`Convenio ${convenio}`);
     await expect(filaCoseguro).toContainText(pesos(IMPORTES.coseguro));

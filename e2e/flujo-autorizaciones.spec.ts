@@ -131,7 +131,7 @@ test.describe('Saldo, ledger y alerta de una autorizacion contra el backend real
     const [coseguro] = await obligacionesDe(api, centro, persona.id);
     expect(coseguro?.concepto, 'el cierre devengo el coseguro del paciente').toBe('COSEGURO');
     await navegar(page, `/pacientes/${persona.id}/cuenta-corriente`);
-    const deudas = page.getByRole('region', { name: 'Deudas de la persona' });
+    const deudas = page.getByRole('region', { name: 'Cargos de la persona' });
     await deudas
       .getByRole('row')
       .filter({ hasText: 'Pendiente' })
