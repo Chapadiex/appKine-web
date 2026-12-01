@@ -264,7 +264,6 @@ describe('SuscripcionDeCentroPage', () => {
     const fixture = await abrir();
     expect(texto(fixture, 'table')).toContain('Kinesio Norte');
     expect(texto(fixture, 'table')).toContain('kinesio-norte');
-    expect(texto(fixture, 'table')).toContain('01/10/2026');
     expect(fixture.nativeElement.querySelector('#suscripcion-organizacion')).toBeNull();
     // Insignia del plan y la IA: sin IA, la celda solo lo dice al lector.
     expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('IN');

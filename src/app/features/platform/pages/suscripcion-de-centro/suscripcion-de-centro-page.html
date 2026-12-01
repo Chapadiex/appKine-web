@@ -137,8 +137,7 @@
           <table class="tabla">
             <caption class="visualmente-oculto">
               Centros de la plataforma (el slug debajo del nombre), el plan, los servicios, si
-              tienen IA, el estado de la suscripción, el plazo de la prueba o del período pagado y
-              la fecha de alta.
+              tienen IA, el estado de la suscripción, el período y cuánto falta para que venza.
             </caption>
             <thead>
               <tr>
@@ -149,15 +148,6 @@
                 <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col">Período</th>
                 <th scope="col">Vence</th>
-                <th
-                  scope="col"
-                  class="tabla__col--secundaria"
-                  appOrdenable
-                  [tabla]="orden"
-                  columna="creadaEn"
-                >
-                  Alta
-                </th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>
             </thead>
@@ -229,7 +219,6 @@
                     }
                   </td>
                   <td>{{ plazoDeFila(c) }}</td>
-                  <td class="tabla__col--secundaria">{{ fechaDeAlta(c) }}</td>
                   <td class="tabla__acciones">
                     <button
                       type="button"

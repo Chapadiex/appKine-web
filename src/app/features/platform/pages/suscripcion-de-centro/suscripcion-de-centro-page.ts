@@ -455,10 +455,6 @@ export class SuscripcionDeCentroPage implements OnInit {
     return marcaDePlan(centro.planCode, centro.planName ?? delCatalogo);
   }
 
-  protected fechaDeAlta(centro: PlatformOrganizationResponse): string {
-    return formatearFecha(centro.createdAt) || '—';
-  }
-
   protected fechaDeFin(instante: string | undefined): string {
     return formatearFecha(instante) || '—';
   }
