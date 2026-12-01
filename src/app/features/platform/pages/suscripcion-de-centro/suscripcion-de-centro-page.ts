@@ -43,6 +43,7 @@ import {
   MarcaDePlan,
   SIGLAS_DE_PLAN,
   diasRestantes,
+  DETALLE_DE_SERVICIO,
   marcaDePlan,
   marcaDeCobro,
   marcaDeSuscripcion,
@@ -159,6 +160,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly rotuloDeTope = rotuloDeTope;
   protected readonly marcasDeServicios = marcasDeServicios;
   protected readonly marcaDePlan = marcaDePlan;
+  protected readonly detalleDeServicio = DETALLE_DE_SERVICIO;
   protected readonly nombreVisibleDePlan = nombreVisibleDePlan;
   protected readonly siglasDePlan = SIGLAS_DE_PLAN;
   protected readonly serviciosEnTexto = serviciosEnTexto;

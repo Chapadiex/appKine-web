@@ -183,7 +183,7 @@
                         <span
                           class="marca-servicio"
                           [class]="'marca-servicio marca-servicio--' + s.icono"
-                          [attr.data-globo]="s.texto"
+                          [attr.data-globo]="detalleDeServicio[s.valor] ?? s.texto"
                           tabindex="0"
                         >
                           <app-icono [nombre]="s.icono" />
@@ -194,7 +194,10 @@
                       }
                     </span>
                     @if (c.ia) {
-                      <span class="marca-ia" data-globo="Adicional de IA contratado" tabindex="0"
+                      <span
+                        class="marca-ia"
+                        [attr.data-globo]="detalleDeServicio['IA']"
+                        tabindex="0"
                         >IA</span
                       >
                     } @else {
@@ -314,7 +317,9 @@
               </span>
             }
             @if (tieneIa(c.adicionales)) {
-              <span class="marca-ia" data-globo="Adicional de IA contratado" tabindex="0">IA</span>
+              <span class="marca-ia" [attr.data-globo]="detalleDeServicio['IA']" tabindex="0"
+                >IA</span
+              >
             } @else {
               <span class="resumen__extra resumen__extra--en-linea">Sin IA</span>
             }
@@ -563,7 +568,7 @@
             >
               <legend class="visualmente-oculto">Servicios, al menos uno</legend>
               @for (servicio of servicios; track servicio.valor) {
-                <label class="elegible" [attr.data-globo]="servicio.etiqueta">
+                <label class="elegible" [attr.data-globo]="detalleDeServicio[servicio.valor]">
                   <input
                     class="visualmente-oculto"
                     type="checkbox"
@@ -582,7 +587,7 @@
 
             <fieldset class="contratacion-nueva__grupo">
               <legend class="visualmente-oculto">Adicionales</legend>
-              <label class="elegible" data-globo="Adicional de IA">
+              <label class="elegible" [attr.data-globo]="detalleDeServicio['IA']">
                 <input
                   class="visualmente-oculto"
                   type="checkbox"
