@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, isDevMode } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { MarcaStore } from '../../../core/services/marca.store';
@@ -31,5 +31,11 @@ export class PortalShell implements OnInit {
 
   ngOnInit(): void {
     this.store.cargar();
+    // PWA: un service worker mínimo, sin caché de datos (public/sw.js). Se registra acá y no en el
+    // shell de la app para no sumar a la carga inicial; sólo en producción, porque en desarrollo
+    // interferiría con la recarga en caliente.
+    if (!isDevMode() && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    }
   }
 }

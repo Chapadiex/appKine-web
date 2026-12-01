@@ -4,7 +4,7 @@ import { SEGMENTO_DE_TRANSITO, transitoGuard } from './layout/selector-de-sede/c
 import { SEGMENTO_HORARIOS } from './features/resource/models/rutas-de-horarios';
 import { authGuard } from './core/guards/auth.guard';
 import { landingGuard } from './core/guards/landing.guard';
-import { contextGuard, pacienteGuard } from './core/guards/context.guard';
+import { contextGuard } from './core/guards/context.guard';
 import { primerosPasosGuard } from './core/guards/primeros-pasos.guard';
 import { platformAdminGuard } from './core/guards/platform-admin.guard';
 import { SEGMENTO_PLATAFORMA } from './features/platform/models/rutas-de-plataforma';
@@ -215,10 +215,10 @@ export const routes: Routes = conPrimerosPasos([
   },
 
   // Portal del paciente (30/11/2026): la app de la persona atendida, con su propio shell. Sin
-  // primeros pasos (son del centro) y con `pacienteGuard`: un contexto de equipo no entra.
+  // primeros pasos (son del centro) y con `pacienteGuard` (en `portal.routes`): un contexto de equipo no entra.
   {
     path: 'portal',
-    canActivate: [authGuard, contextGuard, pacienteGuard],
+    canActivate: [authGuard, contextGuard],
     // loadChildren y no children (como `clinical`): la tabla de rutas del portal no pesa en la carga
     // inicial de nadie, y el equipo nunca la necesita.
     loadChildren: () => import('./features/portal/portal.routes').then((m) => m.rutasPortal),

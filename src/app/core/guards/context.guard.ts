@@ -13,18 +13,6 @@ function esDelPortal(url: string): boolean {
 }
 
 /**
- * Las rutas del portal del paciente: con contexto activo de rol `PACIENTE`. Cualquier otra cuenta
- * vuelve a la raiz, donde la landing la manda a su inicio.
- */
-export const pacienteGuard: CanActivateFn = (_ruta, estado) => {
-  const session = inject(SessionService);
-  const router = inject(Router);
-  return trasRestaurarSesion(estado, () =>
-    session.esPaciente() ? true : router.createUrlTree(['/']),
-  );
-};
-
-/**
  * Sesion sin contexto elegido, al selector de Organizacion + Consultorio (DP-02).
  *
  * <p>Con un token `pre_context` <b>ningun</b> endpoint de negocio responde: el backend

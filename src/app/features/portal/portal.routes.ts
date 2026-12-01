@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { pacienteGuard } from './paciente.guard';
 import { PortalShell } from './shell/portal-shell';
 
 /**
@@ -10,6 +11,7 @@ import { PortalShell } from './shell/portal-shell';
 export const rutasPortal: Routes = [
   {
     path: '',
+    canActivate: [pacienteGuard],
     component: PortalShell,
     children: [
       {
