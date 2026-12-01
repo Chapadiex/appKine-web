@@ -89,6 +89,19 @@
       @if (actual.ofertaNombre) {
         <li>{{ actual.ofertaNombre }}</li>
       }
+      @if (enlaceDeCalendario(); as calendario) {
+        <li>
+          <a class="enlace-calendario" [href]="calendario" target="_blank" rel="noopener">
+            Agregar a Google Calendar<span class="visualmente-oculto">
+              (se abre en otra pestaña)</span
+            >
+          </a>
+          ·
+          <button type="button" class="enlace-calendario" (click)="copiarEnlaceDeCalendario()">
+            Copiar enlace para los inscriptos
+          </button>
+        </li>
+      }
       @if (actual.motivoCancelacion) {
         <li>Motivo de la cancelación: {{ actual.motivoCancelacion }}</li>
       }

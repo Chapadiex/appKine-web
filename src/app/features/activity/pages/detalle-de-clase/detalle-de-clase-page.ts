@@ -59,6 +59,7 @@ import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-or
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { enlaceAgregarAGoogleCalendar } from '../../../../shared/utils/enlace-de-calendario';
 
 const ESPERA_DE_BUSQUEDA_MS = 300;
 
@@ -132,6 +133,43 @@ export class DetalleDeClasePage {
 
   protected readonly clase = signal<Clase | null>(null);
   protected readonly cupos = signal<Cupos | null>(null);
+
+  /**
+   * "Agregar a Google Calendar" (26/11/2026), mientras la clase está programada: el mismo enlace que
+   * recibe cada inscripto en el correo. Sin el título de la clase (U-46 d): puede nombrar una
+   * condición de salud y el enlace se reenvía.
+   */
+  protected readonly enlaceDeCalendario = computed(() => {
+    const clase = this.clase();
+    if (!clase?.inicio || !clase.fin || clase.estado !== 'PROGRAMADA') {
+      return null;
+    }
+    const sede = this.tenant.context()?.consultorioName;
+    return enlaceAgregarAGoogleCalendar({
+      titulo: sede ? `Clase - ${sede}` : 'Clase',
+      inicio: clase.inicio,
+      fin: clase.fin,
+      lugar: sede ? `Sede ${sede}` : null,
+      detalle: 'Si no podés asistir, avisale al centro con anticipación.',
+    });
+  });
+
+  protected async copiarEnlaceDeCalendario(): Promise<void> {
+    const enlace = this.enlaceDeCalendario();
+    if (enlace === null) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(enlace);
+      this.avisos.exito('Enlace copiado', {
+        descripcion: 'Mandáselo a los inscriptos para que agenden la clase en su Google Calendar.',
+      });
+    } catch {
+      this.avisos.error('No pudimos copiar el enlace', {
+        descripcion: 'Abrilo con "Agregar a Google Calendar" y copialo desde el navegador.',
+      });
+    }
+  }
 
   /** Cuanto del cupo esta ocupado, para la barra. */
   protected porcentajeDeCupo(c: Cupos): number {

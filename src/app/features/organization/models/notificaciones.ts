@@ -18,6 +18,7 @@ export const TEXTO_TIPO: Readonly<Record<TipoNotificacion, string>> = {
   [TipoNotificacion.CUENTA_YA_REGISTRADA]: 'Aviso de cuenta ya registrada',
   [TipoNotificacion.CLASE_MODIFICADA]: 'Clase modificada',
   [TipoNotificacion.CUPO_LIBERADO]: 'Cupo liberado',
+  [TipoNotificacion.INSCRIPCION_A_CLASE]: 'Inscripción a clase',
   [TipoNotificacion.TURNO_RESERVADO]: 'Turno reservado',
   [TipoNotificacion.TURNO_CANCELADO]: 'Turno cancelado',
   [TipoNotificacion.TURNO_REPROGRAMADO]: 'Turno reprogramado',
