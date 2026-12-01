@@ -24,6 +24,10 @@ import { formatearFecha } from '../../../../shared/utils/instantes';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
+import {
+  FiltroRapido,
+  FiltrosRapidos,
+} from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import {
@@ -119,6 +123,7 @@ type Listado =
     Ayuda,
     ColumnaOrdenable,
     Icono,
+    FiltrosRapidos,
     PanelLateral,
     Pestanas,
     Paginacion,
@@ -203,7 +208,36 @@ export class SuscripcionDeCentroPage implements OnInit {
   private pedidoDeCobros: Subscription | null = null;
 
   /** El filtro de la ultima busqueda enviada: paginar no toma lo que se esta escribiendo. */
-  private filtroAplicado: Pick<ListPlatformOrganizationsRequestParams, 'q' | 'status'> = {};
+  private filtroAplicado: Pick<
+    ListPlatformOrganizationsRequestParams,
+    'q' | 'status' | 'plan' | 'servicio' | 'ia'
+  > = {};
+
+  /** Filtros rápidos (01/12/2026): plan, servicio, IA y estado, como botones sobre la tabla. */
+  protected readonly filtroDePlan = signal('');
+  protected readonly filtroDeServicio = signal('');
+  protected readonly filtroDeIa = signal('');
+  protected readonly opcionesDePlan = computed<readonly FiltroRapido[]>(() => [
+    { valor: '', etiqueta: 'Todos' },
+    ...this.planes().map((p) => ({ valor: p.code ?? '', etiqueta: p.name ?? p.code ?? '' })),
+  ]);
+  protected readonly opcionesDeServicio: readonly FiltroRapido[] = [
+    { valor: '', etiqueta: 'Todos' },
+    { valor: 'KINESIOLOGIA', etiqueta: 'Kinesiología' },
+    { valor: 'ACTIVIDADES', etiqueta: 'Actividades' },
+  ];
+  protected readonly opcionesDeIa: readonly FiltroRapido[] = [
+    { valor: '', etiqueta: 'Todos' },
+    { valor: 'si', etiqueta: 'Con IA' },
+    { valor: 'no', etiqueta: 'Sin IA' },
+  ];
+  protected readonly opcionesDeEstado: readonly FiltroRapido[] = [
+    { valor: '', etiqueta: 'Todos' },
+    { valor: 'ACTIVA', etiqueta: 'Activa' },
+    { valor: 'PRUEBA', etiqueta: 'En prueba' },
+    { valor: 'SUSPENDIDA', etiqueta: 'Suspendida' },
+    { valor: 'CANCELADA', etiqueta: 'Cancelada' },
+  ];
   private pedidoDeListado: Subscription | null = null;
   private pedido: Subscription | null = null;
 
@@ -280,11 +314,17 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected buscar(): void {
     const q = this.busqueda().trim();
     const status = this.filtroDeEstado();
+    const plan = this.filtroDePlan();
+    const servicio = this.filtroDeServicio();
+    const ia = this.filtroDeIa();
     this.filtroAplicado = {
       ...(q === '' ? {} : { q }),
       ...(status === '' ? {} : { status }),
+      ...(plan === '' ? {} : { plan }),
+      ...(servicio === 'KINESIOLOGIA' || servicio === 'ACTIVIDADES' ? { servicio } : {}),
+      ...(ia === '' ? {} : { ia: ia === 'si' }),
     };
-    this.hayFiltros.set(q !== '' || status !== '');
+    this.hayFiltros.set(q !== '' || status !== '' || plan !== '' || servicio !== '' || ia !== '');
     this.listar(0);
   }
 
@@ -298,10 +338,21 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.buscar();
   }
 
+  /** Un filtro rápido cambió: aplica enseguida, con el texto escrito. */
+  protected filtrar(filtro: 'plan' | 'servicio' | 'ia', valor: string): void {
+    ({ plan: this.filtroDePlan, servicio: this.filtroDeServicio, ia: this.filtroDeIa })[filtro].set(
+      valor,
+    );
+    this.buscar();
+  }
+
   /** "Limpiar filtros": sin texto ni estado, todos los centros desde la primera pagina. */
   protected limpiarFiltros(): void {
     this.busqueda.set('');
     this.filtroDeEstado.set('');
+    this.filtroDePlan.set('');
+    this.filtroDeServicio.set('');
+    this.filtroDeIa.set('');
     this.buscar();
   }
 

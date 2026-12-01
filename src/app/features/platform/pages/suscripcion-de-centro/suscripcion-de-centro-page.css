@@ -19,14 +19,6 @@
   min-width: 0;
 }
 
-.barra-centros__estado {
-  flex: 0 1 12rem;
-}
-
-.barra-centros__estado select {
-  width: 100%;
-}
-
 .barra-centros__total {
   margin: 0 0 0 auto;
   padding-bottom: var(--esp-3);
@@ -349,4 +341,32 @@
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
   overflow-wrap: anywhere;
+}
+
+/* El slug va debajo del nombre, en la misma columna (01/12/2026). */
+.centro__slug {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+/* Filtros rápidos: cuatro grupos en una fila que se parte si no entra. */
+.filtros-de-centros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-7);
+  margin-block-end: var(--esp-5);
+}
+
+.filtros-de-centros__grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.filtros-de-centros__rotulo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
 }

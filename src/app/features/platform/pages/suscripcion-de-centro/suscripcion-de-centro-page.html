@@ -45,28 +45,52 @@
         Busca en el nombre y en el slug del centro al apretar Enter. Vacío, lista todos.
       </p>
     </div>
-    <div class="campo barra-centros__estado">
-      <label for="suscripcion-filtro-estado">Estado</label>
-      <select
-        id="suscripcion-filtro-estado"
-        [value]="filtroDeEstado()"
-        (change)="cambiarEstado($any($event.target).value)"
-      >
-        <option value="" [selected]="filtroDeEstado() === ''">Todos</option>
-        <option value="ACTIVA" [selected]="filtroDeEstado() === 'ACTIVA'">Activa</option>
-        <option value="PRUEBA" [selected]="filtroDeEstado() === 'PRUEBA'">En prueba</option>
-        <option value="SUSPENDIDA" [selected]="filtroDeEstado() === 'SUSPENDIDA'">
-          Suspendida
-        </option>
-        <option value="CANCELADA" [selected]="filtroDeEstado() === 'CANCELADA'">Cancelada</option>
-      </select>
-    </div>
     @if (paginaDeCentros(); as p) {
       <p class="barra-centros__total" aria-live="polite">
         {{ p.total }} {{ p.total === 1 ? 'centro' : 'centros' }}
       </p>
     }
   </form>
+
+  <!-- Filtros rápidos (01/12/2026): un botón por valor, aplican al tocarlos. -->
+  <div class="filtros-de-centros">
+    <div class="filtros-de-centros__grupo">
+      <span class="filtros-de-centros__rotulo" aria-hidden="true">Plan</span>
+      <app-filtros-rapidos
+        etiqueta="Filtrar por plan"
+        [opciones]="opcionesDePlan()"
+        [valor]="filtroDePlan()"
+        (valorChange)="filtrar('plan', $event)"
+      />
+    </div>
+    <div class="filtros-de-centros__grupo">
+      <span class="filtros-de-centros__rotulo" aria-hidden="true">Servicios</span>
+      <app-filtros-rapidos
+        etiqueta="Filtrar por servicio"
+        [opciones]="opcionesDeServicio"
+        [valor]="filtroDeServicio()"
+        (valorChange)="filtrar('servicio', $event)"
+      />
+    </div>
+    <div class="filtros-de-centros__grupo">
+      <span class="filtros-de-centros__rotulo" aria-hidden="true">IA</span>
+      <app-filtros-rapidos
+        etiqueta="Filtrar por inteligencia artificial"
+        [opciones]="opcionesDeIa"
+        [valor]="filtroDeIa()"
+        (valorChange)="filtrar('ia', $event)"
+      />
+    </div>
+    <div class="filtros-de-centros__grupo">
+      <span class="filtros-de-centros__rotulo" aria-hidden="true">Suscripción</span>
+      <app-filtros-rapidos
+        etiqueta="Filtrar por estado de la suscripción"
+        [opciones]="opcionesDeEstado"
+        [valor]="filtroDeEstado()"
+        (valorChange)="cambiarEstado($event)"
+      />
+    </div>
+  </div>
 
   <div aria-live="polite">
     @switch (listado().tipo) {
@@ -98,25 +122,17 @@
         <div class="tabla-scroll" tabindex="0" role="region" aria-label="Centros encontrados">
           <table class="tabla">
             <caption class="visualmente-oculto">
-              Centros de la plataforma, con su slug, el plan, los servicios, si tienen IA, el estado
-              de la suscripción, el plazo de la prueba o del período pagado y la fecha de alta.
+              Centros de la plataforma (el slug debajo del nombre), el plan, los servicios, si
+              tienen IA, el estado de la suscripción, el plazo de la prueba o del período pagado y
+              la fecha de alta.
             </caption>
             <thead>
               <tr>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
-                <th
-                  scope="col"
-                  class="tabla__col--secundaria"
-                  appOrdenable
-                  [tabla]="orden"
-                  columna="slug"
-                >
-                  Slug
-                </th>
-                <th scope="col">Plan</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="plan">Plan</th>
                 <th scope="col">Servicios</th>
                 <th scope="col">IA</th>
-                <th scope="col">Suscripción</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col">Plazo</th>
                 <th
                   scope="col"
@@ -136,8 +152,10 @@
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
                 >
-                  <th scope="row">{{ c.name }}</th>
-                  <td class="tabla__col--secundaria">{{ c.slug }}</td>
+                  <th scope="row">
+                    {{ c.name }}
+                    <span class="centro__slug">{{ c.slug }}</span>
+                  </th>
                   <td>
                     @let plan = planDeFila(c);
                     <!-- Solo la sigla a la vista; el nombre va en el globo y para el lector. -->
