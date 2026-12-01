@@ -284,6 +284,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_ARANCEL_ALREADY_INACTIVE = 'https://akine.app/problems/arancel-already-inactive',
 
+    HTTPS___AKINE_APP_PROBLEMS_REGLA_COBERTURA_SOLAPADA = 'https://akine.app/problems/regla-cobertura-solapada',
+
     HTTPS___AKINE_APP_PROBLEMS_PRACTICA_NO_HABILITADA_EN_OFERTA = 'https://akine.app/problems/practica-no-habilitada-en-oferta',
 
     HTTPS___AKINE_APP_PROBLEMS_OFERTA_SIN_OBRA_SOCIAL = 'https://akine.app/problems/oferta-sin-obra-social',
