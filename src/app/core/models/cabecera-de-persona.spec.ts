@@ -37,7 +37,7 @@ describe('modeloDeCabeceraDePersona', () => {
       'Documentos',
       'Coberturas',
       'Órdenes y autorizaciones',
-      'Cuenta corriente',
+      'Pagos y saldos',
       'Pases',
     ]);
     expect(m.titulo).toBe('Sintetica, Lucia');
@@ -57,14 +57,14 @@ describe('modeloDeCabeceraDePersona', () => {
           personaId: '7',
           persona: PACIENTE,
           actual: 'cuenta-corriente',
-          masMigas: [{ etiqueta: 'Cuenta corriente', ruta: '/pacientes/7/cuenta-corriente' }],
+          masMigas: [{ etiqueta: 'Pagos y saldos', ruta: '/pacientes/7/cuenta-corriente' }],
         },
         con(PERMISO_PACIENTE_READ),
       ),
     ).toEqual([
       { etiqueta: 'Pacientes', ruta: '/pacientes' },
       { etiqueta: 'Sintetica, Lucia', ruta: '/pacientes/7' },
-      { etiqueta: 'Cuenta corriente', ruta: '/pacientes/7/cuenta-corriente' },
+      { etiqueta: 'Pagos y saldos', ruta: '/pacientes/7/cuenta-corriente' },
     ]);
     // Sin la ficha cargada todavia, el nombre no se inventa.
     expect(migasDePersona({ personaId: '7', persona: null, actual: 'coberturas' }, con())).toEqual([
@@ -93,7 +93,7 @@ describe('modeloDeCabeceraDePersona', () => {
       { personaId: '7', persona: PACIENTE, actual: 'cuenta-corriente' },
       con(),
     );
-    expect(etiquetas(m)).toEqual(['Cuenta corriente']);
+    expect(etiquetas(m)).toEqual(['Pagos y saldos']);
     expect(
       migasDePersona({ personaId: '7', persona: PACIENTE, actual: 'cuenta-corriente' }, con()),
     ).toEqual([]);
@@ -106,7 +106,7 @@ describe('modeloDeCabeceraDePersona', () => {
       con(PERMISO_PACIENTE_READ),
     );
     expect(etiquetas(pases)).toContain('Pases');
-    expect(etiquetas(pases)).not.toContain('Cuenta corriente');
+    expect(etiquetas(pases)).not.toContain('Pagos y saldos');
   });
 
   it('sin la ficha usa el nombre y el documento que trae la pantalla', () => {

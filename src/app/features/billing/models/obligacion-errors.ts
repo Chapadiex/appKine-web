@@ -71,12 +71,12 @@ export interface ErrorObligacion {
 
 const MENSAJE_GENERICO = 'No pudimos completar la operación. Volvé a intentar en un momento.';
 const MENSAJE_DE_RED =
-  'No se pudo contactar al servidor, así que la cuenta corriente que ves puede no estar ' +
+  'No se pudo contactar al servidor, así que lo que ves en Pagos y saldos puede no estar ' +
   'actualizada. Revisa la conexion y volvé a cargar.';
 const MENSAJE_LIMITE = 'Demasiados intentos seguidos. Espera un momento y volvé a intentar.';
 
 const MENSAJE_SIN_CONTEXTO =
-  'Para ver la cuenta corriente hay que saber en que sede estas. Eligi una organización y un ' +
+  'Para ver Pagos y saldos hay que saber en que sede estas. Eligi una organización y un ' +
   'consultorio, y volvé a entrar. Tu sesión sigue abierta.';
 
 const MENSAJE_SIN_PERMISO =
@@ -97,19 +97,19 @@ const MENSAJE_FALTA_MOTIVO =
  * algo fallo, y lo manda a lo unico util: mirar el estado real.
  */
 const MENSAJE_YA_ANULADA =
-  'Esta deuda ya estaba anulada, así que no habia nada que anular. Recarga la cuenta corriente ' +
+  'Esta deuda ya estaba anulada, así que no habia nada que anular. Recarga Pagos y saldos ' +
   'para ver el estado y el motivo con que se anulo.';
 
 const MENSAJE_VERSION_VIEJA =
   'La deuda cambio después de que abriste esta pantalla, así que no la anulamos con datos ' +
-  'viejos. No se piso nada: recarga la cuenta corriente y volvé a decidir.';
+  'viejos. No se piso nada: recarga Pagos y saldos y volvé a decidir.';
 
 const MENSAJE_SUSCRIPCION_SUSPENDIDA =
   'La suscripción de la organización esta suspendida, así que no se pueden anular deudas.';
 
 const MENSAJE_CONFLICTO =
-  'El servidor rechazo la operación por un conflicto con lo que ya hay guardado. Recarga la ' +
-  'cuenta corriente para ver el estado actual.';
+  'El servidor rechazo la operación por un conflicto con lo que ya hay guardado. Recarga ' +
+  'Pagos y saldos para ver el estado actual.';
 
 /**
  * `obligacion-con-cobros` sin el importe: el camino sigue siendo la devolucion.

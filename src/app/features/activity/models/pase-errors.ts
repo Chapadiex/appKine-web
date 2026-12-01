@@ -179,7 +179,7 @@ function conCobros(cobrado: number | null, moneda: unknown): ErrorPase {
     ...armar(
       'pase-con-cobros',
       `No se puede anular: la deuda de esta venta ya tiene cobros${cuanto}. Primero hay que anular ` +
-        'o reintegrar el cobro desde la cuenta corriente; el pase y su deuda siguen como estaban.',
+        'o reintegrar el cobro desde Pagos y saldos; el pase y su deuda siguen como estaban.',
     ),
     ...(cobrado === null ? {} : { cobrado }),
   };

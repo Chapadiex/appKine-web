@@ -29,7 +29,7 @@
 
 @if (cuenta(); as resumen) {
   <section aria-labelledby="titulo-cuenta-financiador">
-    <h2 id="titulo-cuenta-financiador">Cuenta corriente de {{ resumen.financiadorNombre }}</h2>
+    <h2 id="titulo-cuenta-financiador">Liquidaciones y pagos de {{ resumen.financiadorNombre }}</h2>
     <dl class="cifras">
       @if (pendientes(); as sinPresentar) {
         <div>

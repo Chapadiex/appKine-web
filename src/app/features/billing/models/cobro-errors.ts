@@ -190,7 +190,7 @@ const MENSAJE_NO_CUADRA =
  */
 const MENSAJE_SALDO_INSUFICIENTE =
   'Esa deuda ya no tiene el saldo que figuraba cuando abriste esta pantalla: alguien cobro antes. ' +
-  'No se registro nada y ningún saldo quedo en negativo. Recarga la cuenta corriente y volvé a ' +
+  'No se registro nada y ningún saldo quedo en negativo. Recarga Pagos y saldos y volvé a ' +
   'armar el cobro con los saldos reales.';
 
 const MENSAJE_NO_COBRABLE =

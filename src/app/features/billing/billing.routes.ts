@@ -64,7 +64,7 @@ export const routes: Routes = [
     canActivate: [contextGuard],
     loadComponent: () =>
       import('./pages/cuenta-corriente/cuenta-corriente-page').then((m) => m.CuentaCorrientePage),
-    title: 'AKINE - Cuenta corriente',
+    title: 'AKINE - Pagos y saldos',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
 

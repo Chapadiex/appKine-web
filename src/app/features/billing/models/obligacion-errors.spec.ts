@@ -89,7 +89,7 @@ describe('traducirErrorObligacion', () => {
     expect(traducido.mensaje.length).toBeGreaterThan(0);
   });
 
-  it('un error de red avisa que la cuenta corriente que se ve puede estar desactualizada', () => {
+  it('un error de red avisa que lo que se ve puede estar desactualizado', () => {
     const traducido = traducirErrorObligacion(new AkineHttpError(0, null, true));
 
     expect(traducido.causa).toBe('red');
@@ -196,7 +196,7 @@ describe('traducirErrorObligacion', () => {
     const traducido = traducirErrorObligacion(sinCuerpo(409));
 
     expect(traducido.causa).toBe('conflicto');
-    expect(traducido.mensaje).toContain('Recarga la cuenta corriente');
+    expect(traducido.mensaje).toContain('Recarga Pagos y saldos');
   });
 
   it('un status que nadie previo no se disfraza de otra cosa', () => {

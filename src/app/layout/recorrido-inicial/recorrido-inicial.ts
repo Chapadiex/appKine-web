@@ -15,8 +15,11 @@ import {
 import { Router } from '@angular/router';
 
 import { PrimerosPasosStore } from '../../core/guards/primeros-pasos.guard';
+import { PERMISO_CONSULTORIO_MANAGE } from '../../core/models/permisos';
+import { PermissionsStore } from '../../core/services/permissions.store';
 import { Icono } from '../../shared/components/icono/icono';
 import { GUIAS, type DefinicionDeGuia, type Objetivo, type PasoDeGuia } from './guias';
+import { PuestaEnMarcha } from './puesta-en-marcha';
 
 interface PasoDelRecorrido {
   readonly titulo: string;
@@ -36,9 +39,9 @@ const EXPLICACIONES: Readonly<Record<string, string>> = {
   Atención:
     'Todo el día a día: la agenda y los turnos, la recepción de quienes llegan, las series de turnos y la lista de espera.',
   Padrón:
-    'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica y cuenta corriente.',
+    'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica, pagos y saldos.',
   Pacientes:
-    'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica y cuenta corriente.',
+    'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica, pagos y saldos.',
   Actividades: 'Las clases grupales, la asistencia y los packs o abonos de quienes van a clase.',
   Economía:
     'La plata del centro: la caja del día, los egresos, los honorarios, las presentaciones a obras sociales y los reportes.',
@@ -76,7 +79,7 @@ interface Rect {
  */
 @Component({
   selector: 'app-recorrido-inicial',
-  imports: [Icono],
+  imports: [Icono, PuestaEnMarcha],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'medir()', '(document:keydown.escape)': 'cerrar()' },
   template: `
@@ -111,6 +114,9 @@ interface Rect {
             </li>
           }
         </ul>
+        @if (configura) {
+          <app-puesta-en-marcha (navega)="cerrar()" />
+        }
       </section>
     } @else if (visible() && pasos().length > 0) {
       @if (resaltado(); as r) {
@@ -362,6 +368,8 @@ export class RecorridoInicial {
   protected readonly pasos = signal<readonly PasoDelRecorrido[]>([]);
   protected readonly indice = signal(0);
   protected readonly visible = this.primerosPasos.recorrido;
+  /** Quien configura la sede ve además qué le falta al centro para empezar a atender. */
+  protected readonly configura = inject(PermissionsStore).tiene(PERMISO_CONSULTORIO_MANAGE);
   protected readonly eligiendo = computed(
     () => this.visible() && this.primerosPasos.guia() === null,
   );

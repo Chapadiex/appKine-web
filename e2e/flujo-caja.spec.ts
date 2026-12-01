@@ -190,7 +190,7 @@ test.describe('Cobro en efectivo de una sesion cerrada contra el backend real', 
 
     await ingresar(page, centro);
     await navegar(page, `/pacientes/${persona.id}/cuenta-corriente`);
-    await expect(page.getByRole('heading', { name: 'Cuenta corriente', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pagos y saldos', level: 1 })).toBeVisible();
     // La deuda se nombra por la sesion que la devengo ("Sesion 1"), no por la oferta.
     const filaDeuda = page
       .getByRole('region', { name: 'Deudas de la persona' })

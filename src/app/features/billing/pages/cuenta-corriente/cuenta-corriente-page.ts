@@ -388,7 +388,7 @@ export class CuentaCorrientePage {
       this.estado.set({
         tipo: 'error',
         mensaje:
-          'Para ver la cuenta corriente hay que saber en que sede estas. Eligi una organización y ' +
+          'Para ver Pagos y saldos hay que saber en que sede estas. Eligi una organización y ' +
           'un consultorio, y volvé a entrar. Tu sesión sigue abierta.',
         faltaContexto: true,
       });

@@ -840,7 +840,7 @@ export class PasesDePersonaPage {
     }
     const cobrar = this.permisos.tiene(PERMISO_COBRO_REGISTER)
       ? {
-          etiqueta: 'Cobrar desde la cuenta corriente',
+          etiqueta: 'Cobrar desde Pagos y saldos',
           ejecutar: () => {
             this.router
               .navigateByUrl(this.rutaCuentaCorriente())
@@ -860,7 +860,7 @@ export class PasesDePersonaPage {
     const nombre = resultado.pase?.nombre ?? '';
     const deuda = resultado.deuda
       ? `La deuda de la venta, ${importeDePase(resultado.deuda.importe, resultado.deuda.moneda)}, ` +
-        'quedo anulada: no se borra, sigue en la cuenta corriente como anulada y con el motivo.'
+        'quedo anulada: no se borra, sigue en Pagos y saldos como anulada y con el motivo.'
       : 'La venta no tenia deuda.';
     if (resultado.anulado === false) {
       this.avisos.info(`"${nombre}" ya estaba anulado`, {

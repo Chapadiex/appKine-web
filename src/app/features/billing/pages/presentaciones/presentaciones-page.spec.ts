@@ -88,7 +88,7 @@ describe('PresentacionesPage', () => {
     expect(raiz.querySelector('tbody tr td')?.textContent?.trim()).toBe('N.º 12');
   });
 
-  it('filtrar por financiador manda el filtro al servidor y muestra su cuenta corriente', async () => {
+  it('filtrar por financiador manda el filtro al servidor y muestra sus liquidaciones y pagos', async () => {
     const fixture = await montar([]);
     expect(contenido(fixture)).toContain('Todavía no hay lotes de presentación');
 
@@ -119,7 +119,7 @@ describe('PresentacionesPage', () => {
     ]);
     await estabilizar(fixture);
 
-    expect(contenido(fixture)).toContain('Cuenta corriente de OSDE Sintetica');
+    expect(contenido(fixture)).toContain('Liquidaciones y pagos de OSDE Sintetica');
     expect(contenido(fixture)).toContain('5.000,50');
     expect(contenido(fixture)).toContain('Pendientes de presentar');
     expect(contenido(fixture)).toContain('2 prestaciones');
