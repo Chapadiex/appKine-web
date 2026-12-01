@@ -220,7 +220,11 @@ const ESPERA_AUTOSAVE = 1_500;
     DocumentosDePrestacion,
   ],
   templateUrl: './atencion-page.html',
-  styleUrls: ['../../atencion.css', './atencion-pestanas.css'],
+  styleUrls: [
+    '../../atencion.css',
+    './atencion-pestanas.css',
+    './atencion-cierre-y-lectura.css',
+  ],
 })
 export class AtencionPage {
   /** Ruta de navegacion de la barra superior. */

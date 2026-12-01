@@ -1,0 +1,361 @@
+/*
+ * Segunda mitad de atencion-pestanas.css, separada el 30/11/2026 por el tope de 16 kB por hoja: el
+ * cierre, la atención cerrada y lo que vino después. Va detrás de atencion-pestanas.css en
+ * `styleUrls`, así las reglas quedan en el mismo orden que cuando eran un solo archivo.
+ */
+
+/* Panel lateral del cierre: un bloque por fila, títulos con ícono y aire entre bloques. */
+.cierre-panel {
+  display: grid;
+  gap: var(--esp-9);
+  margin-block: var(--esp-4) var(--esp-9);
+}
+
+.cierre-panel__grupo {
+  display: grid;
+  gap: var(--esp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cierre-panel__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  color: var(--color-texto);
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.cierre-panel__titulo app-icono {
+  color: var(--color-accion-fondo);
+}
+
+.cierre-panel__campo {
+  margin: 0;
+}
+
+/* El rótulo propio del campo queda para el lector de pantalla: el título con ícono es el visible. */
+:host ::ng-deep .cierre-panel__campo .texto-opcional__etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:host ::ng-deep .cierre-panel .chips-tactiles {
+  gap: var(--esp-4);
+}
+
+/* El micrófono del cierre, arriba a la derecha del panel. */
+.cierre-panel__dictado {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+  margin-bottom: calc(-1 * var(--esp-5));
+}
+
+.cierre-panel__dictado-texto {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+/* La atención cerrada: el formulario se ve igual, deshabilitado y sin el borde del fieldset. */
+.atencion__lectura {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* El cierre en lectura: asistencia, tolerancia y conducta en una línea; los textos debajo. */
+.atencion__cierre-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-8);
+  margin: var(--esp-3) 0 0;
+}
+
+.atencion__cierre-lectura > div {
+  display: flex;
+  gap: var(--esp-3);
+  align-items: baseline;
+}
+
+.atencion__cierre-lectura dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.atencion__cierre-lectura dd {
+  margin: 0;
+  font-weight: var(--peso-semi);
+}
+
+.atencion__cierre-lectura--ancho {
+  flex-basis: 100%;
+}
+
+/*
+ * Que la fila del título nunca empuje la página de costado: los datos y las acciones bajan de línea
+ * cuando no entran (pantallas angostas o con zoom).
+ */
+:host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+}
+
+:host
+  ::ng-deep
+  app-cabecera-de-pagina
+  .cabecera-pagina__principal:has(.atencion__acciones-cabecera) {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.atencion__acciones-cabecera {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/*
+ * Letra más chica en toda la atención (27/11/2026), para que entre en la pantalla: se achican los
+ * tamaños de la escala tipográfica sólo dentro de esta página (también en sus paneles laterales).
+ */
+:host {
+  --tipo-xs: 0.75rem;
+  --tipo-sm: 0.8125rem;
+  --tipo-md: 0.84375rem;
+  --tipo-base: 0.875rem;
+  --tipo-lg: 0.9375rem;
+  --tipo-xl: 1.0625rem;
+  font-size: var(--tipo-base);
+}
+
+@media (pointer: fine) {
+  :host {
+    --alto-control: 2.25rem;
+    --alto-tocable: 1.875rem;
+  }
+}
+
+@media (min-width: 64.01rem) {
+  .atencion--continua > .atencion__panel--mediciones {
+    height: 19.5rem;
+  }
+}
+
+/*
+ * Todo más chico en la atención con mouse (27/11/2026): además de la letra, se reducen espacios,
+ * bordes y alturas fijas en la misma proporción para que la pantalla entre entera. En pantallas
+ * táctiles queda el tamaño normal, para tocar cómodo.
+ */
+@media (pointer: fine) and (min-width: 64.01rem) {
+  :host {
+    display: block;
+    zoom: 0.88;
+  }
+}
+
+/* Resumen de la evaluación en lectura: dato por dato en línea, los textos a todo el ancho. */
+.atencion__resumen-lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4) var(--esp-8);
+  margin: 0;
+}
+
+.atencion__resumen-lectura > div {
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.atencion__resumen-lectura dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.atencion__resumen-lectura dd {
+  margin: 0;
+  font-weight: var(--peso-semi);
+}
+
+.atencion__resumen-lectura--ancho {
+  flex-basis: 100%;
+}
+
+/* Acciones de la atención cerrada: sólo el ícono, el nombre va en el globo de ayuda. */
+.atencion__boton-icono {
+  inline-size: var(--alto-control, 2.5rem);
+  padding-inline: 0;
+  justify-content: center;
+}
+
+/* En pantalla ancha, título, datos y acciones en una sola fila: no bajan de línea. */
+@media (min-width: 64.01rem) {
+  :host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+    flex-wrap: nowrap;
+  }
+
+  .atencion__acciones-cabecera {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/*
+ * Cierre de una atención cerrada en su propia tarjeta, a todo el ancho (27/11/2026): la asistencia
+ * y las devoluciones (tolerancia, conducta) en pastillas con color e ícono, y los textos debajo.
+ */
+.atencion--continua {
+  grid-template-areas:
+    'evaluacion tratamiento'
+    'mediciones notas'
+    'cierre cierre';
+}
+
+.atencion--continua > .atencion__panel--cierre-lectura {
+  grid-area: cierre;
+}
+
+@media (max-width: 64rem) {
+  .atencion--continua {
+    grid-template-areas:
+      'evaluacion'
+      'tratamiento'
+      'mediciones'
+      'notas'
+      'cierre';
+  }
+}
+
+.atencion__devoluciones {
+  display: grid;
+  grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+  gap: var(--esp-4) var(--esp-8);
+  margin: 0;
+}
+
+.atencion__devoluciones > div {
+  display: grid;
+  gap: var(--esp-2);
+  align-content: start;
+}
+
+.atencion__devoluciones dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.atencion__devoluciones dd {
+  margin: 0;
+}
+
+.atencion__devoluciones--ancho {
+  grid-column: 1 / -1;
+}
+
+.atencion__devolucion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-semi);
+}
+
+.atencion__devolucion::before {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .atencion__devoluciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Cierre en tres partes (27/11/2026): asistencia, tolerancia y conducta una al lado de la otra;
+ * después respuesta al tratamiento e indicaciones, cada una en su columna. Todo en una fila.
+ */
+.atencion__devoluciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--esp-4) var(--esp-8);
+}
+
+.atencion__devoluciones > .atencion__devoluciones--ancho {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.atencion__devoluciones--ancho dd {
+  white-space: pre-line;
+}
+
+/*
+ * Cabecera de la atención siempre igual (27/11/2026): a la izquierda el título con su estado y, en
+ * la línea de abajo, el diagnóstico; al medio los datos en dos filas (iniciada · sesión del
+ * paciente / cerrada · sesión del caso); a la derecha las acciones en una sola fila.
+ */
+:host
+  ::ng-deep
+  .cabecera-pagina__titulo:has(.atencion__diagnostico-fila)
+  > .atencion__diagnostico-fila {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.atencion__datos-cabecera .datos-atencion--en-linea {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: var(--esp-2) var(--esp-6);
+}
+
+:host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+  flex-wrap: nowrap;
+}
+
+.atencion__acciones-cabecera {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 40rem) {
+  :host ::ng-deep app-cabecera-de-pagina .cabecera-pagina__fila:has(.atencion__acciones-cabecera) {
+    flex-wrap: wrap;
+  }
+}
+
+/* El diagnóstico debajo del título, un poco más chico y separado para que no se encime. */
+.atencion__diagnostico-fila {
+  display: block;
+  margin-top: var(--esp-2);
+  line-height: 1;
+}
+
+.atencion__diagnostico-fila .atencion__diagnostico-titulo {
+  display: inline-block;
+  padding: var(--esp-1) var(--esp-4);
+  font-size: var(--tipo-lg);
+  line-height: 1.4;
+}
+
+/*
+ * El documento de la obra social (recepción): lo administrativo de la atención, en su tarjeta, al
+ * final y a todo el ancho. No tiene área propia: ocupa la fila del cierre mientras la atención está
+ * abierta y la que sigue cuando ya hay cierre, así no deja un hueco en ninguno de los dos casos.
+ */
+.atencion--continua > .atencion__panel--documentos {
+  grid-column: 1 / -1;
+}
