@@ -35,6 +35,25 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { NavegadorDeFecha } from '../../../../shared/components/navegador-de-fecha/navegador-de-fecha';
 
+/**
+ * Cuantos lugares hay y cuantos quedan en un dia, sumando a todos los profesionales (RQ-CAL-05). Sale de
+ * los mismos slots que se dibujan, asi que coincide con lo que el servidor deja reservar. Vacio sin slots.
+ */
+function lugaresDe(
+  slots: readonly { cupoTotal?: number; cupoLibre?: number; profesionalId?: number }[],
+): string {
+  if (slots.length === 0) {
+    return '';
+  }
+  const total = slots.reduce((suma, slot) => suma + (slot.cupoTotal ?? 0), 0);
+  const libres = slots.reduce((suma, slot) => suma + (slot.cupoLibre ?? 0), 0);
+  const profesionales = new Set(
+    slots.map((slot) => slot.profesionalId).filter((id) => id !== undefined),
+  ).size;
+  const lugares = `${libres === 1 ? 'Queda 1 lugar' : `Quedan ${libres} lugares`} de ${total}`;
+  return profesionales > 1 ? `${lugares} · ${profesionales} profesionales` : lugares;
+}
+
 /** Ventana por defecto: una semana. `hasta` es exclusivo. */
 const DIAS_POR_DEFECTO = 7;
 
@@ -188,12 +207,12 @@ export class BuscadorDeAgendaPage {
 
   /** Cada dia con los slots de la franja elegida. El dia se conserva aunque se quede sin ninguno. */
   protected readonly diasDeLaFranja = computed(() =>
-    this.dias().map((dia) => ({
-      dia,
-      slots: unoPorHorario(
-        (dia.slots ?? []).filter((slot) => enFranja(slot, this.franja(), this.timezone())),
-      ),
-    })),
+    this.dias().map((dia) => {
+      const deLaFranja = (dia.slots ?? []).filter((slot) =>
+        enFranja(slot, this.franja(), this.timezone()),
+      );
+      return { dia, slots: unoPorHorario(deLaFranja), lugares: lugaresDe(deLaFranja) };
+    }),
   );
 
   /** Ningun horario libre a la vista: es cuando se ofrece la lista de espera (TURNO §20). */

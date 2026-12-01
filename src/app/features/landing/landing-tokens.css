@@ -1,0 +1,77 @@
+/*
+ * Tokens de la landing pública (rediseño del 29/11/2026): la paleta, las sombras y la fuente de
+ * los títulos de la portada y de sus páginas secundarias (/prueba, /comprar, /compra/resultado y
+ * los textos legales). Es el ÚNICO lugar de features/landing con valores de color: el resto de
+ * las hojas usa estas variables.
+ *
+ * Viven acá y no en src/design-system.css porque la landing carga diferida: en la hoja global
+ * pesaban en el bundle inicial de toda la aplicación, que no los usa. Las importan
+ * `landing-page.css` (la portada) y `landing-comun.css` (las demás páginas). La landing va
+ * siempre en claro: no tienen variante oscura.
+ *
+ * Un solo color de marca, petróleo, en escala 50→900 y con su degradé (primary-600 → petróleo);
+ * neutros fríos con un tinte de la marca; fondo de página con color; secciones oscuras en
+ * petróleo profundo (ink-900 → noche); un violeta suave sólo para detalles de IA; y los
+ * semánticos desaturados de los mocks. Para cambiar la marca se cambia la escala --lp-primary-*.
+ *
+ * Medidos AA: blanco sobre primary-600 5,1:1 y sobre petróleo 6,8:1; primary-700 sobre el fondo
+ * 6,6:1; primary-800 sobre primary-50 8,9:1; ink-500 sobre el fondo 7,4:1; ink-400 sobre el
+ * fondo 4,8:1; ink-300 sobre la noche 5,2:1; ia sobre su tinte 5,3:1; borde de control sobre
+ * blanco 3,3:1.
+ */
+@import '@fontsource/inter-tight/latin-600.css';
+@import '@fontsource/inter-tight/latin-700.css';
+
+:host {
+  --lp-primary-50: #eefaf7;
+  --lp-primary-100: #d5f2ec;
+  --lp-primary-200: #aee4d9;
+  --lp-primary-300: #7dd0c2;
+  --lp-primary-400: #47b3a4;
+  --lp-primary-500: #229588;
+  --lp-primary-600: #0f7b72;
+  --lp-primary-700: #0c635d;
+  --lp-primary-800: #0b4e4a;
+  --lp-primary-900: #093b39;
+  --lp-petroleo: #0b6470;
+  --lp-ink-0: #ffffff;
+  --lp-ink-25: #f6f9f9;
+  --lp-ink-50: #eef3f3;
+  --lp-ink-100: #e0e7e8;
+  --lp-ink-200: #c8d3d5;
+  --lp-ink-300: #9aabae;
+  --lp-ink-400: #5d7175;
+  --lp-ink-500: #40545a;
+  --lp-ink-700: #1a2e35;
+  --lp-ink-800: #0e2229;
+  --lp-ink-900: #081a20;
+  --lp-noche: #0c3a39;
+  --lp-fondo: #f3f7f6;
+  --lp-borde-control: #7f9195;
+  --lp-ia: #5f51c5;
+  --lp-ia-suave: #b4a9f5;
+  --lp-ia-tinte: #f1effc;
+  --lp-ok-fondo: #ecfdf3;
+  --lp-ok-borde: #a9dfc0;
+  --lp-ok-texto: #166534;
+  --lp-espera-fondo: #fef7e0;
+  --lp-espera-borde: #e9d089;
+  --lp-espera-texto: #7a5200;
+  --lp-reservado-fondo: #eef3fb;
+  --lp-reservado-borde: #c3d3ee;
+  --lp-reservado-texto: #2d4a7c;
+  --lp-sombra-1: 0 1px 2px rgb(8 26 32 / 0.05), 0 1px 1px rgb(8 26 32 / 0.03);
+  --lp-sombra-2: 0 1px 2px rgb(8 26 32 / 0.05), 0 10px 28px -10px rgb(8 26 32 / 0.14);
+  --lp-sombra-3:
+    0 1px 2px rgb(8 26 32 / 0.06), 0 14px 36px -14px rgb(8 26 32 / 0.2),
+    0 36px 72px -28px rgb(8 26 32 / 0.26);
+
+  --lp-degrade: linear-gradient(135deg, var(--lp-primary-600) 0%, var(--lp-petroleo) 100%);
+  --lp-degrade-noche: linear-gradient(
+    160deg,
+    var(--lp-ink-900) 0%,
+    var(--lp-ink-800) 45%,
+    var(--lp-noche) 100%
+  );
+  --lp-fuente-titulo: 'Inter Tight', var(--fuente-base);
+}

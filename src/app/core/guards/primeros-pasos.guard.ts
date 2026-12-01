@@ -75,6 +75,9 @@ export class PrimerosPasosStore {
  */
 const RUTA_DE_LA_CONFIGURACION = /^\/organizacion\/sedes\/\d+\/editar(\?|$)/;
 
+/** Unica pantalla que un contexto sin acceso por falta de pago puede abrir. */
+const RUTA_SUSCRIPCION = '/organizacion/suscripcion';
+
 /**
  * Onboarding mínimo (18/11/2026): el registro crea el centro con una sede vacía. La primera vez
  * que el dueño llega al inicio y esa única sede no tiene horario de atención, se lo lleva a la
@@ -100,6 +103,11 @@ export const primerosPasosGuard: CanActivateFn = (_ruta, estado) => {
   // Al recargar la pagina la sesion todavia se esta restaurando: sin esperarla, el contexto se ve
   // vacio y la guia no aparece nunca en una carga directa.
   return trasRestaurarSesion(estado, () => {
+    // Centro sin acceso por falta de pago: el contexto solo alcanza las operaciones de pago (el
+    // resto responde 404), asi que se lo confina a Suscripcion y no se piden permisos ni contratacion.
+    if (tenant.soloPago()) {
+      return estado.url.startsWith(RUTA_SUSCRIPCION) || router.createUrlTree([RUTA_SUSCRIPCION]);
+    }
     const orgId = tenant.organizationId();
     if (
       session.estado() !== 'activa' ||

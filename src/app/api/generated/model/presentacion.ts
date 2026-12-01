@@ -62,7 +62,7 @@ export interface Presentacion {
      */
     periodoHasta?: string;
     /**
-     * `totalPresentado - totalDebitado - totalCobrado`. **Conciliar exige que sea cero**: no hay cierre con diferencia.
+     * `totalPresentado - totalDebitado - totalRetenido - totalCobrado`. **Conciliar exige que sea cero**: no hay cierre con diferencia.
      */
     saldo?: number;
     /**
@@ -77,6 +77,10 @@ export interface Presentacion {
      * Suma de las prestaciones. Se congela al confirmar.
      */
     totalPresentado?: number;
+    /**
+     * Retenciones y descuentos de la obra social (0.203.0). Entra en el saldo: `totalPresentado - totalDebitado - totalRetenido - totalCobrado`.
+     */
+    totalRetenido?: number;
     /**
      * Version para el control optimista
      */

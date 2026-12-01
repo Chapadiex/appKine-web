@@ -22,17 +22,17 @@ describe('BienvenidaInicial', () => {
   }
 
   it('en la prueba gratis dice cuántos días quedan y agradece por el centro', () => {
-    const anfitrion = montar(12, 'Plan Base');
+    const anfitrion = montar(12, 'Inicial');
 
     expect(anfitrion.querySelector('.bienvenida__plan')?.textContent).toContain('quedan 12 días');
     expect(anfitrion.textContent).toContain('Gracias por elegirnos para Centro Sur');
   });
 
   it('con un plan contratado lo muestra activo', () => {
-    const anfitrion = montar(null, 'Plan Crecimiento');
+    const anfitrion = montar(null, 'Consultorio');
 
     expect(anfitrion.querySelector('.bienvenida__plan--activo')?.textContent).toContain(
-      'Plan Crecimiento activo',
+      'Plan Consultorio activo',
     );
   });
 });

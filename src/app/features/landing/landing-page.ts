@@ -1,51 +1,87 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { publicarMetadatosDeLanding } from './models/metadatos-de-landing';
-
+import { PagosService } from '../../api/generated/api/pagos.service';
+import { PreciosVigentesResponse } from '../../api/generated/model/precios-vigentes-response';
+import { SIN_AVISO_DE_SERVICIO } from '../../core/interceptors/error.interceptor';
 import { RUTA_LOGIN } from '../../core/models/rutas';
 import { Icono, NombreDeIcono } from '../../shared/components/icono/icono';
-import { AgendaDeMuestra } from './components/agenda-de-muestra/agenda-de-muestra';
-import { MapaDeSedes } from './components/mapa-de-sedes/mapa-de-sedes';
-import { SeccionIa } from './components/seccion-ia/seccion-ia';
-import { ArmadorDePlan } from './components/armador-de-plan/armador-de-plan';
-import { MuestraDeMarca } from './components/muestra-de-marca/muestra-de-marca';
-import { EleccionDelArmador } from './models/eleccion-del-armador';
-import { PieDeLanding } from './components/pie-de-landing/pie-de-landing';
+import { CantidadDeSedes, CodigoDePlan, PLANES, ServiciosElegidos } from './models/armador-de-plan';
+import { RUTA_COMPRAR, seleccionEnLaDireccion } from './models/compra-directa';
+import { publicarMetadatosDeLanding } from './models/metadatos-de-landing';
+import {
+  MESES_DEL_ARMADOR,
+  cotizar,
+  formatearDolares,
+  formatearPesos,
+} from './models/precios-del-armador';
 import { RUTA_PRUEBA } from './models/rutas-de-landing';
+import { RUTA_PRIVACIDAD, RUTA_TERMINOS } from './models/rutas-legales';
 
-interface Beneficio {
+/** Correo de contacto de la landing. */
+const CONTACTO = 'administracion@akine.com';
+
+interface Enlace {
+  readonly ancla: string;
+  readonly texto: string;
+}
+
+interface Dato {
+  readonly icono: NombreDeIcono;
+  readonly titulo: string;
+  readonly texto: string;
+}
+
+/** Estado de un turno del mock: color + texto + icono, nunca sólo color. */
+type EstadoDeTurno = 'confirmado' | 'espera' | 'reservado' | 'bloqueado' | 'clase';
+
+interface TurnoDeMuestra {
+  readonly desde: number;
+  readonly hasta: number;
+  readonly hora: string;
+  readonly quien: string;
+  readonly detalle?: string;
+  readonly estado: EstadoDeTurno;
+}
+
+interface ColumnaDeMuestra {
+  readonly nombre: string;
+  readonly rol: string;
+  readonly turnos: readonly TurnoDeMuestra[];
+}
+
+/** Celdas del bento: `forma` decide el tamaño y `mini` qué mini-pantalla dibuja la plantilla. */
+interface Modulo {
+  readonly clave: 'agenda' | 'recepcion' | 'historia' | 'obras' | 'clases' | 'caja';
+  readonly icono: NombreDeIcono;
+  readonly titulo: string;
+  readonly texto: string;
+}
+
+interface Paso {
   readonly icono: NombreDeIcono;
   readonly titulo: string;
   readonly texto: string;
 }
 
 interface Servicio {
-  readonly clave: 'kine' | 'actividades';
-  readonly etiqueta: string;
+  readonly icono: NombreDeIcono;
   readonly titulo: string;
   readonly para: string;
-  readonly icono: NombreDeIcono;
-  readonly beneficios: readonly Beneficio[];
-  readonly ia: string;
-}
-
-interface Momento {
-  readonly hora: string;
-  readonly icono: NombreDeIcono;
-  readonly titulo: string;
-  readonly texto: string;
-  /** Lo que se vería en pantalla en ese momento (dato inventado). */
-  readonly dato: string;
-  readonly ia?: boolean;
-}
-
-interface Rasgo {
-  readonly icono: NombreDeIcono;
-  readonly titulo: string;
-  readonly texto: string;
+  readonly puntos: readonly string[];
 }
 
 interface Pregunta {
@@ -53,187 +89,345 @@ interface Pregunta {
   readonly respuesta: string;
 }
 
+interface OpcionDeServicios {
+  readonly valor: ServiciosElegidos;
+  readonly etiqueta: string;
+}
+
+/** Con cuántas sedes se pide la prueba de cada plan (lo que espera `/prueba`). */
+const SEDES_DEL_PLAN: Record<CodigoDePlan, CantidadDeSedes> = {
+  base: 'una',
+  crecimiento: 'hasta-tres',
+  red: 'mas-de-tres',
+};
+
+const PLAN_DESTACADO: CodigoDePlan = 'crecimiento';
+
 /**
- * Landing pública de AKINE, en `/` (`appKine-api/docs/diseno/AKINE-landing-y-ofertas.md` §4).
- * Sin datos del backend ni precios: todo el texto vive acá. Quien tiene sesión no la ve: lo manda
- * a su inicio `landingGuard`.
+ * Landing pública de AKINE, en `/` (rediseño del 29/11/2026). Quien tiene sesión no la ve: lo manda
+ * a su inicio `landingGuard`. Todo el texto vive acá, en listas tipadas; los precios se leen una vez
+ * de `/public/precios` y, si no llegan, los planes se ven sin montos. Los mocks de producto son
+ * HTML y CSS con datos inventados: no hay testimonios, logos ni cifras de uso.
  */
 @Component({
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    Icono,
-    AgendaDeMuestra,
-    MapaDeSedes,
-    SeccionIa,
-    ArmadorDePlan,
-    MuestraDeMarca,
-    PieDeLanding,
-  ],
+  imports: [RouterLink, Icono],
   templateUrl: './landing-page.html',
-  styleUrls: ['./landing-comun.css', './landing-secciones.css', './landing-page.css'],
-  providers: [EleccionDelArmador],
+  styleUrls: [
+    './landing-page.css',
+    './landing-mock.css',
+    './landing-secciones.css',
+    './landing-cierre.css',
+  ],
 })
 export class LandingPage {
+  private readonly documento = inject(DOCUMENT);
+
   protected readonly rutaLogin = RUTA_LOGIN;
   protected readonly rutaPrueba = RUTA_PRUEBA;
+  protected readonly rutaComprar = RUTA_COMPRAR;
+  protected readonly rutaTerminos = RUTA_TERMINOS;
+  protected readonly rutaPrivacidad = RUTA_PRIVACIDAD;
+  protected readonly contacto = CONTACTO;
+  protected readonly correoDeContacto = `mailto:${CONTACTO}?subject=Quiero%20saber%20m%C3%A1s%20de%20AKINE`;
+  protected readonly anio = new Date().getFullYear();
 
-  constructor() {
-    publicarMetadatosDeLanding(inject(Meta), inject(DOCUMENT), inject(DestroyRef));
-  }
+  // --- Estado ---------------------------------------------------------------------------
 
-  protected readonly servicios: readonly Servicio[] = [
+  protected readonly menuAbierto = signal(false);
+  /** La cabecera gana fondo y borde cuando la página ya se desplazó. */
+  protected readonly desplazada = signal(false);
+  protected readonly preguntaAbierta = signal<number | null>(0);
+  protected readonly servicios = signal<ServiciosElegidos>('kinesiologia');
+  protected readonly meses = signal(1);
+  protected readonly conIa = signal(false);
+  private readonly precios = signal<PreciosVigentesResponse | null>(null);
+
+  // --- Contenido ------------------------------------------------------------------------
+
+  protected readonly enlaces: readonly Enlace[] = [
+    { ancla: 'producto', texto: 'Producto' },
+    { ancla: 'ia', texto: 'IA' },
+    { ancla: 'planes', texto: 'Planes' },
+    { ancla: 'faq', texto: 'Preguntas' },
+  ];
+
+  protected readonly confianza: readonly string[] = [
+    'Sin tarjeta',
+    'Configuración guiada',
+    'Soporte en español',
+  ];
+
+  /** Agenda de muestra del hero: filas de media hora desde las 08:00 (fila 1). */
+  protected readonly horas: readonly string[] = ['08:00', '09:00', '10:00', '11:00'];
+  protected readonly columnas: readonly ColumnaDeMuestra[] = [
     {
-      clave: 'kine',
-      etiqueta: 'Salud',
+      nombre: 'Lic. Sofía Paz',
+      rol: 'Kinesiología',
+      turnos: [
+        { desde: 1, hasta: 2, hora: '08:00', quien: 'Marta Gómez', estado: 'confirmado' },
+        {
+          desde: 2,
+          hasta: 4,
+          hora: '08:30',
+          quien: 'Lucía Benítez',
+          detalle: 'Esguince de tobillo · sesión 4',
+          estado: 'confirmado',
+        },
+        { desde: 4, hasta: 5, hora: '09:30', quien: 'Julián Ríos', estado: 'espera' },
+        { desde: 6, hasta: 7, hora: '10:30', quien: 'Raúl Medina', estado: 'reservado' },
+      ],
+    },
+    {
+      nombre: 'Lic. Tomás Vera',
+      rol: 'Kinesiología',
+      turnos: [
+        {
+          desde: 1,
+          hasta: 3,
+          hora: '08:00',
+          quien: 'Reunión de equipo',
+          detalle: 'Agenda cerrada',
+          estado: 'bloqueado',
+        },
+        { desde: 3, hasta: 4, hora: '09:00', quien: 'Ana Ferreyra', estado: 'confirmado' },
+        {
+          desde: 5,
+          hasta: 7,
+          hora: '10:00',
+          quien: 'Carlos Núñez',
+          detalle: 'Hombro, posquirúrgico',
+          estado: 'reservado',
+        },
+      ],
+    },
+    {
+      nombre: 'Sala 1',
+      rol: 'Actividades',
+      turnos: [
+        {
+          desde: 2,
+          hasta: 4,
+          hora: '08:30',
+          quien: 'Pilates reformer',
+          detalle: '8 de 10 lugares',
+          estado: 'clase',
+        },
+        {
+          desde: 6,
+          hasta: 8,
+          hora: '10:30',
+          quien: 'Yoga',
+          detalle: '12 de 15 lugares',
+          estado: 'clase',
+        },
+      ],
+    },
+  ];
+  protected readonly etiquetaDeEstado: Record<EstadoDeTurno, string> = {
+    confirmado: 'Confirmado',
+    espera: 'En espera',
+    reservado: 'Reservado',
+    bloqueado: 'Bloqueado',
+    clase: 'Clase',
+  };
+  protected readonly iconoDeEstado: Record<EstadoDeTurno, NombreDeIcono> = {
+    confirmado: 'tilde',
+    espera: 'perfil',
+    reservado: 'horarios',
+    bloqueado: 'candado',
+    clase: 'actividades',
+  };
+
+  protected readonly credenciales: readonly Dato[] = [
+    {
+      icono: 'contratacion',
+      titulo: '31 obras sociales precargadas',
+      texto: 'Con sus 102 planes, listas para asignar.',
+    },
+    {
+      icono: 'sede',
+      titulo: 'Una o varias sedes',
+      texto: 'Cada una con su agenda, su horario y su caja.',
+    },
+    {
+      icono: 'candado',
+      titulo: 'Roles por usuario',
+      texto: 'Recepción, profesionales y administración.',
+    },
+    {
+      icono: 'operacion',
+      titulo: 'PC, notebook o tablet',
+      texto: 'Se usa desde el navegador, sin instalar nada.',
+    },
+  ];
+
+  protected readonly modulos: readonly Modulo[] = [
+    {
+      clave: 'agenda',
+      icono: 'calendario',
+      titulo: 'Agenda por profesional y por sede',
+      texto:
+        'Turnos sueltos o en serie, sobreturnos con tope y bloqueos de agenda. Si alguien falta, sus turnos pasan a otro profesional en un paso.',
+    },
+    {
+      clave: 'recepcion',
+      icono: 'exito',
+      titulo: 'Recepción y sala de espera',
+      texto: 'Llegada, espera y llamado. Avisa si a la cobertura le falta la orden.',
+    },
+    {
+      clave: 'historia',
+      icono: 'documento',
+      titulo: 'Historia clínica y evolución',
+      texto: 'Casos, plan de tratamiento y evolución sesión a sesión, desde la tablet.',
+    },
+    {
+      clave: 'obras',
+      icono: 'contratacion',
+      titulo: 'Obras sociales y convenios',
+      texto: 'Aranceles, coseguros, autorizaciones y la liquidación de cada financiador.',
+    },
+    {
+      clave: 'clases',
+      icono: 'actividades',
+      titulo: 'Clases y actividades con cupo',
+      texto: 'Inscripciones, lista de espera, pases y abonos que se renuevan solos.',
+    },
+    {
+      clave: 'caja',
+      icono: 'economia',
+      titulo: 'Caja y cobros',
+      texto: 'La deuda nace de la atención y el cobro la salda. Caja diaria con arqueo.',
+    },
+  ];
+
+  protected readonly pasos: readonly Paso[] = [
+    {
+      icono: 'calendario',
+      titulo: 'Reserva',
+      texto: 'El turno se da en la agenda, con la cobertura que corresponde.',
+    },
+    {
+      icono: 'exito',
+      titulo: 'Recepción',
+      texto: 'Llega la persona, se valida la orden y pasa a la espera.',
+    },
+    {
+      icono: 'documento',
+      titulo: 'Sesión y evolución',
+      texto: 'El profesional atiende y registra en la historia clínica.',
+    },
+    {
+      icono: 'economia',
+      titulo: 'Cobro u obra social',
+      texto: 'Al cerrar la sesión nace la deuda del paciente y la del financiador.',
+    },
+    {
+      icono: 'capas',
+      titulo: 'Reportes',
+      texto: 'Asistencia, ingresos y liquidaciones salen de lo que ya se cargó.',
+    },
+  ];
+
+  protected readonly preguntasDeIa: readonly string[] = [
+    '¿Qué pacientes no volvieron en 30 días?',
+    '¿Cuánto facturé por obra social este mes?',
+  ];
+  /** Filas inventadas de la respuesta de muestra del chat. */
+  protected readonly respuestaDeIa: readonly {
+    readonly paciente: string;
+    readonly dato: string;
+  }[] = [
+    { paciente: 'Marta Gómez', dato: 'Hace 34 días · sesión 6 de 10' },
+    { paciente: 'Raúl Medina', dato: 'Hace 41 días · sesión 3 de 10' },
+    { paciente: 'Ana Ferreyra', dato: 'Hace 52 días · sesión 4 de 10' },
+  ];
+  protected readonly capacidades: readonly Dato[] = [
+    {
+      icono: 'buscar',
+      titulo: 'Consultas sobre tu agenda y tu caja',
+      texto: 'Preguntás en tus palabras y responde con los datos del centro.',
+    },
+    {
+      icono: 'advertencia',
+      titulo: 'Avisos sobre la evolución',
+      texto: 'Marca los casos que conviene revisar y muestra de dónde sale cada aviso.',
+    },
+    {
+      icono: 'microfono',
+      titulo: 'Dictado por voz',
+      texto: 'Dictás la evaluación y propone cómo repartirla en la ficha.',
+    },
+    {
+      icono: 'candado',
+      titulo: 'Respeta los permisos',
+      texto: 'Sólo ve lo que puede ver el rol de quien pregunta. Vos decidís.',
+    },
+  ];
+
+  protected readonly serviciosDelCentro: readonly Servicio[] = [
+    {
+      icono: 'pacientes',
       titulo: 'Kinesiología y rehabilitación',
       para: 'Para el consultorio y el centro de rehabilitación.',
-      icono: 'pacientes',
-      beneficios: [
-        {
-          icono: 'documento',
-          titulo: 'Historia clínica completa',
-          texto: 'Casos, plan de tratamiento y evolución de cada persona en un solo lugar.',
-        },
-        {
-          icono: 'operacion',
-          titulo: 'Evaluación en la tablet',
-          texto: 'Examen, mediciones y escalas sesión a sesión, sin papel.',
-        },
-        {
-          icono: 'contratacion',
-          titulo: 'Obras sociales sin planillas',
-          texto: 'Convenios y aranceles; las autorizaciones se descuentan solas.',
-        },
-        {
-          icono: 'economia',
-          titulo: 'Presentaciones listas',
-          texto: 'La liquidación de cada financiador, con débitos y reparos.',
-        },
+      puntos: [
+        'Historia clínica, casos y plan de tratamiento',
+        'Evaluación con examen y mediciones',
+        'Obras sociales, órdenes y autorizaciones',
+        'Liquidaciones a financiadores',
       ],
-      ia: 'La IA sigue la evolución de cada caso y te avisa cuándo conviene revisar el plan.',
     },
     {
-      clave: 'actividades',
-      etiqueta: 'Movimiento',
-      titulo: 'Actividades',
-      para: 'Para el gimnasio y el estudio de yoga, pilates o danza.',
       icono: 'actividades',
-      beneficios: [
-        {
-          icono: 'calendario',
-          titulo: 'Clases semanales',
-          texto: 'Cupo, inscripciones y lista de espera que se corre sola.',
-        },
-        {
-          icono: 'exito',
-          titulo: 'Asistencia en un toque',
-          texto: 'La clase entera en una sola pantalla, desde la tablet.',
-        },
-        {
-          icono: 'capas',
-          titulo: 'Pases y abonos',
-          texto: 'Packs de clases con renovación y vencimiento automáticos.',
-        },
-        {
-          icono: 'economia',
-          titulo: 'Honorarios por clase',
-          texto: 'Lo que le corresponde a cada instructor, sin cuentas a mano.',
-        },
+      titulo: 'Actividades y clases',
+      para: 'Para el estudio de pilates, yoga o el gimnasio.',
+      puntos: [
+        'Clases semanales con cupo y lista de espera',
+        'Asistencia de toda la clase en una pantalla',
+        'Pases y abonos con vencimiento',
+        'Honorarios por clase',
       ],
-      ia: 'Preguntale a la IA quién dejó de venir este mes y qué clases se llenan primero.',
     },
   ];
 
-  protected readonly dia: readonly Momento[] = [
-    {
-      hora: '07:45',
-      icono: 'economia',
-      titulo: 'Abre la caja',
-      texto: 'Cada sede abre su caja, registra los movimientos y la cierra con arqueo.',
-      dato: 'Caja abierta · Sede Centro',
-    },
-    {
-      hora: '08:00',
-      icono: 'calendario',
-      titulo: 'La agenda del día',
-      texto: 'Por profesional o por box, con turnos sueltos o en serie y el horario de cada sede.',
-      dato: '24 turnos · 3 profesionales',
-    },
-    {
-      hora: '08:55',
-      icono: 'exito',
-      titulo: 'Llega el primero',
-      texto: 'Recepción marca llegada y espera, y avisa si a la cobertura le falta la orden.',
-      dato: 'Julián Ríos · En espera',
-    },
-    {
-      hora: '10:30',
-      icono: 'operacion',
-      titulo: 'Desde la tablet',
-      texto: 'Pantallas al dedo para atender con la persona adelante, no con la vista en la PC.',
-      dato: 'Sesión 4 de 10 · Lucía Benítez',
-    },
-    {
-      hora: '13:00',
-      icono: 'contratacion',
-      titulo: 'Se cobra',
-      texto: 'La deuda nace de la atención y el cobro la salda. Siempre sabés qué se debe.',
-      dato: 'Coseguro cobrado · Saldo 0',
-    },
-    {
-      hora: '20:00',
-      icono: 'chispa',
-      titulo: 'La IA te cuenta el día',
-      texto: 'Turnos, asistencia, cobros y rentabilidad. Y si algo no cierra, se lo preguntás.',
-      dato: '«Hoy hubo 2 ausentes y la caja cerró sin diferencias»',
-      ia: true,
-    },
+  protected readonly opcionesDeServicios: readonly OpcionDeServicios[] = [
+    { valor: 'kinesiologia', etiqueta: 'Kinesiología' },
+    { valor: 'actividades', etiqueta: 'Clases' },
+    { valor: 'ambos', etiqueta: 'Los dos' },
   ];
 
-  protected readonly base: readonly Rasgo[] = [
+  protected readonly seguridad: readonly Dato[] = [
     {
-      icono: 'pacientes',
-      titulo: 'Un padrón de personas',
-      texto: 'Cada persona una sola vez, aunque sea paciente y alumna.',
+      icono: 'organizacion',
+      titulo: 'Datos aislados por centro',
+      texto: 'Cada centro ve sólo lo suyo. Nada se comparte entre organizaciones.',
     },
     {
       icono: 'candado',
       titulo: 'Roles y permisos por sede',
-      texto: 'Recepción, profesionales y administración ven lo suyo.',
+      texto: 'Cada persona entra con su cuenta y ve lo que su rol le permite.',
     },
     {
-      icono: 'preferencias',
-      titulo: 'Tu marca',
-      texto: 'Logo y colores del centro en cada pantalla, en claro y en oscuro.',
-    },
-  ];
-
-  protected readonly sedes: readonly Rasgo[] = [
-    {
-      icono: 'pacientes',
-      titulo: 'Personas compartidas',
-      texto: 'Quien se atiende en una sede puede tomar una clase en otra, con la misma ficha.',
+      icono: 'ojo',
+      titulo: 'Accesos registrados',
+      texto: 'Cada lectura de una historia clínica queda en la auditoría del centro.',
     },
     {
-      icono: 'calendario',
-      titulo: 'Cada sede con lo suyo',
-      texto: 'Agenda, horario, boxes, salas y caja propios.',
-    },
-    {
-      icono: 'economia',
-      titulo: 'Reportes por sede y del total',
-      texto: 'Comparás sedes o mirás la organización entera.',
-    },
-    {
-      icono: 'organizacion',
-      titulo: 'Un equipo, varias sedes',
-      texto: 'El profesional que atiende en dos sedes tiene una cuenta y permisos por sede.',
+      icono: 'descargar',
+      titulo: 'Tus datos son tuyos',
+      texto: 'La información histórica no se borra y la podés exportar cuando quieras.',
     },
   ];
 
   protected readonly preguntas: readonly Pregunta[] = [
+    {
+      pregunta: '¿Cómo funciona la prueba gratis?',
+      respuesta:
+        'Pedís la prueba, armamos tu centro y te llega una invitación por correo para poner tu ' +
+        'contraseña. Son 30 días con todo lo que elegiste, sin cargar una tarjeta.',
+    },
     {
       pregunta: '¿Qué pasa cuando terminan los 30 días?',
       respuesta:
@@ -241,37 +435,35 @@ export class LandingPage {
         'entrás, ves tus datos y los podés exportar. Nunca se borra nada.',
     },
     {
-      pregunta: '¿Puedo cambiar los servicios o el plan después?',
-      respuesta:
-        'Sí. Podés sumar o sacar un servicio, la IA o sedes cuando lo necesites: nos lo pedís y ' +
-        'lo cambiamos sin tocar tus datos.',
-    },
-    {
-      pregunta: '¿Dónde quedan mis datos?',
-      respuesta:
-        'En la instalación de AKINE, separados por organización. La inteligencia artificial ' +
-        'corre en esa misma instalación: lo que se escribe en una historia clínica no se manda a ' +
-        'servicios externos.',
-    },
-    {
-      pregunta: '¿La IA viene incluida o tengo que traer la mía?',
-      respuesta:
-        'Viene incluida: AKINE trae su propio modelo de lenguaje y su propio modelo de voz para el ' +
-        'dictado, listos para usar. No tenés que contratar nada aparte, ni cargar claves, ni pagar ' +
-        'por consulta. Si tu centro ya trabaja con otro modelo, lo vemos juntos y lo configuramos ' +
-        'en tu instalación.',
-    },
-    {
-      pregunta: '¿La IA decide por mí?',
-      respuesta:
-        'No. Responde, propone y avisa; el profesional decide. Cada sugerencia muestra de dónde ' +
-        'sale, se acepta o se descarta, y sólo ve los datos que el rol de quien pregunta puede ver.',
-    },
-    {
       pregunta: '¿Sirve para obras sociales y prepagas?',
       respuesta:
-        'Sí, es parte del modelo: coberturas por paciente, convenios y aranceles, órdenes y ' +
-        'autorizaciones con su consumo, y presentaciones con débitos y reparos.',
+        'Sí. Coberturas por paciente, convenios y aranceles, órdenes y autorizaciones con su ' +
+        'consumo, y liquidaciones con débitos y reparos. Vienen precargadas 31 obras sociales.',
+    },
+    {
+      pregunta: '¿Puedo tener más de una sede?',
+      respuesta:
+        'Sí. Cada sede tiene su agenda, su horario y su caja, y las personas se comparten: quien ' +
+        'se atiende en una sede puede tomar una clase en otra con la misma ficha.',
+    },
+    {
+      pregunta: '¿Cómo se paga?',
+      respuesta:
+        'Los precios están en dólares y se cobra en pesos con Mercado Pago, al tipo de cambio ' +
+        'vigente al momento del pago. Pagás por mes o por varios meses con descuento, en una cuota.',
+    },
+    {
+      pregunta: '¿Puedo cambiar de plan o darme de baja?',
+      respuesta:
+        'Sí. Pedís el cambio de plan desde tu centro cuando lo necesites. Si dejás de pagar, el ' +
+        'centro queda en sólo lectura y tus datos siguen ahí.',
+    },
+    {
+      pregunta: '¿La IA decide por mí? ¿Qué pasa con mis datos?',
+      respuesta:
+        'No decide: responde, propone y avisa, y el profesional elige. Sólo ve lo que puede ver ' +
+        'el rol de quien pregunta, y los datos de tu centro no se comparten con otros centros. ' +
+        'Antes de usarla, el administrador del centro acepta sus condiciones de uso.',
     },
     {
       pregunta: '¿Necesito instalar algo?',
@@ -279,11 +471,138 @@ export class LandingPage {
         'No. Se usa desde el navegador, en la PC de la recepción, en una notebook o en la tablet ' +
         'del consultorio.',
     },
-    {
-      pregunta: '¿Por qué no puedo crear la cuenta yo mismo?',
-      respuesta:
-        'Porque cada centro arranca configurado: pedís la prueba, armamos tu organización y te ' +
-        'llega la invitación por correo para poner tu contraseña.',
-    },
   ];
+
+  // --- Planes ---------------------------------------------------------------------------
+
+  /** Los meses con su descuento, para el selector: "3 meses · −5 %". */
+  protected readonly opcionesDeMeses = computed(() => {
+    const precios = this.precios();
+    return MESES_DEL_ARMADOR.map((m) => {
+      const c = precios ? cotizar(precios, 'base', 'kinesiologia', 'no', m) : null;
+      return {
+        valor: m,
+        etiqueta: m === 1 ? 'Mensual' : `${m} meses`,
+        descuento: c && c.porcentajeDescuento > 0 ? `−${c.porcentajeDescuento} %` : null,
+      };
+    });
+  });
+
+  /** Lo que suma la IA por mes, o `null` sin precios. */
+  protected readonly precioDeLaIa = computed(() => {
+    const precios = this.precios();
+    if (!precios) return null;
+    const sin = cotizar(precios, 'base', 'kinesiologia', 'no', 1);
+    const con = cotizar(precios, 'base', 'kinesiologia', 'si', 1);
+    return sin && con && con.mensual > sin.mensual
+      ? formatearDolares(con.mensual - sin.mensual)
+      : null;
+  });
+
+  /** Filas de la lista de cada plan: las mismas para los tres, alineadas. */
+  protected readonly incluye = computed(() => {
+    const s = this.servicios();
+    const filas = ['Agenda, turnos y recepción', 'Caja, cobros y reportes'];
+    if (s !== 'actividades') filas.push('Historia clínica y obras sociales');
+    if (s !== 'kinesiologia') filas.push('Clases, pases y abonos');
+    filas.push('Permisos por sede y marca propia');
+    if (this.conIa()) filas.push('Asistente de IA y dictado por voz');
+    return filas;
+  });
+
+  protected readonly planes = computed(() => {
+    const precios = this.precios();
+    const servicios = this.servicios();
+    const ia = this.conIa() ? 'si' : 'no';
+    const meses = this.meses();
+    return PLANES.map((plan) => {
+      const c = cotizar(precios, plan.codigo, servicios, ia, meses);
+      return {
+        codigo: plan.codigo,
+        nombre: plan.nombre,
+        paraQuien: plan.paraQuien,
+        topes: [plan.sedes, plan.profesionales, plan.pacientes],
+        destacado: plan.codigo === PLAN_DESTACADO,
+        mensual: c ? formatearDolares(c.mensual) : null,
+        total: c && meses > 1 ? formatearDolares(c.total) : null,
+        descuento: c && c.porcentajeDescuento > 0 ? c.porcentajeDescuento : null,
+        enPesos: c?.totalArs != null ? formatearPesos(c.totalArs) : null,
+        prueba: { sedes: SEDES_DEL_PLAN[plan.codigo], servicios, ia },
+        // "Comprar" sólo si el servidor admite el pago en línea y hay tipo de cambio.
+        compra:
+          precios?.pagoEnLinea === true && c?.totalArs != null
+            ? seleccionEnLaDireccion({ plan: plan.codigo, servicios, ia, meses })
+            : null,
+      };
+    });
+  });
+
+  /** Hay pago en línea: los planes muestran "Comprar ahora" y el cierre invita a comprar. */
+  protected readonly compraEnLinea = computed(() => this.planes().some((p) => p.compra !== null));
+
+  constructor() {
+    publicarMetadatosDeLanding(inject(Meta), this.documento, inject(DestroyRef));
+
+    inject(PagosService)
+      // Un 503 no levanta el aviso global en la landing: los planes se ven sin montos y listo.
+      .getPreciosPublicos('body', false, {
+        context: new HttpContext().set(SIN_AVISO_DE_SERVICIO, true),
+      })
+      .pipe(takeUntilDestroyed())
+      .subscribe({ next: (p) => this.precios.set(p), error: () => this.precios.set(null) });
+
+    // Se llega con un ancla desde otra página (/prueba → 'Cambiar el plan' → /#planes): el router no
+    // desplaza solo, así que se va a la sección después de la primera pintura.
+    const ancla = inject(ActivatedRoute).snapshot.fragment;
+    if (ancla) {
+      afterNextRender(() => this.documento.getElementById(ancla)?.scrollIntoView());
+    }
+  }
+
+  @HostListener('window:scroll')
+  protected alDesplazar(): void {
+    this.desplazada.set((this.documento.defaultView?.scrollY ?? 0) > 8);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
+  }
+
+  protected alternarMenu(): void {
+    this.menuAbierto.update((abierto) => !abierto);
+  }
+
+  /**
+   * Lleva a una sección con desplazamiento suave (o directo, si la persona pidió menos
+   * movimiento) y deja el foco en su título: quien navega con teclado ve el anillo ahí y sigue
+   * desde ese punto. El enlace conserva su `href` real: sin JavaScript sigue navegando al ancla.
+   */
+  protected irA(ancla: string, evento: Event): void {
+    const destino = this.documento.getElementById(ancla);
+    if (!destino) return;
+    evento.preventDefault();
+    this.menuAbierto.set(false);
+    const ventana = this.documento.defaultView;
+    const sinMovimiento =
+      ventana?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    destino.scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth', block: 'start' });
+    this.documento.getElementById(`${ancla}-titulo`)?.focus({ preventScroll: true });
+  }
+
+  protected alternarPregunta(indice: number): void {
+    this.preguntaAbierta.update((abierta) => (abierta === indice ? null : indice));
+  }
+
+  protected elegirServicios(valor: ServiciosElegidos): void {
+    this.servicios.set(valor);
+  }
+
+  protected elegirMeses(meses: number): void {
+    this.meses.set(meses);
+  }
+
+  protected alternarIa(): void {
+    this.conIa.update((con) => !con);
+  }
 }

@@ -45,6 +45,15 @@ describe('traducirErrorAgenda', () => {
     );
   }
 
+  it('el tope del plan sólo habla de pacientes con MAX_PACIENTES', () => {
+    expect(
+      traducirErrorAgenda(conflicto('plan-limit-exceeded', { limitCode: 'MAX_PACIENTES' })).causa,
+    ).toBe('tope-de-pacientes');
+    const otro = traducirErrorAgenda(conflicto('plan-limit-exceeded'));
+    expect(otro.causa).toBe('tope-del-plan');
+    expect(otro.mensaje).not.toContain('pacientes');
+  });
+
   it('recurso-ocupado con una clase lo dice, y trae la clase y la sede (contrato 0.156.0)', () => {
     const traducido = traducirErrorAgenda(
       conflicto('recurso-ocupado', {

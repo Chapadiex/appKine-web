@@ -27,6 +27,7 @@ import {
   PERMISO_HC_DECLARAR,
   PERMISO_HC_READ,
   PERMISO_HC_WRITE,
+  PERMISO_TENANT_UPDATE,
 } from '../../../../core/models/permisos';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { RouterLink } from '@angular/router';
@@ -177,6 +178,11 @@ export class PadronDePersonasPage {
     return this.permisos.tiene(PERMISO_HC_READ) && this.permisos.tiene(PERMISO_HC_WRITE);
   }
   private readonly permisos = inject(PermissionsStore);
+
+  /** El enlace a la suscripción sólo sirve a quien puede cambiar el plan (`tenant:update`). */
+  protected puedeCambiarElPlan(): boolean {
+    return this.permisos.tiene(PERMISO_TENANT_UPDATE);
+  }
 
   /** Cuantas acciones tiene la fila para quien mira: con tres o mas va el menu "⋯". */
   protected cantidadDeAcciones(persona: PersonaResponse): number {

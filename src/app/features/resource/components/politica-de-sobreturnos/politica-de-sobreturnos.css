@@ -1,0 +1,47 @@
+/*
+ * Las tres opciones van en una fila que envuelve: son una sola decision y se leen de un vistazo. El
+ * fieldset no dibuja caja: la tarjeta ya agrupa. La grilla global de formularios no aplica aca.
+ */
+.sobreturnos__opciones {
+  margin: var(--esp-5) 0 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.sobreturnos__opciones legend {
+  padding: 0;
+  margin-bottom: var(--esp-3);
+  font-weight: var(--peso-medio);
+}
+
+.sobreturnos__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-7);
+}
+
+.sobreturnos__opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-block-size: 2rem;
+}
+
+.sobreturnos__opcion input {
+  width: auto;
+  margin: 0;
+}
+
+.sobreturnos__tope {
+  margin-top: var(--esp-5);
+  max-inline-size: 16rem;
+}
+
+.sobreturnos__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-5);
+  margin-top: var(--esp-6);
+}

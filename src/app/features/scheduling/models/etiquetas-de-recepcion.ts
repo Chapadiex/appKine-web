@@ -160,6 +160,8 @@ export function admiteRetiro(recepcion: Recepcion | undefined): boolean {
 export interface ContextoDePrepago {
   readonly antesDelCheckin?: boolean;
   readonly turnoCaido?: boolean;
+  /** Ya paso a la sala de espera (o lo llamaron): el cobro obligatorio no lo freno. */
+  readonly yaPasoAEspera?: boolean;
 }
 
 /**
@@ -224,4 +226,83 @@ export function importeDePrepago(valor: number | undefined, moneda: string | und
     }
   }
   return valor.toFixed(2);
+}
+
+/** Lo que la fila de la recepción dice del cobro previo, ya resuelto para la plantilla. */
+export interface CobroDeRecepcion {
+  /** `obligatorio`: sin el cobro no se pasa a la sala de espera (política del centro). */
+  readonly estado: 'pendiente' | 'obligatorio' | 'cobrado';
+  /** Lo que se debe ("Coseguro $ 2.500"), "Falta cobrar" sin importe, o "Cobrado". */
+  readonly marca: string;
+  /** Una línea corta que acompaña a la marca; vacía si no hay nada que agregar. */
+  readonly detalle: string;
+}
+
+/**
+ * El cobro previo de la fila (contrato 0.202.0), o `null` si no hay nada que decir.
+ *
+ * <p>Pendiente dice <b>qué se debe</b>: el coseguro o el precio particular con su importe. Cuando el
+ * centro lo hizo obligatorio, la marca lo dice con texto, no solo con color. `NO_EXIGIDO` no se
+ * rotula. En esta pantalla se habla de cobro, no de prepago ni de anticipo.
+ */
+export function cobroDeRecepcion(
+  prepago: PrepagoDeRecepcion | undefined,
+  contexto: ContextoDePrepago = {},
+): CobroDeRecepcion | null {
+  switch (prepago?.estado) {
+    case PrepagoDeRecepcionEstadoEnum.PENDIENTE: {
+      const importe = importeCorto(prepago.importeSugerido, prepago.moneda);
+      const concepto = prepago.concepto === 'COSEGURO' ? 'Coseguro' : 'Particular';
+      const marca = importe === '' ? 'Falta cobrar' : `${concepto} ${importe}`;
+      if (prepago.obligatorio) {
+        return {
+          estado: 'obligatorio',
+          marca,
+          detalle: contexto.yaPasoAEspera
+            ? 'Pasó sin cobrar: todavía falta cobrarle.'
+            : 'Cobro obligatorio: sin cobrar no pasa a la sala de espera.',
+        };
+      }
+      return {
+        estado: 'pendiente',
+        marca,
+        detalle:
+          contexto.antesDelCheckin && prepago.concepto !== 'COSEGURO'
+            ? 'Falta cobrar, si se atiende como particular.'
+            : importe === ''
+              ? ''
+              : 'Falta cobrar.',
+      };
+    }
+    case PrepagoDeRecepcionEstadoEnum.REGISTRADO: {
+      const importe = importeCorto(prepago.importe, prepago.moneda);
+      return {
+        estado: 'cobrado',
+        marca: importe === '' ? 'Cobrado' : `Cobrado ${importe}`,
+        detalle: contexto.turnoCaido
+          ? 'El turno no se va a atender: queda a favor del paciente.'
+          : '',
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** "$ 2.500" si es un número redondo, "$ 2.500,50" si no; vacío si no vino. */
+export function importeCorto(valor: number | undefined, moneda: string | undefined): string {
+  if (valor === undefined || !Number.isFinite(valor)) {
+    return '';
+  }
+  const decimales = Number.isInteger(valor) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: moneda || 'ARS',
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+    }).format(valor);
+  } catch {
+    return `${valor.toFixed(decimales)} ${moneda}`;
+  }
 }

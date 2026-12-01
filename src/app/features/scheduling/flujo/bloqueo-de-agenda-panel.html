@@ -47,6 +47,9 @@
                     <th scope="col">Profesional</th>
                   }
                   <th scope="col">Estado</th>
+                  @if (hayAvisos()) {
+                    <th scope="col">Aviso</th>
+                  }
                   <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
                 </tr>
               </thead>
@@ -79,6 +82,9 @@
                         {{ nombreDeEstado(turno.estado) }}
                       }
                     </td>
+                    @if (hayAvisos()) {
+                      <td>{{ avisoDe(turno.turnoId) }}</td>
+                    }
                     <td class="tabla__acciones">
                       @if (turno.turnoId; as turnoId) {
                         <app-acciones-de-fila
@@ -135,26 +141,69 @@
         @if (seleccion().size > 0) {
           <fieldset class="flujo" aria-labelledby="bloqueo-lote-titulo">
             <legend id="bloqueo-lote-titulo" class="flujo__dato">
-              Cancelar
               {{
                 seleccion().size === 1 ? '1 turno elegido' : seleccion().size + ' turnos elegidos'
               }}
             </legend>
             <div class="flujo__campos">
-              <div class="campo campo--mitad">
-                <label for="bloqueo-lote-origen">Quién cancela</label>
-                <select
-                  id="bloqueo-lote-origen"
-                  [value]="origenDeLote()"
-                  (change)="origenDeLote.set($any($event.target).value)"
-                >
-                  @for (origen of ORIGENES_DE_CANCELACION; track origen.valor) {
-                    <option [value]="origen.valor" [selected]="origen.valor === origenDeLote()">
-                      {{ origen.etiqueta }}
+              @if (puedePasar()) {
+                <div class="campo campo--mitad">
+                  <label for="bloqueo-lote-accion">Qué hacer con los elegidos</label>
+                  <select
+                    id="bloqueo-lote-accion"
+                    [value]="accionDeLote()"
+                    (change)="accionDeLote.set($any($event.target).value)"
+                  >
+                    <option value="pasar" [selected]="accionDeLote() === 'pasar'">
+                      Pasar a otro profesional
                     </option>
-                  }
-                </select>
-              </div>
+                    <option value="cancelar" [selected]="accionDeLote() === 'cancelar'">
+                      Cancelar
+                    </option>
+                  </select>
+                </div>
+              }
+              @if (accionEfectiva() === 'pasar') {
+                <div class="campo campo--mitad">
+                  <label for="bloqueo-lote-destino">A quién</label>
+                  <select
+                    id="bloqueo-lote-destino"
+                    aria-describedby="bloqueo-lote-destino-ayuda"
+                    [value]="destinoDeLote()"
+                    (change)="destinoDeLote.set($any($event.target).value)"
+                  >
+                    <option [value]="CUALQUIERA" [selected]="destinoDeLote() === CUALQUIERA">
+                      Cualquiera con lugar
+                    </option>
+                    @for (profesional of destinosPosibles(); track profesional.id) {
+                      <option
+                        [value]="profesional.id"
+                        [selected]="'' + profesional.id === destinoDeLote()"
+                      >
+                        {{ profesional.nombre }}
+                      </option>
+                    }
+                  </select>
+                  <p id="bloqueo-lote-destino-ayuda" class="ayuda ayuda--fija">
+                    Cada turno conserva su hora.
+                  </p>
+                </div>
+              } @else {
+                <div class="campo campo--mitad">
+                  <label for="bloqueo-lote-origen">Quién cancela</label>
+                  <select
+                    id="bloqueo-lote-origen"
+                    [value]="origenDeLote()"
+                    (change)="origenDeLote.set($any($event.target).value)"
+                  >
+                    @for (origen of ORIGENES_DE_CANCELACION; track origen.valor) {
+                      <option [value]="origen.valor" [selected]="origen.valor === origenDeLote()">
+                        {{ origen.etiqueta }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
               <div class="campo campo--mitad">
                 <label for="bloqueo-lote-motivo">Motivo</label>
                 <select
@@ -184,19 +233,41 @@
               </div>
             </div>
             <div class="flujo__fila">
-              <button
-                type="button"
-                class="boton boton--peligro"
-                [disabled]="cancelandoEnLote() || faltaNotaDeLote()"
-                (click)="cancelarSeleccionados()"
-              >
-                {{ cancelandoEnLote() ? 'Cancelando…' : 'Cancelar en lote' }}
-              </button>
+              @if (accionEfectiva() === 'pasar') {
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  [disabled]="cancelandoEnLote() || faltaNotaDeLote()"
+                  (click)="pasarSeleccionados()"
+                >
+                  {{ cancelandoEnLote() ? 'Pasando…' : 'Pasar en lote' }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="boton boton--peligro"
+                  [disabled]="cancelandoEnLote() || faltaNotaDeLote()"
+                  (click)="cancelarSeleccionados()"
+                >
+                  {{ cancelandoEnLote() ? 'Cancelando…' : 'Cancelar en lote' }}
+                </button>
+              }
             </div>
           </fieldset>
         }
         @if (resumenDelLote(); as resumen) {
           <p class="flujo__dato" role="status">{{ resumen }}</p>
+        }
+        @if (sinCorreo() > 0) {
+          <app-alerta tipo="advertencia" titulo="Hay pacientes sin correo">
+            <p>
+              {{
+                sinCorreo() === 1
+                  ? 'A 1 paciente no se le pudo avisar por correo'
+                  : 'A ' + sinCorreo() + ' pacientes no se les pudo avisar por correo'
+              }}: llamalos. El teléfono está en la columna Aviso.
+            </p>
+          </app-alerta>
         }
         @if (listaRecortada() && (resultado.turnos?.length ?? 0) > 0) {
           <p class="ayuda">Se muestran los primeros {{ resultado.turnos?.length }}.</p>

@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 
+import { EstadoDeCuentaDeFinanciadorPage } from './pages/estado-de-cuenta-de-financiador/estado-de-cuenta-de-financiador-page';
 import { PresentacionDetallePage } from './pages/presentacion-detalle/presentacion-detalle-page';
 import { PresentacionesPage } from './pages/presentaciones/presentaciones-page';
 import { routes } from './presentaciones.routes';
@@ -12,11 +13,17 @@ describe('Rutas de /presentaciones', () => {
     // inicial y solo las pantallas son perezosas.
     expect(montada.children).toBe(routes);
 
-    const [listado, detalle] = routes;
+    const [listado, estadoDeCuenta, detalle] = routes;
     expect(await (listado.loadComponent as () => Promise<unknown>)()).toBe(PresentacionesPage);
+    // El estado de cuenta va ANTES del detalle: si no, ':presentacionId' se queda con "obras-sociales".
+    expect(estadoDeCuenta.path).toBe('obras-sociales/:financiadorId');
+    expect(await (estadoDeCuenta.loadComponent as () => Promise<unknown>)()).toBe(
+      EstadoDeCuentaDeFinanciadorPage,
+    );
     expect(detalle.path).toBe(':presentacionId');
     expect(await (detalle.loadComponent as () => Promise<unknown>)()).toBe(PresentacionDetallePage);
     expect(listado.canActivate?.length).toBe(2);
+    expect(estadoDeCuenta.canActivate?.length).toBe(2);
     expect(detalle.canActivate?.length).toBe(2);
   });
 });

@@ -66,6 +66,13 @@
         <dd class="importe">{{ importeDeCuenta(resumen.saldo) }}</dd>
       </div>
     </dl>
+    <p class="enlace-de-cuenta">
+      <a
+        class="boton boton--secundario"
+        [routerLink]="['/presentaciones/obras-sociales', resumen.financiadorId]"
+        >Ver estado de cuenta y registrar un ingreso</a
+      >
+    </p>
   </section>
 }
 

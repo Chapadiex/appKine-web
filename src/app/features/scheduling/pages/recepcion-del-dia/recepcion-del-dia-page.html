@@ -297,21 +297,29 @@
                   } @else {
                     <span class="ayuda">Sin recepción</span>
                   }
-                  @if (textoDePrepago(turno); as prepago) {
+                  @if (cobroDe(turno); as cobro) {
                     <!--
-                  E-6/E-8: el prepago AVISA y no bloquea (DP-06), y se ve tambien antes de la
-                  llegada: sale del turno, no de la recepcion. Se dice con texto, no solo con el
-                  color de la pastilla (WCAG 1.4.1).
+                  El cobro de la fila (0.202.0): lo que falta cobrar, coseguro o particular con
+                  su importe, o lo cobrado. Se ve tambien antes de la llegada: sale del turno. Se
+                  dice con texto e icono, no solo con el color de la pastilla (WCAG 1.4.1).
                 -->
-                    <p class="ayuda ayuda--fija">
+                    <p class="ayuda ayuda--fija recepcion__cobro">
                       <span
                         class="marca-estado"
-                        [class.marca-estado--suspendida]="prepagoPendiente(turno)"
-                        [class.marca-estado--activa]="!prepagoPendiente(turno)"
+                        [class.marca-estado--suspendida]="cobro.estado === 'pendiente'"
+                        [class.marca-estado--revocada]="cobro.estado === 'obligatorio'"
+                        [class.marca-estado--activa]="cobro.estado === 'cobrado'"
                       >
-                        {{ prepagoPendiente(turno) ? 'Prepago pendiente' : 'Prepago registrado' }}
+                        @if (cobro.estado === 'obligatorio') {
+                          <app-icono nombre="candado" />
+                        }
+                        {{ cobro.marca }}
                       </span>
-                      {{ prepago }}
+                      @if (cobro.estado === 'obligatorio') {
+                        <b>{{ cobro.detalle }}</b>
+                      } @else {
+                        {{ cobro.detalle }}
+                      }
                     </p>
                   }
                 </td>
@@ -326,25 +334,35 @@
 
                 <td class="tabla__acciones">
                   @let acciones = accionesDe(turno);
-                  @let conPrepago = puedeCobrar() && admitePrepago(turno);
+                  @let conCobro = puedeCobrar() && admitePrepago(turno);
+                  @let cobroPrimero = conCobro && cobrarEsLoQueSigue(turno);
+                  @let conDocumentos = admiteDocumentos(turno);
                   <!--
-                  Una accion a la vista y el resto en el menu "⋯" (refactor UX/UI del 28/10/2026):
-                  la transicion siguiente de la recepcion (llegada, validar, espera, llamar) es la
-                  que el mostrador busca con la vista; Particular, retiro, anular, el prepago y el
-                  panel del turno van detras. Registrar la llegada es IDEMPOTENTE: el doble click
-                  del mostrador no es un error; el `disabled` evita mandar dos veces el mismo
-                  pedido, no castiga.
+                  Una accion a la vista y el resto en el menu "⋯" (refactor UX/UI del 28/10/2026).
+                  Si falta cobrar y ya se sabe como se atiende, "Cobrar" es la accion principal de la
+                  fila (0.202.0) y las transiciones van al menu. Antes de eso la principal es la
+                  transicion siguiente (llegada, validar) y "Cobrar" queda en el menu: si no, con
+                  el cobro previo prendido ninguna fila ofreceria registrar la llegada. Registrar la llegada es
+                  IDEMPOTENTE: el `disabled` evita mandar dos veces el mismo pedido, no castiga.
                 -->
                   <!--
-                  El prepago se cobra en el registro de cobro (billing), como anticipo atado al
-                  turno, tambien antes de la llegada. Al volver, esta pantalla relee el dia y la
-                  fila pasa a REGISTRADO. Sin transiciones (solo cobro) es la accion a la vista.
-                  Cada rama del `@if` de la accion principal tiene un solo elemento: asi se
-                  proyecta en el `[principal]` del menu.
+                  Se cobra en el registro de cobro (billing), atado al turno, tambien antes de la
+                  llegada. Al volver, esta pantalla relee el dia y la fila dice "Cobrado". Cada
+                  rama del `@if` de la accion principal tiene un solo elemento: asi se proyecta en
+                  el `[principal]` del menu.
                 -->
-                  @if (acciones.length > 0 || conPrepago) {
+                  @if (acciones.length > 0 || conCobro || conDocumentos) {
                     <app-acciones-de-fila [de]="turno.personaNombre ?? 'el turno'">
-                      @if (acciones.length > 0) {
+                      @if (cobroPrimero) {
+                        <a
+                          principal
+                          class="boton boton--chico"
+                          [routerLink]="rutaDePrepago(turno)"
+                          [queryParams]="queryDePrepago(turno)"
+                        >
+                          Cobrar<span class="visualmente-oculto"> a {{ turno.personaNombre }}</span>
+                        </a>
+                      } @else if (acciones.length > 0) {
                         <button
                           principal
                           type="button"
@@ -355,16 +373,21 @@
                           {{ acciones[0].texto }}
                         </button>
                       } @else {
-                        <a
+                        <button
                           principal
+                          type="button"
                           class="boton boton--secundario boton--chico"
-                          [routerLink]="rutaDePrepago(turno)"
-                          [queryParams]="queryDePrepago(turno)"
+                          (click)="verTurno(turno)"
                         >
-                          Registrar prepago
-                        </a>
+                          Ver el turno<span class="visualmente-oculto">
+                            de {{ turno.personaNombre }}</span
+                          >
+                        </button>
                       }
-                      @for (accion of acciones.slice(1); track accion.clave) {
+                      @for (
+                        accion of cobroPrimero ? acciones : acciones.slice(1);
+                        track accion.clave
+                      ) {
                         <button
                           type="button"
                           [class.accion--peligro]="accion.peligro"
@@ -374,24 +397,34 @@
                           {{ accion.texto }}
                         </button>
                       }
-                      @if (conPrepago && acciones.length > 0) {
+                      @if (conCobro && !cobroPrimero) {
                         <a
                           [routerLink]="rutaDePrepago(turno)"
                           [queryParams]="queryDePrepago(turno)"
                         >
-                          Registrar prepago
+                          Cobrar<span class="visualmente-oculto"> a {{ turno.personaNombre }}</span>
                         </a>
+                      }
+                      @if (conDocumentos) {
+                        <button
+                          type="button"
+                          (click)="abrirPanel(turno, 'documentos'); enfocarMenu($event)"
+                        >
+                          Documento de la obra social
+                        </button>
                       }
                       <!--
                       Cancelar, reprogramar y el historial NO se duplican aca: viven en el panel del
                       turno, que es el que sabe manejar la version y los conflictos. Se abre sobre
                       esta pantalla, que conserva el dia, los filtros y la pagina.
                     -->
-                      <button type="button" (click)="verTurno(turno); enfocarMenu($event)">
-                        Ver el turno<span class="visualmente-oculto">
-                          de {{ turno.personaNombre }}</span
-                        >
-                      </button>
+                      @if (conCobro || acciones.length > 0) {
+                        <button type="button" (click)="verTurno(turno); enfocarMenu($event)">
+                          Ver el turno<span class="visualmente-oculto">
+                            de {{ turno.personaNombre }}</span
+                          >
+                        </button>
+                      }
                     </app-acciones-de-fila>
                   } @else {
                     <button
@@ -439,7 +472,75 @@
         }
       </app-alerta>
     }
-    @if (abierto.tipo === 'particular') {
+    @if (abierto.tipo === 'cobro') {
+      <!--
+        409 `cobro-previo-pendiente` (0.202.0): el centro cobra antes de atender. No es un error:
+        se ofrece cobrar y, a quien administra la sede, pasar sin cobrar dejando el motivo.
+      -->
+      <p class="recepcion__cobro-falta">
+        <b>{{ cobroQueFalta() }}</b>
+      </p>
+      @if (puedeCobrar()) {
+        <p class="acciones">
+          <a
+            class="boton"
+            [routerLink]="rutaDePrepago(abierto.turno)"
+            [queryParams]="queryDePrepago(abierto.turno)"
+          >
+            Cobrar ahora
+          </a>
+        </p>
+      }
+      @if (puedeAutorizarSinCobro()) {
+        <form (submit)="$event.preventDefault(); pasarSinCobrar()" novalidate>
+          <div class="campo campo--ancho">
+            <label for="recepcion-motivo-sin-cobro">Motivo para pasar sin cobrar</label>
+            <textarea
+              id="recepcion-motivo-sin-cobro"
+              name="recepcion-motivo-sin-cobro"
+              rows="3"
+              maxlength="200"
+              required
+              [value]="motivoSinCobro()"
+              (input)="motivoSinCobro.set($any($event.target).value)"
+              [attr.aria-invalid]="faltaMotivoSinCobro() ? 'true' : null"
+              [attr.aria-describedby]="
+                faltaMotivoSinCobro()
+                  ? 'recepcion-motivo-sin-cobro-error'
+                  : 'recepcion-motivo-sin-cobro-ayuda'
+              "
+            ></textarea>
+            <p class="ayuda ayuda--fija" id="recepcion-motivo-sin-cobro-ayuda">
+              Queda registrado en la recepción, con tu nombre. Hasta 200 caracteres.
+            </p>
+            @if (faltaMotivoSinCobro()) {
+              <p class="campo__error" id="recepcion-motivo-sin-cobro-error" role="alert">
+                Escribí por qué pasa sin cobrar: es obligatorio.
+              </p>
+            }
+          </div>
+          <div class="acciones">
+            <button
+              type="submit"
+              class="boton boton--secundario"
+              [disabled]="enVuelo() === abierto.turno.id"
+            >
+              Pasar sin cobrar
+            </button>
+            <button type="button" class="boton-texto" (click)="cerrarPanel()">Cancelar</button>
+          </div>
+        </form>
+      } @else {
+        <p>Pedile a quien administra la sede que autorice el paso sin cobro.</p>
+      }
+    } @else if (abierto.tipo === 'documentos') {
+      <app-documentos-de-prestacion
+        [personaId]="abierto.turno.personaId ?? 0"
+        [turnoId]="abierto.turno.id"
+        [conCobertura]="conCobertura(abierto.turno)"
+        [puedeEditar]="puedeOperar()"
+      />
+    } @else if (abierto.tipo === 'particular') {
       <app-confirmacion-con-motivo
         idCampo="recepcion-motivo-particular"
         [titulo]="tituloDelPanel(abierto)"

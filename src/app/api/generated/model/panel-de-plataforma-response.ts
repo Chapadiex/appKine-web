@@ -27,6 +27,10 @@ export interface PanelDePlataformaResponse {
      */
     centros?: CentrosDelPanelResponse;
     /**
+     * Pagos de Mercado Pago a revisar, sin resolver
+     */
+    pagosARevisar?: number;
+    /**
      * Pedidos de prueba gratis sin resolver
      */
     pedidosPendientes?: number;

@@ -1263,11 +1263,14 @@ describe('AtencionPage', () => {
   }
 
   function esDeBloque(url: string): boolean {
-    return /\/(mediciones|tratamientos|practicas|espacios|ofertas)(\/|$)/.test(url);
+    // Los documentos de la obra social (0.202.0) son otro bloque que se lee solo: lista vacia.
+    return /\/(mediciones|tratamientos|practicas|espacios|ofertas|documentos-de-prestacion)(\/|$)/.test(
+      url,
+    );
   }
 
   function cuerpoVacio(url: string): object {
-    if (url.endsWith('/ofertas')) {
+    if (url.endsWith('/ofertas') || url.endsWith('/documentos-de-prestacion')) {
       return [];
     }
     if (url.endsWith('/tratamientos')) {

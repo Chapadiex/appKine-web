@@ -513,3 +513,16 @@ button.slot[aria-pressed='true'] {
 .tabla--acciones-fijas .fila--seleccionada > td.tabla__acciones {
   background: var(--color-seleccion);
 }
+
+/* El cobro de la fila: la marca con lo que falta cobrar (o lo cobrado) y su linea corta. */
+.recepcion__cobro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  max-width: 34ch;
+}
+
+.recepcion__cobro-falta {
+  margin: 0 0 var(--esp-4);
+}

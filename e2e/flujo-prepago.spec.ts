@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, ingresar, navegar, problemaDe, respuestaDe } from './support/agenda-real';
 import { ZONA_DEL_NAVEGADOR_DE_HOY, test } from './support/centro-de-hoy';
-import { abrirAcciones } from './support/filtros';
 import {
   Oferta,
   Persona,
@@ -24,8 +23,8 @@ import {
  * Cordoba (`motivo: PASADO`).
  *
  * <p>La oferta exige prepago y el turno es de HOY (la recepcion solo opera el dia). Antes de que
- * el paciente llegue, la fila ya avisa "Prepago pendiente"; el mostrador lo registra desde ahi y
- * al volver la fila dice "Prepago registrado", sin haber registrado la llegada.
+ * el paciente llegue, la fila ya avisa "Falta cobrar"; el mostrador lo registra desde ahi y
+ * al volver la fila dice "Cobrado", sin haber registrado la llegada.
  *
  * <p>El medio es TRANSFERENCIA a proposito: el efectivo necesita la caja abierta, y la caja de la
  * sede es una sola y la opera `flujo-caja.spec.ts`. Un anticipo por transferencia no toca el cajon.
@@ -80,11 +79,11 @@ test.describe('Prepago antes del check-in contra el backend real', () => {
 
     const fila = await abrirLaRecepcion(page, persona);
     await expect(fila.getByText('Sin recepción')).toBeVisible();
-    await expect(fila.getByText('Prepago pendiente', { exact: true })).toBeVisible();
+    // La oferta no tiene precio: sin importe sugerido la fila dice "Falta cobrar".
+    await expect(fila.getByText('Falta cobrar', { exact: true })).toBeVisible();
 
-    // Sin llegada la fila tiene tres acciones (llegada, prepago, ver): el prepago va en el menu "⋯".
-    await abrirAcciones(fila);
-    await fila.getByRole('link', { name: 'Registrar prepago' }).click();
+    // Con un cobro pendiente, "Cobrar" es la accion a la vista de la fila (contrato 0.202.0).
+    await fila.getByRole('link', { name: /^Cobrar/ }).click();
     await expect(
       page.getByRole('heading', { name: 'Registrar un prepago', level: 1 }),
     ).toBeVisible();
@@ -105,10 +104,10 @@ test.describe('Prepago antes del check-in contra el backend real', () => {
     await page.getByRole('link', { name: 'Volver a la recepción del día' }).first().click();
     await buscarEnLaRecepcion(page, persona);
     const despues = page.getByRole('row').filter({ hasText: persona.apellido });
-    await expect(despues.getByText('Prepago registrado', { exact: true })).toBeVisible();
+    await expect(despues.getByText(/^Cobrado/)).toBeVisible();
     // Sigue sin llegada: el prepago no es el check-in.
     await expect(despues.getByText('Sin recepción')).toBeVisible();
-    await expect(despues.getByRole('link', { name: 'Registrar prepago' })).toHaveCount(0);
+    await expect(despues.getByRole('link', { name: /^Cobrar/ })).toHaveCount(0);
 
     const guardado = (await verTurno(api, centro, turno.id)) as Turno & {
       prepago?: { estado: string; importe?: number; cobroId?: number };
@@ -141,9 +140,8 @@ test.describe('Prepago antes del check-in contra el backend real', () => {
   }) => {
     // La pantalla ofrece el enlace con el turno vivo; otra persona lo cancela antes de cobrar.
     const fila = await abrirLaRecepcion(page, persona);
-    // Sin llegada la fila tiene tres acciones (llegada, prepago, ver): el prepago va en el menu "⋯".
-    await abrirAcciones(fila);
-    await fila.getByRole('link', { name: 'Registrar prepago' }).click();
+    // Con un cobro pendiente, "Cobrar" es la accion a la vista de la fila (contrato 0.202.0).
+    await fila.getByRole('link', { name: /^Cobrar/ }).click();
     await expect(
       page.getByRole('heading', { name: 'Registrar un prepago', level: 1 }),
     ).toBeVisible();

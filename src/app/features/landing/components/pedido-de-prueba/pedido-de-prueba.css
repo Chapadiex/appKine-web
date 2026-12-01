@@ -6,21 +6,89 @@
 .pedido-ok__titulo {
   margin: 0;
   color: var(--color-texto-fuerte);
-  font-size: var(--tipo-2xl);
-  font-weight: var(--peso-fuerte);
+  font-family: var(--lp-fuente-titulo);
+  font-size: var(--tipo-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* El título y la nota de obligatorios en una fila: una línea menos de alto. */
+.pedido__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-6);
+
+  --margen-del-encabezado: var(--esp-6);
+
+  margin-block-end: var(--margen-del-encabezado);
 }
 
 .pedido__bajada {
-  margin: var(--esp-3) 0 var(--esp-8);
+  margin: 0;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
 
+/*
+ * El aviso del servidor (no se pudo enviar, compra no disponible). Compacto: título y texto
+ * seguidos. En el teléfono va en el flujo, debajo del encabezado. En escritorio ocupa el lugar del
+ * encabezado de la tarjeta (lo tapa, a `--esp-3` de los bordes) sin ocupar lugar propio: el
+ * formulario no se mueve, así la tarjeta del plan no se estira ni la página se pasa de la
+ * pantalla. Si el texto pide más renglones de los que entran, crece hacia arriba.
+ */
+.pedido__encabezado .pedido__aviso {
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--esp-4);
+  margin: var(--esp-3) 0 0;
+  padding: var(--esp-3) var(--esp-5);
+  border-color: color-mix(in srgb, var(--alerta-color) 40%, transparent);
+  border-radius: 14px;
+  font-size: var(--tipo-xs);
+  line-height: 1.35;
+}
+
+.pedido__encabezado .pedido__aviso ::ng-deep .alerta__cuerpo {
+  display: block;
+}
+
+.pedido__encabezado .pedido__aviso ::ng-deep .alerta__titulo,
+.pedido__encabezado .pedido__aviso ::ng-deep p {
+  display: inline;
+  margin: 0;
+}
+
+.pedido__encabezado .pedido__aviso ::ng-deep .alerta__titulo::after {
+  content: ': ';
+}
+
+.pedido__encabezado .pedido__aviso ::ng-deep .alerta__icono {
+  margin: 0;
+  font-size: var(--tipo-base);
+}
+
+@media (min-width: 56.01rem) {
+  .pedido__encabezado {
+    position: relative;
+  }
+
+  .pedido__encabezado .pedido__aviso {
+    position: absolute;
+    inset-inline: calc(var(--esp-3) - var(--panel-relleno-linea, var(--esp-3)));
+    bottom: calc(var(--esp-3) - var(--margen-del-encabezado));
+    box-sizing: border-box;
+    min-height: calc(
+      100% + var(--panel-relleno-bloque, var(--esp-3)) + var(--margen-del-encabezado) - 2 *
+        var(--esp-3)
+    );
+    margin: 0;
+    padding-block: var(--esp-2);
+  }
+}
+
 /* La grilla de 12 y el ritmo de los campos los pone el sistema (form, subgrid de .campo). Lo que no
    es un campo se separa con margen, no con row-gap: el gap se multiplicaría por las filas del subgrid. */
-.pedido > app-alerta {
-  margin-block-end: var(--esp-6);
-}
 
 .pedido__grupo {
   display: grid;
@@ -62,15 +130,41 @@
   accent-color: var(--color-accion-fondo);
 }
 
+/* El cierre: los términos a la izquierda y el botón a la derecha, sobre una línea fina. */
+.pedido__cierre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4) var(--esp-6);
+  padding-block-start: var(--esp-6);
+  border-block-start: var(--borde-fino) solid var(--lp-ink-100);
+}
+
+.pedido__cierre app-terminos-del-alta {
+  flex: 1 1 16rem;
+}
+
 .pedido__acciones {
-  margin-block-start: var(--esp-4);
+  margin-inline-start: auto;
 }
 
 .pedido__acciones .boton {
   min-height: 3rem;
   padding-inline: var(--esp-8);
-  border-radius: var(--radio-pastilla);
+  border-radius: 8px;
   font-size: var(--tipo-base);
+}
+
+/* El botón principal lleva el degradé de la marca, como en la portada. */
+.pedido__acciones .boton:not(:disabled) {
+  border-color: transparent;
+  background-image: var(--lp-degrade);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--lp-primary-600) 70%, transparent);
+}
+
+.pedido__acciones .boton:not(:disabled):hover {
+  filter: brightness(1.07);
 }
 
 .pedido-ok {
@@ -89,8 +183,8 @@
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: var(--color-landing-menta-tinte);
-  color: var(--color-landing-menta);
+  background: var(--lp-primary-100);
+  color: var(--lp-primary-700);
   font-size: 1.5rem;
 }
 
@@ -144,4 +238,140 @@
 .pedido-ok li {
   text-wrap: pretty;
   overflow-wrap: anywhere;
+}
+
+/*
+ * La grilla global parte cada campo en sub-filas (etiqueta, control, ayuda, error) y el row-gap se
+ * suma en cada una. Acá va en 0: cada campo se separa con su margen y la etiqueta respira sobre el
+ * control. Así /prueba entra en una pantalla, como /comprar.
+ */
+.pedido {
+  row-gap: 0;
+}
+
+.pedido > .campo > label {
+  margin-block-end: var(--esp-2);
+}
+
+/*
+ * El lugar del error. Cada campo deja debajo un margen del alto de un renglón. En escritorio el
+ * error (y la ayuda fija, si el campo la tiene) se pinta sobre ese margen sin ocupar lugar: el
+ * formulario mide lo mismo con errores o sin ellos, así la tarjeta del plan no se estira ni la
+ * página se pasa de la pantalla. Va en un renglón; si no entra se corta con puntos suspensivos (el
+ * lector de pantalla lo lee entero por aria-describedby). En el teléfono va en el flujo normal.
+ */
+.pedido {
+  --alto-del-error: 1.125rem;
+}
+
+.pedido > .campo {
+  margin-block-end: calc(var(--alto-del-error) + var(--esp-3));
+}
+
+.pedido .pedido__error,
+.pedido .ayuda--fija {
+  margin-block: var(--esp-1) 0;
+  font-size: var(--tipo-xs);
+  line-height: var(--alto-del-error);
+}
+
+/*
+ * Un control con error lleva el borde más grueso (regla global). Acá ese grosor de más se dibuja
+ * con una sombra interior en vez de ensanchar el borde: se ve igual y el control no cambia de alto,
+ * así la fila no se mueve ni un píxel.
+ */
+.pedido .campo :is(input, select, textarea)[aria-invalid='true'] {
+  border-width: var(--borde-fino);
+  box-shadow: inset 0 0 0 var(--borde-fino) var(--color-peligro);
+}
+
+/* El error ocupa el renglón de la ayuda fija, no se suma. */
+.pedido .campo:has(.pedido__error) .ayuda--fija {
+  display: none;
+}
+
+@media (min-width: 56.01rem) {
+  .pedido > .campo,
+  .pedido__cierre app-terminos-del-alta {
+    position: relative;
+  }
+
+  .pedido .pedido__error,
+  .pedido .ayuda--fija,
+  .pedido__cierre app-terminos-del-alta ::ng-deep .campo__error {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pedido .pedido__error app-icono {
+    display: inline-block;
+    margin-inline-end: var(--esp-3);
+    vertical-align: -0.15em;
+    transform: none;
+  }
+
+  /* El error de los términos cae en el relleno de abajo del cierre. */
+  .pedido__cierre {
+    padding-block-end: var(--esp-3);
+  }
+
+  /* Es una frase larga: puede seguir de largo hacia la derecha, por debajo del botón. */
+  .pedido__cierre app-terminos-del-alta ::ng-deep .campo__error {
+    inset-inline: 0 auto;
+    margin-block: var(--esp-1) 0;
+    overflow: visible;
+    font-size: var(--tipo-xs);
+    line-height: var(--alto-del-error);
+  }
+}
+
+/* El comentario es corto: dos renglones alcanzan y se puede agrandar. */
+.pedido textarea {
+  min-height: 3.75rem;
+}
+
+/*
+ * El formulario mide ~40rem y la grilla global, por debajo de 52rem, duplica cada campo. Acá el
+ * reparto es fijo: nombre | apellido, correo | teléfono, centro | ciudad. En el teléfono, uno por
+ * fila.
+ */
+@container (min-width: 30rem) {
+  .pedido > .campo--2 {
+    grid-column: span 4;
+  }
+
+  .pedido > .campo--3 {
+    grid-column: span 6;
+  }
+
+  .pedido > .campo--4 {
+    grid-column: span 8;
+  }
+}
+
+/* Pantallas bajas (una notebook al 125 % deja ~730 px útiles): un poco menos de aire. */
+@media (min-width: 56.01rem) and (max-height: 52rem) {
+  .pedido__encabezado {
+    --margen-del-encabezado: var(--esp-5);
+  }
+
+  .pedido > .campo > label {
+    margin-block-end: var(--esp-1);
+  }
+
+  .pedido__cierre {
+    padding-block-start: var(--esp-5);
+  }
+}
+
+@media (max-width: 40rem) {
+  .pedido__acciones,
+  .pedido__acciones .boton {
+    width: 100%;
+  }
 }

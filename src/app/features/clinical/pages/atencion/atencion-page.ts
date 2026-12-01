@@ -24,6 +24,7 @@ import {
   PestanasInternas,
 } from '../../../../shared/components/pestanas-internas/pestanas-internas';
 
+import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { ClinicalApi } from '../../services/clinical-api';
 import { MedicionesDeSesion } from '../../components/mediciones-de-sesion/mediciones-de-sesion';
 import { TratamientosDeSesion } from '../../components/tratamientos-de-sesion/tratamientos-de-sesion';
@@ -200,6 +201,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Segmentado,
     TextoOpcional,
     PestanasInternas,
+    DocumentosDePrestacion,
   ],
   host: { '(window:resize)': 'ajustarAltoDelPanel()' },
   templateUrl: './atencion-page.html',

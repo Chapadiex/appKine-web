@@ -46,6 +46,9 @@ import { TrasladarTurno } from '../../../api/generated/model/trasladar-turno';
 import { TrasladoDeTurno } from '../../../api/generated/model/traslado-de-turno';
 import { CancelarTurnosEnLote } from '../../../api/generated/model/cancelar-turnos-en-lote';
 import { CancelacionEnLote } from '../../../api/generated/model/cancelacion-en-lote';
+import { ReasignarTurnosEnLote } from '../../../api/generated/model/reasignar-turnos-en-lote';
+import { ReasignacionEnLote } from '../../../api/generated/model/reasignacion-en-lote';
+import { PoliticaDeAgenda } from '../../../api/generated/model/politica-de-agenda';
 
 /**
  * Unico punto de la feature `scheduling` que toca el cliente generado (M12/M13, AKINE-05.01 a E-4).
@@ -467,6 +470,23 @@ export class SchedulingApi {
   }
 
   /**
+   * Pasa varios turnos a otro profesional sin cambiar la hora (RQ-CAL-01). `profesionalesDestino` va
+   * en orden de preferencia: cada turno queda con el primero que tiene lugar. Uno sin lugar con ninguno
+   * vuelve `SIN_LUGAR` y no se toca.
+   */
+  reasignarEnLote(
+    consultorioId: number,
+    cuerpo: ReasignarTurnosEnLote,
+  ): Observable<ReasignacionEnLote> {
+    return this.turnos.reasignarTurnosEnLote({ consultorioId, reasignarTurnosEnLote: cuerpo });
+  }
+
+  /** Cuantos sobreturnos admite la sede por horario. Sin `maxSobreturnosPorFranja` no hay tope. */
+  politicaDeAgenda(consultorioId: number): Observable<PoliticaDeAgenda> {
+    return this.turnos.verPoliticaDeAgenda({ consultorioId });
+  }
+
+  /**
    * Registra que el paciente no vino. <b>NO libera el lugar</b>: la hora se consumio igual.
    *
    * <p>Es la diferencia con cancelar, y es la razon por la que son dos operaciones distintas.
@@ -639,16 +659,24 @@ export class SchedulingApi {
     });
   }
 
-  /** Pasa a la sala de espera una recepcion `VALIDADA` u `OBSERVADA`. */
+  /**
+   * Pasa a la sala de espera una recepcion `VALIDADA` u `OBSERVADA`.
+   *
+   * <p>Si el centro cobra antes de atender y falta el cobro, responde 409 `cobro-previo-pendiente`
+   * (con `importeSugerido` y `moneda`). `motivoSinCobro` es la excepcion que autoriza quien
+   * administra la sede (contrato 0.202.0).
+   */
   pasarAEspera(
     consultorioId: number,
     turnoId: number,
     expectedVersion: number,
+    motivoSinCobro?: string,
   ): Observable<Recepcion> {
     return this.recepcion.pasarAEsperaRecepcion({
       consultorioId,
       turnoId,
-      transicionDeRecepcion: { expectedVersion },
+      pasarAEspera:
+        motivoSinCobro === undefined ? { expectedVersion } : { expectedVersion, motivoSinCobro },
     });
   }
 

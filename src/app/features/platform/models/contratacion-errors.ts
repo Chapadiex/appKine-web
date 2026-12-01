@@ -9,7 +9,7 @@ import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
  * contratacion es "la version quedo vieja". Por eso el mensaje se elige por operacion.
  */
 export type OperacionDeContratacion =
-  'lectura' | 'alta' | 'descarte' | 'contratacion' | 'pedido-de-plan';
+  'lectura' | 'alta' | 'descarte' | 'contratacion' | 'pedido-de-plan' | 'precios' | 'pago';
 
 export type CausaContratacion =
   | 'conflicto'
@@ -66,6 +66,16 @@ const POR_OPERACION: Readonly<
       'El pedido ya se resolvió (lo canceló el centro u otra persona lo respondió), o la ' +
       'contratación cambió mientras lo revisabas. No se aplicó nada: volvimos a leer la bandeja.',
     'no-encontrado': 'El pedido ya no existe, o el plan pedido ya no se ofrece.',
+  },
+  precios: {
+    conflicto:
+      'Otra persona cargó precios mientras editabas. No se guardó nada: revisá los vigentes y ' +
+      'volvé a cargar.',
+    'no-encontrado': 'Uno de los planes ya no se ofrece. No se guardó nada.',
+  },
+  pago: {
+    conflicto: 'El pago cambió mientras lo revisabas.',
+    'no-encontrado': 'El pago ya no existe.',
   },
 };
 

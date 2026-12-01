@@ -32,6 +32,7 @@ export const TEXTO_TIPO: Readonly<Record<TipoNotificacion, string>> = {
   [TipoNotificacion.SUSCRIPCION_VENCIDA]: 'Suscripción vencida',
   [TipoNotificacion.SUSCRIPCION_SUSPENDIDA]: 'Suscripción en solo lectura',
   [TipoNotificacion.SUSCRIPCION_CERRADA]: 'Acceso cerrado por falta de pago',
+  [TipoNotificacion.PAGO_A_REVISAR]: 'Pago a revisar',
 };
 
 export const TEXTO_ESTADO: Readonly<Record<EstadoNotificacion, string>> = {

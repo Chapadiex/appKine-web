@@ -26,6 +26,10 @@ export interface PresentacionItem {
      */
     debitadoEn?: string;
     /**
+     * Si la sesion tiene el documento oficial de la obra social (orden, autorizacion, bono o planilla). Es un aviso y nunca bloquea la liquidacion. Nulo cuando no se calculo: solo viene en el detalle del lote
+     */
+    documentoOficial?: boolean | null;
+    /**
      * `INCLUIDO`, `ACEPTADO` y `DEBITADO_PARCIAL` mantienen tomada la obligacion; `DEBITADO` (debito total), `ACEPTADO_PARCIAL` (conciliado con debito parcial: lo debitado queda pendiente y re-presentable) y `ANULADO` la liberan para otro lote.
      */
     estado?: PresentacionItemEstadoEnum;
@@ -35,6 +39,14 @@ export interface PresentacionItem {
      * Lo que el financiador rechazo
      */
     importeDebitado?: number;
+    /**
+     * Lo que la obra social pago por este renglon (0.203.0). Se conoce al cerrar la liquidacion: lo presentado menos su debito. Cero mientras no se cierre.
+     */
+    importePagado?: number;
+    /**
+     * Lo que todavia se espera cobrar por este renglon: lo presentado menos su debito, mientras la liquidacion no se cierre. Cero una vez cerrada, debitado o anulado.
+     */
+    importePendiente?: number;
     /**
      * Lo que se reclama. Congelado al incluir.
      */
