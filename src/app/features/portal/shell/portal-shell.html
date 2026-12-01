@@ -32,7 +32,7 @@
         [routerLinkActiveOptions]="{ exact: destino.exacta }"
         ariaCurrentWhenActive="page"
       >
-        <app-icono [nombre]="destino.icono" />
+        <span class="portal__destino-icono"><app-icono [nombre]="destino.icono" /></span>
         <span>{{ destino.etiqueta }}</span>
       </a>
     }

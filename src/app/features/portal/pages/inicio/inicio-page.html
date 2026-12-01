@@ -1,38 +1,60 @@
 @if (store.cargando() && !inicio()) {
   <p class="estado estado--cargando" role="status">Cargando…</p>
 } @else if (inicio(); as i) {
-  <h1 class="pagina__titulo">Hola, {{ i.nombre }}</h1>
+  <header class="bienvenida">
+    <h1 class="bienvenida__saludo">Hola, {{ i.nombre }}</h1>
+    <p class="bienvenida__texto">Tus turnos y tu tratamiento en {{ i.centro }}.</p>
+  </header>
 
-  <section class="pagina__seccion" aria-labelledby="titulo-proximo">
-    <h2 id="titulo-proximo" class="pagina__subtitulo">Tu próximo turno</h2>
+  <section class="bloque" aria-labelledby="titulo-proximo">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="calendario" /></span>
+      <h2 id="titulo-proximo" class="pagina__subtitulo">Tu próximo turno</h2>
+    </div>
     @if (i.proximoTurno; as turno) {
       <app-tarjeta-de-turno [turno]="turno" [telefono]="marca.marca()?.telefono" />
     } @else {
-      <p class="pagina__vacio">No tenés turnos próximos.</p>
+      <div class="vacio">
+        <p class="vacio__titulo">No tenés turnos próximos</p>
+        <p class="vacio__texto">Elegí el día y el horario que te quede mejor.</p>
+      </div>
     }
     <a class="boton pagina__accion" routerLink="/portal/reservar">
       <app-icono nombre="agregar" /> Reservar turno
     </a>
   </section>
 
-  <section class="pagina__seccion" aria-labelledby="titulo-resumen">
-    <h2 id="titulo-resumen" class="visualmente-oculto">Resumen</h2>
-    <a class="tarjeta pagina__resumen" routerLink="/portal/tratamiento">
-      <span class="pagina__resumen-titulo">Tratamiento</span>
-      @if (avance(); as a) {
-        <span>{{ a.realizadas }} de {{ a.planificadas }} sesiones</span>
-      } @else {
-        <span class="pagina__suave">Sin tratamiento en curso</span>
-      }
-    </a>
-    <a class="tarjeta pagina__resumen" routerLink="/portal/clases">
-      <span class="pagina__resumen-titulo">Clases</span>
-      @if (proximaClase(); as clase) {
-        <span>Próxima: {{ clase }}</span>
-      }
-      <span [class.pagina__suave]="!i.creditosVigentes"
-        >{{ i.creditosVigentes }} créditos disponibles</span
-      >
-    </a>
+  <section aria-labelledby="titulo-resumen">
+    <h2 id="titulo-resumen" class="visualmente-oculto">Accesos</h2>
+    <div class="accesos">
+      <a class="acceso" routerLink="/portal/turnos">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="horarios" /></span>
+        <span class="acceso__titulo">Mis turnos</span>
+        <span class="acceso__dato">Próximos y anteriores</span>
+      </a>
+      <a class="acceso" routerLink="/portal/tratamiento">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="pacientes" /></span>
+        <span class="acceso__titulo">Tratamiento</span>
+        @if (avance(); as a) {
+          <span class="acceso__dato">{{ a.realizadas }} de {{ a.planificadas }} sesiones</span>
+        } @else {
+          <span class="acceso__dato">Sin tratamiento en curso</span>
+        }
+      </a>
+      <a class="acceso" routerLink="/portal/clases">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="actividades" /></span>
+        <span class="acceso__titulo">Clases</span>
+        @if (proximaClase(); as clase) {
+          <span class="acceso__dato">Próxima: {{ clase }}</span>
+        } @else {
+          <span class="acceso__dato">{{ i.creditosVigentes }} créditos disponibles</span>
+        }
+      </a>
+      <a class="acceso" routerLink="/portal/cuenta">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="perfil" /></span>
+        <span class="acceso__titulo">Mi cuenta</span>
+        <span class="acceso__dato">Datos, tema y sesión</span>
+      </a>
+    </div>
   </section>
 }

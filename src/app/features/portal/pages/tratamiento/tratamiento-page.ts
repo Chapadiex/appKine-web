@@ -4,13 +4,14 @@ import { firstValueFrom } from 'rxjs';
 import { PortalDelPacienteService } from '../../../../api/generated/api/portal-del-paciente.service';
 import { PortalTratamientoResponse } from '../../../../api/generated/model/portal-tratamiento-response';
 import { MarcaStore } from '../../../../core/services/marca.store';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { TarjetaDeTurno } from '../../components/tarjeta-de-turno/tarjeta-de-turno';
 import { mensajeDelPortal } from '../../models/portal-errors';
 
 /** Cómo va el tratamiento: sesiones hechas de las previstas, por servicio. Nada clínico. */
 @Component({
   selector: 'app-portal-tratamiento',
-  imports: [TarjetaDeTurno],
+  imports: [TarjetaDeTurno, Icono],
   templateUrl: './tratamiento-page.html',
   styleUrl: '../portal-pagina.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

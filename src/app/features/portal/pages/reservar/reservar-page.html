@@ -3,7 +3,10 @@
   <app-tarjeta-de-turno [turno]="turno" />
   <a class="boton pagina__accion" routerLink="/portal/turnos">Ver mis turnos</a>
 } @else {
-  <h1 class="pagina__titulo">Reservar turno</h1>
+  <header class="pagina__encabezado">
+    <h1 class="pagina__titulo">Reservar turno</h1>
+    <p class="pagina__bajada">Elegí el servicio, el día y el horario.</p>
+  </header>
 
   @if (error(); as e) {
     <p class="estado estado--error" role="alert">{{ e }}</p>
@@ -17,7 +20,7 @@
       llamando al centro.
     </p>
   } @else {
-    <section class="pagina__seccion" aria-labelledby="paso-servicio">
+    <section class="bloque" aria-labelledby="paso-servicio">
       <h2 id="paso-servicio" class="pagina__subtitulo">1. Servicio</h2>
       <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
         @for (o of ofertas(); track o.ofertaId) {
@@ -38,7 +41,7 @@
     </section>
 
     @if (oferta()) {
-      <section class="pagina__seccion" aria-labelledby="paso-dia">
+      <section class="bloque" aria-labelledby="paso-dia">
         <h2 id="paso-dia" class="pagina__subtitulo">2. Día</h2>
         @if (buscando()) {
           <p class="estado estado--cargando" role="status">Buscando horarios…</p>
@@ -66,7 +69,7 @@
     }
 
     @if (dia() && horariosDelDia().length > 0) {
-      <section class="pagina__seccion" aria-labelledby="paso-horario">
+      <section class="bloque" aria-labelledby="paso-horario">
         <h2 id="paso-horario" class="pagina__subtitulo">3. Horario</h2>
         <div class="horarios">
           @for (h of horariosDelDia(); track h.desde + '-' + h.profesionalId) {

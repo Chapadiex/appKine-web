@@ -65,3 +65,18 @@
   font-size: var(--tipo-sm);
   color: var(--color-texto-suave);
 }
+
+/* Rediseño 01/12: más aire y la franja con el color principal del centro. */
+.turno {
+  gap: var(--esp-2);
+  padding: var(--esp-4);
+  border: 1px solid var(--color-borde-sutil);
+  border-left: 4px solid var(--color-accion-fondo);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.turno--apagado {
+  border-left-color: var(--color-borde);
+}

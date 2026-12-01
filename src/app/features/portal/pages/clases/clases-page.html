@@ -1,36 +1,59 @@
-<h1 class="pagina__titulo">Mis clases</h1>
+<header class="pagina__encabezado">
+  <h1 class="pagina__titulo">Mis clases</h1>
+  <p class="pagina__bajada">Tus inscripciones, pases y asistencias.</p>
+</header>
 
 @if (cargando()) {
   <p class="estado estado--cargando" role="status">Cargando…</p>
 } @else if (error(); as e) {
   <p class="estado estado--error" role="alert">{{ e }}</p>
 } @else if (clases(); as c) {
-  <section class="pagina__seccion" aria-labelledby="titulo-proximas">
-    <h2 id="titulo-proximas" class="pagina__subtitulo">Próximas clases</h2>
+  <section class="bloque" aria-labelledby="titulo-proximas">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="calendario" /></span>
+      <h2 id="titulo-proximas" class="pagina__subtitulo">Próximas clases</h2>
+      @if (c.inscripciones?.length) {
+        <span class="bloque__contador">{{ c.inscripciones?.length }}</span>
+      }
+    </div>
     <ul class="pagina__lista">
       @for (i of c.inscripciones; track i.claseId) {
-        <li class="tarjeta">
-          <p class="pagina__resumen-titulo">{{ i.titulo }}</p>
-          <p class="pagina__suave">{{ cuando(i.inicio) }}</p>
+        <li class="item">
+          <div class="item__cuerpo">
+            <p class="pagina__resumen-titulo">{{ i.titulo }}</p>
+            <p class="pagina__suave">{{ cuando(i.inicio) }}</p>
+          </div>
           @if (i.estado === 'LISTA_ESPERA') {
-            <span class="marca-estado marca-estado--info">
-              En lista de espera, puesto {{ i.posicionEspera }}
-            </span>
+            <span class="marca-estado marca-estado--info"
+              >Espera · puesto {{ i.posicionEspera }}</span
+            >
+          } @else {
+            <span class="marca-estado marca-estado--activa">Inscripto</span>
           }
         </li>
       } @empty {
-        <li class="pagina__vacio">No estás inscripto en ninguna clase próxima.</li>
+        <li class="vacio">
+          <p class="vacio__titulo">Sin clases próximas</p>
+          <p class="vacio__texto">Cuando te inscribas a una clase la vas a ver acá.</p>
+        </li>
       }
     </ul>
   </section>
 
-  <section class="pagina__seccion" aria-labelledby="titulo-pases">
-    <h2 id="titulo-pases" class="pagina__subtitulo">Pases y abonos</h2>
+  <section class="bloque" aria-labelledby="titulo-pases">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="economia" /></span>
+      <h2 id="titulo-pases" class="pagina__subtitulo">Pases y abonos</h2>
+    </div>
     <ul class="pagina__lista">
       @for (p of c.pases; track p.id) {
-        <li class="tarjeta">
-          <p class="pagina__resumen-titulo">{{ p.nombre }}</p>
-          <p>{{ p.creditosDisponibles }} créditos · vence el {{ p.vigenciaHasta }}</p>
+        <li class="item">
+          <div class="item__cuerpo">
+            <p class="pagina__resumen-titulo">{{ p.nombre }}</p>
+            <p class="pagina__suave">
+              {{ p.creditosDisponibles }} créditos · vence el {{ p.vigenciaHasta }}
+            </p>
+          </div>
           <span
             class="marca-estado"
             [class.marca-estado--activa]="p.vigente"
@@ -40,18 +63,26 @@
           </span>
         </li>
       } @empty {
-        <li class="pagina__vacio">No tenés pases.</li>
+        <li class="vacio">
+          <p class="vacio__titulo">No tenés pases</p>
+          <p class="vacio__texto">Consultá en el centro por pases y abonos de clases.</p>
+        </li>
       }
     </ul>
   </section>
 
-  <section class="pagina__seccion" aria-labelledby="titulo-asistencias">
-    <h2 id="titulo-asistencias" class="pagina__subtitulo">Asistencias de los últimos 90 días</h2>
+  <section class="bloque" aria-labelledby="titulo-asistencias">
+    <div class="bloque__cabecera">
+      <span class="chip-icono" aria-hidden="true"><app-icono nombre="tilde" /></span>
+      <h2 id="titulo-asistencias" class="pagina__subtitulo">Asistencias</h2>
+    </div>
     <ul class="pagina__lista">
       @for (a of c.asistencias; track a.claseId) {
-        <li class="tarjeta">
-          <p class="pagina__resumen-titulo">{{ a.titulo }}</p>
-          <p class="pagina__suave">{{ cuando(a.inicio) }}</p>
+        <li class="item">
+          <div class="item__cuerpo">
+            <p class="pagina__resumen-titulo">{{ a.titulo }}</p>
+            <p class="pagina__suave">{{ cuando(a.inicio) }}</p>
+          </div>
           <span
             class="marca-estado"
             [class.marca-estado--activa]="resultado(a.resultado).icono === 'exito'"
@@ -62,7 +93,10 @@
           </span>
         </li>
       } @empty {
-        <li class="pagina__vacio">Sin asistencias registradas.</li>
+        <li class="vacio">
+          <p class="vacio__titulo">Sin asistencias</p>
+          <p class="vacio__texto">Acá aparecen las clases de los últimos 90 días.</p>
+        </li>
       }
     </ul>
   </section>

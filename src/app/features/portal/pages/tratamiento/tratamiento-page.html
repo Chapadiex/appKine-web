@@ -1,21 +1,37 @@
-<h1 class="pagina__titulo">Mi tratamiento</h1>
+<header class="pagina__encabezado">
+  <h1 class="pagina__titulo">Mi tratamiento</h1>
+  <p class="pagina__bajada">Cómo vas con las sesiones de tu plan.</p>
+</header>
 
 @if (cargando()) {
   <p class="estado estado--cargando" role="status">Cargando…</p>
 } @else if (error(); as e) {
   <p class="estado estado--error" role="alert">{{ e }}</p>
 } @else if (tratamientos().length === 0) {
-  <p class="pagina__vacio">No tenés un tratamiento en curso.</p>
+  <section class="bloque">
+    <div class="vacio">
+      <span class="vacio__icono" aria-hidden="true"><app-icono nombre="pacientes" /></span>
+      <p class="vacio__titulo">No tenés un tratamiento en curso</p>
+      <p class="vacio__texto">
+        Cuando tu profesional arme tu plan, vas a ver acá cuántas sesiones llevás.
+      </p>
+    </div>
+  </section>
 } @else {
   @for (t of tratamientos(); track t.numeroCaso) {
-    <section class="tarjeta pagina__seccion" [attr.aria-labelledby]="'caso-' + t.numeroCaso">
-      <h2 class="pagina__subtitulo" [id]="'caso-' + t.numeroCaso">
-        Tratamiento {{ t.numeroCaso }} · En curso
-      </h2>
+    <section class="bloque" [attr.aria-labelledby]="'caso-' + t.numeroCaso">
+      <div class="bloque__cabecera">
+        <span class="chip-icono" aria-hidden="true"><app-icono nombre="pacientes" /></span>
+        <h2 class="pagina__subtitulo" [id]="'caso-' + t.numeroCaso">
+          Tratamiento {{ t.numeroCaso }}
+        </h2>
+        <span class="marca-estado marca-estado--activa">En curso</span>
+      </div>
       @for (s of t.servicios; track s.nombre) {
         <div class="pagina__seccion">
           <p class="pagina__resumen-titulo">
-            {{ s.nombre }}: {{ s.realizadas }} de {{ s.planificadas }} sesiones
+            {{ s.nombre }}
+            <span class="pagina__suave">· {{ s.realizadas }} de {{ s.planificadas }} sesiones</span>
           </p>
           <div
             class="pagina__barra"
