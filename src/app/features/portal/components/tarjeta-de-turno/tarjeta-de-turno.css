@@ -48,6 +48,19 @@
   min-height: var(--alto-tocable);
 }
 
+/* Calendario y cancelar en la misma fila; en pantallas muy angostas, se apilan. */
+.turno__fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  width: 100%;
+}
+
+.turno__fila .boton-texto {
+  margin-left: auto;
+}
+
 .turno__confirmar {
   display: flex;
   align-items: center;

@@ -25,16 +25,29 @@
     <a class="turno__ver" routerLink="/portal/turnos">Ver detalle y opciones</a>
   } @else if (vivo()) {
     <div class="turno__acciones">
-      @if (calendario(); as enlace) {
-        <a
-          class="boton boton--secundario boton--chico"
-          [href]="enlace"
-          target="_blank"
-          rel="noopener"
-        >
-          <app-icono nombre="calendario" /> Agregar a Google Calendar
-        </a>
-      }
+      <div class="turno__fila">
+        @if (calendario(); as enlace) {
+          <a
+            class="boton boton--secundario boton--chico"
+            [href]="enlace"
+            target="_blank"
+            rel="noopener"
+          >
+            <app-icono nombre="calendario" /> Agregar a Google Calendar
+          </a>
+        }
+        @if (turno().cancelable) {
+          @if (!confirmando()) {
+            <button type="button" class="boton-texto" (click)="confirmando.set(true)">
+              Cancelar turno
+            </button>
+          }
+        } @else if (telefono()) {
+          <a class="boton boton--secundario boton--chico" [href]="'tel:' + telefono()">
+            <app-icono nombre="telefono" /> {{ telefono() }}
+          </a>
+        }
+      </div>
       @if (turno().cancelable) {
         @if (confirmando()) {
           <div class="turno__confirmar" role="group" aria-label="Confirmar cancelación">
@@ -55,19 +68,10 @@
               No
             </button>
           </div>
-        } @else {
-          <button type="button" class="boton-texto" (click)="confirmando.set(true)">
-            Cancelar turno
-          </button>
         }
         <p class="turno__nota">Podés cancelarlo hasta el {{ cancelableHasta() }}.</p>
       } @else {
         <p class="turno__nota">Para cancelarlo, llamá al centro.</p>
-        @if (telefono()) {
-          <a class="boton boton--secundario boton--chico" [href]="'tel:' + telefono()">
-            <app-icono nombre="telefono" /> {{ telefono() }}
-          </a>
-        }
       }
     </div>
   }
