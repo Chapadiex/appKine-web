@@ -84,50 +84,55 @@
 }
 
 /*
- * Panel de contratacion (19/11/2026). Lo vigente: el estado arriba y los datos contratados como
- * fichas sobre una superficie sutil, para que se lea como "lo que hay" y no como un formulario.
+ * Resumen de la suscripción en el panel (01/12/2026): estados arriba y cuatro datos en grilla de
+ * dos, cada uno con su valor fuerte y un detalle suave debajo.
  */
-.vigente {
-  margin-bottom: var(--esp-7);
-  padding: var(--esp-6);
+.resumen {
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-5);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie-sutil);
 }
 
-.vigente__estado {
+.resumen__estados {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-5);
+  gap: var(--esp-3);
 }
 
-.vigente__nota {
-  margin: 0;
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.vigente__datos {
+.resumen__datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--esp-5) var(--esp-6);
-  margin: var(--esp-6) 0 0;
-  padding-top: var(--esp-6);
-  border-top: var(--borde-fino) solid var(--color-borde);
+  margin: var(--esp-5) 0 0;
 }
 
-.vigente__dato dt {
+.resumen__dato dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
   margin-bottom: var(--esp-1);
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
 
-.vigente__dato dd {
+.resumen__dato dd {
   margin: 0;
-  font-size: var(--tipo-md);
   font-weight: var(--peso-semi);
-  overflow-wrap: anywhere;
+}
+
+.resumen__extra {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+.resumen__aviso {
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
 }
 
 .titulo-de-cambio {
@@ -235,22 +240,21 @@
  * el cambio de contratacion. Separado por un borde: es otra operacion con su propio boton.
  */
 .cobro {
-  margin-bottom: var(--esp-7);
-  padding-bottom: var(--esp-7);
+  margin-bottom: var(--esp-6);
+  padding-bottom: var(--esp-6);
   border-bottom: var(--borde-fino) solid var(--color-borde);
 }
 
-.cobro__situacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-5);
-  margin-bottom: var(--esp-5);
-}
-
+/* Meses, nota y botón en una fila. */
 .cobro__form {
   display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: end;
   gap: var(--esp-4);
+}
+
+.cobro__form > app-alerta {
+  grid-column: 1 / -1;
 }
 
 .cobro__form .campo {
@@ -274,8 +278,8 @@
 
 .cobro__historial li {
   display: grid;
-  gap: var(--esp-1);
-  padding: var(--esp-3) var(--esp-4);
+  gap: 0;
+  padding: var(--esp-2) var(--esp-4);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-md);
 }
@@ -320,4 +324,43 @@
 .tabla__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Plan, servicios e IA juntos en una celda (01/12/2026). */
+.contratado {
+  white-space: nowrap;
+}
+
+.contratado > * {
+  vertical-align: middle;
+}
+
+.contratado .marcas-servicio {
+  display: inline-flex;
+  margin-inline: var(--esp-2);
+}
+
+/* Fila según cuánto falta para vencer: un mes o menos en rojo, dos meses o menos en amarillo.
+   La columna Vence dice los días: el color no es la única señal. */
+.tabla tbody tr.fila--vence-pronto > * {
+  background: var(--color-peligro-fondo);
+}
+
+.tabla tbody tr.fila--vence-cerca > * {
+  background: var(--color-aviso-fondo);
+}
+
+/* "Vence" con el semáforo: rojo un mes o menos, amarillo dos. Ícono y texto lo dicen también. */
+.resumen__dato dt app-icono {
+  color: var(--color-acento);
+}
+
+.resumen__dato--pronto dd,
+.resumen__dato--pronto dt app-icono {
+  color: var(--color-peligro-texto);
+}
+
+.resumen__dato--cerca dd,
+.resumen__dato--cerca dt app-icono {
+  color: var(--color-aviso-texto);
 }

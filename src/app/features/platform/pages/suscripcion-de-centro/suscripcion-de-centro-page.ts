@@ -201,6 +201,25 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly opcionesDeMeses = Array.from({ length: 12 }, (_, i) => i + 1);
   /** Historial de cobros, el mas nuevo primero; `null` mientras se lee o si fallo. */
   protected readonly cobros = signal<readonly CobroDeSuscripcionResponse[] | null>(null);
+  /** El último cobro: de él salen el inicio y los meses del período vigente. */
+  protected readonly ultimoCobro = computed(() => this.cobros()?.[0] ?? null);
+  /** El mismo semáforo de la tabla, para el dato "Vence" del panel. */
+  protected readonly urgenciaDelPanel = computed<'pronto' | 'cerca' | 'bien' | null>(() => {
+    const c = this.contratacion();
+    if (!c || this.enPrueba()) return null;
+    const dias = diasRestantes(c.pagadoHasta);
+    if (dias === null) return null;
+    return dias <= 31 ? 'pronto' : dias <= 62 ? 'cerca' : 'bien';
+  });
+  /** "Faltan 12 días", "Vence mañana", "Vencido hace 2 días": cuánto le queda al período pagado. */
+  protected readonly diasParaVencer = computed(() => {
+    const dias = diasRestantes(this.contratacion()?.pagadoHasta);
+    if (dias === null) return null;
+    if (dias > 1) return `Faltan ${dias} días`;
+    if (dias === 1) return 'Vence mañana';
+    if (dias === 0) return 'Vence hoy';
+    return `Vencido hace ${-dias} ${dias === -1 ? 'día' : 'días'}`;
+  });
   protected readonly errorDeHistorial = signal(false);
   protected readonly mesesACobrar = signal(1);
   protected readonly notaDeCobro = signal('');
@@ -424,6 +443,20 @@ export class SuscripcionDeCentroPage implements OnInit {
       default:
         return marcaDeCobro(centro.situacionDeCobro).texto;
     }
+  }
+
+  /**
+   * Cuánto apura el vencimiento (01/12/2026): falta un mes o menos → 'pronto' (fila roja), dos meses
+   * o menos → 'cerca' (fila amarilla). Mira el fin del período pagado.
+   */
+  protected urgenciaDeFila(centro: PlatformOrganizationResponse): 'pronto' | 'cerca' | null {
+    // La prueba dura 30 días: pintarla siempre de rojo no diría nada. Sólo el período pagado.
+    if (centro.status === 'PRUEBA') return null;
+    const dias = diasRestantes(centro.pagadoHasta);
+    if (dias === null) return null;
+    if (dias <= 31) return 'pronto';
+    if (dias <= 62) return 'cerca';
+    return null;
   }
 
   /**

@@ -142,9 +142,7 @@
             <thead>
               <tr>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
-                <th scope="col" appOrdenable [tabla]="orden" columna="plan">Plan</th>
-                <th scope="col">Servicios</th>
-                <th scope="col">IA</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col" class="tabla__num">Meses</th>
                 <th scope="col">Período</th>
@@ -157,12 +155,14 @@
                 <tr
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
+                  [class.fila--vence-pronto]="urgenciaDeFila(c) === 'pronto'"
+                  [class.fila--vence-cerca]="urgenciaDeFila(c) === 'cerca'"
                 >
                   <th scope="row">
                     {{ c.name }}
                     <span class="centro__slug">{{ c.slug }}</span>
                   </th>
-                  <td>
+                  <td class="contratado">
                     @let plan = planDeFila(c);
                     <!-- Solo la sigla a la vista; el nombre va en el globo y para el lector. -->
                     <span
@@ -178,8 +178,6 @@
                         {{ plan.texto }}
                       }
                     </span>
-                  </td>
-                  <td>
                     <span class="marcas-servicio">
                       @for (s of marcasDeServicios(c.servicios); track s.valor) {
                         <span
@@ -195,8 +193,6 @@
                         <span class="visualmente-oculto">Sin servicios</span>
                       }
                     </span>
-                  </td>
-                  <td>
                     @if (c.ia) {
                       <span class="marca-ia" data-globo="Adicional de IA contratado" tabindex="0"
                         >IA</span
@@ -275,59 +271,105 @@
 
     @if (contratacion(); as c) {
       <!--
-        Lo vigente, de un vistazo (19/11/2026): el estado arriba y los tres datos contratados como
-        fichas. La version dejo de ser una fila: es un dato del envio y vive en la ayuda de abajo.
+        Resumen de la suscripción (01/12/2026): estado, período vigente, cuánto falta y lo
+        contratado, en una grilla de cuatro datos que se lee de un vistazo.
       -->
-      <section class="vigente" aria-label="Contratación vigente">
-        <div class="vigente__estado">
+      <section class="resumen" aria-label="Resumen de la suscripción">
+        <div class="resumen__estados">
           <span
             data-testid="suscripcion-estado"
             [class]="'marca-estado ' + marcaDeSuscripcion(c.estado, pruebaVencida()).clase"
             >{{ marcaDeSuscripcion(c.estado, pruebaVencida()).texto }}</span
           >
-          @if (enPrueba()) {
-            <p class="vigente__nota" data-testid="suscripcion-prueba">
-              @if (pruebaVencida()) {
-                Venció el {{ fechaDeFin(c.pruebaHasta) }}: el centro está en solo lectura.
-              } @else if (dias() === 1) {
-                Queda 1 día (hasta el {{ fechaDeFin(c.pruebaHasta) }}).
-              } @else {
-                Quedan {{ dias() }} días (hasta el {{ fechaDeFin(c.pruebaHasta) }}).
-              }
-            </p>
-          } @else if (c.soloLectura) {
-            <p class="vigente__nota">
-              Solo lectura: el centro ve sus datos pero no carga nada nuevo.
-            </p>
+          @if (!enPrueba()) {
+            <span
+              data-testid="cobro-situacion"
+              [class]="'marca-estado ' + marcaDeCobro(c.situacionDeCobro).clase"
+              >{{ marcaDeCobro(c.situacionDeCobro).texto }}</span
+            >
           }
         </div>
-        <dl class="vigente__datos">
-          <div class="vigente__dato">
-            <dt>Plan</dt>
-            <dd data-testid="suscripcion-plan">
-              {{ nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)) }} ·
-              {{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }} ·
-              {{ rotuloDePacientes(c.maxPacientes) }}
+        <dl class="resumen__datos">
+          <div class="resumen__dato">
+            <dt>
+              <app-icono nombre="calendario" />{{ enPrueba() ? 'Prueba gratis' : 'Período pagado' }}
+            </dt>
+            <dd>
+              @if (enPrueba()) {
+                Hasta el {{ fechaDeFin(c.pruebaHasta) }}
+              } @else if (ultimoCobro(); as cobro) {
+                {{ fechaDeFin(cobro.periodoDesde) }} al {{ fechaDeFin(c.pagadoHasta) }}
+                <span class="resumen__extra"
+                  >{{ cobro.meses }} {{ cobro.meses === 1 ? 'mes' : 'meses' }}</span
+                >
+              } @else if (c.pagadoHasta) {
+                Hasta el {{ fechaDeFin(c.pagadoHasta) }}
+              } @else {
+                Sin cobros
+              }
             </dd>
           </div>
-          <div class="vigente__dato">
-            <dt>Servicios</dt>
-            <dd>{{ serviciosEnTexto(c.servicios) }}</dd>
+          <div
+            class="resumen__dato"
+            [class.resumen__dato--pronto]="urgenciaDelPanel() === 'pronto'"
+            [class.resumen__dato--cerca]="urgenciaDelPanel() === 'cerca'"
+          >
+            <dt>
+              <app-icono
+                [nombre]="
+                  urgenciaDelPanel() === 'pronto' || urgenciaDelPanel() === 'cerca'
+                    ? 'advertencia'
+                    : 'horarios'
+                "
+              />Vence
+            </dt>
+            <dd data-testid="suscripcion-prueba">
+              @if (enPrueba()) {
+                @if (pruebaVencida()) {
+                  Venció: solo lectura
+                } @else if (dias() === 1) {
+                  Queda 1 día
+                } @else {
+                  Quedan {{ dias() }} días
+                }
+              } @else if (diasParaVencer(); as d) {
+                {{ d }}
+              } @else {
+                —
+              }
+              @if (c.cierreEl && c.situacionDeCobro !== 'AL_DIA' && !enPrueba()) {
+                <span class="resumen__extra">Sin pago, cierra el {{ fechaDeFin(c.cierreEl) }}</span>
+              }
+            </dd>
           </div>
-          <div class="vigente__dato">
-            <dt>Adicional de IA</dt>
-            <dd>{{ tieneIa(c.adicionales) ? 'Contratado' : 'No' }}</dd>
+          <div class="resumen__dato">
+            <dt><app-icono nombre="capas" />Plan</dt>
+            <dd data-testid="suscripcion-plan">
+              {{ nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)) }}
+              <span class="resumen__extra"
+                >{{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }} ·
+                {{ rotuloDePacientes(c.maxPacientes) }}</span
+              >
+            </dd>
+          </div>
+          <div class="resumen__dato">
+            <dt><app-icono nombre="servicios" />Contratado</dt>
+            <dd>
+              {{ serviciosEnTexto(c.servicios) }}
+              <span class="resumen__extra">{{ tieneIa(c.adicionales) ? 'Con IA' : 'Sin IA' }}</span>
+            </dd>
           </div>
         </dl>
+        @if (c.soloLectura && !enPrueba()) {
+          <p class="resumen__aviso">
+            Solo lectura: el centro ve sus datos pero no carga nada nuevo.
+          </p>
+        }
       </section>
 
-      <!--
-        Cobro mensual (contrato 0.191.0): donde esta el centro respecto de su periodo pagado, el
-        registro de un pago y el historial. El pago habilita el acceso en el acto.
-      -->
       <section class="cobro" aria-labelledby="cobro-titulo" data-testid="cobro-mensual">
         <div class="titulo-de-cambio">
-          <h3 id="cobro-titulo">Cobro mensual</h3>
+          <h3 id="cobro-titulo">Registrar cobro</h3>
           <app-ayuda titulo="Cómo se cuenta el período">
             <p>
               Si el centro paga antes de vencer, el período nuevo arranca al final del anterior; si
@@ -339,23 +381,6 @@
             </p>
           </app-ayuda>
         </div>
-        <div class="cobro__situacion">
-          <span
-            data-testid="cobro-situacion"
-            [class]="'marca-estado ' + marcaDeCobro(c.situacionDeCobro).clase"
-            >{{ marcaDeCobro(c.situacionDeCobro).texto }}</span
-          >
-          @if (c.pagadoHasta) {
-            <p class="vigente__nota">
-              Pagado hasta el {{ fechaDeFin(c.pagadoHasta) }}.
-              @if (c.cierreEl && c.situacionDeCobro !== 'AL_DIA') {
-                Sin pago, el acceso se cierra el {{ fechaDeFin(c.cierreEl) }}.
-              }
-            </p>
-          } @else {
-            <p class="vigente__nota">Todavía no tiene cobros registrados.</p>
-          }
-        </div>
 
         @if (editable()) {
           <form class="cobro__form" (submit)="$event.preventDefault(); registrarCobro()">
@@ -365,7 +390,7 @@
               </app-alerta>
             }
             <div class="campo">
-              <label for="cobro-meses">Meses que paga</label>
+              <label for="cobro-meses">Meses</label>
               <select
                 id="cobro-meses"
                 [value]="mesesACobrar()"
@@ -411,7 +436,7 @@
           </p>
         }
 
-        <h4 class="cobro__subtitulo">Historial</h4>
+        <h4 class="cobro__subtitulo">Cobros registrados</h4>
         @if (errorDeHistorial()) {
           <p class="estado estado--vacio">No pudimos leer el historial de cobros.</p>
         } @else if (cobros(); as lista) {
