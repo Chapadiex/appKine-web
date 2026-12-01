@@ -508,12 +508,17 @@
   color: var(--color-aviso-texto);
 }
 
+/* Cabecera entera en el color del vencimiento: tiene que verse de lejos, no como un detalle. */
 .panel-vence-pronto ::ng-deep .panel-lateral__cabecera {
-  box-shadow: inset 4px 0 0 var(--color-peligro);
+  background: var(--color-peligro-fondo);
+  border-bottom: 2px solid var(--color-peligro);
+  box-shadow: inset 6px 0 0 var(--color-peligro);
 }
 
 .panel-vence-cerca ::ng-deep .panel-lateral__cabecera {
-  box-shadow: inset 4px 0 0 var(--color-aviso);
+  background: var(--color-aviso-fondo);
+  border-bottom: 2px solid var(--color-aviso);
+  box-shadow: inset 6px 0 0 var(--color-aviso);
 }
 
 /* Cambio programado: aviso dentro del resumen, con su botón para cancelarlo. */
