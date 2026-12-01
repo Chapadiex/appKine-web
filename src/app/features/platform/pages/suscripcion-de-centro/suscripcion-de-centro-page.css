@@ -400,6 +400,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--esp-4) var(--esp-6);
   padding: var(--esp-4) var(--esp-5);
   border: var(--borde-fino) solid var(--color-borde-sutil);
