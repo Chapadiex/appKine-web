@@ -1,12 +1,12 @@
 <app-cabecera-de-ficha [modelo]="cabecera()" titulo="Pagos y saldos">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
-      Lo que esta persona debe en <b>todo el centro</b>, no solo en esta sede: una deuda es una sola
-      aunque se haya generado atendiéndose en dos consultorios de la misma organización.
+      Lo que se le cobró a esta persona en <b>todo el centro</b>, no solo en esta sede, y lo que
+      todavía tiene pendiente: cada cargo es uno solo aunque se haya atendido en dos consultorios.
     </p>
     <p>
-      Deuda, cobro y caja son tres cosas: por eso los cobros registrados son una pantalla aparte y
-      no una deuda negativa.
+      El cargo, el cobro y la caja son tres cosas: por eso los cobros registrados son una pantalla
+      aparte.
     </p>
     <p>
       <b>No se muestra un total.</b> El backend no lo devuelve y sumarlo en la pantalla produciria
@@ -45,12 +45,23 @@
 }
 
 @if (!mensajeError()) {
-  <section class="tarjeta" aria-label="Deudas">
+  <section class="tarjeta" aria-label="Cargos">
+    @if (situacion(); as s) {
+      <p class="saldo-situacion">
+        <span
+          [class]="
+            s.alDia ? 'marca-estado marca-estado--activa' : 'marca-estado marca-estado--suspendida'
+          "
+          >{{ s.alDia ? 'Al día' : 'Saldo pendiente' }}</span
+        >
+        {{ s.texto }}
+      </p>
+    }
     <!-- Patron de listado (UX-14 §1): busqueda y contador pegados a la tabla. -->
     <app-filtros
       sinAvanzados
       [resultados]="cargando() ? null : tabla.total()"
-      [unidad]="['deuda', 'deudas']"
+      [unidad]="['cargo', 'cargos']"
     >
       <div class="campo" filtro-principal>
         <label class="visualmente-oculto" for="buscar-deuda">Prestación o concepto</label>
@@ -74,12 +85,12 @@
 
     @if (vacia()) {
       <app-estado-vacio
-        titulo="Esta persona no tiene ninguna deuda registrada"
-        texto="Las obligaciones se generan al cerrar una atención o al vender un pase: no se cargan a mano."
+        titulo="Esta persona no tiene ningún cargo registrado"
+        texto="Los cargos se generan al cerrar una atención o al vender un pase: no se cargan a mano."
       />
     } @else if (obligaciones().length > 0 && tabla.total() === 0) {
       <app-estado-vacio
-        titulo="No hay deudas con esa búsqueda"
+        titulo="No hay cargos con esa búsqueda"
         texto="Probá con otra prestación o concepto."
       >
         <button type="button" class="boton boton--secundario" (click)="busqueda.set('')">
@@ -89,7 +100,7 @@
     }
 
     @if (tabla.total() > 0) {
-      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Deudas de la persona">
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Cargos de la persona">
         <table class="tabla">
           <thead>
             <tr>
@@ -194,7 +205,7 @@
           </tbody>
         </table>
       </div>
-      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de deudas" />
+      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de cargos" />
     }
   </section>
 
@@ -207,7 +218,7 @@
     <p class="ayuda deuda__nota">
       <app-icono nombre="info" />
       En las prestaciones con cobertura acá se ve solo el <b>coseguro</b>, que es lo que paga la
-      persona. La parte de la obra social no es una deuda del paciente: se gestiona en las
+      persona. La parte de la obra social no se le cobra al paciente: se gestiona en las
       presentaciones a financiadores.
       <a *akinePermiso="PERMISO_COBRO_REGISTER" class="enlace" routerLink="/presentaciones"
         >Ir a presentaciones</a
@@ -227,16 +238,16 @@
       <h2 id="titulo-saldo-a-favor"><app-icono nombre="economia" /> Saldo a favor</h2>
       <app-ayuda titulo="Saldo a favor">
         <p>
-          Plata que entro y todavía no se aplico a ninguna deuda (anticipos y sobrantes). Se imputa
-          a deudas <b>de la misma sede y la misma moneda</b> que el cobro; devolverla en dinero se
-          hace desde los cobros registrados.
+          Plata que entró y todavía no se aplicó a ningún cargo (anticipos y sobrantes). Se imputa a
+          saldos pendientes <b>de la misma sede y la misma moneda</b> que el cobro; devolverla en
+          dinero se hace desde los cobros registrados.
         </p>
       </app-ayuda>
     </div>
 
     @if (cobrosNoCargaron()) {
       <app-alerta tipo="error" titulo="No pudimos leer los cobros">
-        <p>No sabemos si hay saldo a favor. La deuda de arriba esta bien.</p>
+        <p>No sabemos si hay saldo a favor. La lista de arriba está bien.</p>
         <p class="alerta__acciones">
           <button type="button" class="boton boton--secundario" (click)="cargar()">
             Volver a leer
@@ -289,7 +300,7 @@
                     (click)="abrirImputacion(cobro)"
                   >
                     <app-icono nombre="tilde" />
-                    Imputar a deudas
+                    Imputar a pendientes
                   </button>
                 </td>
               </tr>

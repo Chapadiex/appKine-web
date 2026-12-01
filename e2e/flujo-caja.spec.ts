@@ -193,7 +193,7 @@ test.describe('Cobro en efectivo de una sesion cerrada contra el backend real', 
     await expect(page.getByRole('heading', { name: 'Pagos y saldos', level: 1 })).toBeVisible();
     // La deuda se nombra por la sesion que la devengo ("Sesion 1"), no por la oferta.
     const filaDeuda = page
-      .getByRole('region', { name: 'Deudas de la persona' })
+      .getByRole('region', { name: 'Cargos de la persona' })
       .getByRole('row')
       .filter({ hasText: 'Pendiente' });
     await expect(filaDeuda).toContainText('8.500,00');

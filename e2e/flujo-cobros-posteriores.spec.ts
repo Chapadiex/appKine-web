@@ -100,7 +100,7 @@ test.describe('Imputacion posterior, anulacion y reintegro de cobros contra el b
     const aFavor = page.getByRole('region', { name: 'Cobros con saldo a favor' });
     const filaA = porComprobante(page, aFavor, cobroA);
     await expect(filaA).toContainText('10.000,00');
-    await filaA.getByRole('button', { name: 'Imputar a deudas' }).click();
+    await filaA.getByRole('button', { name: 'Imputar a pendientes' }).click();
     await page.locator(`#imputar-${cobroA.id}-${pendiente.id}`).fill(String(PRECIO));
     const imputacion = respuestaDe(page, 'POST', /\/cobros\/\d+\/imputaciones$/);
     await page.getByRole('button', { name: 'Imputar', exact: true }).click();

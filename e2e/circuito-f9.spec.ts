@@ -354,7 +354,7 @@ test.describe('Circuito de F9 de punta a punta contra el backend real', () => {
 
     await ingresar(page, centro);
     await navegar(page, `/pacientes/${dora.id}/cuenta-corriente`);
-    const tabla = page.getByRole('region', { name: 'Deudas de la persona' });
+    const tabla = page.getByRole('region', { name: 'Cargos de la persona' });
     const fila = tabla.getByRole('row').filter({ hasText: 'Coseguro' });
     await expect(fila).toContainText(`Convenio ${convenio.nombre}`);
     await expect(fila).toContainText('3.000,00');

@@ -7,7 +7,11 @@ import { catchError, concat, of, tap } from 'rxjs';
 import { BillingApi } from '../../services/billing-api';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { Cobro } from '../../../../api/generated/model/cobro';
-import { Obligacion, ObligacionConceptoEnum } from '../../../../api/generated/model/obligacion';
+import {
+  Obligacion,
+  ObligacionConceptoEnum,
+  ObligacionEstadoEnum,
+} from '../../../../api/generated/model/obligacion';
 import { ErrorCobro, traducirErrorCobro } from '../../models/cobro-errors';
 import { aCentavos, centavosDeTexto, deCentavos, sumaDeCentavos } from '../../models/dinero';
 import { instanteEnPalabras } from '../../models/etiquetas-de-cobro';
@@ -251,6 +255,30 @@ export class CuentaCorrientePage {
   protected readonly hayCoseguros = computed(() =>
     this.obligaciones().some((o) => o.concepto === ObligacionConceptoEnum.COSEGURO),
   );
+
+  /**
+   * Lo primero que dice la pantalla (RQ-VOC-02): si la persona está al día o cuántos cargos tienen
+   * saldo. Sin importe total: el backend no lo devuelve y sumarlo acá no cuadra al centavo.
+   */
+  protected readonly situacion = computed(() => {
+    if (this.estado().tipo !== 'listo' || this.obligaciones().length === 0) {
+      return null;
+    }
+    const pendientes = this.obligaciones().filter(
+      (o) =>
+        o.estado === ObligacionEstadoEnum.PENDIENTE || o.estado === ObligacionEstadoEnum.PARCIAL,
+    ).length;
+    if (pendientes === 0) {
+      return { alDia: true, texto: 'No tiene saldo pendiente.' };
+    }
+    return {
+      alDia: false,
+      texto:
+        pendientes === 1
+          ? 'Un cargo todavía tiene saldo por cobrar.'
+          : `${pendientes} cargos todavía tienen saldo por cobrar.`,
+    };
+  });
 
   protected readonly vacia = computed(
     () => this.estado().tipo === 'listo' && this.obligaciones().length === 0,
