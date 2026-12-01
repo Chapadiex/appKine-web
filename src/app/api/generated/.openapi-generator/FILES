@@ -39,6 +39,8 @@ api/clases.service.ts
 api/clases.serviceInterface.ts
 api/coberturas-del-paciente.service.ts
 api/coberturas-del-paciente.serviceInterface.ts
+api/coberturas.service.ts
+api/coberturas.serviceInterface.ts
 api/cobros.service.ts
 api/cobros.serviceInterface.ts
 api/colaboradores.service.ts
@@ -294,11 +296,14 @@ model/clase.ts
 model/clasificar-adjunto-request.ts
 model/closed-sessions-response.ts
 model/cobertura-del-hito-response.ts
+model/cobertura-financiador-response.ts
 model/cobertura-para-oferta-aplicable.ts
 model/cobertura-para-oferta-arancel.ts
 model/cobertura-para-oferta-no-aplicable.ts
 model/cobertura-para-oferta-practica.ts
 model/cobertura-para-oferta-response.ts
+model/cobertura-plan-response.ts
+model/cobertura-practica-response.ts
 model/cobertura-response.ts
 model/cobro-de-suscripcion-response.ts
 model/cobro.ts
@@ -382,6 +387,7 @@ model/deactivate-excepcion-request.ts
 model/deactivate-medicion-definicion-request.ts
 model/deactivate-offering-request.ts
 model/decline-invitacion-request.ts
+model/definir-arancel-de-practica-request.ts
 model/derivacion-de-participante.ts
 model/derivaciones-de-participante.ts
 model/derivar-participante.ts
@@ -680,6 +686,9 @@ model/registrar-movimiento-de-caja.ts
 model/registrar-pago-de-egreso.ts
 model/registrar-pago-de-financiador.ts
 model/registrar-tratamiento.ts
+model/regla-aplicada-response.ts
+model/regla-cobertura-request.ts
+model/regla-cobertura-response.ts
 model/reintegrar-saldo-a-favor.ts
 model/reintegro-de-cobro.ts
 model/reparo-de-presentacion.ts
@@ -736,6 +745,7 @@ model/servicio-response.ts
 model/sesion-version.ts
 model/sesion.ts
 model/sesiones-de-prestacion.ts
+model/simulacion-de-regla-response.ts
 model/simular-edicion-bloque-request.ts
 model/slot-disponible.ts
 model/solicitud-de-prueba-page-response.ts
