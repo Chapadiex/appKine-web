@@ -4,17 +4,13 @@
     @switch (a.estado) {
       @case ('ACTIVO') {
         <p>
-          <span class="marca-estado marca-estado--activa"
-            ><app-icono nombre="tilde" /> Con acceso</span
-          >
+          <span class="marca-estado marca-estado--activa">Con acceso</span>
           desde el {{ fecha(a.activoDesde) }} · {{ a.email }}
         </p>
       }
       @case ('INVITADO') {
         <p>
-          <span class="marca-estado marca-estado--info"
-            ><app-icono nombre="correo" /> Invitada</span
-          >
+          <span class="marca-estado marca-estado--info">Invitada</span>
           el {{ fecha(a.invitadoEn) }} · {{ a.email }}
         </p>
         <button
@@ -28,8 +24,7 @@
       }
       @default {
         <p>
-          <span class="marca-estado marca-estado--neutra"
-            ><app-icono nombre="cerrar" />
+          <span class="marca-estado marca-estado--neutra">
             {{ a.estado === 'REVOCADO' ? 'Sin acceso' : 'Sin invitar' }}</span
           >
           @if (a.revocadoMotivo) {

@@ -3,14 +3,13 @@ import { firstValueFrom } from 'rxjs';
 
 import { PortalDelPacienteService } from '../../../../api/generated/api/portal-del-paciente.service';
 import { PortalClasesResponse } from '../../../../api/generated/model/portal-clases-response';
-import { Icono } from '../../../../shared/components/icono/icono';
 import { diaYHora } from '../../models/fechas';
 import { mensajeDelPortal } from '../../models/portal-errors';
 
 /** Clases del paciente: las próximas, cómo vino en los últimos 90 días y sus pases. Solo lectura. */
 @Component({
   selector: 'app-portal-clases',
-  imports: [Icono],
+  imports: [],
   templateUrl: './clases-page.html',
   styleUrl: '../portal-pagina.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -14,7 +14,7 @@
           <p class="pagina__suave">{{ cuando(i.inicio) }}</p>
           @if (i.estado === 'LISTA_ESPERA') {
             <span class="marca-estado marca-estado--info">
-              <app-icono nombre="info" /> En lista de espera, puesto {{ i.posicionEspera }}
+              En lista de espera, puesto {{ i.posicionEspera }}
             </span>
           }
         </li>
@@ -36,7 +36,6 @@
             [class.marca-estado--activa]="p.vigente"
             [class.marca-estado--neutra]="!p.vigente"
           >
-            <app-icono [nombre]="p.vigente ? 'tilde' : 'cerrar'" />
             {{ p.vigente ? 'Vigente' : 'No vigente' }}
           </span>
         </li>
@@ -56,8 +55,10 @@
           <span
             class="marca-estado"
             [class.marca-estado--activa]="resultado(a.resultado).icono === 'exito'"
+            [class.marca-estado--suspendida]="resultado(a.resultado).icono === 'advertencia'"
+            [class.marca-estado--revocada]="resultado(a.resultado).icono === 'error'"
           >
-            <app-icono [nombre]="resultado(a.resultado).icono" /> {{ resultado(a.resultado).texto }}
+            {{ resultado(a.resultado).texto }}
           </span>
         </li>
       } @empty {

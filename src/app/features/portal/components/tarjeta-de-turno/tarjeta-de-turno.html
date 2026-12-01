@@ -6,7 +6,6 @@
       [class.marca-estado--activa]="vivo()"
       [class.marca-estado--neutra]="!vivo()"
     >
-      <app-icono [nombre]="vivo() ? 'tilde' : 'cerrar'" />
       {{ estado() }}
     </span>
   </header>

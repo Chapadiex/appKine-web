@@ -138,7 +138,7 @@
             Al duenio no lo invito nadie: su centro se dio de alta con este correo. El aviso y el
             "Rechazar" son de una invitacion de verdad, la de un colaborador.
           -->
-          @if (!administra()) {
+          @if (!administra() && !esPaciente()) {
             <p class="ayuda">Si ese no es tu correo, no aceptes: avisale a quien te invitó.</p>
           }
         </div>

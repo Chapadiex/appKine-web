@@ -1,7 +1,33 @@
-.opciones,
-.dias {
+.opciones {
   display: grid;
   gap: var(--esp-2);
+}
+
+/* Los días en una tira horizontal: los horarios quedan a la vista sin bajar. */
+.dias {
+  display: flex;
+  gap: var(--esp-2);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: var(--esp-1);
+}
+
+.dia {
+  flex: 0 0 auto;
+  min-width: 4.25rem;
+  justify-items: center;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
+.dia__semana {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+  text-transform: capitalize;
+}
+
+.dia__numero {
+  font-weight: 600;
 }
 
 .horarios {
@@ -27,7 +53,8 @@
 }
 
 .dia {
-  text-transform: capitalize;
+  justify-items: center;
+  text-align: center;
 }
 
 .horario {

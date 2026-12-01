@@ -16,13 +16,15 @@ import { PortalTurnoResponse } from '../../../../api/generated/model/portal-turn
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { TarjetaDeTurno } from '../../components/tarjeta-de-turno/tarjeta-de-turno';
-import { diaDeLaSede, fechaLarga, hora } from '../../models/fechas';
+import { diaDeLaSede, fechaCorta, fechaLarga, hora } from '../../models/fechas';
 import { mensajeDelPortal } from '../../models/portal-errors';
 import { PortalStore } from '../../portal.store';
 
 interface Dia {
   readonly dia: string;
   readonly etiqueta: string;
+  readonly semana: string;
+  readonly numero: string;
   readonly horarios: readonly PortalHorarioResponse[];
 }
 
@@ -67,6 +69,7 @@ export class ReservarPage implements OnInit {
     return [...porDia.entries()].map(([dia, horarios]) => ({
       dia,
       etiqueta: fechaLarga(dia),
+      ...fechaCorta(dia),
       horarios,
     }));
   });

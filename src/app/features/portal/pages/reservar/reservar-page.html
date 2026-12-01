@@ -53,9 +53,11 @@
                 type="button"
                 class="dia"
                 [attr.aria-pressed]="dia() === d.dia"
+                [attr.aria-label]="d.etiqueta"
                 (click)="elegirDia(d.dia)"
               >
-                {{ d.etiqueta }}
+                <span class="dia__semana">{{ d.semana }}</span>
+                <span class="dia__numero">{{ d.numero }}</span>
               </button>
             }
           </div>

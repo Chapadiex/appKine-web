@@ -41,6 +41,16 @@ export function diaDeLaSede(instante: string, zona: string): string {
   }).format(new Date(instante));
 }
 
+/** "mié 2/12": para la tira de días del paso de reserva. */
+export function fechaCorta(dia: string): { semana: string; numero: string } {
+  const [a, m, d] = dia.split('-').map(Number);
+  const fecha = new Date(Date.UTC(a, m - 1, d));
+  const semana = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
+    .format(fecha)
+    .replace('.', '');
+  return { semana, numero: `${d}/${m}` };
+}
+
 export function fechaLarga(dia: string): string {
   const [a, m, d] = dia.split('-').map(Number);
   return new Intl.DateTimeFormat('es-AR', {

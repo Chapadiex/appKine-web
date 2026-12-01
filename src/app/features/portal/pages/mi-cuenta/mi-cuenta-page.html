@@ -5,8 +5,16 @@
     <h2 id="titulo-datos" class="pagina__subtitulo">{{ i.nombre }}</h2>
     <p class="pagina__suave">Paciente de {{ i.centro }}</p>
     <p class="pagina__suave">
-      Reglas del centro: reservás con al menos {{ i.anticipacionMinimaHoras }} h de anticipación,
-      cancelás hasta {{ i.cancelacionHastaHoras }} h antes y podés tener
+      Reglas del centro:
+      @if ((i.anticipacionMinimaHoras ?? 0) > 0) {
+        reservás con al menos {{ i.anticipacionMinimaHoras }} h de anticipación,
+      }
+      @if ((i.cancelacionHastaHoras ?? 0) > 0) {
+        cancelás hasta {{ i.cancelacionHastaHoras }} h antes
+      } @else {
+        cancelás hasta la hora del turno
+      }
+      y podés tener
       {{ i.maxTurnosFuturos }} turnos reservados desde acá.
     </p>
   </section>
