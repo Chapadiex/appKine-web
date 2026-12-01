@@ -77,8 +77,8 @@ const TINTE = { barraLateral: 12, cabecera: 7 } as const;
 export const COLORES_DE_AKINE: Readonly<
   Record<TemaDeMarca, { principal: string; acento: string }>
 > = {
-  claro: { principal: '#2563eb', acento: '#1d4ed8' },
-  oscuro: { principal: '#60a5fa', acento: '#93c5fd' },
+  claro: { principal: '#0f7b72', acento: '#0c635d' },
+  oscuro: { principal: '#47b3a4', acento: '#7dd0c2' },
 };
 
 /** Los dos textos que pueden ir sobre un boton pintado con el color del centro. */
