@@ -32,7 +32,7 @@ describe('Rutas de /espacios', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(rutasDeLaApp),
-        { provide: SessionService, useValue: { estado: () => 'activa', restaurando: () => false } },
+        { provide: SessionService, useValue: { estado: () => 'activa', restaurando: () => false, esPaciente: () => false } },
         TERMINOS_AL_DIA,
         {
           provide: PermissionsStore,
