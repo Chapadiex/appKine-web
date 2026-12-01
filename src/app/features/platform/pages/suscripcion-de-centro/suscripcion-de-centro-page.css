@@ -453,3 +453,42 @@
   padding-inline-start: var(--esp-6);
   border-inline-start: var(--borde-fino) solid var(--color-borde);
 }
+
+/* Pestañas del panel: Suscripción y Cobros. */
+.pestanas-del-panel {
+  display: flex;
+  gap: var(--esp-5);
+  margin-block-end: var(--esp-5);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.pestanas-del-panel__pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.pestanas-del-panel__pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-texto-fuerte);
+}
+
+.pestanas-del-panel__pestana:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.pestanas-del-panel__cantidad {
+  padding: 0 var(--esp-2);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  font-size: var(--tipo-xs);
+}

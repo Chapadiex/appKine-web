@@ -216,6 +216,23 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly opcionesDeMeses = Array.from({ length: 12 }, (_, i) => i + 1);
   /** Historial de cobros, el mas nuevo primero; `null` mientras se lee o si fallo. */
   protected readonly cobros = signal<readonly CobroDeSuscripcionResponse[] | null>(null);
+  /** Pestaña del panel: la suscripción, o el historial de cobros en tabla. */
+  protected readonly pestanaDelPanel = signal<'suscripcion' | 'cobros'>('suscripcion');
+  protected readonly COBROS_POR_PAGINA = 10;
+  protected readonly paginaDeCobros = signal(0);
+  protected readonly totalPaginasDeCobros = computed(() =>
+    Math.max(1, Math.ceil((this.cobros()?.length ?? 0) / this.COBROS_POR_PAGINA)),
+  );
+  protected readonly cobrosDeLaPagina = computed(() => {
+    const desde = this.paginaDeCobros() * this.COBROS_POR_PAGINA;
+    return (this.cobros() ?? []).slice(desde, desde + this.COBROS_POR_PAGINA);
+  });
+
+  protected verCobros(): void {
+    this.paginaDeCobros.set(0);
+    this.pestanaDelPanel.set('cobros');
+  }
+
   /** El último cobro: de él salen el inicio y los meses del período vigente. */
   protected readonly ultimoCobro = computed(() => this.cobros()?.[0] ?? null);
   /** El mismo semáforo de la tabla, para el dato "Vence" del panel. */
@@ -225,6 +242,21 @@ export class SuscripcionDeCentroPage implements OnInit {
     const dias = diasRestantes(c.pagadoHasta);
     if (dias === null) return null;
     return dias <= 31 ? 'pronto' : dias <= 62 ? 'cerca' : 'bien';
+  });
+  /**
+   * La situación de cobro del panel con el semáforo: al día pero con un mes o menos, en rojo; con
+   * dos meses o menos, en amarillo. Las demás situaciones quedan como las rotula el servidor.
+   */
+  protected readonly marcaDeCobroDelPanel = computed(() => {
+    const situacion = this.contratacion()?.situacionDeCobro;
+    const urgencia = this.urgenciaDelPanel();
+    if (situacion === 'AL_DIA' || situacion === 'POR_VENCER') {
+      if (urgencia === 'pronto')
+        return { clase: 'marca-estado--revocada', texto: 'Vence en un mes' };
+      if (urgencia === 'cerca')
+        return { clase: 'marca-estado--suspendida', texto: 'Vence en dos meses' };
+    }
+    return marcaDeCobro(situacion);
   });
   /** "Faltan 12 días", "Vence mañana", "Vencido hace 2 días": cuánto le queda al período pagado. */
   protected readonly diasParaVencer = computed(() => {
@@ -404,6 +436,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected elegir(centro: CentroElegido): void {
     if (centro.id === undefined) return;
     this.centro.set(centro);
+    this.pestanaDelPanel.set('suscripcion');
     this.errorCambio.set(null);
     this.limpiarCobro();
     this.leer();

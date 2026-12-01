@@ -219,7 +219,7 @@ describe('SuscripcionDeCentroPage', () => {
     httpMock.expectOne(COBROS).flush([]);
     await estabilizar(fixture);
     expect(texto(fixture, '[data-testid="cobro-situacion"]')).toBe('Sin control de cobro');
-    expect(texto(fixture, '[data-testid="cobro-mensual"]')).toContain('Sin cobros registrados');
+    expect(texto(fixture, '.resumen')).toContain('Sin cobros');
 
     elegir(fixture, '#cobro-meses', '3');
     const nota = fixture.nativeElement.querySelector('#cobro-nota') as HTMLInputElement;
@@ -258,7 +258,11 @@ describe('SuscripcionDeCentroPage', () => {
 
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Cobro registrado');
     expect(texto(fixture, '[data-testid="cobro-situacion"]')).toBe('Al día');
-    expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('3 meses · del 23/11/2026');
+    (
+      fixture.nativeElement.querySelector('[data-testid="pestana-cobros"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('Desde 23/11/2026');
     expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('Transferencia');
   });
 
