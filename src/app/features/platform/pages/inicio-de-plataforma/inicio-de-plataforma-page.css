@@ -1,6 +1,6 @@
 /*
  * Inicio de la consola de plataforma (19/11/2026). Una franja de indicadores que ocupa el ancho y
- * un tablero de dos columnas: lo que necesita atencion a la izquierda y la actividad a la derecha.
+ * un tablero de cuatro columnas (01/12/2026): atencion, pedidos, centros y cambios, sin desplazar.
  * Todo con tokens del sistema; el tono de aviso solo aparece cuando un numero pide una accion.
  */
 :host {
@@ -15,9 +15,12 @@
 }
 
 .indicador {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
+  /* Subgrid: rótulo, número y detalle quedan a la misma altura en todas las tarjetas. */
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--esp-2);
+  align-content: start;
   padding: var(--esp-6);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-lg);
@@ -56,6 +59,7 @@
 }
 
 .indicador__detalle {
+  white-space: pre-line;
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
@@ -73,13 +77,18 @@
 
 .tablero {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--esp-7);
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-5);
+  align-items: stretch;
 }
 
+/* Cuatro paneles en una fila: más compactos que una tarjeta común. */
 .panel {
   min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: var(--esp-5) var(--esp-6);
+  box-sizing: border-box;
 }
 
 .panel__cabecera {
@@ -92,7 +101,7 @@
 
 .panel__titulo {
   margin: 0;
-  font-size: var(--tipo-lg);
+  font-size: var(--tipo-md);
 }
 
 .panel__enlace {
@@ -119,10 +128,6 @@
   font-size: var(--tipo-sm);
 }
 
-.tabla--compacta {
-  width: 100%;
-}
-
 .celda-fuerte {
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-fuerte);
@@ -131,10 +136,6 @@
 .celda-suave {
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
-}
-
-.celda-accion {
-  text-align: end;
 }
 
 .actividad {
@@ -150,7 +151,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-5);
-  padding-block: var(--esp-4);
+  padding-block: var(--esp-3);
   border-block-end: 1px solid var(--color-borde-sutil);
 }
 
@@ -188,7 +189,13 @@
 }
 
 /* Notebook y tablet: el tablero pasa a una columna; los indicadores siguen en grilla. */
-@media (max-width: 64rem) {
+@media (max-width: 80rem) {
+  .tablero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48rem) {
   .tablero {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -197,9 +204,5 @@
 @media (max-width: 30rem) {
   .indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .celda-accion {
-    display: none;
   }
 }

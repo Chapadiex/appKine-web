@@ -108,7 +108,7 @@ export class InicioDePlataformaPage {
         rotulo: 'Suspendidos o cancelados',
         valor: centros ? (centros.suspendidos ?? 0) + (centros.cancelados ?? 0) : null,
         detalle: centros
-          ? `${centros.suspendidos} suspendidos · ${centros.cancelados} cancelados`
+          ? `${centros.suspendidos} suspendidos\n${centros.cancelados} cancelados`
           : '',
         icono: 'candado',
         ruta: RUTA_SUSCRIPCIONES_DE_PLATAFORMA,
@@ -137,7 +137,7 @@ export class InicioDePlataformaPage {
         rotulo: 'Cuentas activas',
         valor: conCuentas?.activas ?? null,
         detalle: conCuentas
-          ? `${conCuentas.bloqueadas} bloqueadas · ${conCuentas.pendientesDeActivar} sin activar`
+          ? `${conCuentas.bloqueadas} bloqueadas\n${conCuentas.pendientesDeActivar} sin activar`
           : '',
         icono: 'perfil',
         ruta: RUTA_SUSCRIPCIONES_DE_PLATAFORMA,

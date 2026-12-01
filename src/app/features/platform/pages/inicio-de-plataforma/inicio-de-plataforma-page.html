@@ -67,42 +67,25 @@
         <app-icono nombre="exito" />Ninguna prueba termina en los próximos 30 días.
       </p>
     } @else {
-      <table class="tabla tabla--compacta">
-        <caption class="visualmente-oculto">
-          Pruebas gratis vencidas o que terminan en 30 días
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Centro</th>
-            <th scope="col">Situación</th>
-            <th scope="col">Plazo</th>
-            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (prueba of pruebas(); track prueba.organizationId) {
-            <tr>
-              <td class="celda-fuerte">{{ prueba.nombre }}</td>
-              <td>
-                <span class="marca-estado {{ prueba.marca.clase }}">
-                  <app-icono [nombre]="prueba.vencida ? 'advertencia' : 'calendario'" />{{
-                    prueba.marca.texto
-                  }}
-                </span>
-              </td>
-              <td class="celda-suave">{{ prueba.cuando }}</td>
-              <td class="celda-accion">
-                <a
-                  class="boton boton--secundario boton--chico"
-                  [routerLink]="rutaCentros"
-                  [queryParams]="{ org: prueba.organizationId, nombre: prueba.nombre }"
-                  >Gestionar</a
-                >
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <ul class="actividad" aria-label="Pruebas gratis vencidas o que terminan en 30 días">
+        @for (prueba of pruebas(); track prueba.organizationId) {
+          <li class="actividad__item">
+            <a
+              class="actividad__principal actividad__enlace"
+              [routerLink]="rutaCentros"
+              [queryParams]="{ org: prueba.organizationId, nombre: prueba.nombre }"
+            >
+              <span class="celda-fuerte">{{ prueba.nombre }}</span>
+              <span class="celda-suave">{{ prueba.cuando }}</span>
+            </a>
+            <span class="marca-estado {{ prueba.marca.clase }}">
+              <app-icono [nombre]="prueba.vencida ? 'advertencia' : 'calendario'" />{{
+                prueba.marca.texto
+              }}
+            </span>
+          </li>
+        }
+      </ul>
     }
   </section>
 

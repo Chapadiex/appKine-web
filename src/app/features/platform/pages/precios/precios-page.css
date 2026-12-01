@@ -221,3 +221,51 @@
   min-width: 30rem;
   background: var(--color-superficie);
 }
+
+/* --- Una sola pantalla (01/12/2026) ---------------------------------------------------- */
+
+/* Tarjetas más compactas: precios, descuentos, tipo de cambio e historial entran sin desplazar. */
+.tarjeta {
+  padding: var(--esp-5) var(--esp-6);
+  margin-bottom: var(--esp-5);
+}
+
+.tarjeta h2,
+.tarjeta__cabecera {
+  margin-bottom: var(--esp-4);
+}
+
+.tabla th,
+.tabla td {
+  padding-block: var(--esp-2);
+}
+
+.precios__cuerpo {
+  display: grid;
+  gap: var(--esp-5) var(--esp-7);
+}
+
+.precios__col-descuentos .precios__subtitulo {
+  margin-top: 0;
+}
+
+.precios__col-descuentos .precios__descuentos {
+  max-width: none;
+}
+
+.precios__fila {
+  display: grid;
+  gap: 0 var(--esp-5);
+  align-items: start;
+}
+
+@media (min-width: 72rem) {
+  .precios__cuerpo {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+  }
+
+  .precios__fila {
+    grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr);
+  }
+}
