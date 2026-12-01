@@ -304,6 +304,15 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), auto));
   }
 }
+/*
+ * En teléfono el lado va en su propia fila: sus tres botones miden 140 px y en la columna que
+ * sobraba al lado de la medida (96 px a 375 px de ancho) se salían de la tarjeta y de la página.
+ */
+@media (max-width: 30rem) {
+  .carga-medicion > .carga-medicion__lado {
+    grid-column: 1 / -1;
+  }
+}
 /* Parámetros con tipo segmentado y valor con −/+: la columna toma lo que necesita. */
 .parametro-fila {
   grid-template-columns: minmax(8rem, 1.5fr) auto minmax(10rem, auto) minmax(4rem, 0.8fr) var(
