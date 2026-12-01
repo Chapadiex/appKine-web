@@ -364,3 +364,24 @@
 .resumen__dato--cerca dt app-icono {
   color: var(--color-aviso-texto);
 }
+
+/* Lo contratado con las mismas insignias de la tabla; el detalle va en su globo. */
+.resumen__dato--ancho {
+  grid-column: 1 / -1;
+}
+
+.resumen__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.resumen__extra--en-linea {
+  display: inline;
+}
+
+.opcion-ficha .marca-servicio,
+.opcion-ficha .marca-ia {
+  margin-inline-end: var(--esp-2);
+}

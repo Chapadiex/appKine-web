@@ -342,21 +342,47 @@
               }
             </dd>
           </div>
-          <div class="resumen__dato">
-            <dt><app-icono nombre="capas" />Plan</dt>
-            <dd data-testid="suscripcion-plan">
-              {{ nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)) }}
-              <span class="resumen__extra"
-                >{{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }} ·
-                {{ rotuloDePacientes(c.maxPacientes) }}</span
+          <div class="resumen__dato resumen__dato--ancho">
+            <dt><app-icono nombre="capas" />Contratado</dt>
+            <dd class="resumen__marcas" data-testid="suscripcion-plan">
+              @let planVigente = marcaDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode));
+              <span
+                [class]="'marca-plan ' + planVigente.clase"
+                [attr.data-globo]="
+                  planVigente.texto +
+                  ' · ' +
+                  rotuloDeTope(c.maxSedes) +
+                  ' · ' +
+                  rotuloDeProfesionales(c.maxProfesionales) +
+                  ' · ' +
+                  rotuloDePacientes(c.maxPacientes)
+                "
+                tabindex="0"
               >
-            </dd>
-          </div>
-          <div class="resumen__dato">
-            <dt><app-icono nombre="servicios" />Contratado</dt>
-            <dd>
-              {{ serviciosEnTexto(c.servicios) }}
-              <span class="resumen__extra">{{ tieneIa(c.adicionales) ? 'Con IA' : 'Sin IA' }}</span>
+                @if (planVigente.sigla) {
+                  <span class="marca-plan__sigla" aria-hidden="true">{{ planVigente.sigla }}</span>
+                  <span class="visualmente-oculto">{{ planVigente.texto }}</span>
+                } @else {
+                  {{ planVigente.texto }}
+                }
+              </span>
+              @for (s of marcasDeServicios(c.servicios); track s.valor) {
+                <span
+                  [class]="'marca-servicio marca-servicio--' + s.icono"
+                  [attr.data-globo]="s.texto"
+                  tabindex="0"
+                >
+                  <app-icono [nombre]="s.icono" />
+                  <span class="visualmente-oculto">{{ s.texto }}</span>
+                </span>
+              }
+              @if (tieneIa(c.adicionales)) {
+                <span class="marca-ia" data-globo="Adicional de IA contratado" tabindex="0"
+                  >IA</span
+                >
+              } @else {
+                <span class="resumen__extra resumen__extra--en-linea">Sin IA</span>
+              }
             </dd>
           </div>
         </dl>
@@ -535,6 +561,11 @@
                     [checked]="servicioElegido(servicio.valor)"
                     (change)="alternarServicio(servicio.valor, $any($event.target).checked)"
                   />
+                  @for (m of marcasDeServicios([servicio.valor]); track m.valor) {
+                    <span [class]="'marca-servicio marca-servicio--' + m.icono" aria-hidden="true">
+                      <app-icono [nombre]="m.icono" />
+                    </span>
+                  }
                   {{ servicio.etiqueta }}
                 </label>
               }
@@ -555,6 +586,7 @@
                   [checked]="iaElegida()"
                   (change)="iaElegida.set($any($event.target).checked)"
                 />
+                <span class="marca-ia" aria-hidden="true">IA</span>
                 Adicional de IA
               </label>
             </div>

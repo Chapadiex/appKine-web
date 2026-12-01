@@ -158,6 +158,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly tieneIa = tieneIa;
   protected readonly rotuloDeTope = rotuloDeTope;
   protected readonly marcasDeServicios = marcasDeServicios;
+  protected readonly marcaDePlan = marcaDePlan;
   protected readonly nombreVisibleDePlan = nombreVisibleDePlan;
   protected readonly siglasDePlan = SIGLAS_DE_PLAN;
   protected readonly serviciosEnTexto = serviciosEnTexto;
