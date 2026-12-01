@@ -96,7 +96,7 @@
 
 .portal__contenido {
   flex: 1;
-  padding: var(--esp-5) var(--esp-4);
+  padding: var(--esp-4);
   /* Lugar para la navegación inferior fija. */
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }

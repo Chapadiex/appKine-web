@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
 import { PortalTurnoResponse } from '../../../../api/generated/model/portal-turno-response';
@@ -8,7 +9,7 @@ import { diaYHora } from '../../models/fechas';
 /** Un turno del paciente: cuándo, qué, con quién y dónde; y cancelarlo si todavía se puede. */
 @Component({
   selector: 'app-tarjeta-de-turno',
-  imports: [Icono],
+  imports: [Icono, RouterLink],
   templateUrl: './tarjeta-de-turno.html',
   styleUrl: './tarjeta-de-turno.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +19,8 @@ export class TarjetaDeTurno {
   /** Teléfono del centro, para cuando ya no se puede cancelar desde el portal. */
   readonly telefono = input<string | null | undefined>(null);
   readonly ocupado = input(false);
+  /** Versión resumen (inicio): sin acciones, con un enlace a Mis turnos. */
+  readonly resumen = input(false);
   readonly cancelar = output<PortalTurnoResponse>();
 
   protected readonly confirmando = signal(false);

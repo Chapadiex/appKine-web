@@ -21,7 +21,9 @@
     }
   </p>
 
-  @if (vivo()) {
+  @if (resumen()) {
+    <a class="turno__ver" routerLink="/portal/turnos">Ver detalle y opciones</a>
+  } @else if (vivo()) {
     <div class="turno__acciones">
       @if (calendario(); as enlace) {
         <a

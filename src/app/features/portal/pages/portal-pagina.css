@@ -4,7 +4,7 @@
  */
 :host {
   display: grid;
-  gap: var(--esp-5);
+  gap: var(--esp-4);
 }
 
 .pagina__encabezado {
@@ -208,7 +208,7 @@
 .bienvenida {
   display: grid;
   gap: var(--esp-1);
-  padding: var(--esp-5) var(--esp-4);
+  padding: var(--esp-4);
   border-radius: var(--radio-lg);
   background: linear-gradient(
     135deg,
@@ -221,7 +221,7 @@
 .bienvenida__saludo {
   margin: 0;
   color: inherit;
-  font-size: var(--tipo-2xl);
+  font-size: var(--tipo-xl);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -238,11 +238,11 @@
 }
 
 .acceso {
-  display: grid;
-  align-content: start;
-  gap: var(--esp-2);
-  min-height: 7rem;
-  padding: var(--esp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-width: 0;
+  padding: var(--esp-3);
   border: 1px solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie);
@@ -276,4 +276,20 @@
   .acceso {
     transition: none;
   }
+}
+
+.acceso__cuerpo {
+  display: grid;
+  min-width: 0;
+}
+
+.acceso__dato {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vacio--compacto {
+  padding: var(--esp-3);
+  gap: var(--esp-1);
 }

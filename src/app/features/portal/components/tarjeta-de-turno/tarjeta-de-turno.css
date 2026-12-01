@@ -80,3 +80,15 @@
 .turno--apagado {
   border-left-color: var(--color-borde);
 }
+
+.turno__ver {
+  justify-self: start;
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  color: var(--color-accion-fondo);
+  text-decoration: none;
+}
+
+.turno__ver:hover {
+  text-decoration: underline;
+}
