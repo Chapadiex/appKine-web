@@ -30,6 +30,10 @@ export interface PlatformOrganizationResponse {
      */
     id?: number;
     /**
+     * Meses que cubre el ultimo cobro (1 a 12). Ausente sin cobros
+     */
+    mesesDelPeriodo?: number;
+    /**
      * Nombre del centro
      */
     name?: string;
@@ -37,6 +41,10 @@ export interface PlatformOrganizationResponse {
      * Hasta cuando esta pagada la suscripcion, instante UTC. Ausente = sin control de cobro (el centro opera como siempre)
      */
     pagadoHasta?: string;
+    /**
+     * Inicio del periodo pagado vigente (el del ultimo cobro). Ausente sin cobros
+     */
+    periodoDesde?: string;
     /**
      * Codigo del plan contratado
      */

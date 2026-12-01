@@ -24,10 +24,6 @@ import { formatearFecha } from '../../../../shared/utils/instantes';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
-import {
-  FiltroRapido,
-  FiltrosRapidos,
-} from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import {
@@ -116,6 +112,12 @@ type Listado =
  *
  * <p><b>Sin contexto de tenant</b>: quien la usa administra la plataforma y no es miembro del centro.
  */
+/** Una opción de los combos de filtro del listado. */
+interface OpcionDeFiltro {
+  readonly valor: string;
+  readonly etiqueta: string;
+}
+
 @Component({
   selector: 'app-suscripcion-de-centro-page',
   imports: [
@@ -123,7 +125,6 @@ type Listado =
     Ayuda,
     ColumnaOrdenable,
     Icono,
-    FiltrosRapidos,
     PanelLateral,
     Pestanas,
     Paginacion,
@@ -213,25 +214,25 @@ export class SuscripcionDeCentroPage implements OnInit {
     'q' | 'status' | 'plan' | 'servicio' | 'ia'
   > = {};
 
-  /** Filtros rápidos (01/12/2026): plan, servicio, IA y estado, como botones sobre la tabla. */
+  /** Filtros (01/12/2026): plan, servicio, IA y estado, como combos en la fila del buscador. */
   protected readonly filtroDePlan = signal('');
   protected readonly filtroDeServicio = signal('');
   protected readonly filtroDeIa = signal('');
-  protected readonly opcionesDePlan = computed<readonly FiltroRapido[]>(() => [
+  protected readonly opcionesDePlan = computed<readonly OpcionDeFiltro[]>(() => [
     { valor: '', etiqueta: 'Todos' },
     ...this.planes().map((p) => ({ valor: p.code ?? '', etiqueta: p.name ?? p.code ?? '' })),
   ]);
-  protected readonly opcionesDeServicio: readonly FiltroRapido[] = [
+  protected readonly opcionesDeServicio: readonly OpcionDeFiltro[] = [
     { valor: '', etiqueta: 'Todos' },
     { valor: 'KINESIOLOGIA', etiqueta: 'Kinesiología' },
     { valor: 'ACTIVIDADES', etiqueta: 'Actividades' },
   ];
-  protected readonly opcionesDeIa: readonly FiltroRapido[] = [
+  protected readonly opcionesDeIa: readonly OpcionDeFiltro[] = [
     { valor: '', etiqueta: 'Todos' },
     { valor: 'si', etiqueta: 'Con IA' },
     { valor: 'no', etiqueta: 'Sin IA' },
   ];
-  protected readonly opcionesDeEstado: readonly FiltroRapido[] = [
+  protected readonly opcionesDeEstado: readonly OpcionDeFiltro[] = [
     { valor: '', etiqueta: 'Todos' },
     { valor: 'ACTIVA', etiqueta: 'Activa' },
     { valor: 'PRUEBA', etiqueta: 'En prueba' },
@@ -338,7 +339,7 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.buscar();
   }
 
-  /** Un filtro rápido cambió: aplica enseguida, con el texto escrito. */
+  /** Un filtro cambió: aplica enseguida, con el texto escrito. */
   protected filtrar(filtro: 'plan' | 'servicio' | 'ia', valor: string): void {
     ({ plan: this.filtroDePlan, servicio: this.filtroDeServicio, ia: this.filtroDeIa })[filtro].set(
       valor,
@@ -409,8 +410,10 @@ export class SuscripcionDeCentroPage implements OnInit {
       return dias === 1 ? 'Prueba: termina mañana' : `Prueba: quedan ${dias} días`;
     }
     switch (centro.situacionDeCobro) {
-      case 'AL_DIA':
-        return `Pagado hasta el ${this.fechaDeFin(centro.pagadoHasta)}`;
+      case 'AL_DIA': {
+        const dias = Math.max(0, diasRestantes(centro.pagadoHasta) ?? 0);
+        return `Faltan ${dias} días`;
+      }
       case 'POR_VENCER': {
         const dias = Math.max(0, diasRestantes(centro.pagadoHasta) ?? 0);
         return dias <= 1 ? 'Vence mañana' : `Vence en ${dias} días`;
@@ -421,6 +424,29 @@ export class SuscripcionDeCentroPage implements OnInit {
       default:
         return marcaDeCobro(centro.situacionDeCobro).texto;
     }
+  }
+
+  /**
+   * El período de la fila, para leer de un vistazo cuánto dura y entre qué fechas (01/12/2026): la
+   * prueba gratis desde el alta, o el período pagado del último cobro con sus meses.
+   */
+  protected periodoDeFila(
+    centro: PlatformOrganizationResponse,
+  ): { titulo: string; desde: string; hasta: string } | null {
+    if (centro.status === 'PRUEBA' && centro.pruebaHasta) {
+      return {
+        titulo: 'Prueba gratis',
+        desde: this.fechaDeFin(centro.createdAt),
+        hasta: this.fechaDeFin(centro.pruebaHasta),
+      };
+    }
+    if (!centro.pagadoHasta) return null;
+    const meses = centro.mesesDelPeriodo;
+    return {
+      titulo: meses ? `${meses} ${meses === 1 ? 'mes' : 'meses'}` : 'Período pagado',
+      desde: centro.periodoDesde ? this.fechaDeFin(centro.periodoDesde) : '—',
+      hasta: this.fechaDeFin(centro.pagadoHasta),
+    };
   }
 
   /** Insignia del plan de la fila: PB, PI o PP, con el nombre en el globo. */

@@ -194,10 +194,10 @@ describe('SuscripcionDeCentroPage', () => {
       centro(10, 'I', 'PRUEBA'),
     ]);
     const plazos = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
-      (fila) => fila.querySelectorAll('td')[4]?.textContent?.trim(),
+      (fila) => fila.querySelectorAll('td')[5]?.textContent?.trim(),
     );
     expect(plazos).toEqual([
-      'Pagado hasta el 23/02/2027',
+      expect.stringMatching(/^Faltan \d+ días$/),
       'Vence en 5 días',
       'Vence mañana',
       'Solo lectura por falta de pago',
@@ -293,13 +293,10 @@ describe('SuscripcionDeCentroPage', () => {
     expect(texto(fixture, '.paginacion-pie__resumen')).toBe('Mostrando 1–10 de 25');
     expect(fixture.nativeElement.querySelector('app-filtros')).toBeNull();
     expect(texto(fixture, 'form')).not.toContain('Buscar centros');
-    const botonDeEstado = (rotulo: string) =>
-      [
-        ...fixture.nativeElement.querySelectorAll(
-          '[aria-label="Filtrar por estado de la suscripción"] button',
-        ),
-      ].find((b) => (b as HTMLElement).textContent?.trim() === rotulo) as HTMLButtonElement;
-    expect(botonDeEstado('Activa').getAttribute('aria-pressed')).toBe('true');
+    expect(
+      (fixture.nativeElement.querySelector('#suscripcion-filtro-estado') as HTMLSelectElement)
+        .value,
+    ).toBe('ACTIVA');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('CE');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA');
 
@@ -311,7 +308,7 @@ describe('SuscripcionDeCentroPage', () => {
     porTexto.flush(pagina([KINESIO_NORTE], 0, 1, 1));
     await estabilizar(fixture);
 
-    botonDeEstado('Suspendida').click();
+    elegir(fixture, '#suscripcion-filtro-estado', 'SUSPENDIDA');
     const busqueda = httpMock.expectOne((r) => r.url === LISTADO);
     expect(busqueda.request.params.get('q')).toBe('norte');
     expect(busqueda.request.params.get('status')).toBe('SUSPENDIDA');

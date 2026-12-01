@@ -45,52 +45,66 @@
         Busca en el nombre y en el slug del centro al apretar Enter. Vacío, lista todos.
       </p>
     </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-plan">Plan</label>
+      <select
+        id="suscripcion-filtro-plan"
+        [value]="filtroDePlan()"
+        (change)="filtrar('plan', $any($event.target).value)"
+      >
+        @for (o of opcionesDePlan(); track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDePlan()">
+            {{ o.etiqueta }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-servicio">Servicios</label>
+      <select
+        id="suscripcion-filtro-servicio"
+        [value]="filtroDeServicio()"
+        (change)="filtrar('servicio', $any($event.target).value)"
+      >
+        @for (o of opcionesDeServicio; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeServicio()">
+            {{ o.etiqueta }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-ia">IA</label>
+      <select
+        id="suscripcion-filtro-ia"
+        [value]="filtroDeIa()"
+        (change)="filtrar('ia', $any($event.target).value)"
+      >
+        @for (o of opcionesDeIa; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeIa()">{{ o.etiqueta }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-estado">Suscripción</label>
+      <select
+        id="suscripcion-filtro-estado"
+        [value]="filtroDeEstado()"
+        (change)="cambiarEstado($any($event.target).value)"
+      >
+        @for (o of opcionesDeEstado; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeEstado()">
+            {{ o.etiqueta }}
+          </option>
+        }
+      </select>
+    </div>
     @if (paginaDeCentros(); as p) {
       <p class="barra-centros__total" aria-live="polite">
         {{ p.total }} {{ p.total === 1 ? 'centro' : 'centros' }}
       </p>
     }
   </form>
-
-  <!-- Filtros rápidos (01/12/2026): un botón por valor, aplican al tocarlos. -->
-  <div class="filtros-de-centros">
-    <div class="filtros-de-centros__grupo">
-      <span class="filtros-de-centros__rotulo" aria-hidden="true">Plan</span>
-      <app-filtros-rapidos
-        etiqueta="Filtrar por plan"
-        [opciones]="opcionesDePlan()"
-        [valor]="filtroDePlan()"
-        (valorChange)="filtrar('plan', $event)"
-      />
-    </div>
-    <div class="filtros-de-centros__grupo">
-      <span class="filtros-de-centros__rotulo" aria-hidden="true">Servicios</span>
-      <app-filtros-rapidos
-        etiqueta="Filtrar por servicio"
-        [opciones]="opcionesDeServicio"
-        [valor]="filtroDeServicio()"
-        (valorChange)="filtrar('servicio', $event)"
-      />
-    </div>
-    <div class="filtros-de-centros__grupo">
-      <span class="filtros-de-centros__rotulo" aria-hidden="true">IA</span>
-      <app-filtros-rapidos
-        etiqueta="Filtrar por inteligencia artificial"
-        [opciones]="opcionesDeIa"
-        [valor]="filtroDeIa()"
-        (valorChange)="filtrar('ia', $event)"
-      />
-    </div>
-    <div class="filtros-de-centros__grupo">
-      <span class="filtros-de-centros__rotulo" aria-hidden="true">Suscripción</span>
-      <app-filtros-rapidos
-        etiqueta="Filtrar por estado de la suscripción"
-        [opciones]="opcionesDeEstado"
-        [valor]="filtroDeEstado()"
-        (valorChange)="cambiarEstado($event)"
-      />
-    </div>
-  </div>
 
   <div aria-live="polite">
     @switch (listado().tipo) {
@@ -133,7 +147,8 @@
                 <th scope="col">Servicios</th>
                 <th scope="col">IA</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
-                <th scope="col">Plazo</th>
+                <th scope="col">Período</th>
+                <th scope="col">Vence</th>
                 <th
                   scope="col"
                   class="tabla__col--secundaria"
@@ -204,7 +219,16 @@
                       marcaDeFila(c).texto
                     }}</span>
                   </td>
-                  <td class="tabla__col--secundaria">{{ plazoDeFila(c) }}</td>
+                  <td class="periodo">
+                    @if (periodoDeFila(c); as periodo) {
+                      <span class="periodo__titulo">{{ periodo.titulo }}</span>
+                      <span class="periodo__fecha">Desde {{ periodo.desde }}</span>
+                      <span class="periodo__fecha">Hasta {{ periodo.hasta }}</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>{{ plazoDeFila(c) }}</td>
                   <td class="tabla__col--secundaria">{{ fechaDeAlta(c) }}</td>
                   <td class="tabla__acciones">
                     <button
