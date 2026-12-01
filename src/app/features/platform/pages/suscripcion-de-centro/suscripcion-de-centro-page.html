@@ -411,7 +411,10 @@
         </div>
 
         @if (editable()) {
-          <form class="cobro__form" (submit)="$event.preventDefault(); registrarCobro()">
+          <form
+            class="cobro__form formulario--libre"
+            (submit)="$event.preventDefault(); registrarCobro()"
+          >
             @if (errorDeCobro(); as mensaje) {
               <app-alerta tipo="error" titulo="No pudimos registrar el cobro">
                 <p>{{ mensaje }}</p>
@@ -431,7 +434,7 @@
                 }
               </select>
             </div>
-            <div class="campo campo--ancho">
+            <div class="campo">
               <label for="cobro-nota">Nota <span class="opciones__regla">opcional</span></label>
               <input
                 id="cobro-nota"
@@ -524,7 +527,7 @@
             </app-alerta>
           }
 
-          <div class="campo campo--ancho">
+          <div class="campo">
             <label for="suscripcion-plan-nuevo">Plan</label>
             <select
               id="suscripcion-plan-nuevo"
