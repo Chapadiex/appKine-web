@@ -375,6 +375,17 @@ export class SuscripcionDeCentroPage implements OnInit {
     return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   }
 
+  /** "Cambio de contratación: Inicial → Centro" → las insignias de los dos planes, si se reconocen. */
+  protected planesDelCargo(concepto: string | undefined) {
+    const partes = concepto?.split(': ')[1]?.split(' → ');
+    if (!partes || partes.length !== 2) return null;
+    const marca = (nombre: string) => {
+      const plan = this.planes().find((p) => nombreVisibleDePlan(p.code, p.name) === nombre);
+      return marcaDePlan(plan?.code, nombre);
+    };
+    return { antes: marca(partes[0]), despues: marca(partes[1]) };
+  }
+
   protected readonly cargosPendientes = computed(
     () => (this.ajustes()?.cargos ?? []).filter((c) => c.estado === 'PENDIENTE').length,
   );

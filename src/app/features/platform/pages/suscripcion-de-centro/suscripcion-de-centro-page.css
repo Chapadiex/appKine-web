@@ -617,3 +617,9 @@
   border-color: var(--color-acento);
   color: var(--color-acento);
 }
+
+.cargo__flecha {
+  margin-inline: var(--esp-1);
+  color: var(--color-texto-suave);
+  vertical-align: middle;
+}

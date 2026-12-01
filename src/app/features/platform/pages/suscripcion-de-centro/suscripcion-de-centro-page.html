@@ -756,7 +756,26 @@
             @for (cargo of ajustes()?.cargos ?? []; track cargo.id) {
               <li class="cargo">
                 <span class="cargo__datos">
-                  <b>{{ dolares(cargo.importe) }}</b> · {{ cargo.concepto }}
+                  <b>{{ dolares(cargo.importe) }}</b> ·
+                  @if (planesDelCargo(cargo.concepto); as cambio) {
+                    Cambio de plan
+                    <span
+                      [class]="'marca-plan ' + cambio.antes.clase"
+                      [attr.data-globo]="cambio.antes.texto"
+                      tabindex="0"
+                      >{{ cambio.antes.sigla || cambio.antes.texto }}</span
+                    >
+                    <app-icono class="cargo__flecha" nombre="flecha-derecha" />
+                    <span
+                      [class]="'marca-plan ' + cambio.despues.clase"
+                      [attr.data-globo]="cambio.despues.texto"
+                      tabindex="0"
+                      >{{ cambio.despues.sigla || cambio.despues.texto }}</span
+                    >
+                    <span class="visualmente-oculto">{{ cargo.concepto }}</span>
+                  } @else {
+                    {{ cargo.concepto }}
+                  }
                   <span class="resumen__extra"
                     >{{ fechaDeFin(cargo.creadoEn) }}
                     @if (cargo.nota) {
