@@ -70,6 +70,15 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    // REQ aranceles, coberturas y coseguro: arancel por práctica, reglas de cada obra social y el
+    // coseguro que resulta, en una sola pantalla.
+    path: 'coberturas',
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
+    loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
+    title: 'AKINE - Coberturas',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     path: 'financiadores/:financiadorId/planes',
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () =>

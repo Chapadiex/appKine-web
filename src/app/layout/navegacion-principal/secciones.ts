@@ -268,6 +268,12 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         permisos: [PERMISO_CONVENIO_READ],
         servicio: 'KINESIOLOGIA',
       },
+      {
+        etiqueta: 'Coberturas',
+        ruta: '/contratacion/coberturas',
+        permisos: [PERMISO_CONVENIO_READ],
+        servicio: 'KINESIOLOGIA',
+      },
     ],
   },
   {
