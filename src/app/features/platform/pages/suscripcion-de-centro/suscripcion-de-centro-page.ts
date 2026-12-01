@@ -359,6 +359,30 @@ export class SuscripcionDeCentroPage implements OnInit {
     );
   });
 
+  /** Lo que cambia si se guarda, en palabras (01/12/2026): para el aviso antes de guardar. */
+  protected readonly cambiosPendientes = computed<readonly string[]>(() => {
+    const c = this.contratacion();
+    if (c === null || this.sinCambios()) return [];
+    const cambios: string[] = [];
+    if (this.planElegido() !== planEquivalente(c.planCode)) {
+      const nuevo = this.planes().find((p) => p.code === this.planElegido());
+      cambios.push(
+        `Plan: ${nombreVisibleDePlan(c.planCode, c.planNombre)} → ${nombreVisibleDePlan(nuevo?.code, nuevo?.name)}`,
+      );
+    }
+    const antes = new Set<string>(c.servicios ?? []);
+    const despues = new Set<string>(this.serviciosElegidos());
+    for (const s of this.servicios) {
+      if (!antes.has(s.valor) && despues.has(s.valor)) cambios.push(`Se agrega ${s.etiqueta}`);
+      if (antes.has(s.valor) && !despues.has(s.valor)) cambios.push(`Se quita ${s.etiqueta}`);
+    }
+    const teniaIa = tieneIa(c.adicionales);
+    if (!teniaIa && this.iaElegida()) cambios.push('Se agrega el adicional de IA');
+    if (teniaIa && !this.iaElegida()) cambios.push('Se quita el adicional de IA');
+    return cambios;
+  });
+  protected readonly hoy = formatearFecha(new Date().toISOString());
+
   constructor() {
     this.catalogoDePlanes.listPlans().subscribe({
       next: (planes) => this.planes.set(planesOfrecidos(planes)),

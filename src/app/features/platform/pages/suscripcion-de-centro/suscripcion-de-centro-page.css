@@ -492,3 +492,26 @@
   background: var(--color-superficie-sutil);
   font-size: var(--tipo-xs);
 }
+
+.cambios-pendientes {
+  margin: 0 0 var(--esp-3);
+  padding-inline-start: var(--esp-6);
+}
+
+/* El nombre del centro en el panel toma el color del vencimiento: rojo un mes o menos, amarillo dos.
+   El título lo pinta panel-lateral (sin encapsular): hace falta ::ng-deep. */
+.panel-vence-pronto ::ng-deep .panel-lateral__titulo {
+  color: var(--color-peligro-texto);
+}
+
+.panel-vence-cerca ::ng-deep .panel-lateral__titulo {
+  color: var(--color-aviso-texto);
+}
+
+.panel-vence-pronto ::ng-deep .panel-lateral__cabecera {
+  box-shadow: inset 4px 0 0 var(--color-peligro);
+}
+
+.panel-vence-cerca ::ng-deep .panel-lateral__cabecera {
+  box-shadow: inset 4px 0 0 var(--color-aviso);
+}

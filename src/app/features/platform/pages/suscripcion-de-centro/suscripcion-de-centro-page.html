@@ -254,6 +254,8 @@
 -->
 @if (centro(); as elegido) {
   <app-panel-lateral
+    [class.panel-vence-pronto]="urgenciaDelPanel() === 'pronto'"
+    [class.panel-vence-cerca]="urgenciaDelPanel() === 'cerca'"
     [titulo]="elegido.name ?? 'Contratación del centro'"
     [subtitulo]="elegido.slug ?? null"
     (cerrar)="cerrarSuscripcion()"
@@ -606,6 +608,24 @@
               <p class="campo__error" id="suscripcion-servicios-error">
                 Elegí al menos un servicio.
               </p>
+            }
+
+            @if (cambiosPendientes().length > 0) {
+              <app-alerta
+                tipo="advertencia"
+                titulo="Vas a modificar la suscripción"
+                data-testid="cambios-pendientes"
+              >
+                <ul class="cambios-pendientes">
+                  @for (cambio of cambiosPendientes(); track cambio) {
+                    <li>{{ cambio }}</li>
+                  }
+                </ul>
+                <p>
+                  <b>Rige desde hoy, {{ hoy }}</b
+                  >, en cuanto guardes. El período pagado y su vencimiento no cambian.
+                </p>
+              </app-alerta>
             }
 
             <!-- En un formulario el pie se invierte: la principal va primera y queda en el borde. -->
