@@ -598,3 +598,22 @@
 .anulacion__fila .campo {
   margin: 0;
 }
+
+/* Origen del cobro como ícono: persona = manual, flechas = automático (Mercado Pago). */
+.marca-origen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto);
+  cursor: default;
+}
+
+.marca-origen--automatico {
+  border-color: var(--color-acento);
+  color: var(--color-acento);
+}
