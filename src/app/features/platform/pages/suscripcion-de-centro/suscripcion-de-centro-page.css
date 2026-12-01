@@ -400,15 +400,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-4) var(--esp-8);
+  gap: var(--esp-4) var(--esp-6);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie-sutil);
   margin-block-end: var(--esp-5);
 }
 
 .contratacion-nueva__grupo {
   display: flex;
   align-items: center;
-  gap: var(--esp-4);
+  gap: var(--esp-3);
   margin: 0;
   padding: 0;
   border: 0;
@@ -442,4 +445,10 @@
 .elegible:has(input:focus-visible) {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: 2px;
+}
+
+/* Una línea fina separa planes, servicios e IA dentro de la card. */
+.contratacion-nueva__grupo + .contratacion-nueva__grupo {
+  padding-inline-start: var(--esp-6);
+  border-inline-start: var(--borde-fino) solid var(--color-borde);
 }
