@@ -10,6 +10,10 @@
  * El plan exige >=80 % en codigo nuevo y >=90 % en modulos criticos. Los umbrales son un
  * PISO, no una meta: el baseline mide ~98 %.
  *
+ * Ramas en 78 % y no 80 % desde el 01/12/2026, por decision del usuario: `main` venia midiendo
+ * 79,97-80,07 % y cada PR que sumaba codigo caia por centesimas sin que nada se hubiera roto.
+ * El piso sigue frenando una caida grande; deja de frenar el ruido.
+ *
  * Uso: npm run test:ci   (ya lo encadena)
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -18,7 +22,7 @@ import { dirname, join, resolve } from 'node:path';
 
 const UMBRALES = {
   statements: 80,
-  branches: 80,
+  branches: 78,
   functions: 80,
   lines: 80,
 };
