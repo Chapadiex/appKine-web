@@ -411,6 +411,93 @@ describe('CoberturasPage', () => {
     httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
   });
 
+  describe('validaciones antes de salir al servidor', () => {
+    async function abrirNuevaRegla(): Promise<ComponentFixture<CoberturasPage>> {
+      const fixture = await montar();
+      await elegirOsde(fixture);
+      botonNuevaRegla(fixture.nativeElement as HTMLElement).click();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    function enviar(fixture: ComponentFixture<CoberturasPage>): string {
+      const html = fixture.nativeElement as HTMLElement;
+      html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
+      fixture.detectChanges();
+      return html.querySelector('app-panel-lateral app-alerta')?.textContent ?? '';
+    }
+
+    function sinAlta(): void {
+      httpMock.expectNone((r) => r.method === 'POST' && r.url === reglasDe(31));
+      httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
+    }
+
+    it('"Vigente hasta" anterior a "Vigente desde" se rechaza', async () => {
+      const fixture = await abrirNuevaRegla();
+      const html = fixture.nativeElement as HTMLElement;
+      tipear(html.querySelector<HTMLInputElement>('#regla-valor'), '50');
+      tipear(html.querySelector<HTMLInputElement>('#regla-desde'), '2026-06-01');
+      tipear(html.querySelector<HTMLInputElement>('#regla-hasta'), '2026-05-01');
+
+      expect(enviar(fixture)).toContain('no puede ser anterior');
+      sinAlta();
+    });
+
+    it('sin "Vigente desde" pide la fecha', async () => {
+      const fixture = await abrirNuevaRegla();
+      const html = fixture.nativeElement as HTMLElement;
+      tipear(html.querySelector<HTMLInputElement>('#regla-valor'), '50');
+      tipear(html.querySelector<HTMLInputElement>('#regla-desde'), '');
+
+      expect(enviar(fixture)).toContain('Vigente desde');
+      sinAlta();
+    });
+
+    it('un monto fijo negativo se rechaza', async () => {
+      const fixture = await abrirNuevaRegla();
+      const html = fixture.nativeElement as HTMLElement;
+      html
+        .querySelector<HTMLInputElement>('app-panel-lateral app-segmentado input[value="MONTO"]')
+        ?.click();
+      fixture.detectChanges();
+      tipear(html.querySelector<HTMLInputElement>('#regla-valor'), '-5');
+
+      expect(enviar(fixture)).toContain('0 o más');
+      sinAlta();
+    });
+
+    it('con sede y "Vigente hasta" los manda en el pedido', async () => {
+      const fixture = await abrirNuevaRegla();
+      const html = fixture.nativeElement as HTMLElement;
+      tipear(html.querySelector<HTMLInputElement>('#regla-valor'), '60');
+      const sede = html.querySelector<HTMLSelectElement>('#regla-sede');
+      sede!.value = sede!.options[sede!.options.length - 1].value;
+      sede!.dispatchEvent(new Event('change'));
+      tipear(html.querySelector<HTMLInputElement>('#regla-desde'), '2026-01-01');
+      tipear(html.querySelector<HTMLInputElement>('#regla-hasta'), '2026-12-31');
+
+      enviar(fixture);
+      const alta = httpMock.expectOne((r) => r.method === 'POST' && r.url === reglasDe(31));
+      expect(alta.request.body).toEqual(
+        expect.objectContaining({ consultorioId: 4, vigenciaHasta: '2026-12-31', valor: 60 }),
+      );
+      httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
+    });
+
+    it('un arancel negativo se rechaza', async () => {
+      const fixture = await montar();
+      const html = fixture.nativeElement as HTMLElement;
+      html.querySelector<HTMLButtonElement>('.coberturas__accion button')?.click();
+      fixture.detectChanges();
+      tipear(html.querySelector<HTMLInputElement>('#arancel-importe'), '-1');
+      html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
+      fixture.detectChanges();
+
+      expect(html.querySelector('#arancel-importe-error')?.textContent).toContain('0 o más');
+      httpMock.expectNone('/api/v1/coberturas/practicas/1/arancel');
+    });
+  });
+
   interface OpcionesDeMontaje {
     readonly sedes?: readonly { readonly id: number; readonly name: string }[];
     readonly fallar?: boolean;
