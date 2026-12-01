@@ -395,7 +395,7 @@
   gap: var(--esp-3);
 }
 
-/* Cambiar la contratación: insignias elegibles en una fila; la no elegida queda apagada. */
+/* Cambiar la contratación: insignias elegibles en una fila; elegida en color, la otra apagada. */
 .contratacion-nueva {
   display: flex;
   flex-wrap: wrap;
@@ -414,7 +414,20 @@
   min-inline-size: 0;
 }
 
+/* La casilla no se ve: el color de la insignia dice si está elegida. */
+.contratacion-nueva .elegible > input[type] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+  border: 0;
+}
+
 .elegible {
+  position: relative;
   display: inline-flex;
   border-radius: var(--radio-md);
   cursor: pointer;
@@ -423,11 +436,6 @@
 .elegible:not(:has(input:checked)) > :not(input) {
   opacity: 0.5;
   filter: grayscale(1);
-}
-
-.elegible:has(input:checked) > :not(input) {
-  box-shadow: 0 0 0 2px var(--color-acento);
-  border-radius: var(--radio-md);
 }
 
 .elegible:has(input:focus-visible) {
