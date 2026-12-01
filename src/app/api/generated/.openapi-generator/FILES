@@ -217,6 +217,7 @@ model/alta-sede-franja-horaria-request.ts
 model/alta-sede-primer-box-request.ts
 model/antecedente-response.ts
 model/anulacion-de-pase.ts
+model/anular-cobro-request.ts
 model/anular-cobro.ts
 model/anular-egreso.ts
 model/anular-obligacion.ts

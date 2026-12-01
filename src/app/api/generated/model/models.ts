@@ -41,6 +41,7 @@ export * from './alta-sede-primer-box-request';
 export * from './antecedente-response';
 export * from './anulacion-de-pase';
 export * from './anular-cobro';
+export * from './anular-cobro-request';
 export * from './anular-egreso';
 export * from './anular-obligacion';
 export * from './anular-presentacion';

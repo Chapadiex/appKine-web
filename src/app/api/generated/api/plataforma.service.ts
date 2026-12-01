@@ -17,6 +17,8 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
+import { AnularCobroRequest } from '../model/anular-cobro-request';
+// @ts-ignore
 import { CobroDeSuscripcionResponse } from '../model/cobro-de-suscripcion-response';
 // @ts-ignore
 import { CuentasDePlataformaResponse } from '../model/cuentas-de-plataforma-response';
@@ -45,6 +47,7 @@ import { Configuration }                                     from '../configurat
 import { BaseService } from '../api.base.service';
 import {
     PlataformaServiceInterface,
+    AnularCobroDeSuscripcionRequestParams,
     GetPlatformSubscriptionRequestParams,
     GrantPlatformRoleRequestParams,
     GrantSupportAccessRequestParams,
@@ -65,6 +68,86 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
+    }
+
+    /**
+     * Anular el ultimo cobro cargado a mano
+     * Solo el ultimo cobro vigente y de origen MANUAL; uno de Mercado Pago se devuelve en      Mercado Pago. El cobro queda en el historial con anuladoEn y el motivo, y pagadoHasta      vuelve al fin del cobro vigente anterior o, si no hay, al inicio del anulado.      Reservado a la administracion de plataforma (01/12/2026).
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cobros/{cobroId}/anulacion
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<CobroDeSuscripcionResponse>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CobroDeSuscripcionResponse>>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CobroDeSuscripcionResponse>>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+        const cobroId = requestParameters?.cobroId;
+        if (cobroId === null || cobroId === undefined) {
+            throw new Error('Required parameter cobroId was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+        const anularCobroRequest = requestParameters?.anularCobroRequest;
+        if (anularCobroRequest === null || anularCobroRequest === undefined) {
+            throw new Error('Required parameter anularCobroRequest was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/cobros/${this.configuration.encodeParam({name: "cobroId", value: cobroId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/anulacion`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<CobroDeSuscripcionResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: anularCobroRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
     }
 
     /**

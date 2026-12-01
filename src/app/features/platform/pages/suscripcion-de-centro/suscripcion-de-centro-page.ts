@@ -397,7 +397,44 @@ export class SuscripcionDeCentroPage implements OnInit {
   }
 
   /** El último cobro: de él salen el inicio y los meses del período vigente. */
-  protected readonly ultimoCobro = computed(() => this.cobros()?.[0] ?? null);
+  protected readonly ultimoCobro = computed(
+    () => this.cobros()?.find((cobro) => !cobro.anuladoEn) ?? null,
+  );
+  /** El único que se puede anular: el último vigente y cargado a mano (01/12/2026). */
+  protected readonly cobroAnulable = computed(() => {
+    const ultimo = this.ultimoCobro();
+    return ultimo && ultimo.origen !== 'MERCADO_PAGO' ? ultimo.id : null;
+  });
+  protected readonly anulandoCobro = signal<number | null>(null);
+  protected readonly motivoDeAnulacion = signal('');
+  protected readonly enviandoAnulacion = signal(false);
+
+  protected anularCobro(): void {
+    const orgId = this.centro()?.id;
+    const cobroId = this.anulandoCobro();
+    const motivo = this.motivoDeAnulacion().trim();
+    if (orgId === undefined || cobroId === null || !motivo || this.enviandoAnulacion()) return;
+    this.enviandoAnulacion.set(true);
+    this.plataforma
+      .anularCobroDeSuscripcion({ orgId, cobroId, anularCobroRequest: { motivo } })
+      .subscribe({
+        next: () => {
+          this.enviandoAnulacion.set(false);
+          this.anulandoCobro.set(null);
+          this.motivoDeAnulacion.set('');
+          this.avisos.exito('Cobro anulado', {
+            descripcion: 'El período pagado volvió al cobro anterior.',
+          });
+          this.leer();
+          this.listar(this.paginaDeCentros()?.pagina ?? 0);
+        },
+        error: () => {
+          this.enviandoAnulacion.set(false);
+          this.avisos.error('No pudimos anular el cobro');
+          this.leer();
+        },
+      });
+  }
   /** El mismo semáforo de la tabla, para el dato "Vence" del panel. */
   protected readonly urgenciaDelPanel = computed<'pronto' | 'cerca' | 'bien' | null>(() => {
     const c = this.contratacion();

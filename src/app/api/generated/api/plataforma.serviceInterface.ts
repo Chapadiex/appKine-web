@@ -11,6 +11,7 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { AnularCobroRequest } from '../model/models';
 import { CobroDeSuscripcionResponse } from '../model/models';
 import { CuentasDePlataformaResponse } from '../model/models';
 import { GrantPlatformRoleRequest } from '../model/models';
@@ -26,6 +27,12 @@ import { SupportAccessResponse } from '../model/models';
 
 import { Configuration }                                     from '../configuration';
 
+
+export interface AnularCobroDeSuscripcionRequestParams {
+    orgId: number;
+    cobroId: number;
+    anularCobroRequest: AnularCobroRequest;
+}
 
 export interface GetPlatformSubscriptionRequestParams {
     orgId: number;
@@ -77,6 +84,14 @@ export interface RevokeSupportAccessRequestParams {
 export interface PlataformaServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * Anular el ultimo cobro cargado a mano
+     * Solo el ultimo cobro vigente y de origen MANUAL; uno de Mercado Pago se devuelve en      Mercado Pago. El cobro queda en el historial con anuladoEn y el motivo, y pagadoHasta      vuelve al fin del cobro vigente anterior o, si no hay, al inicio del anulado.      Reservado a la administracion de plataforma (01/12/2026).
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cobros/{cobroId}/anulacion
+* @param requestParameters
+     */
+    anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<CobroDeSuscripcionResponse>;
 
     /**
      * Cuentas por estado

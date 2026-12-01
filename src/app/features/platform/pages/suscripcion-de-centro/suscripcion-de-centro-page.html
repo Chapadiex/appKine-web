@@ -797,6 +797,47 @@
           @if (lista.length === 0) {
             <p class="estado estado--vacio">Sin cobros registrados.</p>
           } @else {
+            @if (anulandoCobro() !== null) {
+              <form
+                class="anulacion formulario--libre"
+                data-testid="anular-cobro"
+                (submit)="$event.preventDefault(); anularCobro()"
+              >
+                <app-alerta tipo="advertencia" titulo="Anular el último cobro">
+                  <p>
+                    El cobro queda en el historial como anulado y el período pagado vuelve al cobro
+                    anterior. No se puede deshacer.
+                  </p>
+                  <div class="anulacion__fila">
+                    <div class="campo">
+                      <label for="anulacion-motivo">Motivo</label>
+                      <input
+                        id="anulacion-motivo"
+                        type="text"
+                        maxlength="200"
+                        placeholder="Cargado por error"
+                        [value]="motivoDeAnulacion()"
+                        (input)="motivoDeAnulacion.set($any($event.target).value)"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="boton boton--peligro"
+                      [disabled]="!motivoDeAnulacion().trim() || enviandoAnulacion()"
+                    >
+                      {{ enviandoAnulacion() ? 'Anulando…' : 'Anular cobro' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="boton boton--secundario"
+                      (click)="anulandoCobro.set(null)"
+                    >
+                      Volver
+                    </button>
+                  </div>
+                </app-alerta>
+              </form>
+            }
             <div class="tabla-scroll" tabindex="0" role="region" aria-label="Cobros del centro">
               <table class="tabla tabla--compacta" data-testid="cobro-historial">
                 <caption class="visualmente-oculto">
@@ -809,11 +850,12 @@
                     <th scope="col">Origen</th>
                     <th scope="col" class="tabla__num">Total</th>
                     <th scope="col">Registrado</th>
+                    <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (cobro of cobrosDeLaPagina(); track cobro.id) {
-                    <tr>
+                    <tr [class.cobro--anulado]="!!cobro.anuladoEn">
                       <td class="periodo">
                         <span class="periodo__fecha"
                           >Desde {{ fechaDeFin(cobro.periodoDesde) }}</span
@@ -841,6 +883,20 @@
                         {{ fechaDeFin(cobro.registradoEn) }}
                         @if (cobro.nota) {
                           <span class="centro__slug">{{ cobro.nota }}</span>
+                        }
+                      </td>
+                      <td class="tabla__acciones">
+                        @if (cobro.anuladoEn) {
+                          <span class="marca-estado marca-estado--neutra">Anulado</span>
+                          <span class="centro__slug">{{ cobro.motivoAnulacion }}</span>
+                        } @else if (cobro.id === cobroAnulable()) {
+                          <button
+                            type="button"
+                            class="boton-texto"
+                            (click)="anulandoCobro.set(cobro.id ?? null); motivoDeAnulacion.set('')"
+                          >
+                            Anular
+                          </button>
                         }
                       </td>
                     </tr>

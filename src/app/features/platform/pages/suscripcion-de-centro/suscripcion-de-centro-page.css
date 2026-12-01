@@ -572,3 +572,24 @@
   flex: 1;
   min-width: 12rem;
 }
+
+/* Cobro anulado: tachado y apagado, con el motivo al lado. */
+.cobro--anulado > td:not(.tabla__acciones) {
+  color: var(--color-texto-suave);
+  text-decoration: line-through;
+}
+
+.anulacion {
+  margin-block-end: var(--esp-4);
+}
+
+.anulacion__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: var(--esp-3);
+}
+
+.anulacion__fila .campo {
+  margin: 0;
+}
