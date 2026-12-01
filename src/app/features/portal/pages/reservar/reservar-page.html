@@ -22,8 +22,42 @@
   } @else {
     <section class="bloque" aria-labelledby="paso-servicio">
       <h2 id="paso-servicio" class="pagina__subtitulo">1. Servicio</h2>
+      @if (sedes().length > 1) {
+        <div class="chips" role="group" aria-label="Sede">
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="sede() === null"
+            (click)="elegirSede(null)"
+          >
+            Todas las sedes
+          </button>
+          @for (s of sedes(); track s.id) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="sede() === s.id"
+              (click)="elegirSede(s.id)"
+            >
+              <app-icono nombre="sede" /> {{ s.nombre }}
+            </button>
+          }
+        </div>
+      }
+      @if (conBuscador()) {
+        <label class="buscador">
+          <app-icono nombre="buscar" />
+          <span class="visualmente-oculto">Buscar servicio</span>
+          <input
+            type="search"
+            placeholder="Buscar servicio"
+            [value]="busqueda()"
+            (input)="busqueda.set($any($event.target).value)"
+          />
+        </label>
+      }
       <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
-        @for (o of ofertas(); track o.ofertaId) {
+        @for (o of ofertasFiltradas(); track o.ofertaId) {
           <button
             type="button"
             class="opcion"
@@ -36,6 +70,8 @@
               >{{ o.consultorioNombre }} · {{ o.duracionMinutos }} min</span
             >
           </button>
+        } @empty {
+          <p class="pagina__vacio">Ningún servicio coincide con la búsqueda.</p>
         }
       </div>
     </section>
@@ -43,26 +79,95 @@
     @if (oferta()) {
       <section class="bloque" aria-labelledby="paso-dia">
         <h2 id="paso-dia" class="pagina__subtitulo">2. Día</h2>
+
+        <div class="filtros">
+          <div class="pagina__pestanas pagina__pestanas--tres" role="group" aria-label="Franja">
+            <button
+              type="button"
+              class="pagina__pestana"
+              [attr.aria-pressed]="franja() === 'TODAS'"
+              (click)="elegirFranja('TODAS')"
+            >
+              Todo el día
+            </button>
+            <button
+              type="button"
+              class="pagina__pestana"
+              [attr.aria-pressed]="franja() === 'MANANA'"
+              (click)="elegirFranja('MANANA')"
+            >
+              Mañana
+            </button>
+            <button
+              type="button"
+              class="pagina__pestana"
+              [attr.aria-pressed]="franja() === 'TARDE'"
+              (click)="elegirFranja('TARDE')"
+            >
+              Tarde
+            </button>
+          </div>
+          @if (profesionales().length > 1) {
+            <label class="filtro-profesional">
+              <span class="visualmente-oculto">Profesional</span>
+              <select (change)="elegirProfesional($any($event.target).value)">
+                <option value="" [selected]="profesional() === null">Cualquier profesional</option>
+                @for (p of profesionales(); track p.id) {
+                  <option [value]="p.id" [selected]="profesional() === p.id">{{ p.nombre }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+
         @if (buscando()) {
           <p class="estado estado--cargando" role="status">Buscando horarios…</p>
         } @else if (dias().length === 0) {
-          <p class="pagina__vacio">
-            No hay horarios libres en los próximos días. Probá más adelante o llamá al centro.
-          </p>
+          <div class="vacio">
+            <p class="vacio__titulo">Sin horarios libres</p>
+            <p class="vacio__texto">
+              @if (franja() !== 'TODAS' || profesional() !== null) {
+                Probá con otra franja u otro profesional.
+              } @else {
+                Probá más adelante o llamá al centro.
+              }
+            </p>
+          </div>
         } @else {
-          <div class="dias">
-            @for (d of dias(); track d.dia) {
-              <button
-                type="button"
-                class="dia"
-                [attr.aria-pressed]="dia() === d.dia"
-                [attr.aria-label]="d.etiqueta"
-                (click)="elegirDia(d.dia)"
-              >
-                <span class="dia__semana">{{ d.semana }}</span>
-                <span class="dia__numero">{{ d.numero }}</span>
-              </button>
-            }
+          <div class="semana">
+            <button
+              type="button"
+              class="semana__flecha"
+              [disabled]="pagina() === 0"
+              (click)="moverPagina(-1)"
+              aria-label="Días anteriores"
+            >
+              <app-icono nombre="chevron-izquierda" />
+            </button>
+            <div class="dias">
+              @for (d of diasVisibles(); track d.dia) {
+                <button
+                  type="button"
+                  class="dia"
+                  [attr.aria-pressed]="dia() === d.dia"
+                  [attr.aria-label]="d.etiqueta + ', ' + d.horarios.length + ' horarios'"
+                  (click)="elegirDia(d.dia)"
+                >
+                  <span class="dia__semana">{{ d.semana }}</span>
+                  <span class="dia__numero">{{ d.numero }}</span>
+                  <span class="dia__libres">{{ d.horarios.length }}</span>
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              class="semana__flecha"
+              [disabled]="pagina() >= paginas() - 1"
+              (click)="moverPagina(1)"
+              aria-label="Días siguientes"
+            >
+              <app-icono nombre="chevron-derecha" />
+            </button>
           </div>
         }
       </section>
@@ -70,7 +175,9 @@
 
     @if (dia() && horariosDelDia().length > 0) {
       <section class="bloque" aria-labelledby="paso-horario">
-        <h2 id="paso-horario" class="pagina__subtitulo">3. Horario</h2>
+        <h2 id="paso-horario" class="pagina__subtitulo">
+          3. Horario <span class="pagina__suave">· {{ horariosDelDia().length }} libres</span>
+        </h2>
         <div class="horarios">
           @for (h of horariosDelDia(); track h.desde + '-' + h.profesionalId) {
             <button

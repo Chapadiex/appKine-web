@@ -20,6 +20,22 @@ import { diaDeLaSede, fechaCorta, fechaLarga, hora } from '../../models/fechas';
 import { mensajeDelPortal } from '../../models/portal-errors';
 import { PortalStore } from '../../portal.store';
 
+type Franja = 'TODAS' | 'MANANA' | 'TARDE';
+
+const DIAS_POR_PAGINA = 5;
+
+/** Con esta cantidad de servicios o más aparece el buscador. */
+const SERVICIOS_PARA_BUSCAR = 5;
+
+function sinTildes(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Mañana hasta las 13 h de la sede; el resto, tarde. `hora` viene como "HH:mm". */
+function franjaDe(hora: string): Franja {
+  return Number(hora.slice(0, 2)) < 13 ? 'MANANA' : 'TARDE';
+}
+
 interface Dia {
   readonly dia: string;
   readonly etiqueta: string;
@@ -45,6 +61,26 @@ export class ReservarPage implements OnInit {
 
   protected readonly ofertas = signal<PortalOfertaResponse[]>([]);
   protected readonly oferta = signal<PortalOfertaResponse | null>(null);
+
+  /** Filtros del paso de servicio: sede (`null` = todas) y texto del servicio. */
+  protected readonly sede = signal<number | null>(null);
+  protected readonly busqueda = signal('');
+  protected readonly sedes = computed(() => {
+    const vistas = new Map<number, string>();
+    for (const o of this.ofertas()) {
+      if (o.consultorioId != null) vistas.set(o.consultorioId, o.consultorioNombre ?? '');
+    }
+    return [...vistas.entries()].map(([id, nombre]) => ({ id, nombre }));
+  });
+  protected readonly ofertasFiltradas = computed(() => {
+    const sede = this.sede();
+    const texto = sinTildes(this.busqueda().trim());
+    return this.ofertas().filter(
+      (o) =>
+        (sede === null || o.consultorioId === sede) &&
+        (texto === '' || sinTildes(o.nombre ?? '').includes(texto)),
+    );
+  });
   protected readonly horarios = signal<PortalHorarioResponse[]>([]);
   protected readonly dia = signal<string | null>(null);
   protected readonly horario = signal<PortalHorarioResponse | null>(null);
@@ -58,10 +94,37 @@ export class ReservarPage implements OnInit {
   /** Una clave por intento de confirmación: el reintento por red devuelve el mismo turno. */
   private clave: string | null = null;
 
+  /** Filtros del paso de horario: franja del día y profesional (`null` = cualquiera). */
+  protected readonly franja = signal<Franja>('TODAS');
+  protected readonly profesional = signal<number | null>(null);
+  /** Página de la grilla de días: se ven {@link DIAS_POR_PAGINA} a la vez, sin desplazamiento. */
+  protected readonly pagina = signal(0);
+
+  /** Los profesionales que atienden este servicio en la ventana, para el filtro. */
+  protected readonly profesionales = computed(() => {
+    const vistos = new Map<number, string>();
+    for (const h of this.horarios()) {
+      if (h.profesionalId != null && h.profesionalNombre) {
+        vistos.set(h.profesionalId, h.profesionalNombre);
+      }
+    }
+    return [...vistos.entries()].map(([id, nombre]) => ({ id, nombre }));
+  });
+
+  private readonly filtrados = computed(() => {
+    const franja = this.franja();
+    const profesional = this.profesional();
+    return this.horarios().filter(
+      (h) =>
+        (profesional === null || h.profesionalId === profesional) &&
+        (franja === 'TODAS' || franjaDe(this.hora(h)) === franja),
+    );
+  });
+
   protected readonly dias = computed<Dia[]>(() => {
     const zona = this.oferta()?.timezone ?? 'America/Argentina/Cordoba';
     const porDia = new Map<string, PortalHorarioResponse[]>();
-    for (const h of this.horarios()) {
+    for (const h of this.filtrados()) {
       if (!h.desde) continue;
       const d = diaDeLaSede(h.desde, zona);
       porDia.set(d, [...(porDia.get(d) ?? []), h]);
@@ -73,9 +136,49 @@ export class ReservarPage implements OnInit {
       horarios,
     }));
   });
+  protected readonly paginas = computed(() =>
+    Math.max(1, Math.ceil(this.dias().length / DIAS_POR_PAGINA)),
+  );
+  protected readonly diasVisibles = computed(() =>
+    this.dias().slice(this.pagina() * DIAS_POR_PAGINA, (this.pagina() + 1) * DIAS_POR_PAGINA),
+  );
   protected readonly horariosDelDia = computed(
     () => this.dias().find((d) => d.dia === this.dia())?.horarios ?? [],
   );
+
+  protected readonly conBuscador = computed(() => this.ofertas().length >= SERVICIOS_PARA_BUSCAR);
+
+  protected elegirSede(sede: number | null): void {
+    this.sede.set(sede);
+  }
+
+  protected elegirFranja(franja: Franja): void {
+    this.franja.set(franja);
+    this.reubicarDia();
+  }
+
+  protected elegirProfesional(valor: string): void {
+    this.profesional.set(valor === '' ? null : Number(valor));
+    this.reubicarDia();
+  }
+
+  protected moverPagina(delta: number): void {
+    this.pagina.set(Math.min(this.paginas() - 1, Math.max(0, this.pagina() + delta)));
+  }
+
+  /** Tras filtrar: si el día elegido quedó sin horarios, pasa al primero que tenga. */
+  private reubicarDia(): void {
+    this.horario.set(null);
+    const dias = this.dias();
+    if (!dias.some((d) => d.dia === this.dia())) {
+      this.dia.set(dias[0]?.dia ?? null);
+    }
+    const indice = Math.max(
+      0,
+      dias.findIndex((d) => d.dia === this.dia()),
+    );
+    this.pagina.set(Math.floor(indice / DIAS_POR_PAGINA));
+  }
 
   ngOnInit(): void {
     this.cargarOfertas();
@@ -89,6 +192,9 @@ export class ReservarPage implements OnInit {
     this.oferta.set(oferta);
     this.dia.set(null);
     this.horario.set(null);
+    this.profesional.set(null);
+    this.franja.set('TODAS');
+    this.pagina.set(0);
     await this.buscarHorarios();
   }
 
