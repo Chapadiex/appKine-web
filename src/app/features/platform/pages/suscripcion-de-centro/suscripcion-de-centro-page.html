@@ -527,75 +527,82 @@
             </app-alerta>
           }
 
-          <div class="campo">
-            <label for="suscripcion-plan-nuevo">Plan</label>
-            <select
-              id="suscripcion-plan-nuevo"
+          <!-- Plan, servicios e IA como insignias en una fila (01/12/2026): el detalle va en el globo. -->
+          <div class="contratacion-nueva">
+            <div
+              class="contratacion-nueva__grupo"
+              role="radiogroup"
+              aria-label="Plan"
               [attr.aria-describedby]="planNoOfrecido() ? 'suscripcion-plan-ayuda' : null"
-              [value]="planElegido()"
-              (change)="planElegido.set($any($event.target).value)"
             >
-              @if (planNoOfrecido()) {
-                <option [value]="c.planCode" disabled [selected]="planElegido() === c.planCode">
-                  {{ nombreVisibleDePlan(c.planCode, c.planNombre) }} (ya no se ofrece)
-                </option>
-              }
               @for (plan of planes(); track plan.code) {
-                <option [value]="plan.code" [selected]="plan.code === planElegido()">
-                  {{ nombreVisibleDePlan(plan.code, plan.name) }} · {{ topesDelPlan(plan) }}
-                </option>
-              }
-            </select>
-            @if (planNoOfrecido()) {
-              <p id="suscripcion-plan-ayuda" class="ayuda">
-                El plan actual ya no se ofrece: para guardar hay que elegir uno vigente.
-              </p>
-            }
-          </div>
-
-          <fieldset
-            class="opciones"
-            [attr.aria-describedby]="sinServicios() ? 'suscripcion-servicios-error' : null"
-          >
-            <legend>Servicios <span class="opciones__regla">al menos uno</span></legend>
-            <div class="opciones__lista">
-              @for (servicio of servicios; track servicio.valor) {
-                <label class="opcion-radio opcion-ficha">
+                @let marca = marcaDePlan(plan.code, plan.name);
+                <label
+                  class="elegible"
+                  [attr.data-globo]="marca.texto + ' · ' + topesDelPlan(plan)"
+                >
                   <input
+                    class="visualmente-oculto"
+                    type="radio"
+                    name="suscripcion-plan-nuevo"
+                    [value]="plan.code"
+                    [checked]="plan.code === planElegido()"
+                    (change)="planElegido.set(plan.code ?? '')"
+                  />
+                  <span [class]="'marca-plan ' + marca.clase">
+                    {{ marca.sigla || marca.texto }}
+                  </span>
+                  <span class="visualmente-oculto">{{ marca.texto }}</span>
+                </label>
+              }
+            </div>
+
+            <fieldset
+              class="contratacion-nueva__grupo"
+              [attr.aria-describedby]="sinServicios() ? 'suscripcion-servicios-error' : null"
+            >
+              <legend class="visualmente-oculto">Servicios, al menos uno</legend>
+              @for (servicio of servicios; track servicio.valor) {
+                <label class="elegible" [attr.data-globo]="servicio.etiqueta">
+                  <input
+                    class="visualmente-oculto"
                     type="checkbox"
                     [checked]="servicioElegido(servicio.valor)"
                     (change)="alternarServicio(servicio.valor, $any($event.target).checked)"
                   />
                   @for (m of marcasDeServicios([servicio.valor]); track m.valor) {
-                    <span [class]="'marca-servicio marca-servicio--' + m.icono" aria-hidden="true">
+                    <span [class]="'marca-servicio marca-servicio--' + m.icono">
                       <app-icono [nombre]="m.icono" />
                     </span>
                   }
-                  {{ servicio.etiqueta }}
+                  <span class="visualmente-oculto">{{ servicio.etiqueta }}</span>
                 </label>
               }
-            </div>
-            @if (sinServicios()) {
-              <p class="campo__error" id="suscripcion-servicios-error">
-                Elegí al menos un servicio.
-              </p>
-            }
-          </fieldset>
+            </fieldset>
 
-          <fieldset class="opciones">
-            <legend>Adicionales</legend>
-            <div class="opciones__lista">
-              <label class="opcion-radio opcion-ficha">
+            <fieldset class="contratacion-nueva__grupo">
+              <legend class="visualmente-oculto">Adicionales</legend>
+              <label class="elegible" data-globo="Adicional de IA">
                 <input
+                  class="visualmente-oculto"
                   type="checkbox"
                   [checked]="iaElegida()"
                   (change)="iaElegida.set($any($event.target).checked)"
                 />
-                <span class="marca-ia" aria-hidden="true">IA</span>
-                Adicional de IA
+                <span class="marca-ia">IA</span>
+                <span class="visualmente-oculto">Adicional de IA</span>
               </label>
-            </div>
-          </fieldset>
+            </fieldset>
+          </div>
+          @if (planNoOfrecido()) {
+            <p id="suscripcion-plan-ayuda" class="ayuda">
+              El plan actual ({{ nombreVisibleDePlan(c.planCode, c.planNombre) }}) ya no se ofrece:
+              para guardar hay que elegir uno vigente.
+            </p>
+          }
+          @if (sinServicios()) {
+            <p class="campo__error" id="suscripcion-servicios-error">Elegí al menos un servicio.</p>
+          }
 
           <!-- En un formulario el pie se invierte: la principal va primera y queda en el borde. -->
           <div class="acciones">

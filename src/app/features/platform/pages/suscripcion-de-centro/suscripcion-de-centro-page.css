@@ -394,3 +394,43 @@
   justify-content: space-between;
   gap: var(--esp-3);
 }
+
+/* Cambiar la contratación: insignias elegibles en una fila; la no elegida queda apagada. */
+.contratacion-nueva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+  margin-block-end: var(--esp-5);
+}
+
+.contratacion-nueva__grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.elegible {
+  display: inline-flex;
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.elegible:not(:has(input:checked)) > :not(input) {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.elegible:has(input:checked) > :not(input) {
+  box-shadow: 0 0 0 2px var(--color-acento);
+  border-radius: var(--radio-md);
+}
+
+.elegible:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
