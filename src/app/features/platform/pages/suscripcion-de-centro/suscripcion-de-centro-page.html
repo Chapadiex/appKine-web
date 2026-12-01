@@ -258,6 +258,7 @@
     [class.panel-vence-cerca]="urgenciaDelPanel() === 'cerca'"
     [titulo]="elegido.name ?? 'Contratación del centro'"
     [subtitulo]="elegido.slug ?? null"
+    ancho="amplio"
     (cerrar)="cerrarSuscripcion()"
   >
     @switch (estado().tipo) {
