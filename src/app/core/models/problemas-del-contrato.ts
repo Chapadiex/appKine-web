@@ -238,6 +238,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'precio-no-definido',
   'recepcion-transicion-no-permitida',
   'recurso-ocupado',
+  'regla-cobertura-solapada',
   'reversion-sin-motivo',
   'saldo-a-favor-insuficiente',
   'saldo-insuficiente',

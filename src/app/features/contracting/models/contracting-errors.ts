@@ -99,7 +99,9 @@ export type AmbitoContracting =
   // B-3: el alta de un arancel atado a una oferta. El 404 que mas probablemente produce es la
   // OFERTA —dada de baja o de otra sede—, y decirle "ese arancel ya no existe" a quien todavia no
   // lo creo manda a recargar una grilla que no tiene nada que ver.
-  | 'arancel-de-oferta';
+  | 'arancel-de-oferta'
+  | 'regla'
+  | 'practica';
 
 const MENSAJE_GENERICO = 'No pudimos completar la operación. Volvé a intentar en un momento.';
 const MENSAJE_DE_RED = 'No se pudo contactar al servidor. Revisa tu conexión y volvé a intentar.';
@@ -142,7 +144,16 @@ const MENSAJE_NO_ENCONTRADO: Readonly<Record<AmbitoContracting, string>> = {
     'No encontramos la actividad elegida en esta sede: puede haberse dado de baja o ser de otra ' +
     'sede. Recargá la página para ver las actividades vigentes, o dejá el arancel como general del ' +
     'convenio.',
+  regla:
+    'Esa regla de cobertura ya no existe, o la obra social no es de tu organización. Recargá las ' +
+    'reglas para ver las que hay ahora.',
+  practica:
+    'Esa práctica ya no existe en el catálogo. Recargá la pantalla para ver las prácticas actuales.',
 };
+
+const MENSAJE_REGLA_SOLAPADA =
+  'Ya existe una regla igual (mismo plan, práctica y sede) con vigencia superpuesta. Cerrá la ' +
+  'anterior con "Vigente hasta" y cargá la nueva desde el día siguiente.';
 
 /**
  * Concurrencia optimista.
@@ -283,6 +294,9 @@ export function traducirErrorContracting(
     case 'convenio-solapado':
     case 'arancel-solapado':
       return base(MENSAJE_SOLAPAMIENTO, 'solapamiento');
+
+    case 'regla-cobertura-solapada':
+      return base(conDetalle(error, MENSAJE_REGLA_SOLAPADA), 'solapamiento');
 
     case 'financiador-inactivo':
     case 'plan-cobertura-inactivo':

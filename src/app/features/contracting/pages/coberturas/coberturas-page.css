@@ -1,0 +1,330 @@
+/*
+ * Pantalla Coberturas. Dos columnas —a quién se le cobra y el resultado— que pasan a una sola
+ * cuando el contenedor es angosto (@container, no la ventana: la barra lateral del shell come ancho).
+ */
+
+:host {
+  display: block;
+  container: coberturas / inline-size;
+}
+
+.coberturas {
+  display: grid;
+  grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr);
+  gap: var(--esp-7);
+  align-items: start;
+}
+
+@container coberturas (max-width: 52rem) {
+  .coberturas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.coberturas__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+  margin-bottom: 0;
+  padding: var(--esp-6);
+}
+
+.coberturas__principal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+
+/* Lista de obras sociales */
+
+.lista-os {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-os__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid transparent;
+  border-radius: var(--radio-md);
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-os__item:hover {
+  background: var(--color-hover);
+}
+
+.lista-os__item--particular {
+  border-color: var(--color-borde-control);
+}
+
+.lista-os__item[aria-pressed='true'] {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+}
+
+.lista-os__nombre {
+  font-weight: var(--peso-medio);
+}
+
+.lista-os__detalle,
+.lista-os__encontrado {
+  font-size: var(--tipo-sm);
+}
+
+.lista-os__item:not([aria-pressed='true']) .lista-os__detalle {
+  color: var(--color-texto-suave);
+}
+
+.lista-os__encontrado {
+  font-weight: var(--peso-fuerte);
+}
+
+.lista-os__vacio {
+  padding: var(--esp-3);
+  color: var(--color-texto-suave);
+}
+
+/* Cabecera de la obra social */
+
+.coberturas__cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+  margin-bottom: 0;
+}
+
+.coberturas__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.coberturas__titulo {
+  margin: 0;
+  font-size: var(--tipo-lg);
+}
+
+.coberturas__sede {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-left: auto;
+}
+
+.coberturas__sede select {
+  width: auto;
+}
+
+.coberturas__sede-unica,
+.coberturas__rotulo,
+.coberturas__leyenda,
+.coberturas__contexto,
+.coberturas__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.coberturas__planes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.plan {
+  min-height: 2.25rem;
+  padding: 0 var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.plan:hover {
+  background: var(--color-hover);
+}
+
+.plan[aria-pressed='true'] {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+}
+
+.plan__marca {
+  margin-left: var(--esp-1);
+}
+
+/* Pestañas y tablas */
+
+.coberturas__panel {
+  margin-bottom: 0;
+}
+
+.coberturas__subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-4);
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tipo-md);
+}
+
+.coberturas__contexto {
+  font-weight: var(--peso-normal);
+}
+
+.coberturas__practica {
+  display: block;
+  font-weight: var(--peso-medio);
+}
+
+.coberturas__detalle {
+  display: block;
+}
+
+.coberturas__os {
+  color: var(--color-info-texto);
+  font-weight: var(--peso-medio);
+}
+
+.coberturas__coseguro {
+  color: var(--color-aviso-texto);
+  font-weight: var(--peso-fuerte);
+}
+
+.coberturas__puntual {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.coberturas__todos {
+  color: var(--color-texto-suave);
+}
+
+.coberturas__accion {
+  text-align: right;
+}
+
+/* Encabezados largos ("% que paga la OS") en dos lineas: la tabla entra sin scroll a 1280 px. */
+.coberturas__panel th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+tr.fila--atenuada td {
+  background: var(--color-superficie-atenuada);
+}
+
+/* Ícono de vigencia: sólo el ícono; el texto en el tooltip y en el aria-label. */
+
+.vigencia {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--esp-1);
+  border-radius: var(--radio-sm);
+  color: var(--color-exito-texto);
+}
+
+.vigencia--no {
+  color: var(--color-peligro-texto);
+}
+
+.vigencia:hover::after,
+.vigencia:focus-visible::after {
+  content: attr(data-texto);
+  position: absolute;
+  right: calc(100% + var(--esp-2));
+  top: 50%;
+  z-index: 5;
+  transform: translateY(-50%);
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--radio-sm);
+  background: var(--color-texto-fuerte);
+  color: var(--color-superficie);
+  font-size: var(--tipo-sm);
+  white-space: nowrap;
+}
+
+/* Formulario de la regla */
+
+.paso {
+  grid-column: 1 / -1;
+  margin: var(--esp-4) 0 0;
+  font-size: var(--tipo-base);
+}
+
+.vista-previa {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  padding: var(--esp-6);
+  border: var(--borde-fino) solid var(--color-info);
+  border-radius: var(--radio-md);
+  background: var(--color-info-fondo);
+}
+
+.vista-previa__titulo {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.vista-previa__frase {
+  margin: 0;
+  font-weight: var(--peso-medio);
+}
+
+.vista-previa__ejemplo,
+.vista-previa__pendiente {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.vista-previa__importes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin: 0;
+}
+
+.vista-previa__importes dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.vista-previa__importes dd {
+  margin: 0;
+  font-size: var(--tipo-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.vista-previa__aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  color: var(--color-aviso-texto);
+  font-size: var(--tipo-sm);
+}
