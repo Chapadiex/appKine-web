@@ -373,17 +373,18 @@ test.describe('Contraste de color', () => {
       await instalarApiDeContraste(page);
       await page.goto(`/asistencia/${CLASE.id}`);
       await page.getByRole('button', { name: 'Marcar presentes a los sin marcar' }).click();
+      // Corregir ya no pide motivo (27/11/2026): alcanza con marcar el resultado nuevo.
       await page
         .getByRole('group', { name: 'Asistencia de Gomez, Luis' })
         .getByLabel('Ausente', { exact: true })
         .check();
-      await page.getByLabel('Motivo de la correccion').fill('Se fue a los diez minutos');
       await page.getByRole('button', { name: /Guardar asistencia/ }).click();
 
-      const resultado = page.getByRole('region', { name: 'Resultado' });
+      // Lo que salio bien se confirma con un aviso que se va solo; la tarjeta queda para lo que
+      // hay que mirar: el que no se pudo guardar.
+      const resultado = page.getByRole('region', { name: 'Para revisar' });
       await expect(resultado.getByText('Gomez, Luis')).toBeVisible();
       await expect(resultado).toBeFocused();
-      await expect(page.locator('[aria-live="polite"]').getByText('Se guardaron 1')).toBeVisible();
 
       await auditarContraste(page, 'asistencia en curso con el resultado de un lote parcial');
     });
