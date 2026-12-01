@@ -25,7 +25,10 @@ describe('FranjaDePrueba', () => {
           provide: ContratacionService,
           useValue: { getContratacionDeOrganizacion: () => of(contratacion) },
         },
-        { provide: SessionService, useValue: { estado: signal('activa') } },
+        {
+          provide: SessionService,
+          useValue: { estado: signal('activa'), restaurando: signal(false) },
+        },
       ],
     });
     TestBed.inject(TenantContextStore).select({

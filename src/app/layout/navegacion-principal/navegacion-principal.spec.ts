@@ -114,19 +114,22 @@ describe('NavegacionPrincipal', () => {
   });
 
   /**
-   * AKINE-LCP: el shell se dibuja con la restauracion de la sesion en vuelo. La barra espera;
-   * los permisos, en cambio, se piden ya: es lo que adelanta.
+   * AKINE-LCP: el shell se dibuja con la restauracion de la sesion en vuelo. La barra espera y
+   * los permisos tambien (27/11/2026): hasta rehidratar el contexto no se sabe si el centro esta sin acceso.
    */
-  it('con la restauracion en vuelo no dibuja la barra, pero ya pide los permisos', () => {
+  it('con la restauracion en vuelo no dibuja la barra ni pide permisos hasta que termina', () => {
     restaurando.set(true);
     conContexto();
     const fixture = montar();
     const html = fixture.nativeElement as HTMLElement;
 
     expect(html.querySelector('nav')).toBeNull();
-    responderPermisos([]);
+    // El contexto es provisorio: si el centro resulta sin acceso, los permisos darian 404.
+    httpMock.expectNone(RUTA_PERMISOS_EFECTIVOS);
 
     restaurando.set(false);
+    fixture.detectChanges();
+    responderPermisos([]);
     fixture.detectChanges();
     expect(html.querySelector('nav')).not.toBeNull();
   });

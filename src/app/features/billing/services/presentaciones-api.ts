@@ -13,6 +13,13 @@ import { PresentacionesService } from '../../../api/generated/api/presentaciones
 import { CrearPresentacion } from '../../../api/generated/model/crear-presentacion';
 import { RegistrarPagoDeFinanciador } from '../../../api/generated/model/registrar-pago-de-financiador';
 import { ValidacionDePresentacion } from '../../../api/generated/model/validacion-de-presentacion';
+import { AjusteDePresentacion } from '../../../api/generated/model/ajuste-de-presentacion';
+import { EstadoDeCuentaDeFinanciador } from '../../../api/generated/model/estado-de-cuenta-de-financiador';
+import { IngresoDeFinanciador } from '../../../api/generated/model/ingreso-de-financiador';
+import { LiquidacionesService } from '../../../api/generated/api/liquidaciones.service';
+import { RegistrarAjusteDePresentacion } from '../../../api/generated/model/registrar-ajuste-de-presentacion';
+import { RegistrarIngresoDeFinanciador } from '../../../api/generated/model/registrar-ingreso-de-financiador';
+import { SaldoDadoDeBaja } from '../../../api/generated/model/saldo-dado-de-baja';
 
 /** Filtros de la bandeja. Todos opcionales: sin ninguno, el backend trae todo lo de la sede. */
 export interface FiltroDePresentaciones {
@@ -38,6 +45,7 @@ export interface FiltroDePresentaciones {
 export class PresentacionesApi {
   private readonly api = inject(PresentacionesService);
   private readonly financiadores = inject(FinanciadoresYPlanesService);
+  private readonly liquidaciones = inject(LiquidacionesService);
 
   financiadoresActivos(): Observable<readonly FinanciadorResponse[]> {
     return this.financiadores.listFinanciadores({});
@@ -170,5 +178,60 @@ export class PresentacionesApi {
     financiadorId: number,
   ): Observable<CuentaCorrienteDeFinanciador> {
     return this.api.cuentaCorriente({ consultorioId, financiadorId });
+  }
+
+  /** Cuanto debe la obra social y desde cuando, de toda la organizacion (0.203.0). */
+  estadoDeCuenta(
+    consultorioId: number,
+    financiadorId: number,
+  ): Observable<EstadoDeCuentaDeFinanciador> {
+    return this.liquidaciones.verEstadoDeCuentaDeFinanciador({ consultorioId, financiadorId });
+  }
+
+  /** Un ingreso repartido entre una o varias liquidaciones de la sede. Todo o nada. */
+  registrarIngreso(
+    consultorioId: number,
+    financiadorId: number,
+    ingreso: RegistrarIngresoDeFinanciador,
+  ): Observable<IngresoDeFinanciador> {
+    return this.liquidaciones.registrarIngresoDeFinanciador({
+      consultorioId,
+      financiadorId,
+      registrarIngresoDeFinanciador: ingreso,
+    });
+  }
+
+  /** Retencion o descuento sobre la liquidacion: baja el saldo y no vuelve a presentarse. */
+  registrarAjuste(
+    consultorioId: number,
+    presentacionId: number,
+    ajuste: RegistrarAjusteDePresentacion,
+  ): Observable<AjusteDePresentacion> {
+    return this.liquidaciones.registrarAjusteDePresentacion({
+      consultorioId,
+      presentacionId,
+      registrarAjusteDePresentacion: ajuste,
+    });
+  }
+
+  ajustesDelLote(
+    consultorioId: number,
+    presentacionId: number,
+  ): Observable<readonly AjusteDePresentacion[]> {
+    return this.liquidaciones.ajustesDePresentacion({ consultorioId, presentacionId });
+  }
+
+  /** Resigna, con motivo, el resto de una deuda del financiador cobrada en parte. */
+  darDeBajaElSaldo(
+    consultorioId: number,
+    obligacionId: number,
+    motivo: string,
+    expectedVersion: number,
+  ): Observable<SaldoDadoDeBaja> {
+    return this.liquidaciones.darDeBajaSaldoDeObligacion({
+      consultorioId,
+      obligacionId,
+      darDeBajaSaldoDeObligacion: { motivo, expectedVersion },
+    });
   }
 }

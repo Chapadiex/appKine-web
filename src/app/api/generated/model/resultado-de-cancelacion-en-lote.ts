@@ -8,12 +8,17 @@
  * Do not edit the class manually.
  */
 import { Turno } from './turno';
+import { AvisoAlPaciente } from './aviso-al-paciente';
 
 
 /**
  * Lo que paso con un turno del lote
  */
 export interface ResultadoDeCancelacionEnLote { 
+    /**
+     * Solo en CANCELADO: que paso con el aviso al paciente
+     */
+    aviso?: AvisoAlPaciente;
     /**
      * Solo en RECHAZADO: explicacion legible
      */

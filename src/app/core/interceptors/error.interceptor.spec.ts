@@ -1,8 +1,13 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { AkineHttpError, errorInterceptor, esSinPermiso } from './error.interceptor';
+import {
+  AkineHttpError,
+  SIN_AVISO_DE_SERVICIO,
+  errorInterceptor,
+  esSinPermiso,
+} from './error.interceptor';
 import { AuthTokenStore } from '../services/auth-token.store';
 import { ServicioNoDisponibleStore } from '../services/servicio-no-disponible.store';
 
@@ -564,6 +569,17 @@ describe('errorInterceptor', () => {
         );
       await caido;
       expect(avisar).toHaveBeenCalledTimes(1);
+    });
+
+    it('una petición marcada SIN_AVISO_DE_SERVICIO no publica el aviso global, pero falla igual', async () => {
+      const aviso = TestBed.inject(ServicioNoDisponibleStore);
+      const contexto = new HttpContext().set(SIN_AVISO_DE_SERVICIO, true);
+      const capturado = esperarError(http.get('/api/v1/public/precios', { context: contexto }));
+      httpMock
+        .expectOne('/api/v1/public/precios')
+        .flush(null, { status: 503, statusText: 'Service Unavailable' });
+      expect((await capturado).status).toBe(503);
+      expect(aviso.aviso()).toBeNull();
     });
   });
 });

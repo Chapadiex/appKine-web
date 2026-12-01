@@ -229,7 +229,7 @@ describe('BloqueoDeAgendaPanel', () => {
         casilla.dispatchEvent(new Event('change'));
       }
       await asentar(fixture);
-      expect(texto(fixture)).toContain('Cancelar 2 turnos elegidos');
+      expect(texto(fixture)).toContain('2 turnos elegidos');
 
       clic(fixture, 'Cancelar en lote');
       httpMock.expectOne(`${SEDE}/turnos/700`).flush({ id: 700, version: 3 });
@@ -259,6 +259,160 @@ describe('BloqueoDeAgendaPanel', () => {
       // Lo resuelto no se vuelve a ofrecer.
       expect(raiz(fixture).querySelectorAll('tbody input[type="checkbox"]').length).toBe(0);
       httpMock.expectNone((r) => r.url === EXCEPCIONES && r.method === 'POST');
+    });
+
+    it('pasa los elegidos a otro profesional, con sus versiones, y dice a quién hay que llamar', async () => {
+      const fixture = await revisadoDe('31', {
+        turnosAfectados: 3,
+        turnos: [
+          {
+            turnoId: 700,
+            inicio: '2030-03-05T12:00:00Z',
+            fin: '2030-03-05T12:45:00Z',
+            membershipId: 31,
+          },
+          {
+            turnoId: 701,
+            inicio: '2030-03-05T13:00:00Z',
+            fin: '2030-03-05T13:45:00Z',
+            membershipId: 31,
+          },
+          {
+            turnoId: 702,
+            inicio: '2030-03-05T14:00:00Z',
+            fin: '2030-03-05T14:45:00Z',
+            membershipId: 31,
+          },
+        ],
+      });
+      marcarTodos(fixture);
+      await asentar(fixture);
+      // Con un profesional elegido, pasar es la primera opcion: conserva el turno.
+      expect(valor(fixture, '#bloqueo-lote-accion')).toBe('pasar');
+      expect(texto(fixture)).toContain('Cualquiera con lugar');
+      expect(texto(fixture)).not.toContain('Quién cancela');
+
+      clic(fixture, 'Pasar en lote');
+      httpMock.expectOne(`${SEDE}/turnos/700`).flush({ id: 700, version: 3 });
+      httpMock.expectOne(`${SEDE}/turnos/701`).flush({ id: 701, version: 5 });
+      httpMock.expectOne(`${SEDE}/turnos/702`).flush({ id: 702, version: 0 });
+      const lote = httpMock.expectOne(`${SEDE}/turnos/reasignacion-en-lote`);
+      expect(lote.request.body).toEqual({
+        items: [
+          { turnoId: 700, expectedVersion: 3 },
+          { turnoId: 701, expectedVersion: 5 },
+          { turnoId: 702, expectedVersion: 0 },
+        ],
+        // "Cualquiera con lugar": todos menos el que falta.
+        profesionalesDestino: [40],
+        motivo: 'Solicitud del paciente',
+      });
+      lote.flush({
+        reasignados: 2,
+        sinLugar: 1,
+        rechazados: 0,
+        resultados: [
+          {
+            turnoId: 700,
+            resultado: 'REASIGNADO',
+            turno: { id: 700, profesionalId: 40 },
+            aviso: { estado: 'ENCOLADO' },
+          },
+          {
+            turnoId: 701,
+            resultado: 'REASIGNADO',
+            turno: { id: 701, profesionalId: 40 },
+            aviso: { estado: 'SIN_CORREO', telefono: '3515550101' },
+          },
+          { turnoId: 702, resultado: 'SIN_LUGAR', detalle: 'no atiende' },
+        ],
+      });
+      await asentar(fixture);
+
+      expect(texto(fixture)).toContain('2 turnos pasados a otro profesional; 1 sin lugar');
+      expect(texto(fixture)).toContain('Pasado a Diaz, Juan');
+      expect(texto(fixture)).toContain('Correo enviado');
+      expect(texto(fixture)).toContain('Sin correo · llamar al 3515550101');
+      expect(texto(fixture)).toContain('A 1 paciente no se le pudo avisar por correo');
+      // El que quedo sin lugar sigue elegible, para cancelarlo o moverlo de hora.
+      expect(raiz(fixture).querySelectorAll('tbody input[type="checkbox"]').length).toBe(1);
+    });
+
+    it('con un destino elegido manda solo ese, y un rechazo se dice en la fila', async () => {
+      const fixture = await revisadoDe('31', {
+        turnosAfectados: 2,
+        turnos: [
+          {
+            turnoId: 700,
+            inicio: '2030-03-05T12:00:00Z',
+            fin: '2030-03-05T12:45:00Z',
+            membershipId: 31,
+          },
+          {
+            turnoId: 701,
+            inicio: '2030-03-05T13:00:00Z',
+            fin: '2030-03-05T13:45:00Z',
+            membershipId: 31,
+          },
+        ],
+      });
+      marcarTodos(fixture);
+      await asentar(fixture);
+      fijar(fixture, '#bloqueo-lote-destino', '40');
+      fijar(fixture, '#bloqueo-lote-motivo', 'Ausencia del profesional');
+      await asentar(fixture);
+
+      clic(fixture, 'Pasar en lote');
+      httpMock.expectOne(`${SEDE}/turnos/700`).flush({ id: 700, version: 1 });
+      httpMock.expectOne(`${SEDE}/turnos/701`).flush({ id: 701, version: 1 });
+      const lote = httpMock.expectOne(`${SEDE}/turnos/reasignacion-en-lote`);
+      expect(lote.request.body.profesionalesDestino).toEqual([40]);
+      expect(lote.request.body.motivo).toBe('Ausencia del profesional');
+      lote.flush({
+        reasignados: 1,
+        sinLugar: 0,
+        rechazados: 1,
+        resultados: [
+          { turnoId: 700, resultado: 'REASIGNADO', aviso: { estado: 'SIN_CORREO' } },
+          { turnoId: 701, resultado: 'RECHAZADO', detalle: 'El turno ya tiene atención' },
+        ],
+      });
+      await asentar(fixture);
+
+      expect(texto(fixture)).toContain(
+        '1 turno pasado a otro profesional; 1 no se pudieron pasar.',
+      );
+      expect(texto(fixture)).toContain('Sin correo ni teléfono');
+      expect(texto(fixture)).toContain('No se pudo pasar: El turno ya tiene atención');
+    });
+
+    it('al elegir "Cancelar" vuelve el lote de cancelación, y un error del lote de pase se muestra', async () => {
+      const fixture = await revisadoDe('31', {
+        turnosAfectados: 1,
+        turnos: [
+          {
+            turnoId: 700,
+            inicio: '2030-03-05T12:00:00Z',
+            fin: '2030-03-05T12:45:00Z',
+            membershipId: 31,
+          },
+        ],
+      });
+      marcarTodos(fixture);
+      await asentar(fixture);
+
+      clic(fixture, 'Pasar en lote');
+      httpMock.expectOne(`${SEDE}/turnos/700`).flush({ id: 700, version: 1 });
+      httpMock
+        .expectOne(`${SEDE}/turnos/reasignacion-en-lote`)
+        .flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await asentar(fixture);
+      expect(raiz(fixture).querySelector('[role="alert"]')).not.toBeNull();
+
+      fijar(fixture, '#bloqueo-lote-accion', 'cancelar');
+      await asentar(fixture);
+      expect(texto(fixture)).toContain('Quién cancela');
+      expect(texto(fixture)).toContain('Cancelar en lote');
     });
 
     it('en singular cuando es uno, y avisa si la lista está recortada o la revisión no llegó', async () => {
@@ -556,6 +710,31 @@ describe('BloqueoDeAgendaPanel', () => {
     httpMock.expectOne(IMPACTO).flush(impacto);
     await asentar(fixture);
     return fixture;
+  }
+
+  /** Como {@link revisado}, con un profesional elegido: es cuando se ofrece pasar los turnos a otro. */
+  async function revisadoDe(
+    profesional: string,
+    impacto: object,
+  ): Promise<ComponentFixture<BloqueoDeAgendaPanel>> {
+    const fixture = await montar();
+    fijar(fixture, '#bloqueo-profesional', profesional);
+    fijar(fixture, '#bloqueo-tipo', 'LICENCIA');
+    await asentar(fixture);
+    clic(fixture, 'Revisar');
+    httpMock.expectOne(IMPACTO).flush(impacto);
+    await asentar(fixture);
+    return fixture;
+  }
+
+  function marcarTodos(fixture: ComponentFixture<BloqueoDeAgendaPanel>): void {
+    const todos = raiz(fixture).querySelector<HTMLInputElement>('thead input[type="checkbox"]');
+    if (todos === null) {
+      throw new Error('No está la casilla para elegir todos');
+    }
+    todos.checked = true;
+    todos.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
   }
 
   function raiz(fixture: ComponentFixture<BloqueoDeAgendaPanel>): HTMLElement {

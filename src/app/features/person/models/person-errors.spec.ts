@@ -54,6 +54,30 @@ describe('traducirErrorPersona', () => {
     );
   });
 
+  it('otro tope del plan no habla de pacientes', () => {
+    const traducido = traducirErrorPersona(
+      problema('plan-limit-exceeded', 409, { limitCode: 'MAX_PROFESIONALES' }),
+    );
+
+    expect(traducido.causa).toBe('tope-del-plan');
+    expect(traducido.mensaje).not.toContain('pacientes');
+  });
+
+  it('el tope de pacientes del plan tiene su causa y manda a cambiar de plan', () => {
+    const traducido = traducirErrorPersona(
+      problema('plan-limit-exceeded', 409, {
+        limitCode: 'MAX_PACIENTES',
+        limitValue: 20,
+        currentUsage: 20,
+      }),
+    );
+
+    expect(traducido.causa).toBe('tope-de-pacientes');
+    expect(traducido.mensaje).toBe(
+      'Tu plan no permite más pacientes activos. Para sumar más necesitás cambiar a un plan mayor.',
+    );
+  });
+
   it('la falta de contexto NO es una sesión vencida, y el mensaje lo dice', () => {
     const traducido = traducirErrorPersona(problema('missing-tenant-context', 403, {}));
 

@@ -141,7 +141,13 @@ describe('Modo lectura de las pantallas de horarios', () => {
     permisos = TestBed.inject(PermissionsStore);
   });
 
-  afterEach(() => httpMock.verify());
+  // La seccion de sobreturnos (RQ-CAL-04) lee su propia politica al montarse; tiene su spec.
+  afterEach(() => {
+    httpMock
+      .match((peticion) => peticion.url.endsWith('/agenda/politica'))
+      .forEach((peticion) => peticion.flush({ consultorioId: 0, version: 0 }));
+    httpMock.verify();
+  });
 
   it('el horario semanal muestra la semana entera y no ofrece ninguna acción', async () => {
     const fixture = await montarSemanal(SOLO_LECTURA);

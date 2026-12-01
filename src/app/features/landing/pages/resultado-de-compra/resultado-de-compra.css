@@ -1,0 +1,88 @@
+/* El marco (cabecera y panel) es el de /prueba: `prueba.css`. */
+
+.resultado-compra {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-5);
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  line-height: 1.55;
+}
+
+.resultado-compra p {
+  margin: 0;
+}
+
+.resultado-compra__icono {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--lp-primary-100);
+  color: var(--lp-primary-700);
+  font-size: 1.5rem;
+}
+
+[data-tono='error'] .resultado-compra__icono {
+  background: var(--color-peligro-fondo);
+  color: var(--color-peligro);
+}
+
+[data-tono='aviso'] .resultado-compra__icono {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso);
+}
+
+.resultado-compra__titulo {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resultado-compra__estado {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.resultado-compra__situacion {
+  color: var(--color-texto-fuerte);
+  font-family: var(--lp-fuente-titulo);
+  font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.resultado-compra__texto,
+.resultado-compra__nota {
+  color: var(--color-texto-suave);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.resultado-compra__nota {
+  font-size: var(--tipo-sm);
+}
+
+.resultado-compra__accion {
+  min-height: 3rem;
+  padding-inline: var(--esp-8);
+  border-radius: 8px;
+}
+
+/* El botón principal lleva el degradé de la marca, como en la portada. */
+.resultado-compra__accion:not(.boton--secundario) {
+  border-color: transparent;
+  background-image: var(--lp-degrade);
+}
+
+.resultado-compra__accion:not(.boton--secundario):hover {
+  filter: brightness(1.07);
+}

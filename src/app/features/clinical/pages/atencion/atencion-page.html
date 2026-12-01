@@ -1132,5 +1132,22 @@
         }
       </section>
     }
+
+    <!--
+      Documento de la obra social (recepción): es lo administrativo de la atención y por eso va
+      último, en su tarjeta, con la atención abierta o cerrada. Se adjunta sin salir de la pantalla.
+      Sólo se muestra cuando se sabe de quién es la atención; si hay cobertura no se sabe acá, así
+      que no avisa la falta.
+    -->
+    @if (pacienteDeLaAtencion(); as personaId) {
+      <div class="atencion__panel atencion__panel--documentos">
+        <app-documentos-de-prestacion
+          [personaId]="personaId"
+          [sesionId]="atencion.id"
+          [turnoId]="atencion.turnoId"
+          [puedeEditar]="true"
+        />
+      </div>
+    }
   </div>
 }

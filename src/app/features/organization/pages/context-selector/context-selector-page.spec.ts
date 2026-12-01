@@ -299,6 +299,56 @@ describe('ContextSelectorPage', () => {
     expect(texto(fixture)).toContain('Sin acceso: suscripción cerrada por falta de pago');
   });
 
+  describe('pagar un centro sin acceso', () => {
+    const botonPagar = (f: ComponentFixture<ContextSelectorPage>) =>
+      Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Pagar',
+      )!;
+
+    it('canjea una sola vez aunque se haga doble clic y lleva a Suscripción', async () => {
+      const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      const fixture = await pintar([{ ...CONTEXTO_BELGRANO, sinAcceso: true }]);
+
+      botonPagar(fixture).click();
+      botonPagar(fixture).click();
+      const canje = httpMock.expectOne(URL_CANJE);
+      expect(canje.request.body).toEqual({ organizationId: 1, consultorioId: 1 });
+      canje.flush(tokenDeContexto(1, 1));
+      await estabilizar(fixture);
+
+      expect(navegar).toHaveBeenCalledWith('/organizacion/suscripcion');
+    });
+
+    it('con 404 explica que sólo el administrador puede pagar', async () => {
+      const fixture = await pintar([{ ...CONTEXTO_BELGRANO, sinAcceso: true }]);
+
+      botonPagar(fixture).click();
+      httpMock
+        .expectOne(URL_CANJE)
+        .flush(
+          { type: 'https://akine.app/problems/not-found', status: 404 },
+          { status: 404, statusText: 'Not Found' },
+        );
+      await estabilizar(fixture);
+
+      expect(texto(fixture)).toContain(
+        'Solo el administrador del centro puede pagar la suscripción.',
+      );
+    });
+
+    it('sin red avisa que pruebe de nuevo y deja volver a intentar', async () => {
+      const fixture = await pintar([{ ...CONTEXTO_BELGRANO, sinAcceso: true }]);
+
+      botonPagar(fixture).click();
+      httpMock.expectOne(URL_CANJE).error(new ProgressEvent('error'), { status: 0 });
+      await estabilizar(fixture);
+
+      expect(texto(fixture)).toContain('No pudimos abrir el pago. Probá de nuevo.');
+      botonPagar(fixture).click();
+      httpMock.expectOne(URL_CANJE).flush(tokenDeContexto(1, 1));
+    });
+  });
+
   it('descarta los contextos sin consultorio: el canje exige los dos ids', async () => {
     const fixture = await pintar([{ organizationId: 3, organizationName: 'Centro Sin Sede' }]);
 

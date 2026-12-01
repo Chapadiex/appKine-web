@@ -14,11 +14,15 @@ import { Observable }                                        from 'rxjs';
 import { ActualizarObservacionesDeTurno } from '../model/models';
 import { AgendaDelDia } from '../model/models';
 import { AsociarContextoDeTurno } from '../model/models';
+import { CambiarPoliticaDeAgenda } from '../model/models';
 import { CancelacionEnLote } from '../model/models';
 import { CancelarTurno } from '../model/models';
 import { CancelarTurnosEnLote } from '../model/models';
 import { EventoDeTurno } from '../model/models';
+import { PoliticaDeAgenda } from '../model/models';
 import { ProblemDetail } from '../model/models';
+import { ReasignacionEnLote } from '../model/models';
+import { ReasignarTurnosEnLote } from '../model/models';
 import { RegistrarAusencia } from '../model/models';
 import { ReprogramarTurno } from '../model/models';
 import { ReservarTurno } from '../model/models';
@@ -43,6 +47,11 @@ export interface AsociarContextoDeTurnoRequestParams {
     consultorioId: number;
     turnoId: number;
     asociarContextoDeTurno: AsociarContextoDeTurno;
+}
+
+export interface CambiarPoliticaDeAgendaRequestParams {
+    consultorioId: number;
+    cambiarPoliticaDeAgenda: CambiarPoliticaDeAgenda;
 }
 
 export interface CancelarTurnoRequestParams {
@@ -95,6 +104,11 @@ export interface ListarTurnosDeSedeRequestParams {
     personaId?: number;
 }
 
+export interface ReasignarTurnosEnLoteRequestParams {
+    consultorioId: number;
+    reasignarTurnosEnLote: ReasignarTurnosEnLote;
+}
+
 export interface RegistrarAusenciaRequestParams {
     consultorioId: number;
     turnoId: number;
@@ -124,6 +138,10 @@ export interface TrasladarTurnoRequestParams {
     trasladarTurno: TrasladarTurno;
 }
 
+export interface VerPoliticaDeAgendaRequestParams {
+    consultorioId: number;
+}
+
 export interface VerTurnoRequestParams {
     consultorioId: number;
     turnoId: number;
@@ -149,6 +167,14 @@ export interface TurnosServiceInterface {
 * @param requestParameters
      */
     asociarContextoDeTurno(requestParameters: AsociarContextoDeTurnoRequestParams, extraHttpRequestParams?: any): Observable<Turno>;
+
+    /**
+     * Cambiar la politica de agenda de la sede
+     * Fija cuantos sobreturnos admite una misma franja: ausente &#x3D; sin tope, &#x60;0&#x60; &#x3D; ninguno, hasta 20. Vale desde el proximo sobreturno; los que ya existen no se tocan. Con el tope alcanzado, reservar un sobreturno responde 409 &#x60;sobreturno-tope-alcanzado&#x60;.  Exige &#x60;agenda:horario&#x60; con alcance de sede u organizacion; con alcance propio, 403. Queda en la auditoria.
+     * @endpoint put /api/v1/consultorios/{consultorioId}/agenda/politica
+* @param requestParameters
+     */
+    cambiarPoliticaDeAgenda(requestParameters: CambiarPoliticaDeAgendaRequestParams, extraHttpRequestParams?: any): Observable<PoliticaDeAgenda>;
 
     /**
      * Cancelar un turno futuro
@@ -217,6 +243,14 @@ export interface TurnosServiceInterface {
     listarTurnosDeSede(requestParameters: ListarTurnosDeSedeRequestParams, extraHttpRequestParams?: any): Observable<TurnosDeSede>;
 
     /**
+     * Pasar varios turnos a otro profesional, a la misma hora
+     * Para los turnos de un profesional que falta. Cada turno se mueve **por separado**, con los mismos controles, evento, auditoria y aviso (&#x60;TURNO_REPROGRAMADO&#x60;) que &#x60;reprogramarTurno&#x60;: el destino tiene que estar habilitado para el servicio, atender a esa hora y tener lugar.  &#x60;profesionalesDestino&#x60; va en orden de preferencia: cada turno queda con el primero que puede. Un turno sin lugar con ninguno vuelve &#x60;SIN_LUGAR&#x60; y **no se toca**. Un rechazo no deshace los demas. Cada turno reasignado dice si el aviso al paciente quedo en cola o si no tiene correo.  Hasta 200 turnos por pedido. Exige &#x60;turno:manage&#x60; con alcance de sede: con alcance propio los items vuelven &#x60;RECHAZADO&#x60; con &#x60;forbidden&#x60;.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/turnos/reasignacion-en-lote
+* @param requestParameters
+     */
+    reasignarTurnosEnLote(requestParameters: ReasignarTurnosEnLoteRequestParams, extraHttpRequestParams?: any): Observable<ReasignacionEnLote>;
+
+    /**
      * Registrar que el paciente no vino
      * **No libera el lugar**: la hora se consumio igual, el profesional estuvo ahi. Es la diferencia con cancelar.  **Nunca elimina nada, ni este turno ni ningun otro** (DP-04). El documento historico de 2019 borraba la serie ante la primera ausencia y esa conducta esta explicitamente derogada.  Solo se registra **despues** de la hora del turno: una ausencia anticipada no es una ausencia, es una cancelacion.  No prueba nada clinico. Que el paciente haya sido atendido lo dice la Sesion (DP-05), y por eso un turno con atencion registrada no admite esta marca.
      * @endpoint post /api/v1/consultorios/{consultorioId}/turnos/{turnoId}/ausencia
@@ -257,6 +291,14 @@ export interface TurnosServiceInterface {
 * @param requestParameters
      */
     trasladarTurno(requestParameters: TrasladarTurnoRequestParams, extraHttpRequestParams?: any): Observable<TrasladoDeTurno>;
+
+    /**
+     * Ver la politica de agenda de la sede
+     * Cuantos sobreturnos admite una misma franja. &#x60;maxSobreturnosPorFranja&#x60; ausente &#x3D; sin tope; &#x60;0&#x60; &#x3D; la sede no admite sobreturnos. Una sede que nunca la guardo responde sin tope y con &#x60;version&#x60; 0. Exige &#x60;turno:read&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/agenda/politica
+* @param requestParameters
+     */
+    verPoliticaDeAgenda(requestParameters: VerPoliticaDeAgendaRequestParams, extraHttpRequestParams?: any): Observable<PoliticaDeAgenda>;
 
     /**
      * Ver un turno

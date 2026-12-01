@@ -179,6 +179,9 @@
         @let dia = fila.dia;
         <li class="dia">
           <h3 class="dia__fecha">{{ fechaEnPalabras(dia.fecha) }}</h3>
+          @if (fila.lugares) {
+            <p class="ayuda ayuda--fija">{{ fila.lugares }}</p>
+          }
 
           @if (diaSinSlots(dia)) {
             <!--

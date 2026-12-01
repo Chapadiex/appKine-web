@@ -1133,3 +1133,12 @@
   font-size: var(--tipo-lg);
   line-height: 1.4;
 }
+
+/*
+ * El documento de la obra social (recepción): lo administrativo de la atención, en su tarjeta, al
+ * final y a todo el ancho. No tiene área propia: ocupa la fila del cierre mientras la atención está
+ * abierta y la que sigue cuando ya hay cierre, así no deja un hueco en ninguno de los dos casos.
+ */
+.atencion--continua > .atencion__panel--documentos {
+  grid-column: 1 / -1;
+}

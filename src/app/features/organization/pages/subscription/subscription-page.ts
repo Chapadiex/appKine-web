@@ -15,6 +15,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { TerminosPendientesStore } from '../../../../core/services/terminos-pendientes.store';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { PlanResponse } from '../../../../api/generated/model/plan-response';
+import { PagoDeSuscripcion } from '../../components/pago-de-suscripcion/pago-de-suscripcion';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
@@ -65,6 +66,7 @@ const NOMBRE_DEL_LIMITE: Readonly<Record<string, string>> = {
   [LimitUsageResponseCodeEnum.MAX_CONSULTORIOS]: 'Sedes habilitadas',
   [LimitUsageResponseCodeEnum.MAX_MIEMBROS_ACTIVOS]: 'Miembros activos',
   [LimitUsageResponseCodeEnum.MAX_PROFESIONALES]: 'Profesionales',
+  [LimitUsageResponseCodeEnum.MAX_PACIENTES]: 'Pacientes activos',
 };
 
 /** Cuantos hechos del historico se miran buscando la suspension mas reciente. */
@@ -93,6 +95,7 @@ const HECHOS_A_REVISAR = 20;
     Alerta,
     Icono,
     PedidoDeCambioDePlan,
+    PagoDeSuscripcion,
   ],
   templateUrl: './subscription-page.html',
   styleUrl: '../../organization.css',
@@ -111,6 +114,9 @@ export class SubscriptionPage {
   /** Dias de prueba y vencimiento (18/11/2026). */
   protected readonly contratacion = inject(ContratacionStore);
   private readonly tenantContext = inject(TenantContextStore);
+
+  /** Centro sin acceso por falta de pago: solo se puede pagar, el resto de las lecturas da 404. */
+  protected readonly soloPago = this.tenantContext.soloPago;
 
   /**
    * Terminos y condiciones de la cuenta (21/11/2026): version aceptada, cuando y enlace para
@@ -170,6 +176,10 @@ export class SubscriptionPage {
     const profesionales = tope('MAX_PROFESIONALES', 'profesional', 'profesionales');
     if (profesionales) {
       items.push({ texto: profesionales, incluido: true, icono: 'perfil' });
+    }
+    const pacientes = tope('MAX_PACIENTES', 'paciente activo', 'pacientes activos');
+    if (pacientes) {
+      items.push({ texto: pacientes, incluido: true, icono: 'documento' });
     }
     if (contratacion) {
       items.push(
@@ -253,6 +263,9 @@ export class SubscriptionPage {
       this.tenantContext.contextEpoch();
       untracked(() => this.cargar());
     });
+    if (this.soloPago()) {
+      return;
+    }
     // Si el catalogo no se puede leer, la lista muestra lo que sale de la contratacion.
     this.planes.listPlans().subscribe({
       next: (planes) => this.catalogo.set(planes),
@@ -265,7 +278,7 @@ export class SubscriptionPage {
 
   protected cargar(): void {
     const orgId = this.tenantContext.organizationId();
-    if (orgId === null) {
+    if (orgId === null || this.soloPago()) {
       this.estado.set({ tipo: 'sin-contexto' });
       return;
     }

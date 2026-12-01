@@ -300,11 +300,11 @@ export class App {
 
   /**
    * La landing pública (`/`, con o sin ancla), sus textos legales (`/terminos`, `/privacidad`) y el
-   * pedido de prueba (`/prueba`): sin barra superior ni lateral y a todo el ancho. Traen su propia
-   * cabecera y su pie.
+   * pedido de prueba (`/prueba`) y la compra directa (`/comprar`, `/compra/resultado`): sin barra
+   * superior ni lateral, a todo el ancho y siempre en claro. Traen su propia cabecera y su pie.
    */
   protected readonly esLanding = computed(() =>
-    /^\/(terminos|privacidad|prueba)?(#|\?|$)/.test(this.url()),
+    /^\/(terminos|privacidad|prueba|comprar|compra\/resultado)?(#|\?|$)/.test(this.url()),
   );
 
   protected readonly ancho = toSignal(

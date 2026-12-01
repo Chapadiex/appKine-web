@@ -46,6 +46,8 @@ const SIN_PRIMEROS_PASOS: ReadonlySet<string> = new Set([
   '',
   'terminos',
   'privacidad',
+  'comprar',
+  'compra/resultado',
   'estado',
   SEGMENTO_PLATAFORMA,
   'auth',
@@ -126,6 +128,22 @@ export const routes: Routes = conPrimerosPasos([
     path: 'prueba',
     loadComponent: () => import('./features/landing/pages/prueba/prueba').then((m) => m.Prueba),
     title: 'AKINE - Probalo gratis 30 días',
+  },
+
+  // Compra directa desde la landing (tramo B, 28/11/2026): públicas, con o sin sesión. Mercado
+  // Pago vuelve a `compra/resultado?ref=…`.
+  {
+    path: 'comprar',
+    loadComponent: () => import('./features/landing/pages/comprar/comprar').then((m) => m.Comprar),
+    title: 'AKINE - Comprar',
+  },
+  {
+    path: 'compra/resultado',
+    loadComponent: () =>
+      import('./features/landing/pages/resultado-de-compra/resultado-de-compra').then(
+        (m) => m.ResultadoDeCompra,
+      ),
+    title: 'AKINE - Resultado de la compra',
   },
 
   // Textos legales de la landing (borradores para revisión legal): públicos, con o sin sesión, y

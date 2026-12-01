@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, of, switchMap, tap, throwError } from 'rxjs';
@@ -270,6 +275,13 @@ function esDeUnModeloLocal(cuerpo: unknown): boolean {
  * <p>Corolario de la regla dura: aca tampoco hay ninguna rama por 403. Un 403 es "falta
  * contexto" o "no tenes permiso" y la sesion sigue siendo valida.
  */
+/**
+ * Marca una petición cuyo 503 no levanta el aviso global de "servicio no disponible": la pantalla
+ * que la pide ya tiene su propio respaldo silencioso (los precios públicos del armador de la
+ * landing, que sin respuesta se ve sin montos).
+ */
+export const SIN_AVISO_DE_SERVICIO = new HttpContextToken<boolean>(() => false);
+
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const servicio = inject(ServicioNoDisponibleStore);
   const injector = inject(Injector);
@@ -295,7 +307,11 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       // `authInterceptor`, y solo ante 401-; la pantalla recibe igual su error y decide.
       // Salvo los 503 de un modelo local ocupado o caido (sugerencias de evolucion): el backend
       // anda, y la pantalla que pidio ya muestra el texto del problema con su "Reintentar".
-      if (error.status === 503 && !esDeUnModeloLocal(error.error)) {
+      if (
+        error.status === 503 &&
+        !esDeUnModeloLocal(error.error) &&
+        !request.context.get(SIN_AVISO_DE_SERVICIO)
+      ) {
         servicio.avisar(espera);
       }
 

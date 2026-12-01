@@ -23,6 +23,8 @@ import { AtenderComoParticular } from '../model/atender-como-particular';
 // @ts-ignore
 import { EventoDeRecepcion } from '../model/evento-de-recepcion';
 // @ts-ignore
+import { PasarAEspera } from '../model/pasar-a-espera';
+// @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { Recepcion } from '../model/recepcion';
@@ -388,9 +390,9 @@ export class RecepcionService extends BaseService implements RecepcionServiceInt
         if (turnoId === null || turnoId === undefined) {
             throw new Error('Required parameter turnoId was null or undefined when calling pasarAEsperaRecepcion.');
         }
-        const transicionDeRecepcion = requestParameters?.transicionDeRecepcion;
-        if (transicionDeRecepcion === null || transicionDeRecepcion === undefined) {
-            throw new Error('Required parameter transicionDeRecepcion was null or undefined when calling pasarAEsperaRecepcion.');
+        const pasarAEspera = requestParameters?.pasarAEspera;
+        if (pasarAEspera === null || pasarAEspera === undefined) {
+            throw new Error('Required parameter pasarAEspera was null or undefined when calling pasarAEsperaRecepcion.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -436,7 +438,7 @@ export class RecepcionService extends BaseService implements RecepcionServiceInt
         return this.httpClient.request<Recepcion>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
-                body: transicionDeRecepcion,
+                body: pasarAEspera,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

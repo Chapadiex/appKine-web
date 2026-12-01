@@ -134,7 +134,12 @@ export class DiaDeLaSede {
   cargar(): void {
     const orgId = this.tenant.organizationId();
     const epoca = this.tenant.contextEpoch();
-    if (this.vigente() !== null || orgId === null || this.enVuelo === epoca) {
+    if (
+      this.vigente() !== null ||
+      orgId === null ||
+      this.tenant.soloPago() ||
+      this.enVuelo === epoca
+    ) {
       return;
     }
     this.enVuelo = epoca;

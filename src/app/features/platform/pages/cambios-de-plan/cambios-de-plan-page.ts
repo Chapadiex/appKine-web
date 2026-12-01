@@ -191,7 +191,7 @@ export class CambiosDePlanPage {
       });
   }
 
-  /** "Plan Base · Kinesiología" de lo que tiene o de lo que pide. */
+  /** "Inicial · Kinesiología" de lo que tiene o de lo que pide. */
   protected contratacion(
     plan: string | undefined,
     servicios: readonly string[] | undefined,
@@ -234,7 +234,7 @@ export class CambiosDePlanPage {
     if (error instanceof AkineHttpError && error.problemType === 'pedido-excede-limites') {
       // Se ajusto otra cosa en el medio: el centro sigue pasado de tope. Se relee para mostrar cuanto.
       this.errorAccion.set(
-        'El centro todavía tiene más sedes o profesionales de los que permite el plan pedido. ' +
+        'El centro todavía tiene más sedes, profesionales o pacientes activos de los que permite el plan pedido. ' +
           'Se aprueba cuando se ajuste.',
       );
       this.listar(this.paginaActual);

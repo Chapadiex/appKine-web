@@ -112,6 +112,11 @@
                 <strong>{{ motivoSinAcceso }}.</strong>
                 El acceso vuelve cuando se registra el pago.
               </p>
+              @if (centro.contexto; as contexto) {
+                <p class="alerta__acciones">
+                  <button type="button" class="boton" (click)="pagar(contexto)">Pagar</button>
+                </p>
+              }
             </app-alerta>
           </div>
         }

@@ -20,6 +20,8 @@ const IA: Pestana = {
   etiqueta: 'Inteligencia artificial',
   ruta: '/organizacion/inteligencia-artificial',
 };
+/** Si la recepcion cobra antes de atender: solo quien puede editar la organizacion. */
+const RECEPCION: Pestana = { etiqueta: 'Recepción', ruta: '/organizacion/recepcion' };
 const AUDITORIA: Pestana = { etiqueta: 'Auditoría', ruta: '/organizacion/auditoria' };
 const ENMIENDA: Pestana = {
   etiqueta: 'Política de enmienda',
@@ -39,7 +41,7 @@ export function pestanasDeOrganizacion(permisos: PermissionsStore): Signal<reado
   return computed(() => [
     DATOS,
     SUSCRIPCION,
-    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, IA] : []),
+    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, IA, RECEPCION] : []),
     ...(permisos.tiene(PERMISO_AUDITORIA_READ) ? [AUDITORIA] : []),
     ...(permisos.tiene(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
   ]);

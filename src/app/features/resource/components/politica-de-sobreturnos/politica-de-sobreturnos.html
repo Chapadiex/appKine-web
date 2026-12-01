@@ -1,0 +1,104 @@
+<section class="tarjeta" aria-labelledby="titulo-sobreturnos">
+  <h2 id="titulo-sobreturnos">Sobreturnos</h2>
+
+  @if (errorDeCarga(); as mensaje) {
+    <app-alerta tipo="error" titulo="No pudimos leer la política de sobreturnos">
+      <p>{{ mensaje }}</p>
+      <button type="button" class="boton-texto" (click)="cargar()">Reintentar</button>
+    </app-alerta>
+  } @else if (cargando()) {
+    <p class="ayuda" role="status">Cargando…</p>
+  } @else if (guardada()) {
+    <p class="ayuda ayuda--fija">{{ resumen() }}</p>
+
+    <form id="form-sobreturnos" novalidate (submit)="guardar($event)">
+      @if (error(); as mensaje) {
+        <app-alerta tipo="error" titulo="No pudimos guardar la política de sobreturnos">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+
+      <fieldset class="sobreturnos__opciones" [disabled]="!puedeCambiar() || guardando()">
+        <legend>Cuántos sobreturnos admite un mismo horario</legend>
+        <div class="sobreturnos__lista">
+          <label class="sobreturnos__opcion">
+            <input
+              type="radio"
+              name="sobreturnos-modo"
+              value="SIN_TOPE"
+              [checked]="modo() === 'SIN_TOPE'"
+              (change)="modo.set('SIN_TOPE')"
+            />
+            Sin tope
+          </label>
+          <label class="sobreturnos__opcion">
+            <input
+              type="radio"
+              name="sobreturnos-modo"
+              value="HASTA"
+              [checked]="modo() === 'HASTA'"
+              (change)="modo.set('HASTA')"
+            />
+            Hasta una cantidad por horario
+          </label>
+          <label class="sobreturnos__opcion">
+            <input
+              type="radio"
+              name="sobreturnos-modo"
+              value="NINGUNO"
+              [checked]="modo() === 'NINGUNO'"
+              (change)="modo.set('NINGUNO')"
+            />
+            No admitir sobreturnos
+          </label>
+        </div>
+      </fieldset>
+
+      @if (modo() === 'HASTA') {
+        <div class="campo sobreturnos__tope">
+          <label for="sobreturnos-tope">Cantidad por horario</label>
+          <input
+            id="sobreturnos-tope"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="TOPE_MAXIMO"
+            step="1"
+            [value]="tope()"
+            [disabled]="!puedeCambiar() || guardando()"
+            [attr.aria-invalid]="topeInvalido()"
+            aria-describedby="sobreturnos-tope-ayuda"
+            (input)="cambiarTope($any($event.target).value)"
+          />
+          @if (topeInvalido()) {
+            <p id="sobreturnos-tope-ayuda" class="campo__error" role="alert">
+              Escribí un número entre 1 y {{ TOPE_MAXIMO }}.
+            </p>
+          } @else {
+            <p id="sobreturnos-tope-ayuda" class="ayuda ayuda--fija">
+              Se cuentan los sobreturnos del mismo profesional que se cruzan con ese horario.
+            </p>
+          }
+        </div>
+      }
+
+      @if (puedeCambiar()) {
+        <div class="sobreturnos__pie">
+          <button
+            type="submit"
+            class="boton boton--secundario"
+            [disabled]="guardando() || topeInvalido() || !hayCambios()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+          @if (hayCambios()) {
+            <p class="ayuda">Hay un cambio sin guardar.</p>
+          }
+        </div>
+      }
+      @if (modoLectura()) {
+        <p class="ayuda ayuda--fija">{{ textoModoLectura }}</p>
+      }
+    </form>
+  }
+</section>

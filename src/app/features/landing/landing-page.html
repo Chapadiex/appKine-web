@@ -1,320 +1,675 @@
-<div class="landing">
-  <header class="cabecera">
-    <div class="cabecera__fila envoltura">
-      <a class="logo" href="#portada" aria-label="AKINE, ir al comienzo">
+<div class="lp">
+  <!-- 1. Cabecera -------------------------------------------------------------------------->
+  <header class="cab" [class.cab--desplazada]="desplazada() || menuAbierto()">
+    <div class="cont cab__fila">
+      <a class="logo" routerLink="/" aria-label="AKINE, ir al comienzo">
         <span class="logo__marca" aria-hidden="true">A</span>
         <span class="logo__nombre" aria-hidden="true">AKINE</span>
       </a>
-      <nav class="cabecera__nav" aria-label="Secciones de la página">
-        <a class="cabecera__ia" href="#ia"><app-icono nombre="chispa" />IA</a>
-        <a href="#servicios">Servicios</a>
-        <a href="#prueba">Planes</a>
-        <a href="#preguntas">Preguntas</a>
+
+      <nav class="cab__nav" aria-label="Secciones">
+        @for (enlace of enlaces; track enlace.ancla) {
+          <a [href]="'/#' + enlace.ancla" (click)="irA(enlace.ancla, $event)">{{ enlace.texto }}</a>
+        }
       </nav>
-      <div class="cabecera__acciones">
-        <a class="boton-texto cabecera__ingresar" [routerLink]="rutaLogin">Ingresar</a>
-        <a class="boton" [routerLink]="rutaPrueba">Probalo gratis</a>
+
+      <div class="cab__acciones">
+        <a class="btn btn--fantasma cab__ingresar" [routerLink]="rutaLogin">Ingresar</a>
+        <a class="btn btn--primario" [routerLink]="rutaPrueba">Probar gratis</a>
+        <button
+          type="button"
+          class="cab__menu"
+          [attr.aria-expanded]="menuAbierto()"
+          aria-controls="menu-movil"
+          (click)="alternarMenu()"
+        >
+          <app-icono [nombre]="menuAbierto() ? 'cerrar' : 'menu'" />
+          <span class="oculto">{{ menuAbierto() ? 'Cerrar el menú' : 'Abrir el menú' }}</span>
+        </button>
       </div>
     </div>
+
+    @if (menuAbierto()) {
+      <nav class="cab__movil" id="menu-movil" aria-label="Secciones">
+        <div class="cont">
+          @for (enlace of enlaces; track enlace.ancla) {
+            <a [href]="'/#' + enlace.ancla" (click)="irA(enlace.ancla, $event)">{{
+              enlace.texto
+            }}</a>
+          }
+          <a [routerLink]="rutaLogin">Ingresar</a>
+        </div>
+      </nav>
+    }
   </header>
 
-  <!-- Portada: qué es, para quién, la acción y el producto a la vista. -->
-  <section class="portada" id="portada" aria-labelledby="portada-titulo">
-    <div class="formas" aria-hidden="true">
-      <span class="forma forma--menta"></span>
-      <span class="forma forma--coral"></span>
-      <span class="forma forma--sol"></span>
-    </div>
-    <div class="portada__fila envoltura">
-      <div class="portada__texto">
-        <a class="novedad-ia" href="#ia">
-          <span class="novedad-ia__marca">Nuevo</span>
-          <app-icono nombre="chispa" />
-          Tu centro ahora piensa con IA
-          <app-icono class="novedad-ia__flecha" nombre="flecha-derecha" />
-        </a>
-        <h1 class="portada__titulo" id="portada-titulo">
-          El día entero de tu centro,
-          <span class="resaltado"
-            >en orden.<svg
-              class="resaltado__trazo"
-              viewBox="0 0 220 18"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M3 13c38-7 77-10 116-9 33 1 66 4 98 8" /></svg
-          ></span>
-          <span class="portada__con-ia"
-            ><app-icono class="portada__con-ia-icono" nombre="chispa" /><span
-              class="portada__con-ia-texto"
-              >Con una IA que piensa con vos.</span
-            ></span
-          >
-        </h1>
-        <p class="portada__bajada">
-          Turnos, recepción, historia clínica, obras sociales, clases y caja en una sola aplicación,
-          para centros de kinesiología, rehabilitación y actividades. Preguntale a tu centro lo que
-          quieras: la IA lee tu agenda, tus pacientes y tu caja, y te avisa qué conviene mirar antes
-          de que se te pase.
-        </p>
-        <div class="portada__acciones">
-          <a class="boton boton--grande" [routerLink]="rutaPrueba">Probalo gratis 30 días</a>
-          <a class="boton boton--secundario boton--grande" href="#ia">
-            Conocé la IA <app-icono nombre="chispa" />
+  <main id="contenido">
+    <!-- 2. Hero ---------------------------------------------------------------------------->
+    <section class="hero" aria-labelledby="hero-titulo">
+      <div class="hero__fondo" aria-hidden="true"></div>
+      <div class="cont hero__grilla">
+        <div class="hero__texto">
+          <a class="chip chip--enlace" href="/#ia" (click)="irA('ia', $event)">
+            <span class="chip__punto" aria-hidden="true"></span>
+            Nuevo · IA para tu centro
+            <app-icono nombre="flecha-derecha" />
           </a>
-        </div>
-        <ul class="portada__datos">
-          <li><app-icono nombre="sede" />Una sede o una red</li>
-          <li><app-icono nombre="operacion" />En la PC y en la tablet</li>
-          <li><app-icono nombre="preferencias" />Con tu logo y tus colores</li>
-          <li><app-icono nombre="candado" />IA privada: tus datos no salen del centro</li>
-        </ul>
-      </div>
-      <app-agenda-de-muestra class="portada__muestra" />
-    </div>
-  </section>
-
-  <!-- La IA, característica principal: justo después de la portada. -->
-  <app-seccion-ia />
-
-  <!-- Los dos servicios: dos bloques de color desparejos, unidos por el "+". -->
-  <section class="seccion" id="servicios" aria-labelledby="servicios-titulo">
-    <div class="envoltura">
-      <div class="seccion__encabezado">
-        <h2 class="seccion__titulo" id="servicios-titulo">Kinesiología, actividades o las dos.</h2>
-        <p class="seccion__bajada">
-          Contratás el servicio que das. Si das los dos, la misma persona tiene una sola ficha:
-          paciente a la mañana, alumna de pilates a la tarde.
-        </p>
-      </div>
-
-      <div class="servicios">
-        @for (servicio of servicios; track servicio.clave) {
-          <article class="servicio servicio--{{ servicio.clave }}">
-            <header class="servicio__cabecera">
-              <span class="servicio__icono"><app-icono [nombre]="servicio.icono" /></span>
-              <div>
-                <span class="servicio__etiqueta">{{ servicio.etiqueta }}</span>
-                <h3 class="servicio__titulo">{{ servicio.titulo }}</h3>
-                <p class="servicio__para">{{ servicio.para }}</p>
-              </div>
-            </header>
-
-            <!-- Una pantalla en miniatura de lo que se hace con este servicio (datos inventados). -->
-            @if (servicio.clave === 'kine') {
-              <div class="vista" aria-hidden="true">
-                <div class="vista__fila">
-                  <b>Lucía Benítez</b>
-                  <span class="vista__pastilla">Sesión 4 de 10</span>
-                </div>
-                <span class="vista__rotulo">Dolor (EVA)</span>
-                <div class="eva">
-                  <span class="eva__punto eva__punto--antes">7</span>
-                  <span class="eva__barra"></span>
-                  <span class="eva__punto eva__punto--ahora">3</span>
-                </div>
-                <div class="vista__fila vista__fila--datos">
-                  <span>Flexión dorsal <b>15° → 30°</b></span>
-                  <span class="vista__ok"><app-icono nombre="exito" />Autorización: quedan 6</span>
-                </div>
-              </div>
-            } @else {
-              <div class="vista" aria-hidden="true">
-                <div class="vista__fila">
-                  <b>Pilates reformer · 18:00</b>
-                  <span class="vista__pastilla">8 de 10</span>
-                </div>
-                <span class="cupo"><span class="cupo__lleno"></span></span>
-                <div class="alumnos">
-                  @for (inicial of ['MG', 'JR', 'AF', 'CN', 'RM']; track inicial) {
-                    <span class="alumno" [class.alumno--falta]="inicial === 'CN'">{{
-                      inicial
-                    }}</span>
-                  }
-                  <span class="alumnos__mas">+3</span>
-                </div>
-                <div class="vista__fila vista__fila--datos">
-                  <span>Asistencia <b>7 presentes</b></span>
-                  <span class="vista__ok"><app-icono nombre="capas" />Pase de Marta: quedan 3</span>
-                </div>
-              </div>
+          <h1 class="hero__titulo" id="hero-titulo">
+            Tu centro de kinesiología, <span class="hero__acento">en orden.</span>
+          </h1>
+          <p class="hero__bajada">
+            Turnos, recepción, historia clínica, obras sociales, clases y caja en una sola
+            aplicación, para consultorios, centros de rehabilitación y estudios.
+          </p>
+          <div class="hero__ctas">
+            <a class="btn btn--primario btn--grande" [routerLink]="rutaPrueba"
+              >Probar gratis 30 días</a
+            >
+            <a
+              class="btn btn--secundario btn--grande"
+              href="/#producto"
+              (click)="irA('producto', $event)"
+              >Ver cómo funciona</a
+            >
+          </div>
+          <ul class="hero__confianza">
+            @for (item of confianza; track item) {
+              <li><app-icono nombre="tilde" />{{ item }}</li>
             }
+          </ul>
+        </div>
 
-            <ul class="servicio__lista">
-              @for (beneficio of servicio.beneficios; track beneficio.titulo) {
-                <li class="beneficio">
-                  <span class="beneficio__icono"><app-icono [nombre]="beneficio.icono" /></span>
-                  <span>
-                    <b class="beneficio__titulo">{{ beneficio.titulo }}</b>
-                    <span class="beneficio__texto">{{ beneficio.texto }}</span>
-                  </span>
-                </li>
-              }
-            </ul>
-
-            <p class="servicio__ia"><app-icono nombre="chispa" />{{ servicio.ia }}</p>
-          </article>
-          @if ($first) {
-            <!-- Entre los dos: la misma persona, una sola ficha. -->
-            <div class="puente" aria-hidden="true">
-              <span class="puente__mas"><app-icono nombre="agregar" /></span>
-              <div class="ficha">
-                <span class="ficha__avatar">MG</span>
-                <b class="ficha__nombre">Marta Gómez</b>
-                <span class="ficha__cita ficha__cita--kine">09:00 · Kinesiología</span>
-                <span class="ficha__cita ficha__cita--actividades">18:00 · Pilates</span>
-                <span class="ficha__nota">Una sola ficha</span>
+        <!-- Mock de la aplicación: decorativo, con datos inventados. -->
+        <div class="hero__mock" aria-hidden="true">
+          <div class="ventana">
+            <div class="ventana__barra">
+              <span></span><span></span><span></span>
+              <b>akine.app/agenda</b>
+            </div>
+            <div class="ventana__cuerpo">
+              <div class="ventana__lateral">
+                <span class="ventana__logo">A</span>
+                <app-icono nombre="calendario" class="es-actual" />
+                <app-icono nombre="pacientes" />
+                <app-icono nombre="documento" />
+                <app-icono nombre="economia" />
+              </div>
+              <div class="agenda">
+                <div class="agenda__cabecera">
+                  <b>Agenda</b>
+                  <span>Martes 18 · Sede Centro</span>
+                  <span class="agenda__vista"><i class="es-actual">Día</i><i>Semana</i></span>
+                </div>
+                <div class="agenda__columnas">
+                  <div class="agenda__horas">
+                    @for (hora of horas; track hora) {
+                      <span>{{ hora }}</span>
+                    }
+                  </div>
+                  @for (columna of columnas; track columna.nombre) {
+                    <div class="agenda__columna">
+                      <div class="agenda__quien">
+                        <b>{{ columna.nombre }}</b>
+                        <span>{{ columna.rol }}</span>
+                      </div>
+                      <div class="agenda__pista">
+                        @for (turno of columna.turnos; track turno.hora) {
+                          <div
+                            class="turno"
+                            [class]="'turno turno--' + turno.estado"
+                            [style.grid-row]="turno.desde + ' / ' + turno.hasta"
+                          >
+                            <span class="turno__fila">
+                              <span>{{ turno.hora }}</span>
+                              <span class="turno__estado"
+                                ><app-icono [nombre]="iconoDeEstado[turno.estado]" />{{
+                                  etiquetaDeEstado[turno.estado]
+                                }}</span
+                              >
+                            </span>
+                            <b>{{ turno.quien }}</b>
+                            @if (turno.detalle) {
+                              <span class="turno__detalle">{{ turno.detalle }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                  <div class="agenda__ahora"><span>09:45</span></div>
+                </div>
               </div>
             </div>
-          }
-        }
-      </div>
-    </div>
-  </section>
+          </div>
 
-  <!-- Lo que tienen todos: el día de un centro, de la apertura al cierre. -->
-  <section class="seccion seccion--menta" aria-labelledby="dia-titulo">
-    <div class="envoltura">
-      <div class="seccion__encabezado">
-        <h2 class="seccion__titulo" id="dia-titulo">
-          Lo que tiene todo centro, de la apertura al cierre.
-        </h2>
-        <p class="seccion__bajada">
-          Elijas el servicio que elijas, esto viene siempre. Así se ve un día con AKINE.
-        </p>
-      </div>
-
-      <ol class="dia">
-        @for (momento of dia; track momento.hora) {
-          <li class="momento" [class.momento--ia]="momento.ia">
-            <div class="momento__arriba">
-              <span class="momento__icono"><app-icono [nombre]="momento.icono" /></span>
-              <span class="momento__hora">{{ momento.hora }}</span>
+          <div class="flotante flotante--ia">
+            <span class="flotante__icono flotante__icono--ia"><app-icono nombre="chispa" /></span>
+            <div>
+              <b>La IA detectó algo</b>
+              <span>El dolor de Lucía Benítez no baja desde la sesión 2.</span>
             </div>
-            <h3 class="momento__titulo">{{ momento.titulo }}</h3>
-            <p class="momento__texto">{{ momento.texto }}</p>
-            <span class="momento__dato" aria-hidden="true">{{ momento.dato }}</span>
-          </li>
-        }
-      </ol>
+          </div>
+          <div class="flotante flotante--cobro">
+            <span class="flotante__icono flotante__icono--ok"><app-icono nombre="tilde" /></span>
+            <div>
+              <b>Cobro registrado</b>
+              <span>Coseguro · Julián Ríos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <ul class="rasgos">
-        @for (rasgo of base; track rasgo.titulo) {
-          <li class="rasgo">
-            <span class="rasgo__icono"><app-icono [nombre]="rasgo.icono" /></span>
-            <span>
-              <b class="rasgo__titulo">{{ rasgo.titulo }}</b>
-              <span class="rasgo__texto">{{ rasgo.texto }}</span>
-            </span>
-          </li>
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- Varias sedes, una organización. -->
-  <section class="seccion seccion--blanca" id="sedes" aria-labelledby="sedes-titulo">
-    <div class="envoltura sedes">
-      <div>
-        <h2 class="seccion__titulo" id="sedes-titulo">Varias sedes, una sola organización.</h2>
-        <p class="seccion__bajada">
-          Abrir la segunda sede no es empezar de nuevo: se suma a la organización que ya tenés.
+    <!-- 3. Credibilidad -------------------------------------------------------------------->
+    <section class="franja" aria-labelledby="franja-titulo">
+      <div class="cont">
+        <p class="franja__titulo" id="franja-titulo">
+          Pensado para consultorios, centros de rehabilitación y estudios de pilates y actividades
         </p>
-        <ul class="sedes__lista">
-          @for (rasgo of sedes; track rasgo.titulo) {
-            <li class="sede-rasgo">
-              <span class="sedes__icono"><app-icono [nombre]="rasgo.icono" /></span>
-              <b>{{ rasgo.titulo }}</b>
-              <span>{{ rasgo.texto }}</span>
+        <ul class="franja__datos">
+          @for (dato of credenciales; track dato.titulo) {
+            <li>
+              <app-icono [nombre]="dato.icono" />
+              <div>
+                <b>{{ dato.titulo }}</b>
+                <span>{{ dato.texto }}</span>
+              </div>
             </li>
           }
         </ul>
       </div>
+    </section>
 
-      <app-mapa-de-sedes />
-    </div>
-  </section>
+    <!-- 4. Producto: bento ----------------------------------------------------------------->
+    <section class="sec" id="producto" aria-labelledby="producto-titulo">
+      <div class="cont">
+        <header class="sec__cabecera aparece">
+          <p class="sec__rotulo">Producto</p>
+          <h2 class="sec__titulo" id="producto-titulo" tabindex="-1">
+            Todo el día del centro, en un solo lugar
+          </h2>
+          <p class="sec__bajada">
+            Seis módulos que comparten los mismos datos: lo que carga la recepción lo ve el
+            profesional, y lo que se atiende llega solo a la caja.
+          </p>
+        </header>
 
-  <!-- La marca propia: la app con la cara de cada centro. -->
-  <section class="seccion marca" id="marca" aria-labelledby="marca-titulo">
-    <div class="envoltura marca__fila">
-      <div>
-        <h2 class="seccion__titulo" id="marca-titulo">Con la cara de tu centro.</h2>
-        <p class="seccion__bajada">
-          AKINE se viste con tu marca: tu logo y tus colores en cada pantalla, para tu equipo y para
-          la tablet que ve el paciente.
+        <div class="bento">
+          @for (modulo of modulos; track modulo.clave) {
+            <article class="celda aparece" [class]="'celda aparece celda--' + modulo.clave">
+              <div class="celda__texto">
+                <span class="celda__icono"><app-icono [nombre]="modulo.icono" /></span>
+                <h3>{{ modulo.titulo }}</h3>
+                <p>{{ modulo.texto }}</p>
+              </div>
+
+              <div class="mini" aria-hidden="true">
+                @switch (modulo.clave) {
+                  @case ('agenda') {
+                    <div class="mini-agenda">
+                      <div class="mini-agenda__dias">
+                        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span
+                        ><span>Vie</span>
+                      </div>
+                      <div class="mini-agenda__grilla">
+                        <i class="b b--ok" style="grid-area: 1 / 1 / 3 / 2"></i>
+                        <i class="b b--res" style="grid-area: 3 / 1 / 4 / 2"></i>
+                        <i class="b b--ok" style="grid-area: 2 / 2 / 4 / 3"></i>
+                        <i class="b b--esp" style="grid-area: 4 / 2 / 5 / 3"></i>
+                        <i class="b b--blo" style="grid-area: 1 / 3 / 3 / 4"></i>
+                        <i class="b b--res" style="grid-area: 3 / 3 / 5 / 4"></i>
+                        <i class="b b--ok" style="grid-area: 1 / 4 / 2 / 5"></i>
+                        <i class="b b--cla" style="grid-area: 2 / 4 / 4 / 5"></i>
+                        <i class="b b--ok" style="grid-area: 2 / 5 / 3 / 6"></i>
+                        <i class="b b--res" style="grid-area: 4 / 5 / 5 / 6"></i>
+                      </div>
+                      <p class="mini-agenda__nota">
+                        <app-icono nombre="repetir" /> 6 turnos pasados a Lic. Vera por ausencia
+                      </p>
+                    </div>
+                  }
+                  @case ('recepcion') {
+                    <ul class="mini-lista">
+                      <li><b>Julián Ríos</b><span class="est est--esp">En espera</span></li>
+                      <li><b>Ana Ferreyra</b><span class="est est--ok">Llamada</span></li>
+                      <li><b>Raúl Medina</b><span class="est est--res">Falta la orden</span></li>
+                    </ul>
+                  }
+                  @case ('historia') {
+                    <div class="mini-evo">
+                      <span>Dolor (EVA) por sesión</span>
+                      <div class="mini-evo__barras">
+                        <i style="height: 90%"></i><i style="height: 75%"></i
+                        ><i style="height: 60%"></i><i style="height: 40%"></i
+                        ><i style="height: 25%"></i>
+                      </div>
+                      <b>De 8 a 2 en cinco sesiones</b>
+                    </div>
+                  }
+                  @case ('obras') {
+                    <div class="mini-tabla">
+                      <div><span>Arancel</span><b>$ 12.000</b></div>
+                      <div><span>Paga la obra social</span><b>$ 9.500</b></div>
+                      <div class="mini-tabla__total"><span>Coseguro</span><b>$ 2.500</b></div>
+                      <p class="mini-estados">
+                        <span class="est est--res">Pendiente</span>
+                        <app-icono nombre="flecha-derecha" />
+                        <span class="est est--esp">Presentada</span>
+                        <app-icono nombre="flecha-derecha" />
+                        <span class="est est--ok">Pagada</span>
+                      </p>
+                    </div>
+                  }
+                  @case ('clases') {
+                    <div class="mini-cupos">
+                      <div>
+                        <span>Pilates reformer</span><b>8 / 10</b>
+                        <i><i style="width: 80%"></i></i>
+                      </div>
+                      <div>
+                        <span>Yoga</span><b>12 / 15</b>
+                        <i><i style="width: 80%"></i></i>
+                      </div>
+                      <div>
+                        <span>Funcional</span><b>Completa · 2 en espera</b>
+                        <i><i style="width: 100%"></i></i>
+                      </div>
+                    </div>
+                  }
+                  @case ('caja') {
+                    <div class="mini-caja">
+                      <div><span>Efectivo</span><b>$ 84.500</b></div>
+                      <div><span>Transferencia</span><b>$ 126.000</b></div>
+                      <p><app-icono nombre="tilde" /> Caja cerrada sin diferencias</p>
+                    </div>
+                  }
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Flujo --------------------------------------------------------------------------->
+    <section class="sec sec--banda" aria-labelledby="flujo-titulo">
+      <div class="cont">
+        <header class="sec__cabecera aparece">
+          <p class="sec__rotulo">Cómo se conecta</p>
+          <h2 class="sec__titulo" id="flujo-titulo">Un turno, de punta a punta</h2>
+          <p class="sec__bajada">
+            Nadie vuelve a cargar lo mismo: cada paso usa lo que dejó el anterior.
+          </p>
+        </header>
+        <ol class="flujo">
+          @for (paso of pasos; track paso.titulo; let i = $index) {
+            <li class="flujo__paso aparece">
+              <span class="flujo__icono"><app-icono [nombre]="paso.icono" /></span>
+              <span class="flujo__numero">Paso {{ i + 1 }}</span>
+              <h3>{{ paso.titulo }}</h3>
+              <p>{{ paso.texto }}</p>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+
+    <!-- 6. IA ------------------------------------------------------------------------------>
+    <section class="sec sec--oscura" id="ia" aria-labelledby="ia-titulo">
+      <div class="cont ia">
+        <div class="ia__texto aparece">
+          <p class="sec__rotulo sec__rotulo--ia">
+            <app-icono nombre="chispa" /> Inteligencia artificial
+          </p>
+          <h2 class="sec__titulo" id="ia-titulo" tabindex="-1">
+            Preguntale a tu centro lo que quieras
+          </h2>
+          <p class="sec__bajada">
+            La IA lee tu agenda, tus pacientes y tu caja, y te avisa qué conviene mirar. Responde y
+            propone; decidís vos.
+          </p>
+          <ul class="ia__capacidades">
+            @for (capacidad of capacidades; track capacidad.titulo) {
+              <li>
+                <span class="ia__icono"><app-icono [nombre]="capacidad.icono" /></span>
+                <div>
+                  <b>{{ capacidad.titulo }}</b>
+                  <span>{{ capacidad.texto }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+          <p class="ia__nota">
+            Add-on disponible en todos los planes. Los datos de tu centro no se comparten con otros
+            centros.
+          </p>
+        </div>
+
+        <div class="chat aparece" aria-hidden="true">
+          <div class="chat__cabecera">
+            <span class="chat__punto"></span><b>Asistente de AKINE</b><span>Sede Centro</span>
+          </div>
+          <div class="chat__mensajes">
+            <p class="chat__pregunta">{{ preguntasDeIa[0] }}</p>
+            <div class="chat__respuesta">
+              <p>3 pacientes con el plan en curso no volvieron:</p>
+              <ul>
+                @for (fila of respuestaDeIa; track fila.paciente) {
+                  <li>
+                    <b>{{ fila.paciente }}</b><span>{{ fila.dato }}</span>
+                  </li>
+                }
+              </ul>
+              <span class="chat__fuente">Fuente: sesiones cerradas y planes de tratamiento</span>
+            </div>
+            <p class="chat__pregunta">{{ preguntasDeIa[1] }}</p>
+            <div class="chat__respuesta chat__respuesta--corta">
+              <p><b>$ 1.284.000</b> en 4 obras sociales. La mayor, con el 46 %.</p>
+            </div>
+          </div>
+          <div class="chat__entrada">
+            <span>Escribí tu pregunta…</span><app-icono nombre="microfono" /><app-icono
+              nombre="avion"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Servicios ----------------------------------------------------------------------->
+    <section class="sec sec--banda" aria-labelledby="servicios-titulo">
+      <div class="cont">
+        <header class="sec__cabecera aparece">
+          <p class="sec__rotulo">Servicios</p>
+          <h2 class="sec__titulo" id="servicios-titulo">Contratás lo que tu centro usa</h2>
+          <p class="sec__bajada">
+            Dos servicios que se combinan: uno solo o los dos, con las mismas personas, la misma
+            agenda y la misma caja.
+          </p>
+        </header>
+        <div class="servicios">
+          @for (servicio of serviciosDelCentro; track servicio.titulo) {
+            <article class="servicio aparece">
+              <span class="celda__icono"><app-icono [nombre]="servicio.icono" /></span>
+              <h3>{{ servicio.titulo }}</h3>
+              <p>{{ servicio.para }}</p>
+              <ul>
+                @for (punto of servicio.puntos; track punto) {
+                  <li><app-icono nombre="tilde" />{{ punto }}</li>
+                }
+              </ul>
+            </article>
+          }
+          <article class="servicio servicio--ia aparece">
+            <span class="celda__icono celda__icono--ia"><app-icono nombre="chispa" /></span>
+            <div>
+              <h3>IA, como adicional</h3>
+              <p>
+                Se suma a cualquier servicio y a cualquier plan: asistente de datos, avisos de
+                evolución y dictado por voz.
+              </p>
+            </div>
+            <a class="btn btn--secundario" href="/#ia" (click)="irA('ia', $event)">Ver la IA</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Planes -------------------------------------------------------------------------->
+    <section class="sec" id="planes" aria-labelledby="planes-titulo">
+      <div class="cont">
+        <header class="sec__cabecera sec__cabecera--centro aparece">
+          <p class="sec__rotulo">Planes</p>
+          <h2 class="sec__titulo" id="planes-titulo" tabindex="-1">
+            Un plan según el tamaño de tu centro
+          </h2>
+          <p class="sec__bajada">
+            Los tres planes traen lo mismo; cambian las sedes, los profesionales y los pacientes.
+          </p>
+        </header>
+
+        <div class="armador aparece">
+          <fieldset class="armador__grupo">
+            <legend>Servicios</legend>
+            <div class="seg">
+              @for (opcion of opcionesDeServicios; track opcion.valor) {
+                <label class="seg__opcion">
+                  <input
+                    type="radio"
+                    name="lp-servicios"
+                    [value]="opcion.valor"
+                    [checked]="servicios() === opcion.valor"
+                    (change)="elegirServicios(opcion.valor)"
+                  />
+                  <span>{{ opcion.etiqueta }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset class="armador__grupo">
+            <legend>Forma de pago</legend>
+            <div class="seg">
+              @for (opcion of opcionesDeMeses(); track opcion.valor) {
+                <label class="seg__opcion">
+                  <input
+                    type="radio"
+                    name="lp-meses"
+                    [value]="opcion.valor"
+                    [checked]="meses() === opcion.valor"
+                    (change)="elegirMeses(opcion.valor)"
+                  />
+                  <span
+                    >{{ opcion.etiqueta }}
+                    @if (opcion.descuento) {
+                      <em>{{ opcion.descuento }}</em>
+                    }
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <label class="armador__ia">
+            <input type="checkbox" [checked]="conIa()" (change)="alternarIa()" />
+            <span class="armador__interruptor" aria-hidden="true"></span>
+            <span>
+              <b>Sumar IA</b>
+              @if (precioDeLaIa(); as precio) {
+                <small>+{{ precio }} por mes</small>
+              }
+            </span>
+          </label>
+        </div>
+
+        <div class="planes" aria-live="polite">
+          @for (plan of planes(); track plan.codigo) {
+            <article class="plan aparece" [class.plan--destacado]="plan.destacado">
+              @if (plan.destacado) {
+                <span class="plan__insignia">Más elegido</span>
+              }
+              <div class="plan__cabeza">
+                <h3>{{ plan.nombre }}</h3>
+                <p class="plan__para">{{ plan.paraQuien }}</p>
+
+                <div class="plan__precio">
+                  @if (plan.mensual) {
+                    <p>
+                      <b>{{ plan.mensual }}</b><span>por mes</span>
+                    </p>
+                    @if (plan.total) {
+                      <small
+                        >{{ plan.total }} en total
+                        @if (plan.descuento) {
+                          · {{ plan.descuento }} % de descuento
+                        }
+                      </small>
+                    } @else {
+                      <small>IVA incluido</small>
+                    }
+                    @if (plan.enPesos) {
+                      <small>≈ {{ plan.enPesos }} en pesos, al cambio de hoy</small>
+                    }
+                  } @else {
+                    <p><b class="plan__consulta">Consultanos</b></p>
+                    <small>Te pasamos el precio para tu centro.</small>
+                  }
+                </div>
+
+                <div class="plan__acciones">
+                  <a
+                    class="btn btn--primario btn--grande btn--ancho"
+                    [routerLink]="rutaPrueba"
+                    [queryParams]="plan.prueba"
+                    >Probar gratis 30 días</a
+                  >
+                  @if (plan.compra; as compra) {
+                    <a
+                      class="btn btn--comprar btn--grande btn--ancho"
+                      [routerLink]="rutaComprar"
+                      [queryParams]="compra"
+                      >Comprar ahora <app-icono nombre="flecha-derecha"
+                    /></a>
+                  }
+                </div>
+              </div>
+
+              <div class="plan__lista">
+                <ul class="plan__topes">
+                  @for (tope of plan.topes; track tope) {
+                    <li><app-icono nombre="tilde" />{{ tope }}</li>
+                  }
+                </ul>
+                <ul class="plan__incluye">
+                  @for (fila of incluye(); track fila) {
+                    <li><app-icono nombre="tilde" />{{ fila }}</li>
+                  }
+                </ul>
+              </div>
+            </article>
+          }
+        </div>
+
+        <p class="planes__leyenda">
+          Precios en dólares, con IVA. Se cobra en pesos vía Mercado Pago, al tipo de cambio vigente
+          al momento del pago.
         </p>
-        <ul class="marca__lista">
-          <li>
-            <span class="marca__icono"><app-icono nombre="preferencias" /></span
-            ><span
-              ><b>Color principal y acento</b>Los botones, la barra y los destacados con los colores
-              del centro.</span
-            >
-          </li>
-          <li>
-            <span class="marca__icono"><app-icono nombre="capas" /></span
-            ><span
-              ><b>Seis zonas a elección</b>Barra lateral, cabecera, fondo, tarjetas, pie y botón
-              secundario.</span
-            >
-          </li>
-          <li>
-            <span class="marca__icono"><app-icono nombre="organizacion" /></span
-            ><span
-              ><b>Tu logo, en claro y en oscuro</b>Uno para cada tema, para que siempre se lea
-              bien.</span
-            >
-          </li>
-          <li>
-            <span class="marca__icono"><app-icono nombre="telefono" /></span
-            ><span
-              ><b>Tus datos de contacto</b>Dirección, teléfono y redes al pie de cada
-              pantalla.</span
-            >
-          </li>
+      </div>
+    </section>
+
+    <!-- 9. Seguridad ----------------------------------------------------------------------->
+    <section class="sec sec--banda" aria-labelledby="seguridad-titulo">
+      <div class="cont">
+        <header class="sec__cabecera aparece">
+          <p class="sec__rotulo">Seguridad y confianza</p>
+          <h2 class="sec__titulo" id="seguridad-titulo">Datos de salud, tratados como tales</h2>
+        </header>
+        <ul class="seguridad">
+          @for (item of seguridad; track item.titulo) {
+            <li class="aparece">
+              <span class="celda__icono"><app-icono [nombre]="item.icono" /></span>
+              <h3>{{ item.titulo }}</h3>
+              <p>{{ item.texto }}</p>
+            </li>
+          }
         </ul>
       </div>
-      <app-muestra-de-marca />
-    </div>
-  </section>
+    </section>
 
-  <!-- Un solo bloque: se arma el plan acá y el botón lleva a /prueba, donde se piden los datos. -->
-  <section class="seccion llamado" id="prueba" aria-labelledby="prueba-titulo">
-    <div class="formas" aria-hidden="true">
-      <span class="forma forma--menta"></span>
-      <span class="forma forma--sol"></span>
-    </div>
-    <div class="envoltura">
-      <div class="seccion__encabezado">
-        <span class="llamado__sello"><app-icono nombre="chispa" />Con la IA incluida</span>
-        <h2 class="llamado__titulo" id="prueba-titulo">Armá tu plan y probalo gratis 30 días.</h2>
-        <p class="llamado__bajada">
-          El plan lo define la cantidad de sedes; los servicios y la IA se suman a cualquiera. La
-          prueba arranca con todo prendido, sin tarjeta y sin instalar nada.
-        </p>
+    <!-- 10. Preguntas ---------------------------------------------------------------------->
+    <section class="sec" id="faq" aria-labelledby="faq-titulo">
+      <div class="cont faq">
+        <header class="sec__cabecera aparece">
+          <p class="sec__rotulo">Preguntas frecuentes</p>
+          <h2 class="sec__titulo" id="faq-titulo" tabindex="-1">Lo que suelen preguntarnos</h2>
+          <p class="sec__bajada">
+            ¿Otra duda? Escribinos a
+            <a [href]="correoDeContacto">{{ contacto }}</a>.
+          </p>
+        </header>
+        <div class="faq__lista aparece">
+          @for (item of preguntas; track item.pregunta; let i = $index) {
+            <div class="faq__item" [class.faq__item--abierta]="preguntaAbierta() === i">
+              <h3>
+                <button
+                  type="button"
+                  [id]="'faq-boton-' + i"
+                  [attr.aria-expanded]="preguntaAbierta() === i"
+                  [attr.aria-controls]="'faq-panel-' + i"
+                  (click)="alternarPregunta(i)"
+                >
+                  {{ item.pregunta }}
+                  <app-icono nombre="flecha-abajo" />
+                </button>
+              </h3>
+              <div
+                class="faq__panel"
+                role="region"
+                [id]="'faq-panel-' + i"
+                [attr.aria-labelledby]="'faq-boton-' + i"
+                [hidden]="preguntaAbierta() !== i"
+              >
+                <p>{{ item.respuesta }}</p>
+              </div>
+            </div>
+          }
+        </div>
       </div>
-      <app-armador-de-plan />
-    </div>
-  </section>
+    </section>
 
-  <section class="seccion seccion--blanca" id="preguntas" aria-labelledby="preguntas-titulo">
-    <div class="envoltura preguntas">
-      <h2 class="seccion__titulo" id="preguntas-titulo">Preguntas frecuentes.</h2>
-      <div class="preguntas__lista">
-        @for (item of preguntas; track item.pregunta) {
-          <details class="pregunta">
-            <summary>
-              <app-icono nombre="flecha-abajo" />
-              {{ item.pregunta }}
-            </summary>
-            <p>{{ item.respuesta }}</p>
-          </details>
+    <!-- 11. Cierre ------------------------------------------------------------------------->
+    <section class="cierre" aria-labelledby="cierre-titulo">
+      <div class="cont cierre__caja aparece">
+        <h2 id="cierre-titulo">Empezá con tu centro esta semana</h2>
+        <p>30 días gratis, con tu centro ya configurado. Sin tarjeta.</p>
+        <div class="cierre__ctas">
+          <a class="btn btn--claro btn--grande" [routerLink]="rutaPrueba">Probar gratis</a>
+          <a class="btn btn--contorno-claro btn--grande" [href]="correoDeContacto"
+            >Hablar con nosotros</a
+          >
+        </div>
+        @if (compraEnLinea()) {
+          <p class="cierre__comprar">
+            ¿Ya lo decidiste?
+            <a href="/#planes" (click)="irA('planes', $event)"
+              >Elegí tu plan y compralo en línea <app-icono nombre="flecha-derecha"
+            /></a>
+          </p>
         }
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <app-pie-de-landing />
+  <!-- 12. Pie ------------------------------------------------------------------------------>
+  <footer class="pie">
+    <div class="cont pie__grilla">
+      <div class="pie__marca">
+        <span class="logo logo--claro">
+          <span class="logo__marca" aria-hidden="true">A</span>
+          <span class="logo__nombre">AKINE</span>
+        </span>
+        <p>Gestión para centros de kinesiología, rehabilitación y actividades.</p>
+      </div>
+      <nav aria-label="Producto">
+        <h2>Producto</h2>
+        <a href="/#producto" (click)="irA('producto', $event)">Módulos</a>
+        <a href="/#ia" (click)="irA('ia', $event)">Inteligencia artificial</a>
+        <a href="/#planes" (click)="irA('planes', $event)">Planes</a>
+      </nav>
+      <nav aria-label="Recursos">
+        <h2>Recursos</h2>
+        <a href="/#faq" (click)="irA('faq', $event)">Preguntas frecuentes</a>
+        <a [href]="correoDeContacto">{{ contacto }}</a>
+        <a [routerLink]="rutaLogin">Ingresar</a>
+      </nav>
+      <nav aria-label="Legal">
+        <h2>Legal</h2>
+        <a [routerLink]="rutaTerminos">Términos y condiciones</a>
+        <a [routerLink]="rutaPrivacidad">Política de privacidad</a>
+      </nav>
+    </div>
+    <div class="cont pie__base">
+      <span>© {{ anio }} AKINE</span>
+    </div>
+  </footer>
 </div>

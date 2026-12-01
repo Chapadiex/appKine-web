@@ -23,6 +23,7 @@ import { Escala } from '../../../../shared/components/escala/escala';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
 
+import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { ClinicalApi } from '../../services/clinical-api';
 import { MedicionesDeSesion } from '../../components/mediciones-de-sesion/mediciones-de-sesion';
 import { TratamientosDeSesion } from '../../components/tratamientos-de-sesion/tratamientos-de-sesion';
@@ -216,6 +217,7 @@ const ESPERA_AUTOSAVE = 1_500;
     Escala,
     Segmentado,
     TextoOpcional,
+    DocumentosDePrestacion,
   ],
   templateUrl: './atencion-page.html',
   styleUrls: ['../../atencion.css', './atencion-pestanas.css'],

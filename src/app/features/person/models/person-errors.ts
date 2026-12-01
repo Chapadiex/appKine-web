@@ -56,6 +56,10 @@ export type CausaPersona =
    * vez de dejar el conflicto como un callejon.
    */
   | 'sin-perfil-paciente'
+  /** 409 plan-limit-exceeded (MAX_PACIENTES): el plan no admite mas pacientes activos. */
+  | 'tope-de-pacientes'
+  /** 409 plan-limit-exceeded con otro tope del plan (o sin `limitCode`). */
+  | 'tope-del-plan'
   /**
    * 400 archivo-no-aceptado: el tipo real o el tamano del archivo.
    *
@@ -235,6 +239,12 @@ const MENSAJE_CONCURRENCIA =
   'para no pisar los suyos. Volvimos a leer los datos actuales: revisalos y confirma de nuevo si ' +
   'seguis queriendo el cambio.';
 
+const MENSAJE_TOPE_DE_PACIENTES =
+  'Tu plan no permite más pacientes activos. Para sumar más necesitás cambiar a un plan mayor.';
+
+const MENSAJE_TOPE_DEL_PLAN =
+  'Llegaste a un tope de tu plan. Para seguir necesitás cambiar a un plan mayor.';
+
 const MENSAJE_SUSCRIPCION_SUSPENDIDA =
   'La suscripción de la organización esta suspendida, así que no se pueden registrar cambios. Se ' +
   'resuelve desde la pantalla de suscripción.';
@@ -373,6 +383,11 @@ export function traducirErrorPersona(error: unknown): ErrorPersona {
   switch (error.problemType) {
     case 'missing-tenant-context':
       return base(MENSAJE_SIN_CONTEXTO, 'sin-contexto');
+    case 'plan-limit-exceeded':
+      // Sólo MAX_PACIENTES es "más pacientes activos"; otro tope lleva el texto general.
+      return error.extension('limitCode') === 'MAX_PACIENTES'
+        ? base(MENSAJE_TOPE_DE_PACIENTES, 'tope-de-pacientes')
+        : base(MENSAJE_TOPE_DEL_PLAN, 'tope-del-plan');
     case 'subscription-suspended':
       return base(MENSAJE_SUSCRIPCION_SUSPENDIDA, 'suscripcion-suspendida');
     case 'persona-documento-taken':

@@ -460,6 +460,13 @@ Los valores están en la tabla de la Norma global (arriba) y en `src/design-syst
 `src/design-system.css` y en ningún otro lado: fuera de ese bloque no hay un solo `#rrggbb` en
 `src/`. El modo oscuro redefine solo tokens, nunca una regla de componente.
 
+> **Una excepción, desde el 29/11/2026: la landing pública.** Su paleta (petróleo, neutros con
+> tinte, violeta de IA) vive en `src/app/features/landing/landing-tokens.css`, que es la capa única
+> de `features/landing`: ninguna otra hoja de la landing lleva un `#rrggbb`. No está en
+> `design-system.css` porque la landing carga diferida y esos tokens pesaban en el bundle inicial de
+> toda la aplicación, que no los usa (el build se pasaba del tope de 460 kB). La landing va siempre
+> en claro, así que esos tokens no tienen variante oscura.
+
 **La regla del azul que actúa.** El azul de acción marca lo que se puede hacer o dónde se está, y
 nada más. Una pantalla tiene un solo botón con relleno azul; el resto va en contorno o como texto.
 

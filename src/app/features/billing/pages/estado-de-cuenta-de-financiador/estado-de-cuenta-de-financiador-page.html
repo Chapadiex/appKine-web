@@ -1,0 +1,305 @@
+@if (carga().tipo === 'cargando' && cuenta() === null) {
+  <p class="estado" role="status">Cargando el estado de cuenta…</p>
+}
+
+@if (carga(); as estado) {
+  @if (estado.tipo === 'error') {
+    <app-alerta tipo="error" titulo="No pudimos leer el estado de cuenta">
+      <p>{{ estado.mensaje }}</p>
+      <button type="button" class="boton-texto" (click)="cargar()">Reintentar</button>
+    </app-alerta>
+  }
+}
+
+@if (cuenta(); as c) {
+  <app-cabecera-de-pagina titulo="Estado de cuenta de {{ c.financiadorNombre }}">
+    <app-ayuda titulo="Sobre esta pantalla">
+      <p>
+        Cuánto le debe esta obra social al centro y desde cuándo, sumando todas las sedes. Acá se
+        registra la plata que entra: marcás las liquidaciones que paga y cuánto a cada una.
+      </p>
+      <p>
+        El pago va a la liquidación, no a cada sesión. Cuando la liquidación se cierra, cada sesión
+        queda paga por lo presentado menos lo que la obra social debitó.
+      </p>
+    </app-ayuda>
+    <div cabeceraAcciones>
+      <a class="boton boton--secundario" routerLink="/presentaciones">Ver las liquidaciones</a>
+    </div>
+  </app-cabecera-de-pagina>
+
+  <dl class="cifras">
+    <div>
+      <dt>Sin presentar</dt>
+      <dd>
+        {{ c.prestacionesSinPresentar }}
+        {{ c.prestacionesSinPresentar === 1 ? 'prestación' : 'prestaciones' }}
+        @if ((c.prestacionesSinPresentar ?? 0) > 0) {
+          <span class="celda-secundaria importe">{{ importe(c.sinPresentar) }}</span>
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Presentado</dt>
+      <dd class="importe">{{ importe(c.totalPresentado) }}</dd>
+    </div>
+    <div>
+      <dt>Debitado</dt>
+      <dd class="importe">{{ importe(c.totalDebitado) }}</dd>
+    </div>
+    <div>
+      <dt>Retenido</dt>
+      <dd class="importe">{{ importe(c.totalRetenido) }}</dd>
+    </div>
+    <div>
+      <dt>Cobrado</dt>
+      <dd class="importe">{{ importe(c.totalCobrado) }}</dd>
+    </div>
+    <div>
+      <dt>Saldo a cobrar</dt>
+      <dd class="importe">{{ importe(c.saldo) }}</dd>
+    </div>
+  </dl>
+
+  <!-- ============================ Antigüedad ============================ -->
+
+  <section class="tarjeta" aria-labelledby="titulo-antiguedad">
+    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+      <h2 id="titulo-antiguedad">Desde cuándo lo debe</h2>
+      <app-ayuda titulo="Desde cuándo lo debe">
+        <p>
+          El saldo a cobrar repartido según los días que pasaron desde que se presentó cada
+          liquidación.
+        </p>
+      </app-ayuda>
+    </div>
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla de antigüedad del saldo">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Presentada hace</th>
+            <th scope="col" class="importe">Liquidaciones</th>
+            <th scope="col" class="importe">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tramo of c.antiguedad; track tramo.tramo) {
+            <tr>
+              <th scope="row">{{ tramoEnPalabras(tramo.tramo) }}</th>
+              <td class="importe">{{ tramo.liquidaciones }}</td>
+              <td class="importe">{{ importe(tramo.saldo) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================ Liquidaciones con saldo e ingreso ============================ -->
+
+  <section class="tarjeta" aria-labelledby="titulo-con-saldo">
+    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+      <h2 id="titulo-con-saldo">Liquidaciones con saldo</h2>
+      <app-ayuda titulo="Registrar un ingreso">
+        <p>
+          Marcá las liquidaciones que paga la transferencia. Al marcar una se propone todo su saldo;
+          si el pago fue parcial, corregí el importe. El total del ingreso es la suma.
+        </p>
+        <p>
+          Si la obra social pagó menos porque retuvo impuestos o descontó gastos, eso se carga en la
+          liquidación, como retención o descuento.
+        </p>
+      </app-ayuda>
+    </div>
+
+    @if (liquidaciones().length === 0) {
+      <app-estado-vacio
+        titulo="No hay liquidaciones presentadas con saldo"
+        texto="Todo lo presentado a esta obra social está cobrado o explicado."
+      />
+    } @else {
+      <form novalidate (submit)="registrarIngreso($event)">
+        <div
+          class="tabla-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Tabla de liquidaciones con saldo"
+        >
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col"><span class="visualmente-oculto">Paga esta liquidación</span></th>
+                <th scope="col">Liquidación</th>
+                <th scope="col">Presentada</th>
+                <th scope="col" class="importe">Presentado</th>
+                <th scope="col" class="importe">Ya explicado</th>
+                <th scope="col" class="importe">Saldo</th>
+                <th scope="col" class="importe">A imputar</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of liquidaciones(); track l.presentacionId) {
+                <tr [class.fila--seleccionada]="marcada(l)">
+                  <td>
+                    @if (esDeEstaSede(l)) {
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'El ingreso paga la liquidación N.º ' + l.numero"
+                        [checked]="marcada(l)"
+                        [disabled]="registrando()"
+                        (change)="alternar(l, $any($event.target).checked)"
+                      />
+                    }
+                  </td>
+                  <th scope="row">
+                    @if (esDeEstaSede(l)) {
+                      <a
+                        class="celda-principal"
+                        [routerLink]="['/presentaciones', l.presentacionId]"
+                        >N.º {{ l.numero }}</a
+                      >
+                    } @else {
+                      <span class="celda-principal">N.º {{ l.numero }}</span>
+                      <span class="celda-secundaria">De otra sede</span>
+                    }
+                    <span class="celda-secundaria">
+                      {{ fecha(l.periodoDesde) }} al {{ fecha(l.periodoHasta) }}
+                    </span>
+                  </th>
+                  <td>
+                    <span class="celda-principal">{{ antiguedad(l.diasDesdePresentada) }}</span>
+                    <span class="celda-secundaria">{{ estadoEnPalabras(l.estado) }}</span>
+                  </td>
+                  <td class="importe">{{ importe(l.totalPresentado) }}</td>
+                  <td class="importe">
+                    {{ importe((l.totalPresentado ?? 0) - (l.saldo ?? 0)) }}
+                    <span class="celda-secundaria">
+                      Cobrado {{ importe(l.totalCobrado) }}
+                      @if (l.totalDebitado) {
+                        · Debitado {{ importe(l.totalDebitado) }}
+                      }
+                      @if (l.totalRetenido) {
+                        · Retenido {{ importe(l.totalRetenido) }}
+                      }
+                    </span>
+                  </td>
+                  <td class="importe">{{ importe(l.saldo) }}</td>
+                  <td class="importe">
+                    @if (marcada(l)) {
+                      <input
+                        type="number"
+                        inputmode="decimal"
+                        min="0.01"
+                        step="0.01"
+                        class="campo-en-tabla"
+                        [attr.aria-label]="'Importe para la liquidación N.º ' + l.numero"
+                        [value]="imputado(l)"
+                        [disabled]="registrando()"
+                        (input)="cambiarImputado(l, $any($event.target).value)"
+                      />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (hayDeOtraSede()) {
+          <p class="ayuda ayuda--fija">
+            Las liquidaciones de otra sede se cobran desde esa sede: cambiá de sede arriba para
+            registrar su ingreso.
+          </p>
+        }
+
+        <h3 class="subtitulo-de-seccion">Registrar el ingreso</h3>
+        @if (errorDelIngreso(); as mensaje) {
+          <app-alerta tipo="error" titulo="No pudimos registrar el ingreso">
+            <p>{{ mensaje }}</p>
+          </app-alerta>
+        }
+        <div class="campo">
+          <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta"
+            >Total del ingreso</span
+          >
+          <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
+            importe(totalDelIngreso())
+          }}</output>
+        </div>
+        <div class="campo">
+          <label for="ingreso-medio">Medio</label>
+          <select
+            id="ingreso-medio"
+            [value]="medio()"
+            [disabled]="registrando()"
+            (change)="medio.set($any($event.target).value)"
+          >
+            @for (m of medios; track m) {
+              <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
+            }
+          </select>
+          <p class="ayuda ayuda--fija">{{ destinoDelPago(medio()) }}</p>
+        </div>
+        <div class="campo">
+          <label for="ingreso-fecha">Fecha del pago</label>
+          <input
+            id="ingreso-fecha"
+            type="date"
+            [value]="fechaPago()"
+            [disabled]="registrando()"
+            (change)="fechaPago.set($any($event.target).value)"
+          />
+        </div>
+        <div class="campo campo--3">
+          <label for="ingreso-comprobante"
+            >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
+          >
+          <input
+            id="ingreso-comprobante"
+            type="text"
+            maxlength="80"
+            [value]="comprobante()"
+            [disabled]="registrando()"
+            (input)="comprobante.set($any($event.target).value)"
+          />
+        </div>
+        <div class="acciones">
+          @if (faltante(); as falta) {
+            <p id="ingreso-faltante" class="ayuda">{{ falta }}</p>
+          }
+          <button
+            type="submit"
+            class="boton"
+            [disabled]="registrando() || faltante() !== ''"
+            [attr.aria-describedby]="faltante() !== '' ? 'ingreso-faltante' : null"
+          >
+            {{ registrando() ? 'Registrando…' : 'Registrar el ingreso' }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <!-- ============================ Últimos pagos ============================ -->
+
+  <section class="tarjeta" aria-labelledby="titulo-ultimos-pagos">
+    <h2 id="titulo-ultimos-pagos">Últimos pagos recibidos</h2>
+    @if ((c.pagos?.length ?? 0) === 0) {
+      <app-estado-vacio titulo="Todavía no entró ningún pago de esta obra social" />
+    } @else {
+      <ul class="lista-montos">
+        @for (pago of c.pagos; track pago.id) {
+          <li>
+            <span>
+              {{ fecha(pago.fechaPago) }} — {{ medioEnPalabras(pago.medio) }}
+              @if (pago.referencia) {
+                <span class="celda-secundaria">Comprobante {{ pago.referencia }}</span>
+              }
+              <span class="celda-secundaria">{{ destinoDelPago(pago.medio) }}</span>
+            </span>
+            <span class="importe">{{ importe(pago.importe) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

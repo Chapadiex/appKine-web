@@ -29,6 +29,16 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    path: 'obras-sociales/:financiadorId',
+    canActivate: [contextGuard, permissionGuard(PERMISO_COBRO_REGISTER)],
+    loadComponent: () =>
+      import('./pages/estado-de-cuenta-de-financiador/estado-de-cuenta-de-financiador-page').then(
+        (m) => m.EstadoDeCuentaDeFinanciadorPage,
+      ),
+    title: 'AKINE - Estado de cuenta de la obra social',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     path: ':presentacionId',
     canActivate: [contextGuard, permissionGuard(PERMISO_COBRO_REGISTER)],
     loadComponent: () =>

@@ -22,7 +22,7 @@ import {
 import { ImpactoDisponibilidadResponse } from '../../../api/generated/model/impacto-disponibilidad-response';
 import { CancelarTurnosEnLoteOrigenEnum } from '../../../api/generated/model/cancelar-turnos-en-lote';
 import { RecursoLibre } from '../../../api/generated/model/recurso-libre';
-import { ResultadoDeCancelacionEnLote } from '../../../api/generated/model/resultado-de-cancelacion-en-lote';
+import { AvisoAlPaciente } from '../../../api/generated/model/aviso-al-paciente';
 import { TurnoAfectadoPorDisponibilidadResponse } from '../../../api/generated/model/turno-afectado-por-disponibilidad-response';
 import { ClaseAfectadaPorCierre, clasesDelRechazo } from '../../../core/models/conflicto-de-agenda';
 import { ContextoDeTurno } from '../../../core/models/contexto-de-turno';
@@ -60,7 +60,37 @@ const RESULTADOS_DEL_LOTE: Readonly<Record<string, string>> = {
   CANCELADO: 'Cancelado',
   YA_CANCELADO: 'Ya estaba cancelado',
   RECHAZADO: 'No se canceló',
+  REASIGNADO: 'Pasado',
+  NO_PASADO: 'No se pudo pasar',
 };
+
+/** Valor del selector de destino que deja elegir al sistema entre todos los demas profesionales. */
+const CUALQUIERA = 'CUALQUIERA';
+
+/** Lo que el lote dejo en una fila, venga de cancelar o de pasar a otro profesional. */
+interface ResultadoDeFila {
+  readonly resultado: string;
+  readonly problemType?: string;
+  readonly detalle?: string;
+  readonly aviso?: AvisoAlPaciente;
+  /** Con quien quedo el turno. Solo al pasarlo. */
+  readonly profesionalId?: number;
+}
+
+type AccionDeLote = 'pasar' | 'cancelar';
+
+function resumenDeReasignacion(pasados: number, sinLugar: number, rechazados: number): string {
+  const partes = [
+    `${pasados === 1 ? '1 turno pasado' : `${pasados} turnos pasados`} a otro profesional`,
+  ];
+  if (sinLugar > 0) {
+    partes.push(`${sinLugar} sin lugar (nadie más puede a esa hora: movelos de hora o cancelalos)`);
+  }
+  if (rechazados > 0) {
+    partes.push(`${rechazados} no se pudieron pasar`);
+  }
+  return `${partes.join('; ')}.`;
+}
 
 /**
  * Bloquear la agenda sin dejar turnos en conflicto en silencio (TURNO.md §22, TURNO - Tecnico §34 y
@@ -156,8 +186,32 @@ export class BloqueoDeAgendaPanel implements OnInit {
   protected readonly motivoDeLote = signal<string>(MOTIVOS_DE_CANCELACION[0]);
   protected readonly notaDeLote = signal('');
   protected readonly origenDeLote = signal<string>('INSTITUCION');
-  protected readonly resultadosDelLote = signal<ReadonlyMap<number, ResultadoDeCancelacionEnLote>>(
-    new Map(),
+  protected readonly resultadosDelLote = signal<ReadonlyMap<number, ResultadoDeFila>>(new Map());
+  /** Que se hace con los elegidos (RQ-CAL-01). Pasar a otro profesional va primero: conserva el turno. */
+  protected readonly accionDeLote = signal<AccionDeLote>('pasar');
+  protected readonly CUALQUIERA = CUALQUIERA;
+  protected readonly destinoDeLote = signal<string>(CUALQUIERA);
+  /** A quien se le puede pasar: todos menos el que falta. Con la sede entera cerrada no hay nadie. */
+  protected readonly destinosPosibles = computed(() => {
+    const alcance = this.alcance();
+    return alcance === TODA_LA_SEDE
+      ? []
+      : this.todosLosProfesionales().filter((profesional) => String(profesional.id) !== alcance);
+  });
+  /** Pasar turnos a otro pide gestion de la sede: con alcance propio el backend lo rechaza item por item. */
+  protected readonly puedePasar = computed(
+    () => !this.soloPropio() && this.destinosPosibles().length > 0,
+  );
+  protected readonly accionEfectiva = computed<AccionDeLote>(() =>
+    this.puedePasar() ? this.accionDeLote() : 'cancelar',
+  );
+  /** Los que hay que llamar: se cancelo o se movio su turno y no tienen correo (RQ-CAL-02). */
+  protected readonly sinCorreo = computed(
+    () =>
+      [...this.resultadosDelLote().values()].filter((r) => r.aviso?.estado === 'SIN_CORREO').length,
+  );
+  protected readonly hayAvisos = computed(() =>
+    [...this.resultadosDelLote().values()].some((r) => r.aviso !== undefined),
   );
   protected readonly resumenDelLote = signal('');
   protected readonly faltaNotaDeLote = computed(
@@ -470,14 +524,17 @@ export class BloqueoDeAgendaPanel implements OnInit {
       .subscribe({
         next: (lote) => {
           this.cancelandoEnLote.set(false);
-          const resultados = new Map(this.resultadosDelLote());
-          for (const r of lote.resultados ?? []) {
-            if (r.turnoId !== undefined) {
-              resultados.set(r.turnoId, r);
-            }
-          }
-          this.resultadosDelLote.set(resultados);
-          this.seleccion.set(new Set());
+          this.anotarResultados(
+            (lote.resultados ?? []).map((r) => [
+              r.turnoId,
+              {
+                resultado: r.resultado ?? '',
+                problemType: r.problemType,
+                detalle: r.detalle,
+                aviso: r.aviso,
+              },
+            ]),
+          );
           const cancelados = lote.cancelados ?? 0;
           const rechazados = lote.rechazados ?? 0;
           this.resumenDelLote.set(
@@ -495,15 +552,116 @@ export class BloqueoDeAgendaPanel implements OnInit {
       });
   }
 
+  /**
+   * Pasa los elegidos a otro profesional, a la misma hora (RQ-CAL-01). Con "Cualquiera con lugar" van
+   * todos los demas como candidatos, en el orden de la lista; el servidor deja cada turno con el primero
+   * que atiende ese servicio y esta libre. Uno sin lugar no se toca: queda en la lista para resolverlo.
+   */
+  protected pasarSeleccionados(): void {
+    const consultorioId = this.tenant.consultorioId();
+    const ids = [...this.seleccion()];
+    const destino = this.destinoDeLote();
+    const candidatos =
+      destino === CUALQUIERA
+        ? this.destinosPosibles().map((profesional) => profesional.id ?? 0)
+        : [Number(destino)];
+    if (
+      consultorioId === null ||
+      ids.length === 0 ||
+      this.faltaNotaDeLote() ||
+      candidatos.length === 0
+    ) {
+      return;
+    }
+    const nota = this.notaDeLote().trim();
+    const motivo = nota === '' ? this.motivoDeLote() : `${this.motivoDeLote()}: ${nota}`;
+    this.cancelandoEnLote.set(true);
+    this.rechazo.set(null);
+    forkJoin(ids.map((id) => this.api.verTurno(consultorioId, id)))
+      .pipe(
+        map((turnos) =>
+          turnos.map((turno) => ({ turnoId: turno.id ?? 0, expectedVersion: turno.version ?? 0 })),
+        ),
+        switchMap((items) =>
+          this.api.reasignarEnLote(consultorioId, {
+            items,
+            profesionalesDestino: candidatos.slice(0, 20),
+            motivo,
+          }),
+        ),
+      )
+      .subscribe({
+        next: (lote) => {
+          this.cancelandoEnLote.set(false);
+          // Un turno sin lugar no se anota: sigue elegible, para cancelarlo o probar con otro.
+          this.anotarResultados(
+            (lote.resultados ?? [])
+              .filter((r) => r.resultado !== 'SIN_LUGAR')
+              .map((r) => [
+                r.turnoId,
+                {
+                  resultado: r.resultado === 'RECHAZADO' ? 'NO_PASADO' : (r.resultado ?? ''),
+                  problemType: r.problemType,
+                  detalle: r.detalle,
+                  aviso: r.aviso,
+                  profesionalId: r.turno?.profesionalId,
+                },
+              ]),
+          );
+          this.resumenDelLote.set(
+            resumenDeReasignacion(lote.reasignados ?? 0, lote.sinLugar ?? 0, lote.rechazados ?? 0),
+          );
+          if ((lote.reasignados ?? 0) > 0) {
+            this.flujo.notificarCambio();
+          }
+        },
+        error: (error: unknown) => {
+          this.cancelandoEnLote.set(false);
+          this.rechazo.set(this.traducir(error));
+        },
+      });
+  }
+
+  private anotarResultados(
+    nuevos: readonly (readonly [number | undefined, ResultadoDeFila])[],
+  ): void {
+    const resultados = new Map(this.resultadosDelLote());
+    for (const [turnoId, resultado] of nuevos) {
+      if (turnoId !== undefined) {
+        resultados.set(turnoId, resultado);
+      }
+    }
+    this.resultadosDelLote.set(resultados);
+    this.seleccion.set(new Set());
+  }
+
+  /** A quien avisar: correo en cola, o el telefono para llamar (RQ-CAL-02). */
+  protected avisoDe(turnoId: number | undefined): string {
+    const aviso = turnoId === undefined ? undefined : this.resultadosDelLote().get(turnoId)?.aviso;
+    if (aviso === undefined) {
+      return '';
+    }
+    if (aviso.estado === 'ENCOLADO') {
+      return 'Correo enviado';
+    }
+    return aviso.telefono ? `Sin correo · llamar al ${aviso.telefono}` : 'Sin correo ni teléfono';
+  }
+
   protected resultadoDe(turnoId: number | undefined): string {
     const resultado = turnoId === undefined ? undefined : this.resultadosDelLote().get(turnoId);
     if (resultado === undefined) {
       return '';
     }
-    const texto = RESULTADOS_DEL_LOTE[resultado.resultado ?? ''] ?? resultado.resultado ?? '';
-    return resultado.resultado === 'RECHAZADO' && resultado.problemType === 'forbidden'
+    if (resultado.resultado === 'REASIGNADO') {
+      return resultado.profesionalId === undefined
+        ? RESULTADOS_DEL_LOTE['REASIGNADO']
+        : `Pasado a ${this.nombreDe(resultado.profesionalId)}`;
+    }
+    const texto = RESULTADOS_DEL_LOTE[resultado.resultado] ?? resultado.resultado;
+    const rechazo = resultado.resultado === 'RECHAZADO' || resultado.resultado === 'NO_PASADO';
+    return rechazo && resultado.problemType?.endsWith('forbidden')
       ? `${texto}: es de otro profesional`
-      : resultado.resultado === 'RECHAZADO' && resultado.detalle
+      : rechazo && resultado.detalle
         ? `${texto}: ${resultado.detalle}`
         : texto;
   }

@@ -50,6 +50,12 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_FEATURE_NOT_AVAILABLE = 'https://akine.app/problems/feature-not-available',
 
+    HTTPS___AKINE_APP_PROBLEMS_PRECIO_NO_DEFINIDO = 'https://akine.app/problems/precio-no-definido',
+
+    HTTPS___AKINE_APP_PROBLEMS_PAGO_NO_ADMITIDO = 'https://akine.app/problems/pago-no-admitido',
+
+    HTTPS___AKINE_APP_PROBLEMS_PAGO_NO_DISPONIBLE = 'https://akine.app/problems/pago-no-disponible',
+
     HTTPS___AKINE_APP_PROBLEMS_PEDIDO_DE_PLAN_PENDIENTE = 'https://akine.app/problems/pedido-de-plan-pendiente',
 
     HTTPS___AKINE_APP_PROBLEMS_PEDIDO_SIN_CAMBIOS = 'https://akine.app/problems/pedido-sin-cambios',
@@ -168,6 +174,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_RECURSO_OCUPADO = 'https://akine.app/problems/recurso-ocupado',
 
+    HTTPS___AKINE_APP_PROBLEMS_SOBRETURNO_TOPE_ALCANZADO = 'https://akine.app/problems/sobreturno-tope-alcanzado',
+
     HTTPS___AKINE_APP_PROBLEMS_PLAN_SIN_SESIONES = 'https://akine.app/problems/plan-sin-sesiones',
 
     HTTPS___AKINE_APP_PROBLEMS_CONTEXTO_CLINICO_INVALIDO = 'https://akine.app/problems/contexto-clinico-invalido',
@@ -185,6 +193,8 @@ export enum ProblemType {
     HTTPS___AKINE_APP_PROBLEMS_TURNO_CON_ATENCION = 'https://akine.app/problems/turno-con-atencion',
 
     HTTPS___AKINE_APP_PROBLEMS_RECEPCION_TRANSICION_NO_PERMITIDA = 'https://akine.app/problems/recepcion-transicion-no-permitida',
+
+    HTTPS___AKINE_APP_PROBLEMS_COBRO_PREVIO_PENDIENTE = 'https://akine.app/problems/cobro-previo-pendiente',
 
     HTTPS___AKINE_APP_PROBLEMS_TURNO_NO_ATENDIBLE = 'https://akine.app/problems/turno-no-atendible',
 

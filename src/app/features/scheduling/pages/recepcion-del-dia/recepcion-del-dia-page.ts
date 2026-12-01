@@ -17,6 +17,7 @@ import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacio
 import {
   PERMISO_CLASE_READ,
   PERMISO_COBRO_REGISTER,
+  PERMISO_CONSULTORIO_MANAGE,
   PERMISO_SESION_REGISTER,
   PERMISO_TURNO_MANAGE,
 } from '../../../../core/models/permisos';
@@ -26,7 +27,13 @@ import { ETIQUETA_PESTANAS_DE_AGENDA, pestanasDeAgenda } from '../../models/pest
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PrepagoDeRecepcionEstadoEnum } from '../../../../api/generated/model/prepago-de-recepcion';
-import { Recepcion, RecepcionEstadoEnum } from '../../../../api/generated/model/recepcion';
+import {
+  Recepcion,
+  RecepcionEstadoEnum,
+  RecepcionModalidadEnum,
+} from '../../../../api/generated/model/recepcion';
+import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
+import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { TurnoDelDia, TurnoDelDiaEstadoEnum } from '../../../../api/generated/model/turno-del-dia';
 import { SchedulingApi } from '../../services/scheduling-api';
 import { CausaAgenda, ErrorAgenda, traducirErrorRecepcion } from '../../models/agenda-errors';
@@ -53,7 +60,9 @@ import {
   recepcionAbierta,
   recepcionRetirada,
   textoDeModalidad,
-  textoDePrepago,
+  CobroDeRecepcion,
+  cobroDeRecepcion,
+  importeCorto,
 } from '../../models/etiquetas-de-recepcion';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
@@ -100,7 +109,7 @@ interface AccionDeFila {
 }
 
 /** Las dos transiciones que piden un motivo antes de mandarse. */
-type TipoDePanel = 'particular' | 'anular' | 'retiro';
+type TipoDePanel = 'particular' | 'anular' | 'retiro' | 'cobro' | 'documentos';
 
 /**
  * Como se anuncia una transicion que salio bien (UX-12): aviso global con un titulo concreto y,
@@ -219,6 +228,7 @@ const CAUSAS_QUE_RELEEN: ReadonlySet<CausaAgenda> = new Set<CausaAgenda>([
     AccionesDeFila,
     FiltrosRapidos,
     PanelLateral,
+    DocumentosDePrestacion,
   ],
   templateUrl: './recepcion-del-dia-page.html',
   styleUrls: ['../../agenda.css', '../../estados-de-turno.css'],
@@ -371,11 +381,27 @@ export class RecepcionDelDiaPage {
     readonly tipo: TipoDePanel;
   } | null>(null);
 
+  /**
+   * Lo que el servidor dijo que falta cobrar al rechazar el paso a la sala de espera (409
+   * `cobro-previo-pendiente`, contrato 0.202.0): el texto ya armado para el panel.
+   */
+  protected readonly cobroQueFalta = signal('');
+  /** Motivo para pasar sin cobrar (lo autoriza quien administra la sede). */
+  protected readonly motivoSinCobro = signal('');
+  protected readonly motivoSinCobroTocado = signal(false);
+  protected readonly faltaMotivoSinCobro = computed(
+    () => this.motivoSinCobroTocado() && this.motivoSinCobro().trim() === '',
+  );
+
   /** Zona de la sede. Vacia cuando no se pudo averiguar; ver el punto 6 del encabezado. */
   protected readonly timezone = signal('');
   protected readonly zonaConocida = computed(() => this.timezone() !== '');
 
   protected readonly puedeOperar = computed(() => this.permisos.tiene(PERMISO_TURNO_MANAGE));
+  /** Quien administra la sede puede autorizar el paso a la sala de espera sin el cobro. */
+  protected readonly puedeAutorizarSinCobro = computed(() =>
+    this.permisos.tiene(PERMISO_CONSULTORIO_MANAGE),
+  );
   protected readonly puedeCobrar = computed(() => this.permisos.tiene(PERMISO_COBRO_REGISTER));
   protected readonly puedeVerClases = computed(() => this.permisos.tiene(PERMISO_CLASE_READ));
   protected readonly puedeAtender = computed(() => this.permisos.tiene(PERMISO_SESION_REGISTER));
@@ -634,23 +660,67 @@ export class RecepcionDelDiaPage {
     );
   }
 
-  protected pasarAEspera(turno: TurnoDelDia): void {
+  /**
+   * Pasa a la sala de espera. Si el centro cobra antes de atender y falta el cobro, el servidor
+   * responde 409 `cobro-previo-pendiente`: no es un error generico, se abre el panel que ofrece
+   * cobrar o, a quien administra la sede, pasar sin cobrar con un motivo.
+   */
+  protected pasarAEspera(turno: TurnoDelDia, motivoSinCobro?: string): void {
     this.transicion(
       turno,
-      (c, t) => this.api.pasarAEspera(c, t, versionDe(turno)),
+      (c, t) => this.api.pasarAEspera(c, t, versionDe(turno), motivoSinCobro),
       () => ({
         titulo: 'Pasó a la sala de espera',
         descripcion:
           `${nombre(turno)} aguarda ser llamado.` +
-          // El prepago pendiente avisa y no bloquea (DP-06): el servidor deja constancia en el
-          // evento.
-          (this.prepagoPendiente(turno)
-            ? ' Paso sin el prepago que exige la prestación; quedo registrado en la recepción.'
-            : ''),
+          (motivoSinCobro !== undefined
+            ? ' Pasó sin cobrar; el motivo quedó registrado en la recepción.'
+            : this.prepagoPendiente(turno)
+              ? ' Todavía falta cobrarle.'
+              : ''),
       }),
       'No pudimos pasar a espera',
-      () => this.pasarAEspera(turno),
+      () => this.pasarAEspera(turno, motivoSinCobro),
+      false,
+      (error) => this.faltaElCobro(turno, error),
     );
+  }
+
+  /** `true` si el rechazo fue por el cobro previo y ya se abrio el panel que lo resuelve. */
+  private faltaElCobro(turno: TurnoDelDia, error: unknown): boolean {
+    if (
+      !(error instanceof AkineHttpError) ||
+      error.problemType !== 'cobro-previo-pendiente' ||
+      this.panel() !== null
+    ) {
+      return false;
+    }
+    const moneda = error.extension('moneda');
+    const importe = importeCorto(
+      error.numeroDeExtension('importeSugerido') ?? turno.prepago?.importeSugerido,
+      typeof moneda === 'string' ? moneda : turno.prepago?.moneda,
+    );
+    const concepto = turno.prepago?.concepto === 'COSEGURO' ? 'el coseguro' : 'la atención';
+    this.cobroQueFalta.set(
+      importe === ''
+        ? `Falta cobrarle ${concepto} a ${nombre(turno)}.`
+        : `Falta cobrarle ${concepto} a ${nombre(turno)}: ${importe}.`,
+    );
+    this.motivoSinCobro.set('');
+    this.motivoSinCobroTocado.set(false);
+    this.abrirPanel(turno, 'cobro');
+    return true;
+  }
+
+  /** "Pasar sin cobrar" del panel: exige el motivo y reintenta con el. */
+  protected pasarSinCobrar(): void {
+    const abierto = this.panel();
+    const motivo = this.motivoSinCobro().trim();
+    this.motivoSinCobroTocado.set(true);
+    if (abierto === null || motivo === '') {
+      return;
+    }
+    this.pasarAEspera(abierto.turno, motivo);
   }
 
   protected llamar(turno: TurnoDelDia): void {
@@ -875,6 +945,10 @@ export class RecepcionDelDiaPage {
   }): string {
     const quien = abierto.turno.personaNombre;
     switch (abierto.tipo) {
+      case 'cobro':
+        return 'Falta cobrar antes de pasar a la sala de espera';
+      case 'documentos':
+        return `Documentos de ${quien ?? 'el paciente'}`;
       case 'particular':
         return `Atender como Particular a ${quien ?? 'el paciente'}`;
       case 'retiro':
@@ -897,18 +971,40 @@ export class RecepcionDelDiaPage {
     return reservaViva && turno.personaId !== undefined && this.prepagoPendiente(turno);
   }
 
+  /**
+   * `true` cuando cobrar es el paso que sigue en el mostrador: la llegada ya esta validada (u
+   * observada) y lo proximo seria pasar a la sala de espera. Antes de eso manda la transicion.
+   */
+  protected cobrarEsLoQueSigue(turno: TurnoDelDia): boolean {
+    const estado: string | undefined = turno.recepcion?.estado;
+    return estado === 'VALIDADA' || estado === 'OBSERVADA';
+  }
+
   protected prepagoPendiente(turno: TurnoDelDia): boolean {
     return turno.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE;
   }
 
   /**
-   * Texto del prepago de la fila. Sin recepcion vigente, un pendiente vale "si se atiende como
-   * particular"; en un turno cancelado o ausente, un registrado es un anticipo para reintegrar.
+   * `true` cuando la fila ofrece el documento de la obra social: hay una recepcion y se sabe de
+   * quien es. Verlo no pide permiso de gestion; adjuntar y quitar, si.
    */
-  protected textoDePrepago(turno: TurnoDelDia): string {
-    return textoDePrepago(turno.prepago, {
+  protected admiteDocumentos(turno: TurnoDelDia): boolean {
+    return turno.recepcion !== undefined && turno.personaId !== undefined;
+  }
+
+  protected conCobertura(turno: TurnoDelDia): boolean {
+    return turno.recepcion?.modalidad === RecepcionModalidadEnum.COBERTURA;
+  }
+
+  /**
+   * El cobro de la fila: lo que falta cobrar (coseguro o particular, con su importe) o lo cobrado.
+   * Sin recepcion vigente, un pendiente particular vale "si se atiende como particular".
+   */
+  protected cobroDe(turno: TurnoDelDia): CobroDeRecepcion | null {
+    return cobroDeRecepcion(turno.prepago, {
       // Una RETIRADO no esta abierta, pero la llegada consta: el prepago no es "antes del check-in".
       antesDelCheckin: !llegadaVigente(turno.recepcion),
+      yaPasoAEspera: ['EN_ESPERA', 'LLAMADA'].includes(turno.recepcion?.estado ?? ''),
       turnoCaido:
         turno.estado === TurnoDelDiaEstadoEnum.CANCELADO ||
         turno.estado === TurnoDelDiaEstadoEnum.AUSENTE,
@@ -969,6 +1065,8 @@ export class RecepcionDelDiaPage {
     tituloDelError: string,
     reintentar: (() => void) | null = null,
     releerTurno = false,
+    /** Un rechazo que la pantalla resuelve por su cuenta: si devuelve `true`, no se avisa error. */
+    resolver: ((error: unknown) => boolean) | null = null,
   ): void {
     const consultorioId = this.tenantContext.consultorioId();
     const turnoId = turno.id;
@@ -1006,6 +1104,9 @@ export class RecepcionDelDiaPage {
       },
       error: (error: unknown) => {
         this.enVuelo.set(null);
+        if (resolver?.(error)) {
+          return;
+        }
         const traducido = traducirErrorRecepcion(error);
         const releer = CAUSAS_QUE_RELEEN.has(traducido.causa);
         if (releer) {
