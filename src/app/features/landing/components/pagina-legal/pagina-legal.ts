@@ -2,24 +2,22 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { PieDeLanding } from '../pie-de-landing/pie-de-landing';
 
 /**
  * Marco de las páginas legales de la landing: la misma cabecera mínima y el mismo pie, el título,
- * la fecha del borrador y el aviso de que el texto no está vigente. El contenido lo proyecta cada
- * página.
+ * y la fecha desde la que el texto rige. El contenido lo proyecta cada página.
  */
 @Component({
   selector: 'app-pagina-legal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Alerta, PieDeLanding],
+  imports: [RouterLink, PieDeLanding],
   templateUrl: './pagina-legal.html',
   styleUrls: ['../../landing-comun.css', './pagina-legal.css'],
 })
 export class PaginaLegal {
   readonly titulo = input.required<string>();
-  /** Fecha del borrador, tal como se lee: "19 de noviembre de 2026". */
+  /** Fecha desde la que rige el texto, tal como se lee: "19 de noviembre de 2026". */
   readonly fecha = input.required<string>();
 
   constructor() {

@@ -6,8 +6,6 @@ import { PieDeLanding } from '../components/pie-de-landing/pie-de-landing';
 import { Privacidad } from './privacidad/privacidad';
 import { Terminos } from './terminos/terminos';
 
-const AVISO = 'Borrador para revisión legal. Este texto no está vigente.';
-
 describe('páginas legales de la landing', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -17,18 +15,19 @@ describe('páginas legales de la landing', () => {
     ['Términos y condiciones', Terminos],
     ['Política de privacidad', Privacidad],
   ] as [string, Type<unknown>][])(
-    '%s: título, aviso de borrador, marcadores a completar e índice',
+    '%s: título, vigencia, datos del responsable completos e índice',
     (titulo, pagina) => {
       const fixture = TestBed.createComponent(pagina);
       fixture.detectChanges();
       const raiz = fixture.nativeElement as HTMLElement;
 
       expect(raiz.querySelector('h1')?.textContent).toContain(titulo);
-      const aviso = raiz.querySelector('app-alerta');
-      expect(aviso?.textContent).toContain(AVISO);
-      expect(aviso?.getAttribute('role')).toBe('alert');
-      expect(raiz.textContent).toContain('[Razón social]');
-      expect(raiz.textContent).toContain('[CUIT]');
+      expect(raiz.querySelector('.legal__fecha')?.textContent).toContain('Vigente desde');
+      expect(raiz.querySelector('app-alerta')).toBeNull();
+      expect(raiz.textContent).toContain('CUIT 20-31000000-7');
+      // Ningún dato queda por completar.
+      expect(raiz.querySelector('.por-completar')).toBeNull();
+      expect(raiz.textContent).not.toMatch(/\[[^\]]+\]/);
 
       // Cada entrada del índice apunta a una sección que existe en la página.
       const enlaces = [...raiz.querySelectorAll<HTMLAnchorElement>('.indice a')];

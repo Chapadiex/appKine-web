@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PaginaLegal } from '../../components/pagina-legal/pagina-legal';
 import { RUTA_TERMINOS } from '../../models/rutas-legales';
 
-/** Política de privacidad. BORRADOR para revisión legal: no es un texto vigente. */
+/** Política de privacidad. */
 @Component({
   selector: 'app-privacidad',
   changeDetection: ChangeDetectionStrategy.OnPush,
