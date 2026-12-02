@@ -51,6 +51,9 @@ export class ContratacionStore {
     return Math.max(0, Math.ceil((Date.parse(c.pruebaHasta) - Date.now()) / UN_DIA));
   });
 
+  /** El centro tiene el debito automatico autorizado (contrato 0.211.0): paga solo cada mes. */
+  readonly debitoAutorizado = computed(() => this.actual()?.debitoAutomatico === 'AUTORIZADO');
+
   /** La prueba termino y el centro quedo en solo lectura. */
   readonly pruebaVencida = computed(
     () => this.actual()?.estado === 'PRUEBA' && this.actual()?.soloLectura === true,
@@ -68,6 +71,10 @@ export class ContratacionStore {
       (situacion !== 'POR_VENCER' && situacion !== 'EN_GRACIA' && situacion !== 'SOLO_LECTURA') ||
       !c?.pagadoHasta
     ) {
+      return null;
+    }
+    // Con el debito autorizado el cobro cae solo al vencer: no se avisa "por vencer" (decision del 01/12).
+    if (situacion === 'POR_VENCER' && this.debitoAutorizado()) {
       return null;
     }
     return {

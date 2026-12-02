@@ -69,7 +69,14 @@ describe('SubscriptionPage', () => {
     tenantContext = TestBed.inject(TenantContextStore);
   });
 
-  afterEach(() => httpMock.verify());
+  // La tarjeta del debito automatico (contrato 0.211.0) pide el suyo al montarse: no es de este spec.
+  afterEach(() => {
+    httpMock
+      .match((r) => r.url.endsWith('/debito-automatico'))
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ status: 404 }, { status: 404, statusText: 'Not Found' }));
+    httpMock.verify();
+  });
 
   it('sin contexto elegido no pide nada y ofrece ir a elegirlo', () => {
     const fixture = TestBed.createComponent(SubscriptionPage);

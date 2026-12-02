@@ -1,0 +1,149 @@
+@if (disponible() && !cargando() && (debito() !== null || ofrecerAlta())) {
+  <section class="tarjeta" aria-labelledby="titulo-pago-automatico" data-testid="pago-automatico">
+    <div class="tarjeta__cabecera">
+      <h2 id="titulo-pago-automatico">Pago automático</h2>
+    </div>
+
+    <div aria-live="polite">
+      @if (error(); as e) {
+        <app-alerta tipo="error" titulo="No pudimos completar la operación">
+          <p>{{ e }}</p>
+        </app-alerta>
+      }
+    </div>
+
+    @if (debito(); as d) {
+      @switch (d.estado) {
+        @case ('PENDIENTE') {
+          <app-alerta tipo="info" [titulo]="texto.esperando">
+            <p data-testid="debito-pendiente">
+              @if (volvioSinAutorizar()) {
+                Mercado Pago todavía no nos confirmó la autorización. Puede tardar unos minutos.
+              } @else {
+                Falta que autorices el pago automático en Mercado Pago.
+              }
+            </p>
+            @if (initPointSeguro(); as url) {
+              <p class="alerta__acciones">
+                <a class="boton boton--secundario" [href]="url">Ir a Mercado Pago</a>
+              </p>
+            }
+          </app-alerta>
+        }
+        @case ('PAUSADO') {
+          <app-alerta tipo="advertencia" titulo="Pago automático pausado">
+            <p data-testid="debito-pausado">
+              Mercado Pago no está cobrando por ahora. Revisá tu cuenta de Mercado Pago, o pagá por
+              período.
+            </p>
+          </app-alerta>
+        }
+        @case ('AUTORIZADO') {
+          <p class="debito__estado" data-testid="debito-autorizado">
+            <span class="marca-estado marca-estado--activa">Activo</span>
+            Mercado Pago cobra la suscripción todos los meses a {{ d.emailPagador }}.
+          </p>
+        }
+      }
+
+      @if (d.ultimoCobroRechazado) {
+        <app-alerta tipo="error" titulo="No se pudo cobrar este mes">
+          <p data-testid="debito-rechazado">
+            Revisá el medio de pago en tu cuenta de Mercado Pago: lo va a volver a intentar.
+          </p>
+        </app-alerta>
+      }
+
+      <dl class="datos-en-filas" aria-label="Pago automático">
+        <dt>Monto por mes</dt>
+        <dd data-testid="debito-monto">{{ pesos(d.montoArs) }}</dd>
+        @if (d.montoPendienteArs) {
+          <dt>Monto nuevo</dt>
+          <dd>{{ pesos(d.montoPendienteArs) }}, desde el próximo cobro</dd>
+        }
+        @if (d.proximoCobro) {
+          <dt>Próximo cobro</dt>
+          <dd>{{ d.proximoCobro | date: 'dd/MM/yyyy' }}</dd>
+        }
+      </dl>
+      <p class="ayuda">{{ texto.ajuste }}</p>
+
+      @if (d.ultimosCobros?.length) {
+        <h3 class="debito__subtitulo">Cobros</h3>
+        <ul class="debito__cobros">
+          @for (c of d.ultimosCobros; track $index) {
+            <li>
+              <span>{{ c.fecha | date: 'dd/MM/yyyy' }}</span>
+              <span>{{ pesos(c.monto) }}</span>
+              <span class="marca-estado">{{
+                c.estado === 'APROBADO'
+                  ? 'Cobrado'
+                  : c.estado === 'RECHAZADO'
+                    ? 'Rechazado'
+                    : c.estado === 'PENDIENTE'
+                      ? 'En proceso'
+                      : 'En revisión'
+              }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (confirmandoCancelacion()) {
+        <app-alerta tipo="advertencia" titulo="¿Cancelar el pago automático?">
+          <p>Mercado Pago deja de cobrar. Lo ya pagado se mantiene hasta su fecha.</p>
+          <p class="alerta__acciones">
+            <button
+              type="button"
+              class="boton boton--peligro"
+              [disabled]="cancelando()"
+              (click)="cancelar()"
+            >
+              {{ cancelando() ? 'Cancelando…' : 'Sí, cancelar' }}
+            </button>
+            <button type="button" class="boton boton--secundario" (click)="volver()">
+              No, dejarlo activo
+            </button>
+          </p>
+        </app-alerta>
+      } @else {
+        <p class="acciones">
+          <button type="button" class="boton boton--secundario" (click)="pedirCancelacion()">
+            {{ texto.cancelar }}
+          </button>
+        </p>
+      }
+    } @else {
+      <p class="ayuda">
+        Mercado Pago cobra la suscripción todos los meses y no hace falta entrar a pagar.
+        @if (montoEstimado() !== null) {
+          Hoy serían
+          <strong data-testid="debito-estimado">≈ {{ pesos(montoEstimado()) }} por mes</strong>.
+        }
+        {{ texto.ajuste }}
+      </p>
+      <div class="campo debito__correo">
+        <label for="debito-email">Correo de tu cuenta de Mercado Pago</label>
+        <input
+          id="debito-email"
+          type="email"
+          autocomplete="email"
+          [value]="email()"
+          (input)="alEscribirEmail($event)"
+          aria-describedby="debito-email-ayuda"
+        />
+        <small id="debito-email-ayuda" class="ayuda">{{ texto.correo }}</small>
+      </div>
+      <p class="acciones">
+        <button
+          type="button"
+          class="boton"
+          [disabled]="activando() || !emailValido()"
+          (click)="activar()"
+        >
+          {{ activando() ? 'Abriendo Mercado Pago…' : texto.activar }}
+        </button>
+      </p>
+    }
+  </section>
+}

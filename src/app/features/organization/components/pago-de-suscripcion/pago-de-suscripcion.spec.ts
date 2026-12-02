@@ -10,11 +10,16 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { SessionService } from '../../../../core/services/session.service';
+import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 
 const BASE = '/api/v1/organizations/1/subscription';
 
-function crear(query: Record<string, string> = {}, session: object = {}) {
+function crear(
+  query: Record<string, string> = {},
+  session: object = {},
+  debito: object | null = null,
+) {
   TestBed.configureTestingModule({
     imports: [PagoDeSuscripcion],
     providers: [
@@ -31,18 +36,45 @@ function crear(query: Record<string, string> = {}, session: object = {}) {
         useValue: { contratacion: signal(null), recargar: () => undefined },
       },
       { provide: SessionService, useValue: session },
+      {
+        provide: PerfilPropioStore,
+        useValue: { perfil: signal(null), asegurarCargado: () => undefined },
+      },
     ],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(PagoDeSuscripcion);
   fixture.componentRef.setInput('orgId', 1);
   fixture.detectChanges();
+  // La tarjeta del debito automatico pide el suyo al montarse: sin debito vivo.
+  http
+    .match((r) => r.url === `${BASE}/debito-automatico`)
+    .forEach((r) =>
+      debito ? r.flush(debito) : r.flush({ status: 404 }, { status: 404, statusText: 'Not Found' }),
+    );
   return { http, fixture };
 }
 
 const texto = (f: { nativeElement: HTMLElement }) => f.nativeElement.textContent ?? '';
 
 describe('PagoDeSuscripcion', () => {
+  it('con el pago automático autorizado no ofrece pagar por período', () => {
+    const { http, fixture } = crear(
+      {},
+      {},
+      { referencia: 'd-1', estado: 'AUTORIZADO', montoArs: 1000 },
+    );
+    http.expectOne((r) => r.url === `${BASE}/pagos`).flush([]);
+    http
+      .expectOne((r) => r.url === `${BASE}/cotizacion`)
+      .flush({ meses: 1, mensualUsd: 1, arsPorUsd: 1000, totalUsd: 1, totalArs: 1000 });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="pago-con-debito"]')).not.toBeNull();
+    expect(texto(fixture)).not.toContain('Pagar con Mercado Pago');
+    http.verify();
+  });
+
   it('sinPreciosMuestraNoDisponible', async () => {
     const { http, fixture } = crear();
     http.expectOne((r) => r.url === `${BASE}/pagos`).flush([]);

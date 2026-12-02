@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
 import { PagosService } from '../../../../api/generated/api/pagos.service';
+import { DebitoAutomaticoResponse } from '../../../../api/generated/model/debito-automatico-response';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { PlataformaService } from '../../../../api/generated/api/plataforma.service';
 import { ListPlatformOrganizationsRequestParams } from '../../../../api/generated/api/plataforma.serviceInterface';
@@ -490,7 +491,9 @@ export class SuscripcionDeCentroPage implements OnInit {
   /** El único que se puede anular: el último vigente y cargado a mano (01/12/2026). */
   protected readonly cobroAnulable = computed(() => {
     const ultimo = this.ultimoCobro();
-    return ultimo && ultimo.origen !== 'MERCADO_PAGO' ? ultimo.id : null;
+    return ultimo && ultimo.origen !== 'MERCADO_PAGO' && ultimo.origen !== 'DEBITO_AUTOMATICO'
+      ? ultimo.id
+      : null;
   });
   protected readonly anulandoCobro = signal<number | null>(null);
   protected readonly motivoDeAnulacion = signal('');
@@ -558,6 +561,11 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly mesesACobrar = signal(1);
   protected readonly notaDeCobro = signal('');
   protected readonly registrandoCobro = signal(false);
+  /** Debito automatico vivo del centro elegido (contrato 0.211.0), o `null`. */
+  protected readonly debito = signal<DebitoAutomaticoResponse | null>(null);
+  protected readonly cancelandoDebito = signal(false);
+  protected readonly confirmandoCancelacionDebito = signal(false);
+  protected readonly errorDeDebito = signal<string | null>(null);
   protected readonly errorDeCobro = signal<string | null>(null);
   private pedidoDeCobros: Subscription | null = null;
 
@@ -755,6 +763,41 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.errorCambio.set(null);
     this.limpiarCobro();
     this.leer();
+    this.leerDebito(centro.id);
+  }
+
+  protected importe(monto: number | undefined): string {
+    return `$ ${formatearImporte(monto ?? 0)}`;
+  }
+
+  private leerDebito(orgId: number): void {
+    this.debito.set(null);
+    this.errorDeDebito.set(null);
+    this.confirmandoCancelacionDebito.set(false);
+    this.pagos.verDebitoAutomaticoDePlataforma({ orgId }).subscribe({
+      next: (d) => {
+        if (this.centro()?.id === orgId) this.debito.set(d);
+      },
+      error: () => undefined, // 404: sin debito vivo
+    });
+  }
+
+  protected cancelarDebito(): void {
+    const orgId = this.centro()?.id;
+    if (orgId === undefined || this.cancelandoDebito()) return;
+    this.cancelandoDebito.set(true);
+    this.errorDeDebito.set(null);
+    this.pagos.cancelarDebitoAutomaticoDePlataforma({ orgId }).subscribe({
+      next: () => {
+        this.cancelandoDebito.set(false);
+        this.confirmandoCancelacionDebito.set(false);
+        this.debito.set(null);
+      },
+      error: (e: unknown) => {
+        this.cancelandoDebito.set(false);
+        this.errorDeDebito.set(e instanceof Error ? e.message : 'No pudimos cancelar el débito.');
+      },
+    });
   }
 
   /** Cierra el panel: descarta la lectura en vuelo y el resultado. */
@@ -992,8 +1035,9 @@ export class SuscripcionDeCentroPage implements OnInit {
     return `${meses} · del ${this.fechaDeFin(cobro.periodoDesde)} al ${this.fechaDeFin(cobro.periodoHasta)}`;
   }
 
-  /** "Mercado Pago" o "Manual": de dónde vino el cobro. */
+  /** "Mercado Pago", "Débito automático" o "Manual": de dónde vino el cobro. */
   protected origenDeCobro(cobro: CobroDeSuscripcionResponse): string {
+    if (cobro.origen === 'DEBITO_AUTOMATICO') return 'Débito automático';
     return cobro.origen === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Manual';
   }
 

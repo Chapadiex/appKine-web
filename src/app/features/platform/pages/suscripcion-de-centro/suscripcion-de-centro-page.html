@@ -195,6 +195,15 @@
                     <span class="marca-estado" [class]="'marca-estado ' + marcaDeFila(c).clase">{{
                       marcaDeFila(c).texto
                     }}</span>
+                    @if (c.debitoConProblema) {
+                      <span class="marca-estado marca-estado--suspendida" data-testid="fila-debito"
+                        >Débito con problema</span
+                      >
+                    } @else if (c.debitoAutomatico === 'AUTORIZADO') {
+                      <span class="marca-estado marca-estado--info" data-testid="fila-debito"
+                        >Débito</span
+                      >
+                    }
                   </td>
                   <td class="tabla__acciones">
                     <button
@@ -350,6 +359,68 @@
             </dd>
           </div>
         </dl>
+        @if (debito(); as d) {
+          <div class="programado" data-testid="debito-de-centro">
+            <app-icono nombre="calendario" />
+            <p class="programado__texto">
+              <b
+                >Pago automático
+                {{
+                  d.estado === 'AUTORIZADO'
+                    ? 'activo'
+                    : d.estado === 'PAUSADO'
+                      ? 'pausado'
+                      : 'esperando autorización'
+                }}</b
+              >
+              <span class="resumen__extra"
+                >{{ importe(d.montoArs) }} por mes
+                @if (d.conProblema) {
+                  · el monto o la cancelación no se pudieron fijar en Mercado Pago
+                }
+              </span>
+            </p>
+            @if (!confirmandoCancelacionDebito()) {
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                (click)="confirmandoCancelacionDebito.set(true)"
+              >
+                Cancelar débito
+              </button>
+            }
+          </div>
+          @if (confirmandoCancelacionDebito()) {
+            <app-alerta tipo="advertencia" titulo="¿Cancelar el pago automático de este centro?">
+              <p>
+                Mercado Pago deja de cobrar y el centro tiene que volver a autorizarlo para
+                retomarlo.
+              </p>
+              <p class="alerta__acciones">
+                <button
+                  type="button"
+                  class="boton boton--peligro"
+                  [disabled]="cancelandoDebito()"
+                  (click)="cancelarDebito()"
+                >
+                  {{ cancelandoDebito() ? 'Cancelando…' : 'Sí, cancelar' }}
+                </button>
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="confirmandoCancelacionDebito.set(false)"
+                >
+                  No
+                </button>
+              </p>
+            </app-alerta>
+          }
+          @if (errorDeDebito(); as e) {
+            <app-alerta tipo="error" titulo="No pudimos cancelar el débito"
+              ><p>{{ e }}</p></app-alerta
+            >
+          }
+        }
         @if (ajustes()?.cambioProgramado; as programado) {
           <div class="programado" data-testid="cambio-programado">
             <app-icono nombre="calendario" />

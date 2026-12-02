@@ -251,6 +251,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'pago-en-curso',
   'pago-no-admitido',
   'pago-no-disponible',
+  'pago-en-curso',
   'precio-no-definido',
   'recepcion-transicion-no-permitida',
   'recurso-ocupado',

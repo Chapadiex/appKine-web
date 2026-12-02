@@ -63,6 +63,26 @@ describe('FranjaDePrueba', () => {
     expect(texto).toContain('en 5 días');
   });
 
+  it('con el pago automático autorizado no avisa por vencer, pero sí vencida', async () => {
+    expect(
+      await pintar({
+        estado: 'ACTIVA',
+        situacionDeCobro: 'POR_VENCER',
+        pagadoHasta: enDias(4.5),
+        debitoAutomatico: 'AUTORIZADO',
+      }),
+    ).toBe('');
+    TestBed.resetTestingModule();
+    expect(
+      await pintar({
+        estado: 'ACTIVA',
+        situacionDeCobro: 'EN_GRACIA',
+        pagadoHasta: enDias(-1),
+        debitoAutomatico: 'AUTORIZADO',
+      }),
+    ).toContain('Tu suscripción venció el');
+  });
+
   it('por vencer mañana y hoy', async () => {
     expect(
       await pintar({ estado: 'ACTIVA', situacionDeCobro: 'POR_VENCER', pagadoHasta: enDias(0.5) }),

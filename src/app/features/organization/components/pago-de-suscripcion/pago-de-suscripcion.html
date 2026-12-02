@@ -1,4 +1,10 @@
 @if (disponible()) {
+  <app-pago-automatico
+    [orgId]="orgId()"
+    [montoEstimado]="montoMensualEstimado()"
+    [ofrecerAlta]="!sinPrecios()"
+    (estado)="estadoDebito.set($event)"
+  />
   <section class="tarjeta" aria-labelledby="titulo-pago" data-testid="pago-de-suscripcion">
     <div class="tarjeta__cabecera">
       <h2 id="titulo-pago">Pagar la suscripción</h2>
@@ -95,7 +101,12 @@
       }
     </div>
 
-    @if (sinPrecios()) {
+    @if (debitoAutorizado()) {
+      <p class="ayuda" data-testid="pago-con-debito">
+        Con el pago automático activo no hace falta pagar por período. Para pagar varios meses
+        juntos, cancelá primero el pago automático.
+      </p>
+    } @else if (sinPrecios()) {
       <p class="estado estado--vacio" data-testid="pago-no-disponible">{{ textoSinPago }}</p>
     } @else {
       <p class="ayuda">
