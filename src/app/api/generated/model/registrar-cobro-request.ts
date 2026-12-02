@@ -14,6 +14,10 @@
  */
 export interface RegistrarCobroRequest { 
     /**
+     * Descuento aplicado, en porcentaje de 0 a 100
+     */
+    descuentoPorcentaje?: number;
+    /**
      * Meses que se cobran, de 1 a 12
      */
     meses: number;
@@ -21,5 +25,9 @@ export interface RegistrarCobroRequest {
      * Nota libre: medio de pago, comprobante. Hasta 200 caracteres
      */
     nota?: string;
+    /**
+     * Importe cobrado en dolares, IVA incluido. La consola lo sugiere con el precio vigente y el descuento; editable (01/12/2026)
+     */
+    totalUsd?: number;
 }
 

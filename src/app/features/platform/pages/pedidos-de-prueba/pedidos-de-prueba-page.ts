@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -13,7 +13,8 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
-import { Icono } from '../../../../shared/components/icono/icono';
+import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
+import { Contratado } from '../../components/contratado/contratado';
 import {
   FILAS_POR_PAGINA_INICIAL,
   Paginacion,
@@ -24,13 +25,15 @@ import { formatearInstante } from '../../../../shared/utils/instantes';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   etiquetaDeSedes,
+  PLAN_SUGERIDO,
+  nombreVisibleDePlan,
   marcaDePedido,
   serviciosDelPedido,
   serviciosEnTexto,
 } from '../../models/contratacion';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
-  PESTANAS_DE_CENTROS,
+  PESTANAS_DE_PENDIENTES,
 } from '../../models/pestanas-de-plataforma';
 import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
 
@@ -65,6 +68,7 @@ type Listado =
   selector: 'app-pedidos-de-prueba-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Contratado,
     AccionesDeFila,
     Alerta,
     Ayuda,
@@ -82,10 +86,13 @@ type Listado =
   styleUrl: './pedidos-de-prueba-page.css',
 })
 export class PedidosDePruebaPage {
+  /** Dentro de la bandeja de solicitudes: sin cabecera propia (01/12/2026). */
+  readonly incrustada = input(false);
+
   private readonly pedidosDePrueba = inject(PedidosDePruebaService);
   private readonly avisos = inject(AvisosStore);
 
-  protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
+  protected readonly pestanasDePlataforma = PESTANAS_DE_PENDIENTES;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly rutaAlta = RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA;
   protected readonly marcaDePedido = marcaDePedido;
@@ -250,5 +257,63 @@ export class PedidosDePruebaPage {
         error: (error: unknown) =>
           this.listado.set({ tipo: 'error', error: traducirErrorContratacion(error, 'lectura') }),
       });
+  }
+
+  /** "01/12/2026" y "20:42": la fecha en dos renglones (01/12/2026). */
+  protected dia(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  protected hora(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  }
+
+  /** El ícono del estado según el color de su marca: tilde, cruz, reloj o advertencia. */
+  protected iconoDeEstado(clase: string): NombreDeIcono {
+    if (clase.includes('activa')) return 'exito';
+    if (clase.includes('revocada') || clase.includes('neutra')) return 'error';
+    if (clase.includes('suspendida') || clase.includes('aviso')) return 'advertencia';
+    return 'horarios';
+  }
+
+  /** El plan que corresponde a las sedes del pedido: una → Inicial, hasta tres → Consultorio, más → Centro. */
+  protected planSugerido(sedes: string | undefined): string | undefined {
+    return sedes ? PLAN_SUGERIDO[sedes as keyof typeof PLAN_SUGERIDO] : undefined;
+  }
+
+  /** "1", "2–3" o "4+": las sedes que pidió, en la insignia de sede. */
+  protected cantidadDeSedes(sedes: string | undefined): string {
+    switch (sedes) {
+      case 'UNA':
+        return '1';
+      case 'HASTA_TRES':
+        return '2–3';
+      case 'MAS_DE_TRES':
+        return '4+';
+      default:
+        return '?';
+    }
+  }
+
+  protected globoDelPlanSugerido(sedes: string | undefined): string {
+    const plan = this.planSugerido(sedes);
+    const etiqueta = etiquetaDeSedes(sedes as Parameters<typeof etiquetaDeSedes>[0]);
+    return plan
+      ? `Plan sugerido: ${nombreVisibleDePlan(plan)}\nSedes: ${etiqueta.toLowerCase()}`
+      : 'Sin dato de sedes';
+  }
+
+  /** Los servicios que pide, en el vocabulario de las insignias. */
+  protected serviciosPedidos(pedido: { kinesiologia?: boolean; actividades?: boolean }): string[] {
+    return [
+      ...(pedido.kinesiologia ? ['KINESIOLOGIA'] : []),
+      ...(pedido.actividades ? ['ACTIVIDADES'] : []),
+    ];
   }
 }

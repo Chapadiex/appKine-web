@@ -11,7 +11,8 @@ export type ContadorDePlataforma =
   | 'pedidos-pendientes'
   | 'solicitudes-pendientes'
   | 'cambios-pendientes'
-  | 'pagos-a-revisar';
+  | 'pagos-a-revisar'
+  | 'solicitudes-de-centros';
 
 interface Contadores {
   readonly epoca: number;
@@ -90,6 +91,11 @@ export class ContadoresDePlataformaStore {
         return this.cambiosPendientes();
       case 'pagos-a-revisar':
         return this.pagosARevisar();
+      case 'solicitudes-de-centros': {
+        const pedidos = this.pedidosPendientes();
+        const cambios = this.cambiosPendientes();
+        return pedidos === null && cambios === null ? null : (pedidos ?? 0) + (cambios ?? 0);
+      }
     }
   }
 

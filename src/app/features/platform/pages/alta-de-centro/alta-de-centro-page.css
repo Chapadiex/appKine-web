@@ -285,3 +285,80 @@
 .alta__segmento:has(input:checked) app-icono {
   color: var(--color-enlace);
 }
+
+/* Contratación con insignias (01/12/2026), igual que en Centros y suscripciones. */
+.contratacion-nueva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-4) var(--esp-6);
+  margin-block: var(--esp-3) var(--esp-4);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie-sutil);
+}
+
+.contratacion-nueva__grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.contratacion-nueva__grupo + .contratacion-nueva__grupo {
+  padding-inline-start: var(--esp-6);
+  border-inline-start: var(--borde-fino) solid var(--color-borde);
+}
+
+.contratacion-nueva .elegible > input[type] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+}
+
+.elegible {
+  position: relative;
+  display: inline-flex;
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.elegible:not(:has(input:checked)) > :not(input) {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.elegible:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.alta__resumen-eleccion {
+  margin: 0 0 var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  text-align: center;
+}
+
+/* Las dos columnas a la misma altura (01/12/2026): la última tarjeta de cada lado se estira. */
+.alta {
+  align-items: stretch;
+}
+
+.alta__columna > .alta__seccion:last-child {
+  flex: 1;
+}
+
+.alta > .alta__contratacion {
+  align-self: stretch;
+}

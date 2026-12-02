@@ -9,3 +9,35 @@
   align-items: center;
   gap: var(--esp-1);
 }
+
+/* Vistas de la pantalla: registro de pagos e intentos de Mercado Pago. */
+.vistas-de-pagos {
+  display: flex;
+  gap: var(--esp-5);
+  margin-block-end: var(--esp-5);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.vistas-de-pagos__pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.vistas-de-pagos__pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-texto-fuerte);
+}
+
+.vistas-de-pagos__pestana:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}

@@ -11,17 +11,7 @@
 
   <article class="envoltura legal__cuerpo" aria-labelledby="legal-titulo">
     <h1 class="legal__titulo" id="legal-titulo">{{ titulo() }}</h1>
-    <p class="legal__fecha">Borrador del {{ fecha() }}</p>
-
-    <app-alerta
-      tipo="advertencia"
-      titulo="Borrador para revisión legal. Este texto no está vigente."
-    >
-      <p>
-        Lo publicamos para revisarlo. Los datos entre corchetes, como
-        <mark class="por-completar">[Razón social]</mark>, faltan completar.
-      </p>
-    </app-alerta>
+    <p class="legal__fecha">Vigente desde el {{ fecha() }}</p>
 
     <ng-content />
   </article>

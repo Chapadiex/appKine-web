@@ -45,20 +45,58 @@
         Busca en el nombre y en el slug del centro al apretar Enter. Vacío, lista todos.
       </p>
     </div>
-    <div class="campo barra-centros__estado">
-      <label for="suscripcion-filtro-estado">Estado</label>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-plan">Plan</label>
+      <select
+        id="suscripcion-filtro-plan"
+        [value]="filtroDePlan()"
+        (change)="filtrar('plan', $any($event.target).value)"
+      >
+        @for (o of opcionesDePlan(); track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDePlan()">
+            {{ o.etiqueta }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-servicio">Servicios</label>
+      <select
+        id="suscripcion-filtro-servicio"
+        [value]="filtroDeServicio()"
+        (change)="filtrar('servicio', $any($event.target).value)"
+      >
+        @for (o of opcionesDeServicio; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeServicio()">
+            {{ o.etiqueta }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-ia">IA</label>
+      <select
+        id="suscripcion-filtro-ia"
+        [value]="filtroDeIa()"
+        (change)="filtrar('ia', $any($event.target).value)"
+      >
+        @for (o of opcionesDeIa; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeIa()">{{ o.etiqueta }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo barra-centros__filtro">
+      <label for="suscripcion-filtro-estado">Suscripción</label>
       <select
         id="suscripcion-filtro-estado"
         [value]="filtroDeEstado()"
         (change)="cambiarEstado($any($event.target).value)"
       >
-        <option value="" [selected]="filtroDeEstado() === ''">Todos</option>
-        <option value="ACTIVA" [selected]="filtroDeEstado() === 'ACTIVA'">Activa</option>
-        <option value="PRUEBA" [selected]="filtroDeEstado() === 'PRUEBA'">En prueba</option>
-        <option value="SUSPENDIDA" [selected]="filtroDeEstado() === 'SUSPENDIDA'">
-          Suspendida
-        </option>
-        <option value="CANCELADA" [selected]="filtroDeEstado() === 'CANCELADA'">Cancelada</option>
+        @for (o of opcionesDeEstado; track o.valor) {
+          <option [value]="o.valor" [selected]="o.valor === filtroDeEstado()">
+            {{ o.etiqueta }}
+          </option>
+        }
       </select>
     </div>
     @if (paginaDeCentros(); as p) {
@@ -98,35 +136,19 @@
         <div class="tabla-scroll" tabindex="0" role="region" aria-label="Centros encontrados">
           <table class="tabla">
             <caption class="visualmente-oculto">
-              Centros de la plataforma, con su slug, el plan, los servicios, si tienen IA, el estado
-              de la suscripción, el plazo de la prueba o del período pagado y la fecha de alta.
+              Centros de la plataforma (el slug debajo del nombre), el plan, los servicios, si
+              tienen IA, el estado de la suscripción, el período y cuánto falta para que venza.
             </caption>
             <thead>
               <tr>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
-                <th
-                  scope="col"
-                  class="tabla__col--secundaria"
-                  appOrdenable
-                  [tabla]="orden"
-                  columna="slug"
-                >
-                  Slug
+                <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
+                <th scope="col" class="tabla__num" appOrdenable [tabla]="orden" columna="meses">
+                  Meses
                 </th>
-                <th scope="col">Plan</th>
-                <th scope="col">Servicios</th>
-                <th scope="col">IA</th>
-                <th scope="col">Suscripción</th>
-                <th scope="col">Plazo</th>
-                <th
-                  scope="col"
-                  class="tabla__col--secundaria"
-                  appOrdenable
-                  [tabla]="orden"
-                  columna="creadaEn"
-                >
-                  Alta
-                </th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="periodo">Período</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="vence">Vence</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>
             </thead>
@@ -135,59 +157,45 @@
                 <tr
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
+                  [class.fila--vence-pronto]="urgenciaDeFila(c) === 'pronto'"
+                  [class.fila--vence-cerca]="urgenciaDeFila(c) === 'cerca'"
                 >
-                  <th scope="row">{{ c.name }}</th>
-                  <td class="tabla__col--secundaria">{{ c.slug }}</td>
-                  <td>
-                    @let plan = planDeFila(c);
-                    <!-- Solo la sigla a la vista; el nombre va en el globo y para el lector. -->
-                    <span
-                      class="marca-plan"
-                      [class]="'marca-plan ' + plan.clase"
-                      [attr.data-globo]="plan.sigla ? plan.texto : null"
-                      [attr.tabindex]="plan.sigla ? 0 : null"
-                    >
-                      @if (plan.sigla) {
-                        <span class="marca-plan__sigla" aria-hidden="true">{{ plan.sigla }}</span>
-                        <span class="visualmente-oculto">{{ plan.texto }}</span>
-                      } @else {
-                        {{ plan.texto }}
-                      }
-                    </span>
+                  <th scope="row">
+                    {{ c.name }}
+                    <span class="centro__slug">{{ c.slug }}</span>
+                  </th>
+                  <td class="contratado">
+                    <app-contratado
+                      [planCode]="c.planCode"
+                      [planNombre]="planDeFila(c).texto"
+                      [servicios]="c.servicios ?? []"
+                      [ia]="!!c.ia"
+                      [globoDelPlan]="globoDePlanDeFila(c)"
+                    />
                   </td>
-                  <td>
-                    <span class="marcas-servicio">
-                      @for (s of marcasDeServicios(c.servicios); track s.valor) {
-                        <span
-                          class="marca-servicio"
-                          [class]="'marca-servicio marca-servicio--' + s.icono"
-                          [attr.data-globo]="s.texto"
-                          tabindex="0"
-                        >
-                          <app-icono [nombre]="s.icono" />
-                          <span class="visualmente-oculto">{{ s.texto }}</span>
-                        </span>
-                      } @empty {
-                        <span class="visualmente-oculto">Sin servicios</span>
-                      }
-                    </span>
+                  <td class="tabla__num">
+                    <b>{{ periodoDeFila(c)?.meses ?? '—' }}</b>
                   </td>
-                  <td>
-                    @if (c.ia) {
-                      <span class="marca-ia" data-globo="Adicional de IA contratado" tabindex="0"
-                        >IA</span
+                  <td class="periodo">
+                    @if (periodoDeFila(c); as periodo) {
+                      <span class="periodo__fecha">Desde {{ periodo.desde }}</span>
+                      <span class="periodo__fecha"
+                        >Hasta <b>{{ periodo.hasta }}</b></span
                       >
                     } @else {
-                      <span class="visualmente-oculto">Sin IA</span>
+                      —
                     }
+                  </td>
+                  <td>
+                    @let plazo = partesDelPlazo(plazoDeFila(c));
+                    {{ plazo.antes }}<b>{{ plazo.numero }}</b
+                    >{{ plazo.despues }}
                   </td>
                   <td>
                     <span class="marca-estado" [class]="'marca-estado ' + marcaDeFila(c).clase">{{
                       marcaDeFila(c).texto
                     }}</span>
                   </td>
-                  <td class="tabla__col--secundaria">{{ plazoDeFila(c) }}</td>
-                  <td class="tabla__col--secundaria">{{ fechaDeAlta(c) }}</td>
                   <td class="tabla__acciones">
                     <button
                       type="button"
@@ -223,8 +231,11 @@
 -->
 @if (centro(); as elegido) {
   <app-panel-lateral
+    [class.panel-vence-pronto]="urgenciaDelPanel() === 'pronto'"
+    [class.panel-vence-cerca]="urgenciaDelPanel() === 'cerca'"
     [titulo]="elegido.name ?? 'Contratación del centro'"
     [subtitulo]="elegido.slug ?? null"
+    ancho="amplio"
     (cerrar)="cerrarSuscripcion()"
   >
     @switch (estado().tipo) {
@@ -243,317 +254,693 @@
 
     @if (contratacion(); as c) {
       <!--
-        Lo vigente, de un vistazo (19/11/2026): el estado arriba y los tres datos contratados como
-        fichas. La version dejo de ser una fila: es un dato del envio y vive en la ayuda de abajo.
+        Resumen de la suscripción (01/12/2026): estado, período vigente, cuánto falta y lo
+        contratado, en una grilla de cuatro datos que se lee de un vistazo.
       -->
-      <section class="vigente" aria-label="Contratación vigente">
-        <div class="vigente__estado">
-          <span
-            data-testid="suscripcion-estado"
-            [class]="'marca-estado ' + marcaDeSuscripcion(c.estado, pruebaVencida()).clase"
-            >{{ marcaDeSuscripcion(c.estado, pruebaVencida()).texto }}</span
+      <section class="resumen" aria-label="Resumen de la suscripción">
+        <div class="resumen__cabecera">
+          <div
+            class="resumen__marcas"
+            data-testid="suscripcion-plan"
+            aria-label="Contratado"
+            role="group"
           >
-          @if (enPrueba()) {
-            <p class="vigente__nota" data-testid="suscripcion-prueba">
-              @if (pruebaVencida()) {
-                Venció el {{ fechaDeFin(c.pruebaHasta) }}: el centro está en solo lectura.
-              } @else if (dias() === 1) {
-                Queda 1 día (hasta el {{ fechaDeFin(c.pruebaHasta) }}).
-              } @else {
-                Quedan {{ dias() }} días (hasta el {{ fechaDeFin(c.pruebaHasta) }}).
-              }
-            </p>
-          } @else if (c.soloLectura) {
-            <p class="vigente__nota">
-              Solo lectura: el centro ve sus datos pero no carga nada nuevo.
-            </p>
-          }
+            <app-contratado
+              [planCode]="c.planCode"
+              [planNombre]="c.planNombre ?? nombreDePlan(c.planCode)"
+              [servicios]="c.servicios ?? []"
+              [ia]="tieneIa(c.adicionales)"
+              [mostrarSinIa]="true"
+              [globoDelPlan]="
+                globoDePlan(
+                  nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)),
+                  rotuloDeTope(c.maxSedes),
+                  rotuloDeProfesionales(c.maxProfesionales),
+                  rotuloDePacientes(c.maxPacientes)
+                )
+              "
+            />
+          </div>
+          <div class="resumen__estados">
+            <span
+              data-testid="suscripcion-estado"
+              [class]="'marca-estado ' + marcaDeSuscripcion(c.estado, pruebaVencida()).clase"
+              >{{ marcaDeSuscripcion(c.estado, pruebaVencida()).texto }}</span
+            >
+            @if (!enPrueba()) {
+              <span
+                data-testid="cobro-situacion"
+                [class]="'marca-estado ' + marcaDeCobroDelPanel().clase"
+                >{{ marcaDeCobroDelPanel().texto }}</span
+              >
+            }
+          </div>
         </div>
-        <dl class="vigente__datos">
-          <div class="vigente__dato">
-            <dt>Plan</dt>
-            <dd data-testid="suscripcion-plan">
-              {{ nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)) }} ·
-              {{ rotuloDeTope(c.maxSedes) }} · {{ rotuloDeProfesionales(c.maxProfesionales) }} ·
-              {{ rotuloDePacientes(c.maxPacientes) }}
+        <dl class="resumen__datos">
+          <div class="resumen__dato">
+            <dt>
+              <app-icono nombre="calendario" />{{ enPrueba() ? 'Prueba gratis' : 'Período pagado' }}
+            </dt>
+            <dd>
+              @if (enPrueba()) {
+                Hasta el {{ fechaDeFin(c.pruebaHasta) }}
+              } @else if (tramoVigente(); as tramo) {
+                {{ fechaDeFin(tramo.desde) }} al {{ fechaDeFin(c.pagadoHasta) }}
+                <span class="resumen__extra"
+                  >{{ tramo.meses }} {{ tramo.meses === 1 ? 'mes' : 'meses' }}</span
+                >
+              } @else if (c.pagadoHasta) {
+                Hasta el {{ fechaDeFin(c.pagadoHasta) }}
+              } @else {
+                Sin cobros
+              }
             </dd>
           </div>
-          <div class="vigente__dato">
-            <dt>Servicios</dt>
-            <dd>{{ serviciosEnTexto(c.servicios) }}</dd>
-          </div>
-          <div class="vigente__dato">
-            <dt>Adicional de IA</dt>
-            <dd>{{ tieneIa(c.adicionales) ? 'Contratado' : 'No' }}</dd>
+          <div
+            class="resumen__dato"
+            [class.resumen__dato--pronto]="urgenciaDelPanel() === 'pronto'"
+            [class.resumen__dato--cerca]="urgenciaDelPanel() === 'cerca'"
+          >
+            <dt>
+              <app-icono
+                [nombre]="
+                  urgenciaDelPanel() === 'pronto' || urgenciaDelPanel() === 'cerca'
+                    ? 'advertencia'
+                    : 'horarios'
+                "
+              />Vence
+            </dt>
+            <dd data-testid="suscripcion-prueba">
+              @if (enPrueba()) {
+                @if (pruebaVencida()) {
+                  Venció: solo lectura
+                } @else if (dias() === 1) {
+                  Queda 1 día
+                } @else {
+                  Quedan {{ dias() }} días
+                }
+              } @else if (diasParaVencer(); as d) {
+                {{ d }}
+              } @else {
+                —
+              }
+              @if (c.cierreEl && c.situacionDeCobro !== 'AL_DIA' && !enPrueba()) {
+                <span class="resumen__extra">Sin pago, cierra el {{ fechaDeFin(c.cierreEl) }}</span>
+              }
+            </dd>
           </div>
         </dl>
+        @if (ajustes()?.cambioProgramado; as programado) {
+          <div class="programado" data-testid="cambio-programado">
+            <app-icono nombre="calendario" />
+            <p class="programado__texto">
+              <b>Cambio programado desde el {{ fechaDeFin(programado.rigeDesde) }}</b>
+              <span class="resumen__extra"
+                >Plan {{ programado.planNombre ?? programado.planCode }} ·
+                {{ serviciosEnTexto(programado.servicios) }} ·
+                {{ tieneIa(programado.adicionales) ? 'con IA' : 'sin IA' }}
+                @if (programado.costo) {
+                  · costo {{ dolares(programado.costo) }}
+                }
+              </span>
+            </p>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [disabled]="cancelandoProgramado()"
+              (click)="cancelarProgramado()"
+            >
+              Cancelar
+            </button>
+          </div>
+        }
+        @if (c.soloLectura && !enPrueba()) {
+          <p class="resumen__aviso">
+            Solo lectura: el centro ve sus datos pero no carga nada nuevo.
+          </p>
+        }
       </section>
 
-      <!--
-        Cobro mensual (contrato 0.191.0): donde esta el centro respecto de su periodo pagado, el
-        registro de un pago y el historial. El pago habilita el acceso en el acto.
-      -->
-      <section class="cobro" aria-labelledby="cobro-titulo" data-testid="cobro-mensual">
+      <!-- Pestañas del panel (01/12/2026): con muchos cobros, el historial va aparte y en tabla. -->
+      <div class="pestanas-del-panel" role="tablist" aria-label="Secciones del centro">
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          [attr.aria-selected]="pestanaDelPanel() === 'suscripcion'"
+          (click)="pestanaDelPanel.set('suscripcion')"
+        >
+          Suscripción
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          data-testid="pestana-cobros"
+          [attr.aria-selected]="pestanaDelPanel() === 'cobros'"
+          (click)="verCobros()"
+        >
+          Cobros
+          @if (cobros(); as lista) {
+            <span class="pestanas-del-panel__cantidad">{{ lista.length }}</span>
+          }
+          @if (cargosPendientes() > 0) {
+            <span class="marca-estado marca-estado--suspendida">{{ textoDeCargos() }}</span>
+          }
+        </button>
+      </div>
+
+      @if (pestanaDelPanel() === 'suscripcion') {
+        <section class="cobro" aria-labelledby="cobro-titulo" data-testid="cobro-mensual">
+          <div class="titulo-de-cambio">
+            <h3 id="cobro-titulo">Registrar cobro</h3>
+            <app-ayuda titulo="Cómo se cuenta el período">
+              <p>
+                Si el centro paga antes de vencer, el período nuevo arranca al final del anterior;
+                si paga tarde, arranca hoy. En prueba, el primer cobro la pasa a contrato.
+              </p>
+              <p>
+                Vencido, el centro sigue operando 3 días; después queda en sólo lectura y a los 18
+                días se cierra el acceso.
+              </p>
+            </app-ayuda>
+          </div>
+
+          @if (editable()) {
+            <form
+              class="cobro__form formulario--libre"
+              (submit)="$event.preventDefault(); registrarCobro()"
+            >
+              @if (errorDeCobro(); as mensaje) {
+                <app-alerta tipo="error" titulo="No pudimos registrar el cobro">
+                  <p>{{ mensaje }}</p>
+                </app-alerta>
+              }
+              <div class="campo">
+                <label for="cobro-meses">Meses</label>
+                <select
+                  id="cobro-meses"
+                  [value]="mesesACobrar()"
+                  (change)="cambiarMesesACobrar(+$any($event.target).value)"
+                >
+                  @for (n of opcionesDeMeses; track n) {
+                    <option [value]="n" [selected]="n === mesesACobrar()">
+                      {{ n === 1 ? '1 mes' : n + ' meses' }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="campo">
+                <label for="cobro-descuento">Descuento</label>
+                <span class="campo-importe campo-importe--sufijo">
+                  <input
+                    id="cobro-descuento"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [value]="descuentoDelCobro()"
+                    (input)="descuentoElegido.set($any($event.target).value)"
+                  />
+                  <span class="campo-importe__sufijo" aria-hidden="true">%</span>
+                </span>
+              </div>
+              <div class="campo">
+                <label for="cobro-importe">Importe</label>
+                <span class="campo-importe">
+                  <span class="campo-importe__signo" aria-hidden="true">US$</span>
+                  <input
+                    id="cobro-importe"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.aria-describedby]="'cobro-importe-ayuda'"
+                    [value]="importeDelCobro() ?? ''"
+                    (input)="importeElegido.set($any($event.target).value)"
+                  />
+                </span>
+              </div>
+              <div class="campo cobro__nota">
+                <label for="cobro-nota">Nota <span class="opciones__regla">opcional</span></label>
+                <input
+                  id="cobro-nota"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Medio de pago, comprobante"
+                  [value]="notaDeCobro()"
+                  (input)="notaDeCobro.set($any($event.target).value)"
+                />
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  class="boton boton--secundario"
+                  data-testid="registrar-cobro"
+                  [disabled]="registrandoCobro()"
+                >
+                  @if (registrandoCobro()) {
+                    Registrando…
+                  } @else {
+                    Registrar cobro
+                  }
+                </button>
+              </div>
+              <p class="cobro__sugerido" id="cobro-importe-ayuda">
+                @if (precioMensualVigente(); as mensual) {
+                  Sugerido: {{ dolares(mensual) }} por mes × {{ mesesACobrar() }}
+                  @if (descuentoSugerido() > 0) {
+                    con {{ descuentoSugerido() }} % de descuento por pagar
+                    {{ mesesACobrar() }} meses
+                  }
+                  = {{ dolares(importeSugerido()) }}. Todo editable.
+                } @else {
+                  Sin precio vigente para lo contratado: cargá el importe a mano.
+                }
+              </p>
+            </form>
+          } @else {
+            <p class="estado estado--vacio">
+              Con la suscripción {{ marcaDeSuscripcion(c.estado).texto.toLowerCase() }} no se
+              registran cobros: primero hay que reactivarla.
+            </p>
+          }
+        </section>
+
         <div class="titulo-de-cambio">
-          <h3 id="cobro-titulo">Cobro mensual</h3>
-          <app-ayuda titulo="Cómo se cuenta el período">
+          <h3>Cambiar la contratación</h3>
+          <app-ayuda titulo="Cómo se guarda">
             <p>
-              Si el centro paga antes de vencer, el período nuevo arranca al final del anterior; si
-              paga tarde, arranca hoy. En prueba, el primer cobro la pasa a contrato.
+              Se manda con la versión
+              <span data-testid="suscripcion-version">{{ c.version }}</span>. Si otro cambio llega
+              antes, no se aplica nada y la contratación se vuelve a leer.
             </p>
             <p>
-              Vencido, el centro sigue operando 3 días; después queda en sólo lectura y a los 18
-              días se cierra el acceso.
+              Bajar de plan no borra nada: solo se rechazan las sedes nuevas que superen el tope.
             </p>
           </app-ayuda>
         </div>
-        <div class="cobro__situacion">
-          <span
-            data-testid="cobro-situacion"
-            [class]="'marca-estado ' + marcaDeCobro(c.situacionDeCobro).clase"
-            >{{ marcaDeCobro(c.situacionDeCobro).texto }}</span
-          >
-          @if (c.pagadoHasta) {
-            <p class="vigente__nota">
-              Pagado hasta el {{ fechaDeFin(c.pagadoHasta) }}.
-              @if (c.cierreEl && c.situacionDeCobro !== 'AL_DIA') {
-                Sin pago, el acceso se cierra el {{ fechaDeFin(c.cierreEl) }}.
-              }
-            </p>
-          } @else {
-            <p class="vigente__nota">Todavía no tiene cobros registrados.</p>
-          }
-        </div>
-
-        @if (editable()) {
-          <form class="cobro__form" (submit)="$event.preventDefault(); registrarCobro()">
-            @if (errorDeCobro(); as mensaje) {
-              <app-alerta tipo="error" titulo="No pudimos registrar el cobro">
+        @if (!editable()) {
+          <p class="estado estado--vacio">
+            La suscripción está {{ marcaDeSuscripcion(c.estado).texto.toLowerCase() }}: la
+            contratación solo se cambia con la suscripción activa o en prueba.
+          </p>
+        } @else if (planesNoDisponibles()) {
+          <app-alerta tipo="error" titulo="No pudimos leer el catálogo de planes">
+            <p>Recargá la página para volver a intentar.</p>
+          </app-alerta>
+        } @else {
+          <form (submit)="$event.preventDefault(); guardar(false)">
+            @if (errorCambio(); as mensaje) {
+              <app-alerta tipo="error" titulo="No pudimos cambiar la contratación">
                 <p>{{ mensaje }}</p>
               </app-alerta>
             }
-            <div class="campo">
-              <label for="cobro-meses">Meses que paga</label>
-              <select
-                id="cobro-meses"
-                [value]="mesesACobrar()"
-                (change)="mesesACobrar.set(+$any($event.target).value)"
+
+            <!-- Plan, servicios e IA como insignias en una fila (01/12/2026): el detalle va en el globo. -->
+            <div class="contratacion-nueva">
+              <div
+                class="contratacion-nueva__grupo"
+                role="radiogroup"
+                aria-label="Plan"
+                [attr.aria-describedby]="planNoOfrecido() ? 'suscripcion-plan-ayuda' : null"
               >
-                @for (n of opcionesDeMeses; track n) {
-                  <option [value]="n" [selected]="n === mesesACobrar()">
-                    {{ n === 1 ? '1 mes' : n + ' meses' }}
-                  </option>
+                @for (plan of planes(); track plan.code) {
+                  @let marca = marcaDePlan(plan.code, plan.name);
+                  <label
+                    class="elegible"
+                    [attr.data-globo]="globoDePlan(marca.texto, topesDelPlan(plan))"
+                  >
+                    <input
+                      class="visualmente-oculto"
+                      type="radio"
+                      name="suscripcion-plan-nuevo"
+                      [value]="plan.code"
+                      [checked]="plan.code === planElegido()"
+                      (change)="planElegido.set(plan.code ?? '')"
+                    />
+                    <span [class]="'marca-plan ' + marca.clase">
+                      {{ marca.sigla || marca.texto }}
+                    </span>
+                    <span class="visualmente-oculto">{{ marca.texto }}</span>
+                  </label>
                 }
-              </select>
-            </div>
-            <div class="campo campo--ancho">
-              <label for="cobro-nota">Nota <span class="opciones__regla">opcional</span></label>
-              <input
-                id="cobro-nota"
-                type="text"
-                maxlength="200"
-                placeholder="Medio de pago, comprobante"
-                [value]="notaDeCobro()"
-                (input)="notaDeCobro.set($any($event.target).value)"
-              />
-            </div>
-            <div>
-              <button
-                type="submit"
-                class="boton boton--secundario"
-                data-testid="registrar-cobro"
-                [disabled]="registrandoCobro()"
+              </div>
+
+              <fieldset
+                class="contratacion-nueva__grupo"
+                [attr.aria-describedby]="sinServicios() ? 'suscripcion-servicios-error' : null"
               >
-                @if (registrandoCobro()) {
-                  Registrando…
-                } @else {
-                  Registrar cobro
+                <legend class="visualmente-oculto">Servicios, al menos uno</legend>
+                @for (servicio of servicios; track servicio.valor) {
+                  <label class="elegible" [attr.data-globo]="detalleDeServicio[servicio.valor]">
+                    <input
+                      class="visualmente-oculto"
+                      type="checkbox"
+                      [checked]="servicioElegido(servicio.valor)"
+                      (change)="alternarServicio(servicio.valor, $any($event.target).checked)"
+                    />
+                    @for (m of marcasDeServicios([servicio.valor]); track m.valor) {
+                      <span [class]="'marca-servicio marca-servicio--' + m.icono">
+                        <app-icono [nombre]="m.icono" />
+                      </span>
+                    }
+                    <span class="visualmente-oculto">{{ servicio.etiqueta }}</span>
+                  </label>
                 }
+              </fieldset>
+
+              <fieldset class="contratacion-nueva__grupo">
+                <legend class="visualmente-oculto">Adicionales</legend>
+                <label class="elegible" [attr.data-globo]="detalleDeServicio['IA']">
+                  <input
+                    class="visualmente-oculto"
+                    type="checkbox"
+                    [checked]="iaElegida()"
+                    (change)="iaElegida.set($any($event.target).checked)"
+                  />
+                  <span class="marca-ia">IA</span>
+                  <span class="visualmente-oculto">Adicional de IA</span>
+                </label>
+              </fieldset>
+            </div>
+            @if (planNoOfrecido()) {
+              <p id="suscripcion-plan-ayuda" class="ayuda">
+                El plan actual ({{ nombreVisibleDePlan(c.planCode, c.planNombre) }}) ya no se
+                ofrece: para guardar hay que elegir uno vigente.
+              </p>
+            }
+            @if (sinServicios()) {
+              <p class="campo__error" id="suscripcion-servicios-error">
+                Elegí al menos un servicio.
+              </p>
+            }
+
+            @if (cambiosPendientes().length > 0) {
+              <app-alerta
+                tipo="advertencia"
+                titulo="Vas a modificar la suscripción"
+                data-testid="cambios-pendientes"
+              >
+                <ul class="cambios-pendientes">
+                  @for (cambio of cambiosPendientes(); track cambio) {
+                    <li>{{ cambio }}</li>
+                  }
+                </ul>
+                <div class="cambio__campos">
+                  <div class="campo">
+                    <label for="cambio-rige-desde">Rige desde</label>
+                    <input
+                      id="cambio-rige-desde"
+                      type="date"
+                      [min]="hoyIsoDeHoy"
+                      [value]="rigeDesde()"
+                      (input)="rigeDesdeElegido.set($any($event.target).value || null)"
+                    />
+                  </div>
+                  <div class="campo">
+                    <label for="cambio-costo">Costo del cambio</label>
+                    <span class="campo-importe">
+                      <span class="campo-importe__signo" aria-hidden="true">US$</span>
+                      <input
+                        id="cambio-costo"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [value]="costo()"
+                        (input)="costoElegido.set($any($event.target).value)"
+                      />
+                    </span>
+                  </div>
+                </div>
+                <p>
+                  @if (rigeHoy()) {
+                    <b>Rige desde hoy, {{ hoy }}</b
+                    >, en cuanto guardes.
+                  } @else {
+                    <b>Rige desde el {{ fechaDeRige() }}</b
+                    >: queda programado y se aplica ese día.
+                  }
+                  @if (costoNumero() > 0) {
+                    Queda un cargo pendiente de {{ dolares(costoNumero()) }}.
+                  } @else {
+                    Sin costo.
+                  }
+                  {{ esSubida() ? textoSubida : textoBajada }}
+                </p>
+              </app-alerta>
+            }
+
+            <!-- En un formulario el pie se invierte: la principal va primera y queda en el borde. -->
+            <div class="acciones">
+              @if (enPrueba()) {
+                <button
+                  type="button"
+                  class="boton"
+                  data-testid="pasar-a-contrato"
+                  [disabled]="enviando() || sinServicios() || !planElegidoOfrecido()"
+                  (click)="guardar(true)"
+                >
+                  @if (enviando()) {
+                    Guardando…
+                  } @else {
+                    Pasar a contrato
+                  }
+                </button>
+                <button
+                  type="submit"
+                  class="boton boton--secundario"
+                  [disabled]="
+                    enviando() || sinCambios() || sinServicios() || !planElegidoOfrecido()
+                  "
+                >
+                  Guardar sin contratar
+                </button>
+              } @else {
+                <button
+                  type="submit"
+                  class="boton"
+                  [disabled]="
+                    enviando() || sinCambios() || sinServicios() || !planElegidoOfrecido()
+                  "
+                >
+                  @if (enviando()) {
+                    Guardando…
+                  } @else {
+                    Guardar la contratación
+                  }
+                </button>
+              }
+              <button type="button" class="boton boton--secundario" (click)="cerrarSuscripcion()">
+                Cerrar
               </button>
+              <!-- Por que la principal esta apagada: un boton gris sin motivo no dice nada. -->
+              @if (!enviando()) {
+                @if (!planElegidoOfrecido()) {
+                  <p class="pie-motivo">Elegí un plan vigente.</p>
+                } @else if (sinServicios()) {
+                  <p class="pie-motivo">Falta un servicio.</p>
+                } @else if (sinCambios()) {
+                  <p class="pie-motivo">Sin cambios para guardar.</p>
+                }
+              }
             </div>
           </form>
-        } @else {
-          <p class="estado estado--vacio">
-            Con la suscripción {{ marcaDeSuscripcion(c.estado).texto.toLowerCase() }} no se
-            registran cobros: primero hay que reactivarla.
-          </p>
         }
-
-        <h4 class="cobro__subtitulo">Historial</h4>
+      } @else {
+        @if ((ajustes()?.cargos ?? []).length > 0) {
+          <h4 class="cobro__subtitulo">Cargos de ajuste</h4>
+          <ul class="cargos" data-testid="cargos">
+            @for (cargo of ajustes()?.cargos ?? []; track cargo.id) {
+              <li class="cargo">
+                <span class="cargo__datos">
+                  <span class="cargo__fecha">{{ fechaDeFin(cargo.creadoEn) }}</span>
+                  <b>{{ dolares(cargo.importe) }}</b>
+                  @if (planesDelCargo(cargo.concepto); as cambio) {
+                    Cambio de plan
+                    <span
+                      [class]="'marca-plan ' + cambio.antes.clase"
+                      [attr.data-globo]="cambio.antes.texto"
+                      tabindex="0"
+                      >{{ cambio.antes.sigla || cambio.antes.texto }}</span
+                    >
+                    <app-icono class="cargo__flecha" nombre="flecha-derecha" />
+                    <span
+                      [class]="'marca-plan ' + cambio.despues.clase"
+                      [attr.data-globo]="cambio.despues.texto"
+                      tabindex="0"
+                      >{{ cambio.despues.sigla || cambio.despues.texto }}</span
+                    >
+                    <span class="visualmente-oculto">{{ cargo.concepto }}</span>
+                  } @else {
+                    {{ cargo.concepto }}
+                  }
+                  @if (cargo.nota) {
+                    <span class="cargo__nota">· {{ cargo.nota }}</span>
+                  }
+                </span>
+                @if (cargo.estado === 'PENDIENTE') {
+                  <span class="marca-estado marca-estado--suspendida">Pendiente</span>
+                  <button
+                    type="button"
+                    class="boton boton--secundario boton--chico"
+                    [disabled]="resolviendoCargo() !== null"
+                    (click)="resolverCargo(cargo, true)"
+                  >
+                    Pagado
+                  </button>
+                  <button
+                    type="button"
+                    class="boton-texto"
+                    [disabled]="resolviendoCargo() !== null"
+                    (click)="resolverCargo(cargo, false)"
+                  >
+                    Anular
+                  </button>
+                } @else if (cargo.estado === 'PAGADO') {
+                  <span class="marca-estado marca-estado--activa">Pagado</span>
+                } @else {
+                  <span class="marca-estado marca-estado--neutra">Anulado</span>
+                }
+              </li>
+            }
+          </ul>
+          <h4 class="cobro__subtitulo">Cobros del período</h4>
+        }
         @if (errorDeHistorial()) {
           <p class="estado estado--vacio">No pudimos leer el historial de cobros.</p>
         } @else if (cobros(); as lista) {
           @if (lista.length === 0) {
             <p class="estado estado--vacio">Sin cobros registrados.</p>
           } @else {
-            <ul class="cobro__historial" data-testid="cobro-historial">
-              @for (cobro of lista; track cobro.id) {
-                <li>
-                  <span class="cobro__periodo">{{ periodoDeCobro(cobro) }}</span>
-                  <span class="cobro__detalle">
-                    <span class="marca-estado marca-estado--neutra" data-testid="cobro-origen">{{
-                      origenDeCobro(cobro)
-                    }}</span>
-                    @if (cobro.total !== null && cobro.total !== undefined) {
-                      <b data-testid="cobro-total">{{ totalDeCobro(cobro) }}</b> ·
-                    }
-                    Registrado el {{ fechaDeFin(cobro.registradoEn) }}
-                    @if (cobro.nota) {
-                      · {{ cobro.nota }}
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
+            @if (anulandoCobro() !== null) {
+              <form
+                class="anulacion formulario--libre"
+                data-testid="anular-cobro"
+                (submit)="$event.preventDefault(); anularCobro()"
+              >
+                <app-alerta tipo="advertencia" titulo="Anular el último cobro">
+                  <p>
+                    El cobro queda en el historial como anulado y el período pagado vuelve al cobro
+                    anterior. No se puede deshacer.
+                  </p>
+                  <div class="anulacion__fila">
+                    <div class="campo">
+                      <label for="anulacion-motivo">Motivo</label>
+                      <input
+                        id="anulacion-motivo"
+                        type="text"
+                        maxlength="200"
+                        placeholder="Cargado por error"
+                        [value]="motivoDeAnulacion()"
+                        (input)="motivoDeAnulacion.set($any($event.target).value)"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      class="boton boton--peligro"
+                      [disabled]="!motivoDeAnulacion().trim() || enviandoAnulacion()"
+                    >
+                      {{ enviandoAnulacion() ? 'Anulando…' : 'Anular cobro' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="boton boton--secundario"
+                      (click)="anulandoCobro.set(null)"
+                    >
+                      Volver
+                    </button>
+                  </div>
+                </app-alerta>
+              </form>
+            }
+            <div class="tabla-scroll" tabindex="0" role="region" aria-label="Cobros del centro">
+              <table class="tabla tabla--compacta" data-testid="cobro-historial">
+                <caption class="visualmente-oculto">
+                  Cobros del centro, del más nuevo al más viejo.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Período</th>
+                    <th scope="col" class="tabla__num">Meses</th>
+                    <th scope="col">Origen</th>
+                    <th scope="col" class="tabla__num">Total</th>
+                    <th scope="col">Registrado</th>
+                    <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (cobro of cobrosDeLaPagina(); track cobro.id) {
+                    <tr [class.cobro--anulado]="!!cobro.anuladoEn">
+                      <td class="periodo">
+                        <span class="periodo__fecha"
+                          >Desde {{ fechaDeFin(cobro.periodoDesde) }}</span
+                        >
+                        <span class="periodo__fecha"
+                          >Hasta {{ fechaDeFin(cobro.periodoHasta) }}</span
+                        >
+                      </td>
+                      <td class="tabla__num">
+                        <b>{{ cobro.meses }}</b>
+                      </td>
+                      <td>
+                        <span
+                          class="marca-origen"
+                          [class.marca-origen--automatico]="cobro.origen === 'MERCADO_PAGO'"
+                          data-testid="cobro-origen"
+                          tabindex="0"
+                          [attr.data-globo]="
+                            cobro.origen === 'MERCADO_PAGO'
+                              ? 'Automático: pagado por Mercado Pago'
+                              : 'Manual: lo cargó la plataforma'
+                          "
+                        >
+                          <app-icono
+                            [nombre]="cobro.origen === 'MERCADO_PAGO' ? 'repetir' : 'perfil'"
+                          />
+                          <span class="visualmente-oculto">{{ origenDeCobro(cobro) }}</span>
+                        </span>
+                      </td>
+                      <td class="tabla__num" data-testid="cobro-total">
+                        <b>{{ tieneImporte(cobro) ? totalDeCobro(cobro) : '—' }}</b>
+                      </td>
+                      <td>
+                        {{ fechaDeFin(cobro.registradoEn) }}
+                        @if (cobro.nota) {
+                          <span class="centro__slug">{{ cobro.nota }}</span>
+                        }
+                      </td>
+                      <td class="tabla__acciones">
+                        @if (cobro.anuladoEn) {
+                          <span class="marca-estado marca-estado--neutra">Anulado</span>
+                          <span class="centro__slug">{{ cobro.motivoAnulacion }}</span>
+                        } @else if (cobro.id === cobroAnulable()) {
+                          <button
+                            type="button"
+                            class="boton-texto"
+                            (click)="anulandoCobro.set(cobro.id ?? null); motivoDeAnulacion.set('')"
+                          >
+                            Anular
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (totalPaginasDeCobros() > 1) {
+              <app-paginacion
+                [paginaActual]="paginaDeCobros()"
+                [totalPaginas]="totalPaginasDeCobros()"
+                [total]="lista.length"
+                [porPagina]="COBROS_POR_PAGINA"
+                etiqueta="Páginas de cobros"
+                (cambioDePagina)="paginaDeCobros.set($event)"
+              />
+            }
           }
         } @else {
           <p class="estado estado--cargando" role="status">Leyendo el historial…</p>
         }
-      </section>
-
-      <div class="titulo-de-cambio">
-        <h3>Cambiar la contratación</h3>
-        <app-ayuda titulo="Cómo se guarda">
-          <p>
-            Se manda con la versión
-            <span data-testid="suscripcion-version">{{ c.version }}</span>. Si otro cambio llega
-            antes, no se aplica nada y la contratación se vuelve a leer.
-          </p>
-          <p>Bajar de plan no borra nada: solo se rechazan las sedes nuevas que superen el tope.</p>
-        </app-ayuda>
-      </div>
-      @if (!editable()) {
-        <p class="estado estado--vacio">
-          La suscripción está {{ marcaDeSuscripcion(c.estado).texto.toLowerCase() }}: la
-          contratación solo se cambia con la suscripción activa o en prueba.
-        </p>
-      } @else if (planesNoDisponibles()) {
-        <app-alerta tipo="error" titulo="No pudimos leer el catálogo de planes">
-          <p>Recargá la página para volver a intentar.</p>
-        </app-alerta>
-      } @else {
-        <form (submit)="$event.preventDefault(); guardar(false)">
-          @if (errorCambio(); as mensaje) {
-            <app-alerta tipo="error" titulo="No pudimos cambiar la contratación">
-              <p>{{ mensaje }}</p>
-            </app-alerta>
-          }
-
-          <div class="campo campo--ancho">
-            <label for="suscripcion-plan-nuevo">Plan</label>
-            <select
-              id="suscripcion-plan-nuevo"
-              [attr.aria-describedby]="planNoOfrecido() ? 'suscripcion-plan-ayuda' : null"
-              [value]="planElegido()"
-              (change)="planElegido.set($any($event.target).value)"
-            >
-              @if (planNoOfrecido()) {
-                <option [value]="c.planCode" disabled [selected]="planElegido() === c.planCode">
-                  {{ nombreVisibleDePlan(c.planCode, c.planNombre) }} (ya no se ofrece)
-                </option>
-              }
-              @for (plan of planes(); track plan.code) {
-                <option [value]="plan.code" [selected]="plan.code === planElegido()">
-                  {{ nombreVisibleDePlan(plan.code, plan.name) }} · {{ topesDelPlan(plan) }}
-                </option>
-              }
-            </select>
-            @if (planNoOfrecido()) {
-              <p id="suscripcion-plan-ayuda" class="ayuda">
-                El plan actual ya no se ofrece: para guardar hay que elegir uno vigente.
-              </p>
-            }
-          </div>
-
-          <fieldset
-            class="opciones"
-            [attr.aria-describedby]="sinServicios() ? 'suscripcion-servicios-error' : null"
-          >
-            <legend>Servicios <span class="opciones__regla">al menos uno</span></legend>
-            <div class="opciones__lista">
-              @for (servicio of servicios; track servicio.valor) {
-                <label class="opcion-radio opcion-ficha">
-                  <input
-                    type="checkbox"
-                    [checked]="servicioElegido(servicio.valor)"
-                    (change)="alternarServicio(servicio.valor, $any($event.target).checked)"
-                  />
-                  {{ servicio.etiqueta }}
-                </label>
-              }
-            </div>
-            @if (sinServicios()) {
-              <p class="campo__error" id="suscripcion-servicios-error">
-                Elegí al menos un servicio.
-              </p>
-            }
-          </fieldset>
-
-          <fieldset class="opciones">
-            <legend>Adicionales</legend>
-            <div class="opciones__lista">
-              <label class="opcion-radio opcion-ficha">
-                <input
-                  type="checkbox"
-                  [checked]="iaElegida()"
-                  (change)="iaElegida.set($any($event.target).checked)"
-                />
-                Adicional de IA
-              </label>
-            </div>
-          </fieldset>
-
-          <!-- En un formulario el pie se invierte: la principal va primera y queda en el borde. -->
-          <div class="acciones">
-            @if (enPrueba()) {
-              <button
-                type="button"
-                class="boton"
-                data-testid="pasar-a-contrato"
-                [disabled]="enviando() || sinServicios() || !planElegidoOfrecido()"
-                (click)="guardar(true)"
-              >
-                @if (enviando()) {
-                  Guardando…
-                } @else {
-                  Pasar a contrato
-                }
-              </button>
-              <button
-                type="submit"
-                class="boton boton--secundario"
-                [disabled]="enviando() || sinCambios() || sinServicios() || !planElegidoOfrecido()"
-              >
-                Guardar sin contratar
-              </button>
-            } @else {
-              <button
-                type="submit"
-                class="boton"
-                [disabled]="enviando() || sinCambios() || sinServicios() || !planElegidoOfrecido()"
-              >
-                @if (enviando()) {
-                  Guardando…
-                } @else {
-                  Guardar la contratación
-                }
-              </button>
-            }
-            <button type="button" class="boton boton--secundario" (click)="cerrarSuscripcion()">
-              Cerrar
-            </button>
-            <!-- Por que la principal esta apagada: un boton gris sin motivo no dice nada. -->
-            @if (!enviando()) {
-              @if (!planElegidoOfrecido()) {
-                <p class="pie-motivo">Elegí un plan vigente.</p>
-              } @else if (sinServicios()) {
-                <p class="pie-motivo">Falta un servicio.</p>
-              } @else if (sinCambios()) {
-                <p class="pie-motivo">Sin cambios para guardar.</p>
-              }
-            }
-          </div>
-        </form>
       }
     }
   </app-panel-lateral>

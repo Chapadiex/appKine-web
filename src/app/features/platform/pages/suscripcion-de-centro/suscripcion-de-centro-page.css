@@ -19,14 +19,6 @@
   min-width: 0;
 }
 
-.barra-centros__estado {
-  flex: 0 1 12rem;
-}
-
-.barra-centros__estado select {
-  width: 100%;
-}
-
 .barra-centros__total {
   margin: 0 0 0 auto;
   padding-bottom: var(--esp-3);
@@ -85,110 +77,62 @@
   font-weight: var(--peso-fuerte);
 }
 
-/*
- * Globo propio en vez del `title` nativo: sale al instante, con la tipografia de la app, sobre la
- * insignia y con su flecha. Tambien con el foco del teclado. Los colores son los del texto y la
- * superficie invertidos, asi que se da vuelta solo en el tema oscuro.
- */
+/* El globo lo dibuja el servicio global de globos de ayuda (data-globo): acá no se repite. */
 .marca-plan[data-globo],
 .marca-ia[data-globo] {
-  position: relative;
   cursor: default;
 }
 
-[data-globo]::after,
-[data-globo]::before {
-  position: absolute;
-  left: 50%;
-  z-index: 5;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-}
-
-[data-globo]::after {
-  content: attr(data-globo);
-  bottom: calc(100% + var(--esp-3));
-  transform: translateX(-50%);
-  padding: var(--esp-2) var(--esp-4);
-  border-radius: var(--radio-sm);
-  background: var(--color-texto);
-  color: var(--color-superficie);
-  font-size: var(--tipo-xs);
-  font-weight: var(--peso-medio);
-  letter-spacing: 0;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgb(16 38 63 / 0.18);
-}
-
-[data-globo]::before {
-  content: '';
-  bottom: calc(100% + var(--esp-3) - 4px);
-  width: 8px;
-  height: 8px;
-  background: var(--color-texto);
-  transform: translateX(-50%) rotate(45deg);
-}
-
-[data-globo]:hover::after,
-[data-globo]:hover::before,
-[data-globo]:focus-visible::after,
-[data-globo]:focus-visible::before {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-globo]::after,
-  [data-globo]::before {
-    transition: none;
-  }
-}
-
 /*
- * Panel de contratacion (19/11/2026). Lo vigente: el estado arriba y los datos contratados como
- * fichas sobre una superficie sutil, para que se lea como "lo que hay" y no como un formulario.
+ * Resumen de la suscripción en el panel (01/12/2026): estados arriba y cuatro datos en grilla de
+ * dos, cada uno con su valor fuerte y un detalle suave debajo.
  */
-.vigente {
-  margin-bottom: var(--esp-7);
-  padding: var(--esp-6);
+.resumen {
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-5);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie-sutil);
 }
 
-.vigente__estado {
+.resumen__estados {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-5);
+  gap: var(--esp-3);
 }
 
-.vigente__nota {
-  margin: 0;
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.vigente__datos {
+.resumen__datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--esp-5) var(--esp-6);
-  margin: var(--esp-6) 0 0;
-  padding-top: var(--esp-6);
-  border-top: var(--borde-fino) solid var(--color-borde);
+  margin: var(--esp-5) 0 0;
 }
 
-.vigente__dato dt {
+.resumen__dato dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
   margin-bottom: var(--esp-1);
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
 
-.vigente__dato dd {
+.resumen__dato dd {
   margin: 0;
-  font-size: var(--tipo-md);
   font-weight: var(--peso-semi);
-  overflow-wrap: anywhere;
+}
+
+.resumen__extra {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+.resumen__aviso {
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
 }
 
 .titulo-de-cambio {
@@ -296,22 +240,21 @@
  * el cambio de contratacion. Separado por un borde: es otra operacion con su propio boton.
  */
 .cobro {
-  margin-bottom: var(--esp-7);
-  padding-bottom: var(--esp-7);
+  margin-bottom: var(--esp-6);
+  padding-bottom: var(--esp-6);
   border-bottom: var(--borde-fino) solid var(--color-borde);
 }
 
-.cobro__situacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-5);
-  margin-bottom: var(--esp-5);
-}
-
+/* Meses, nota y botón en una fila. */
 .cobro__form {
   display: grid;
+  grid-template-columns: 7.5rem 6.5rem 9rem minmax(0, 1fr) auto;
+  align-items: end;
   gap: var(--esp-4);
+}
+
+.cobro__form > app-alerta {
+  grid-column: 1 / -1;
 }
 
 .cobro__form .campo {
@@ -335,8 +278,8 @@
 
 .cobro__historial li {
   display: grid;
-  gap: var(--esp-1);
-  padding: var(--esp-3) var(--esp-4);
+  gap: 0;
+  padding: var(--esp-2) var(--esp-4);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-md);
 }
@@ -349,4 +292,375 @@
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
   overflow-wrap: anywhere;
+}
+
+/* El slug va debajo del nombre, en la misma columna (01/12/2026). */
+.centro__slug {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+/* Filtros como combos en la fila del buscador (01/12/2026). */
+.barra-centros__filtro {
+  flex: 0 1 10rem;
+  margin-bottom: 0;
+}
+
+.barra-centros__filtro select {
+  width: 100%;
+}
+
+/* Período de la suscripción: desde y hasta, uno debajo del otro (01/12/2026). Los meses van en su columna. */
+.periodo {
+  white-space: nowrap;
+}
+
+.periodo__fecha {
+  display: block;
+}
+
+.tabla__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plan, servicios e IA juntos en una celda (01/12/2026). */
+.contratado {
+  white-space: nowrap;
+}
+
+.contratado > * {
+  vertical-align: middle;
+}
+
+.contratado .marcas-servicio {
+  display: inline-flex;
+  margin-inline: var(--esp-2);
+}
+
+/* Fila según cuánto falta para vencer: un mes o menos en rojo, dos meses o menos en amarillo.
+   La columna Vence dice los días: el color no es la única señal. */
+.tabla tbody tr.fila--vence-pronto > * {
+  background: var(--color-peligro-fondo);
+}
+
+.tabla tbody tr.fila--vence-cerca > * {
+  background: var(--color-aviso-fondo);
+}
+
+/* "Vence" con el semáforo: rojo un mes o menos, amarillo dos. Ícono y texto lo dicen también. */
+.resumen__dato dt app-icono {
+  color: var(--color-acento);
+}
+
+.resumen__dato--pronto dd,
+.resumen__dato--pronto dt app-icono {
+  color: var(--color-peligro-texto);
+}
+
+.resumen__dato--cerca dd,
+.resumen__dato--cerca dt app-icono {
+  color: var(--color-aviso-texto);
+}
+
+/* Lo contratado con las mismas insignias de la tabla; el detalle va en su globo. */
+.resumen__dato--ancho {
+  grid-column: 1 / -1;
+}
+
+.resumen__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.resumen__extra--en-linea {
+  display: inline;
+}
+
+.opcion-ficha .marca-servicio,
+.opcion-ficha .marca-ia {
+  margin-inline-end: var(--esp-2);
+}
+
+/* Arriba: lo contratado a la izquierda y los estados a la derecha. */
+.resumen__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+/* Cambiar la contratación: insignias elegibles en una fila; elegida en color, la otra apagada. */
+.contratacion-nueva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-4) var(--esp-6);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie-sutil);
+  margin-block-end: var(--esp-5);
+}
+
+.contratacion-nueva__grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+/* La casilla no se ve: el color de la insignia dice si está elegida. */
+.contratacion-nueva .elegible > input[type] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+  border: 0;
+}
+
+.elegible {
+  position: relative;
+  display: inline-flex;
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.elegible:not(:has(input:checked)) > :not(input) {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.elegible:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+/* Una línea fina separa planes, servicios e IA dentro de la card. */
+.contratacion-nueva__grupo + .contratacion-nueva__grupo {
+  padding-inline-start: var(--esp-6);
+  border-inline-start: var(--borde-fino) solid var(--color-borde);
+}
+
+/* Pestañas del panel: Suscripción y Cobros. */
+.pestanas-del-panel {
+  display: flex;
+  gap: var(--esp-5);
+  margin-block-end: var(--esp-5);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.pestanas-del-panel__pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.pestanas-del-panel__pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-texto-fuerte);
+}
+
+.pestanas-del-panel__pestana:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.pestanas-del-panel__cantidad {
+  padding: 0 var(--esp-2);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  font-size: var(--tipo-xs);
+}
+
+.cambios-pendientes {
+  margin: 0 0 var(--esp-3);
+  padding-inline-start: var(--esp-6);
+}
+
+/* El nombre del centro en el panel toma el color del vencimiento: rojo un mes o menos, amarillo dos.
+   El título lo pinta panel-lateral (sin encapsular): hace falta ::ng-deep. */
+.panel-vence-pronto ::ng-deep .panel-lateral__titulo {
+  color: var(--color-peligro-texto);
+}
+
+.panel-vence-cerca ::ng-deep .panel-lateral__titulo {
+  color: var(--color-aviso-texto);
+}
+
+/* Cabecera entera en el color del vencimiento: tiene que verse de lejos, no como un detalle. */
+.panel-vence-pronto ::ng-deep .panel-lateral__cabecera {
+  background: var(--color-peligro-fondo);
+  border-bottom: 2px solid var(--color-peligro);
+  box-shadow: inset 6px 0 0 var(--color-peligro);
+}
+
+.panel-vence-cerca ::ng-deep .panel-lateral__cabecera {
+  background: var(--color-aviso-fondo);
+  border-bottom: 2px solid var(--color-aviso);
+  box-shadow: inset 6px 0 0 var(--color-aviso);
+}
+
+/* Cambio programado: aviso dentro del resumen, con su botón para cancelarlo. */
+.programado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.programado > app-icono {
+  color: var(--color-acento);
+}
+
+.programado__texto {
+  flex: 1;
+  margin: 0;
+}
+
+/* Fecha y costo del cambio, en una fila dentro del aviso. */
+.cambio__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+  gap: var(--esp-4);
+  margin-block: var(--esp-3);
+}
+
+.cambio__campos .campo {
+  margin: 0;
+}
+
+/* Cargos de ajuste en la pestaña Cobros. */
+.cargos {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.cargo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+}
+
+.cargo__datos {
+  flex: 1;
+  min-width: 12rem;
+}
+
+/* Cobro anulado: tachado y apagado, con el motivo al lado. */
+.cobro--anulado > td:not(.tabla__acciones) {
+  color: var(--color-texto-suave);
+  text-decoration: line-through;
+}
+
+.anulacion {
+  margin-block-end: var(--esp-4);
+}
+
+.anulacion__fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: var(--esp-3);
+}
+
+.anulacion__fila .campo {
+  margin: 0;
+}
+
+/* Origen del cobro como ícono: persona = manual, flechas = automático (Mercado Pago). */
+.marca-origen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto);
+  cursor: default;
+}
+
+.marca-origen--automatico {
+  border-color: var(--color-acento);
+  color: var(--color-acento);
+}
+
+.cargo__flecha {
+  margin-inline: var(--esp-1);
+  color: var(--color-texto-suave);
+  vertical-align: middle;
+}
+
+/* La línea del sugerido va entera, debajo de meses, descuento e importe. */
+.cobro__sugerido {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.campo-importe--sufijo {
+  position: relative;
+  display: block;
+}
+
+.campo-importe--sufijo > input {
+  padding-inline-end: calc(var(--esp-4) + 2ch);
+  text-align: right;
+}
+
+.campo-importe__sufijo {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--esp-4);
+  display: flex;
+  align-items: center;
+  color: var(--color-texto-suave);
+  pointer-events: none;
+}
+
+/* Cargo en una fila: fecha, importe y motivo. */
+.cargo__datos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+}
+
+.cargo__fecha,
+.cargo__nota {
+  color: var(--color-texto-suave);
 }

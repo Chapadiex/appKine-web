@@ -74,6 +74,7 @@
   grid-area: principal;
   display: flex;
   align-items: center;
+  gap: var(--esp-4);
   margin-left: var(--esp-6);
 }
 

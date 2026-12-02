@@ -17,6 +17,8 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
+import { AjustesDeContratacionResponse } from '../model/ajustes-de-contratacion-response';
+// @ts-ignore
 import { AltaDeCentroRequest } from '../model/alta-de-centro-request';
 // @ts-ignore
 import { AltaDeCentroResponse } from '../model/alta-de-centro-response';
@@ -24,6 +26,8 @@ import { AltaDeCentroResponse } from '../model/alta-de-centro-response';
 import { ContratacionResponse } from '../model/contratacion-response';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
+// @ts-ignore
+import { ResolverCargoRequest } from '../model/resolver-cargo-request';
 // @ts-ignore
 import { UpdateContratacionRequest } from '../model/update-contratacion-request';
 
@@ -33,9 +37,12 @@ import { Configuration }                                     from '../configurat
 import { BaseService } from '../api.base.service';
 import {
     ContratacionServiceInterface,
+    CancelarCambioProgramadoRequestParams,
     DarDeAltaCentroRequestParams,
+    GetAjustesDeContratacionRequestParams,
     GetContratacionDeCentroEnPlataformaRequestParams,
     GetContratacionDeOrganizacionRequestParams,
+    ResolverCargoDeSuscripcionRequestParams,
     UpdateContratacionDeCentroRequestParams
 } from './contratacion.serviceInterface';
 
@@ -48,6 +55,67 @@ export class ContratacionService extends BaseService implements ContratacionServ
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
+    }
+
+    /**
+     * Cancelar el cambio de contratacion programado
+     * Lo deja CANCELADO: la contratacion sigue como esta. Reservado a la administracion de plataforma.
+     * @endpoint delete /api/v1/platform/organizations/{orgId}/contratacion/cambio-programado
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cancelarCambioProgramado(requestParameters: CancelarCambioProgramadoRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public cancelarCambioProgramado(requestParameters: CancelarCambioProgramadoRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public cancelarCambioProgramado(requestParameters: CancelarCambioProgramadoRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public cancelarCambioProgramado(requestParameters: CancelarCambioProgramadoRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling cancelarCambioProgramado.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/contratacion/cambio-programado`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('delete', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
     }
 
     /**
@@ -112,6 +180,68 @@ export class ContratacionService extends BaseService implements ContratacionServ
             {
                 context: localVarHttpContext,
                 body: altaDeCentroRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Cambio programado y cargos de ajuste de un centro
+     * El cambio de contratacion que rige desde una fecha futura, si hay, y los cargos de ajuste (pendientes, pagados y anulados). Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/contratacion/ajustes
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getAjustesDeContratacion(requestParameters: GetAjustesDeContratacionRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<AjustesDeContratacionResponse>;
+    public getAjustesDeContratacion(requestParameters: GetAjustesDeContratacionRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<AjustesDeContratacionResponse>>;
+    public getAjustesDeContratacion(requestParameters: GetAjustesDeContratacionRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<AjustesDeContratacionResponse>>;
+    public getAjustesDeContratacion(requestParameters: GetAjustesDeContratacionRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling getAjustesDeContratacion.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/contratacion/ajustes`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<AjustesDeContratacionResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -247,8 +377,87 @@ export class ContratacionService extends BaseService implements ContratacionServ
     }
 
     /**
+     * Registrar pagado o anular un cargo de ajuste
+     * Solo un cargo PENDIENTE. Pagado no extiende el periodo: eso lo hace un cobro. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cargos/{cargoId}/resolucion
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public resolverCargoDeSuscripcion(requestParameters: ResolverCargoDeSuscripcionRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public resolverCargoDeSuscripcion(requestParameters: ResolverCargoDeSuscripcionRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public resolverCargoDeSuscripcion(requestParameters: ResolverCargoDeSuscripcionRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public resolverCargoDeSuscripcion(requestParameters: ResolverCargoDeSuscripcionRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling resolverCargoDeSuscripcion.');
+        }
+        const cargoId = requestParameters?.cargoId;
+        if (cargoId === null || cargoId === undefined) {
+            throw new Error('Required parameter cargoId was null or undefined when calling resolverCargoDeSuscripcion.');
+        }
+        const resolverCargoRequest = requestParameters?.resolverCargoRequest;
+        if (resolverCargoRequest === null || resolverCargoRequest === undefined) {
+            throw new Error('Required parameter resolverCargoRequest was null or undefined when calling resolverCargoDeSuscripcion.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/cargos/${this.configuration.encodeParam({name: "cargoId", value: cargoId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/resolucion`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: resolverCargoRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Cambiar la contratacion de un centro
-     * Reemplazo completo: plan ofrecido, servicios (al menos uno) y adicionales. Con contratar&#x3D;true una suscripcion en PRUEBA pasa a ACTIVA. Bajar de plan no toca lo que ya existe: solo rechaza las altas que excedan el tope nuevo. Reservado a la administracion de plataforma. Version vieja: 409 concurrent-modification.
+     * Reemplazo completo: plan ofrecido, servicios (al menos uno) y adicionales. Con contratar&#x3D;true una suscripcion en PRUEBA pasa a ACTIVA. Bajar de plan no toca lo que ya existe: solo rechaza las altas que excedan el tope nuevo. Reservado a la administracion de plataforma. Version vieja: 409 concurrent-modification. Con      rigeDesde futuro el cambio queda programado (la respuesta es la contratacion de hoy) y      reemplaza al que hubiera; con costo mayor que cero queda un cargo pendiente.
      * @endpoint put /api/v1/platform/organizations/{orgId}/contratacion
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

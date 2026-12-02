@@ -276,14 +276,16 @@ describe('NavegacionPrincipal', () => {
     fixture.detectChanges();
     expect(enlaces(fixture)).not.toContain('Plataforma');
 
+    // 01/12/2026: la cuenta de plataforma no trabaja en ningun centro. Aunque tenga un contexto,
+    // el menu es el de la consola en cualquier pantalla, sin "Elegir centro".
     adminDePlataforma.set(true);
     fixture.detectChanges();
-    expect(enlaces(fixture)).toContain('Plataforma');
+    expect(enlaces(fixture)).not.toContain('Agenda');
+    expect(enlaces(fixture)).not.toContain('Elegir centro');
 
     await router.navigateByUrl('/plataforma/solicitudes');
     fixture.detectChanges();
-    expect(enlaces(fixture)).toContain('Elegir centro');
-    expect(enlaces(fixture)).not.toContain('Plataforma');
+    expect(enlaces(fixture)).not.toContain('Elegir centro');
     expect(enlaces(fixture)).not.toContain('Agenda');
   });
 

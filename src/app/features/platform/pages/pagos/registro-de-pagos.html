@@ -1,0 +1,180 @@
+<!-- Registro de pagos (01/12/2026): totales del filtro, filtros en una fila y la tabla. -->
+@if (datos(); as d) {
+  <dl class="totales" aria-label="Totales del filtro">
+    <div class="total">
+      <dt><app-icono nombre="economia" />Cobrado en dólares</dt>
+      <dd>{{ dolares(d.cobradoUsd) }}</dd>
+    </div>
+    <div class="total">
+      <dt><app-icono nombre="economia" />Cobrado en pesos</dt>
+      <dd>{{ pesos(d.cobradoArs) }}</dd>
+    </div>
+    <div class="total" [class.total--aviso]="(d.pendienteUsd ?? 0) > 0">
+      <dt><app-icono nombre="advertencia" />Cargos pendientes</dt>
+      <dd>{{ dolares(d.pendienteUsd) }}</dd>
+    </div>
+  </dl>
+}
+
+<form class="filtros-registro formulario--libre" (submit)="$event.preventDefault(); buscar(0)">
+  <div class="campo filtros-registro__busqueda">
+    <label class="visualmente-oculto" for="registro-busqueda">Centro</label>
+    <div class="campo-busqueda">
+      <app-icono class="campo-busqueda__icono" nombre="buscar" />
+      <input
+        id="registro-busqueda"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar por centro"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)"
+      />
+    </div>
+  </div>
+  <div class="campo">
+    <label for="registro-tipo">Tipo</label>
+    <select id="registro-tipo" (change)="filtrar('tipo', $any($event.target).value)">
+      <option value="" [selected]="tipo() === ''">Todos</option>
+      <option value="COBRO" [selected]="tipo() === 'COBRO'">Cobros</option>
+      <option value="CARGO" [selected]="tipo() === 'CARGO'">Cargos de ajuste</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="registro-origen">Origen</label>
+    <select id="registro-origen" (change)="filtrar('origen', $any($event.target).value)">
+      <option value="" [selected]="origen() === ''">Todos</option>
+      <option value="MANUAL" [selected]="origen() === 'MANUAL'">Manual</option>
+      <option value="MERCADO_PAGO" [selected]="origen() === 'MERCADO_PAGO'">Mercado Pago</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="registro-estado">Estado</label>
+    <select id="registro-estado" (change)="filtrar('estado', $any($event.target).value)">
+      <option value="" [selected]="estadoFiltro() === ''">Todos</option>
+      <option value="VIGENTE" [selected]="estadoFiltro() === 'VIGENTE'">Cobrados</option>
+      <option value="PENDIENTE" [selected]="estadoFiltro() === 'PENDIENTE'">Pendientes</option>
+      <option value="PAGADO" [selected]="estadoFiltro() === 'PAGADO'">Cargos pagados</option>
+      <option value="ANULADO" [selected]="estadoFiltro() === 'ANULADO'">Anulados</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="registro-desde">Desde</label>
+    <input
+      id="registro-desde"
+      type="date"
+      [value]="desde()"
+      (change)="filtrar('desde', $any($event.target).value)"
+    />
+  </div>
+  <div class="campo">
+    <label for="registro-hasta">Hasta</label>
+    <input
+      id="registro-hasta"
+      type="date"
+      [value]="hasta()"
+      (change)="filtrar('hasta', $any($event.target).value)"
+    />
+  </div>
+  <button type="button" class="boton-texto filtros-registro__limpiar" (click)="limpiar()">
+    Limpiar
+  </button>
+</form>
+
+<div aria-live="polite">
+  @switch (estado().tipo) {
+    @case ('cargando') {
+      <p class="estado estado--cargando">Leyendo el registro&hellip;</p>
+    }
+    @case ('error') {
+      <p class="estado estado--error" role="alert">
+        No pudimos leer el registro de pagos.
+        <button type="button" class="boton-texto" (click)="buscar(pagina())">Reintentar</button>
+      </p>
+    }
+  }
+</div>
+
+@if (datos(); as d) {
+  @if ((d.content ?? []).length === 0) {
+    <p class="estado estado--vacio">Ningún cobro ni cargo con este filtro.</p>
+  } @else {
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Registro de pagos">
+      <table class="tabla" data-testid="registro-de-pagos">
+        <caption class="visualmente-oculto">
+          Cobros y cargos de ajuste de todos los centros, del más nuevo al más viejo.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Centro</th>
+            <th scope="col">Concepto</th>
+            <th scope="col">Origen</th>
+            <th scope="col" class="registro__num">Importe</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of d.content ?? []; track $index) {
+            <tr [class.registro--anulado]="m.estado === 'ANULADO'">
+              <td>{{ fecha(m.fecha) }}</td>
+              <th scope="row">
+                <a
+                  class="registro__centro"
+                  [routerLink]="rutaCentros"
+                  [queryParams]="{ org: m.organizationId, nombre: m.centro }"
+                  >{{ m.centro }}</a
+                >
+              </th>
+              <td>
+                {{ concepto(m) }}
+                @if (m.tipo === 'COBRO' && m.periodoDesde) {
+                  <span class="registro__detalle"
+                    >{{ fecha(m.periodoDesde) }} al {{ fecha(m.periodoHasta) }}</span
+                  >
+                }
+                @if (m.tipo === 'COBRO' && m.estado === 'ANULADO' && m.detalle) {
+                  <span class="registro__detalle">Anulado: {{ m.detalle }}</span>
+                }
+                @if (m.nota) {
+                  <span class="registro__detalle">{{ m.nota }}</span>
+                }
+              </td>
+              <td>
+                <span
+                  class="registro__origen"
+                  [class.registro__origen--automatico]="m.origen === 'MERCADO_PAGO'"
+                  tabindex="0"
+                  [attr.data-globo]="
+                    m.origen === 'MERCADO_PAGO'
+                      ? 'Automático: pagado por Mercado Pago'
+                      : 'Manual: lo cargó la plataforma'
+                  "
+                >
+                  <app-icono [nombre]="m.origen === 'MERCADO_PAGO' ? 'repetir' : 'perfil'" />
+                  <span class="visualmente-oculto">{{
+                    m.origen === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Manual'
+                  }}</span>
+                </span>
+              </td>
+              <td class="registro__num">{{ importe(m) }}</td>
+              <td>
+                <span [class]="'marca-estado ' + marcaDeEstado(m).clase">{{
+                  marcaDeEstado(m).texto
+                }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginacion
+      etiqueta="Páginas del registro de pagos"
+      [paginaActual]="pagina()"
+      [totalPaginas]="d.totalPages || 1"
+      [total]="d.totalElements ?? null"
+      [porPagina]="porPagina()"
+      (cambioDePagina)="buscar($event)"
+      (cambioDePorPagina)="cambiarPorPagina($event)"
+    />
+  }
+}

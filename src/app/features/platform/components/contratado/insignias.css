@@ -1,0 +1,87 @@
+/* Insignias de plan, servicios e IA de la consola (01/12/2026): una sola definición para todas las tablas. */
+.marca-plan,
+.marca-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  white-space: nowrap;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 1.75rem;
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+}
+
+.marca-plan__sigla {
+  font-weight: var(--peso-fuerte);
+  letter-spacing: 0.04em;
+}
+
+.marca-plan--base {
+  background: var(--color-info-fondo);
+  color: var(--color-info-texto);
+  border-color: var(--color-info);
+}
+
+.marca-plan--crecimiento {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  border-color: var(--color-exito);
+}
+
+.marca-plan--red {
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  border-color: var(--color-aviso);
+}
+
+.marca-ia {
+  background: var(--color-ia-fondo);
+  color: var(--color-ia-texto);
+  border-color: var(--color-ia);
+  font-weight: var(--peso-fuerte);
+}
+
+.marca-plan[data-globo],
+.marca-ia[data-globo] {
+  cursor: default;
+}
+.marca-servicio {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  font-size: var(--tipo-base);
+  cursor: default;
+}
+
+.marca-servicio--pacientes {
+  background: var(--color-servicio-kine-fondo);
+  color: var(--color-servicio-kine-texto);
+  border-color: var(--color-servicio-kine);
+}
+
+.marca-servicio--actividades {
+  background: var(--color-servicio-actividad-fondo);
+  color: var(--color-servicio-actividad-texto);
+  border-color: var(--color-servicio-actividad);
+}
+
+.contratado-insignias {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.contratado-sin-ia {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}

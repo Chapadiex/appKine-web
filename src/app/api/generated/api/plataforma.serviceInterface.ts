@@ -11,24 +11,41 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { AnularCobroRequest } from '../model/models';
 import { CobroDeSuscripcionResponse } from '../model/models';
 import { CuentasDePlataformaResponse } from '../model/models';
 import { GrantPlatformRoleRequest } from '../model/models';
 import { GrantSupportAccessRequest } from '../model/models';
+import { MovimientosDePlataformaResponse } from '../model/models';
 import { PanelDePlataformaResponse } from '../model/models';
 import { PlatformOrganizationPageResponse } from '../model/models';
 import { PlatformRoleResponse } from '../model/models';
 import { PlatformSubscriptionResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { RegistrarCobroRequest } from '../model/models';
+import { ReportePlataformaResponse } from '../model/models';
 import { SupportAccessResponse } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
 
 
+export interface AnularCobroDeSuscripcionRequestParams {
+    orgId: number;
+    cobroId: number;
+    anularCobroRequest: AnularCobroRequest;
+}
+
 export interface GetPlatformSubscriptionRequestParams {
     orgId: number;
+}
+
+export interface GetReporteDePlataformaRequestParams {
+    desde?: string;
+    hasta?: string;
+    plan?: string;
+    servicio?: 'KINESIOLOGIA' | 'ACTIVIDADES';
+    ia?: boolean;
 }
 
 export interface GrantPlatformRoleRequestParams {
@@ -44,12 +61,26 @@ export interface ListCobrosDeSuscripcionRequestParams {
     orgId: number;
 }
 
+export interface ListMovimientosDePlataformaRequestParams {
+    q?: string;
+    tipo?: 'COBRO' | 'CARGO';
+    origen?: 'MANUAL' | 'MERCADO_PAGO';
+    estado?: 'VIGENTE' | 'ANULADO' | 'PENDIENTE' | 'PAGADO';
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    size?: number;
+}
+
 export interface ListPlatformOrganizationsRequestParams {
     q?: string;
     status?: 'PRUEBA' | 'ACTIVA' | 'SUSPENDIDA' | 'CANCELADA';
+    plan?: string;
+    servicio?: 'KINESIOLOGIA' | 'ACTIVIDADES';
+    ia?: boolean;
     page?: number;
     size?: number;
-    sort?: 'nombre,asc' | 'nombre,desc' | 'slug,asc' | 'slug,desc' | 'creadaEn,asc' | 'creadaEn,desc';
+    sort?: 'nombre,asc' | 'nombre,desc' | 'slug,asc' | 'slug,desc' | 'creadaEn,asc' | 'creadaEn,desc' | 'plan,asc' | 'plan,desc' | 'estado,asc' | 'estado,desc' | 'vence,asc' | 'vence,desc' | 'periodo,asc' | 'periodo,desc' | 'meses,asc' | 'meses,desc';
 }
 
 export interface ListSupportAccessRequestParams {
@@ -76,6 +107,14 @@ export interface PlataformaServiceInterface {
     configuration: Configuration;
 
     /**
+     * Anular el ultimo cobro cargado a mano
+     * Solo el ultimo cobro vigente y de origen MANUAL; uno de Mercado Pago se devuelve en      Mercado Pago. El cobro queda en el historial con anuladoEn y el motivo, y pagadoHasta      vuelve al fin del cobro vigente anterior o, si no hay, al inicio del anulado.      Reservado a la administracion de plataforma (01/12/2026).
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cobros/{cobroId}/anulacion
+* @param requestParameters
+     */
+    anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<CobroDeSuscripcionResponse>;
+
+    /**
      * Cuentas por estado
      * Cuentas vigentes activas, pendientes de activar y bloqueadas. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/resumen/cuentas
@@ -96,6 +135,14 @@ export interface PlataformaServiceInterface {
 * @param requestParameters
      */
     getPlatformSubscription(requestParameters: GetPlatformSubscriptionRequestParams, extraHttpRequestParams?: any): Observable<PlatformSubscriptionResponse>;
+
+    /**
+     * Reporte de la plataforma en un solo tablero
+     * Indicadores del momento, serie por mes (cobrado, vencido sin renovar, altas, bajas, cambios de plan), centros por tipo, embudo de pruebas gratis, vencimientos próximos y cargos pendientes. Plan, servicio e IA recortan los centros; desde y hasta (AAAA-MM) recortan las series y el embudo. Sin rango, los últimos 12 meses. Reservado a la administración de plataforma.
+     * @endpoint get /api/v1/platform/reporte
+* @param requestParameters
+     */
+    getReporteDePlataforma(requestParameters: GetReporteDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<ReportePlataformaResponse>;
 
     /**
      * Otorgar el rol de plataforma a una cuenta
@@ -122,8 +169,16 @@ export interface PlataformaServiceInterface {
     listCobrosDeSuscripcion(requestParameters: ListCobrosDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<Array<CobroDeSuscripcionResponse>>;
 
     /**
+     * Registro de pagos: cobros y cargos de todos los centros
+     * Cobros de la suscripcion (manuales y de Mercado Pago) y cargos de ajuste, del mas nuevo al mas viejo, con los totales del filtro. Los intentos de Mercado Pago sin aprobar siguen en su propio listado. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/movimientos
+* @param requestParameters
+     */
+    listMovimientosDePlataforma(requestParameters: ListMovimientosDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<MovimientosDePlataformaResponse>;
+
+    /**
      * Listado de centros, para la administracion de plataforma
-     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug o creadaEn; sin el, por nombre.
+     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug, creadaEn, plan, estado, vence, periodo (fin) o meses (pagados vigentes); sin el, por nombre. Filtros opcionales por plan, servicio contratado y adicional de IA (01/12/2026).
      * @endpoint get /api/v1/platform/organizations
 * @param requestParameters
      */

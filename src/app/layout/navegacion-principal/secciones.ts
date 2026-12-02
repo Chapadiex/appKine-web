@@ -1,12 +1,12 @@
 import { RUTA_HORARIOS } from '../../features/resource/models/rutas-de-horarios';
 import {
   RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
-  RUTA_CAMBIOS_DE_PLAN_DE_PLATAFORMA,
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_INICIO_DE_PLATAFORMA,
   RUTA_PAGOS_DE_PLATAFORMA,
-  RUTA_PEDIDOS_DE_PRUEBA_DE_PLATAFORMA,
+  RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
+  RUTA_REPORTE_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_PLATAFORMA,
   RUTA_SUSCRIPCIONES_DE_PLATAFORMA,
 } from '../../features/platform/models/rutas-de-plataforma';
@@ -41,6 +41,9 @@ export interface Seccion {
   readonly etiqueta: string;
 
   readonly ruta: string;
+
+  /** Ícono de la entrada dentro de su grupo (01/12/2026, consola de plataforma). */
+  readonly icono?: NombreDeIcono;
 
   /**
    * Permisos de los que al menos uno tiene que estar presente para mostrar la entrada. Sin
@@ -342,6 +345,7 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
     secciones: [{ etiqueta: 'Inicio', ruta: RUTA_INICIO_DE_PLATAFORMA }],
   },
   {
+    // Agrupado por tarea (01/12/2026): centros, lo pendiente, la plata y los catálogos.
     etiqueta: 'Centros',
     icono: 'edificio',
     secciones: [
@@ -349,33 +353,61 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
         etiqueta: 'Centros y suscripciones',
         ruta: RUTA_SUSCRIPCIONES_DE_PLATAFORMA,
         contador: 'centros-activos',
+        icono: 'edificio',
       },
       {
-        etiqueta: 'Pedidos de prueba',
-        ruta: RUTA_PEDIDOS_DE_PRUEBA_DE_PLATAFORMA,
-        contador: 'pedidos-pendientes',
+        etiqueta: 'Dar de alta un centro',
+        ruta: RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
+        icono: 'agregar',
       },
-      {
-        etiqueta: 'Cambios de plan',
-        ruta: RUTA_CAMBIOS_DE_PLAN_DE_PLATAFORMA,
-        contador: 'cambios-pendientes',
-      },
-      { etiqueta: 'Pagos', ruta: RUTA_PAGOS_DE_PLATAFORMA, contador: 'pagos-a-revisar' },
-      { etiqueta: 'Dar de alta un centro', ruta: RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA },
     ],
   },
   {
-    etiqueta: 'Catálogo',
-    icono: 'capas',
+    etiqueta: 'Pendientes',
+    icono: 'correo',
     secciones: [
+      {
+        etiqueta: 'Solicitudes de centros',
+        ruta: RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA,
+        contador: 'solicitudes-de-centros',
+        icono: 'correo',
+      },
       {
         etiqueta: 'Solicitudes de catálogo',
         ruta: RUTA_SOLICITUDES_DE_PLATAFORMA,
         contador: 'solicitudes-pendientes',
+        icono: 'documento',
       },
-      { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
-      { etiqueta: 'Catálogo de financiadores', ruta: RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA },
-      { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA },
+    ],
+  },
+  {
+    etiqueta: 'Cobros',
+    icono: 'economia',
+    secciones: [
+      {
+        etiqueta: 'Pagos',
+        ruta: RUTA_PAGOS_DE_PLATAFORMA,
+        contador: 'pagos-a-revisar',
+        icono: 'economia',
+      },
+      { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA, icono: 'contratacion' },
+    ],
+  },
+  {
+    etiqueta: 'Reportes',
+    icono: 'documento',
+    secciones: [{ etiqueta: 'Reportes', ruta: RUTA_REPORTE_DE_PLATAFORMA, icono: 'documento' }],
+  },
+  {
+    etiqueta: 'Catálogos',
+    icono: 'capas',
+    secciones: [
+      { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo', icono: 'servicios' },
+      {
+        etiqueta: 'Catálogo de financiadores',
+        ruta: RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
+        icono: 'organizacion',
+      },
     ],
   },
 ];

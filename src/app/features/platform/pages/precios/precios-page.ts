@@ -25,7 +25,7 @@ import { planesOfrecidos, topesDelPlan } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
-  PESTANAS_DE_CATALOGO_DE_PLATAFORMA,
+  PESTANAS_DE_COBROS,
 } from '../../models/pestanas-de-plataforma';
 
 /** Combinación de servicios de un precio de plan (§16.1 del diseño). */
@@ -80,8 +80,8 @@ type EstadoDelCambio =
 /** Topes de carga del backend (§16.4): precio hasta US$ 4.000 y cambio hasta 100.000 pesos. */
 const MAXIMO_PRECIO = 4000;
 const MAXIMO_CAMBIO = 100000;
-const TANDAS_POR_PAGINA = 10;
-const CAMBIOS_EN_HISTORIAL = 10;
+const TANDAS_POR_PAGINA = 3;
+const CAMBIOS_EN_HISTORIAL = 3;
 
 const DOLARES = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 const PESOS = new Intl.NumberFormat('es-AR', {
@@ -131,7 +131,7 @@ export class PreciosPage {
   private readonly catalogoDePlanes = inject(PlanesService);
   private readonly avisos = inject(AvisosStore);
 
-  protected readonly pestanas = PESTANAS_DE_CATALOGO_DE_PLATAFORMA;
+  protected readonly pestanas = PESTANAS_DE_COBROS;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly filasDeServicios = FILAS_DE_SERVICIOS;
   protected readonly rotuloIa = ROTULO_IA;

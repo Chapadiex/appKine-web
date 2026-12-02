@@ -14,6 +14,7 @@ import {
   inputBinding,
   outputBinding,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -40,6 +41,14 @@ import { PreferenciasStore } from './core/services/preferencias.store';
 import { ServicioNoDisponibleStore } from './core/services/servicio-no-disponible.store';
 import { SessionService } from './core/services/session.service';
 import { TenantContextStore } from './core/services/tenant-context.store';
+import { RUTA_INICIO_DE_PLATAFORMA } from './features/platform/models/rutas-de-plataforma';
+
+/**
+ * Lo que una cuenta de plataforma puede abrir (01/12/2026): su consola, su cuenta personal, el
+ * catalogo global de servicios (lo administra ella), el ingreso y las paginas publicas.
+ */
+const PERMITIDAS_A_LA_PLATAFORMA =
+  /^\/(plataforma|mi-cuenta|servicios\/catalogo|auth|terminos|privacidad|estado|sin-permiso)(\/|\?|#|$)/;
 
 /**
  * Shell de la aplicacion (AKINE-00.02, rehecho en UX-01).
@@ -244,6 +253,24 @@ export class App {
     effect(() => {
       if (this.session.estado() !== 'anonimo') {
         rolDePlataforma.asegurarCargado();
+      }
+    });
+
+    // La cuenta de plataforma no trabaja en ningun centro (01/12/2026): una pantalla de centro la
+    // devuelve a su consola. Es UX: el backend ya le niega todo dentro de una organizacion.
+    effect(() => {
+      const url = this.url();
+      // Antes de la primera navegación la URL todavía es "/": decidir ahí mandaba a Inicio a
+      // quien recargaba o abría un enlace directo a una pantalla de la consola.
+      if (
+        this.router.navigated &&
+        this.session.estado() !== 'anonimo' &&
+        rolDePlataforma.esAdminDePlataforma() &&
+        !PERMITIDAS_A_LA_PLATAFORMA.test(url)
+      ) {
+        untracked(() => {
+          this.router.navigateByUrl(RUTA_INICIO_DE_PLATAFORMA).catch(() => undefined);
+        });
       }
     });
 

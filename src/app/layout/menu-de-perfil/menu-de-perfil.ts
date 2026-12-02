@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Desplegable } from '../desplegable';
 import { Icono } from '../../shared/components/icono/icono';
 import { PerfilPropioStore } from '../../core/services/perfil-propio.store';
+import { PlatformRoleStore } from '../../core/services/platform-role.store';
 import { PrimerosPasosStore } from '../../core/guards/primeros-pasos.guard';
 import { RUTA_LOGIN } from '../../core/models/rutas';
 import { RUTA_MI_PERFIL, RUTA_PREFERENCIAS } from '../../features/cuenta/models/rutas-de-cuenta';
@@ -41,6 +42,7 @@ export class MenuDePerfil extends Desplegable {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
   private readonly primerosPasos = inject(PrimerosPasosStore);
+  private readonly rolDePlataforma = inject(PlatformRoleStore);
 
   protected readonly rutaMiPerfil = RUTA_MI_PERFIL;
   protected readonly rutaPreferencias = RUTA_PREFERENCIAS;
@@ -51,7 +53,12 @@ export class MenuDePerfil extends Desplegable {
     return [perfil?.firstName, perfil?.lastName].filter(Boolean).join(' ') || null;
   });
 
-  protected readonly rol = computed(() => this.perfil.perfil()?.context?.roleLabel ?? null);
+  /** La cuenta de plataforma no trabaja en ningún centro (01/12/2026): su rol es el de plataforma. */
+  protected readonly rol = computed(() =>
+    this.rolDePlataforma.esAdminDePlataforma()
+      ? 'Administrador de plataforma'
+      : (this.perfil.perfil()?.context?.roleLabel ?? null),
+  );
   protected readonly correo = computed(() => this.perfil.perfil()?.email ?? null);
   protected readonly iniciales = computed(() => inicialesDe(this.nombre() ?? ''));
 

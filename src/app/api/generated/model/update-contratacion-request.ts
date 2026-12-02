@@ -22,9 +22,17 @@ export interface UpdateContratacionRequest {
      */
     contratar?: boolean;
     /**
+     * Costo del cambio en dolares (diferencia prorrateada, por ejemplo). Mayor que cero queda como cargo pendiente del centro; ausente o cero, sin costo
+     */
+    costo?: number;
+    /**
      * Codigo de un plan ofrecido
      */
     planCode: string;
+    /**
+     * Desde cuando rige el cambio, instante UTC. Ausente o ya pasado = en el acto; futuro = queda programado y se aplica ese dia (01/12/2026)
+     */
+    rigeDesde?: string;
     /**
      * Servicios, al menos uno
      */
