@@ -58,7 +58,7 @@ export interface MovimientoDePlataformaResponse {
      */
     organizationId?: number;
     /**
-     * MANUAL o MERCADO_PAGO
+     * MANUAL, MERCADO_PAGO o DEBITO_AUTOMATICO
      */
     origen?: MovimientoDePlataformaResponseOrigenEnum;
     /**
@@ -82,7 +82,8 @@ export enum MovimientoDePlataformaResponseEstadoEnum {
 };
 export enum MovimientoDePlataformaResponseOrigenEnum {
     MANUAL = 'MANUAL',
-    MERCADO_PAGO = 'MERCADO_PAGO'
+    MERCADO_PAGO = 'MERCADO_PAGO',
+    DEBITO_AUTOMATICO = 'DEBITO_AUTOMATICO'
 };
 export enum MovimientoDePlataformaResponseTipoEnum {
     COBRO = 'COBRO',

@@ -42,7 +42,7 @@ export interface CobroDeSuscripcionResponse {
      */
     nota?: string;
     /**
-     * Como llego el cobro: MANUAL o MERCADO_PAGO
+     * Como llego el cobro: MANUAL, MERCADO_PAGO o DEBITO_AUTOMATICO
      */
     origen?: CobroDeSuscripcionResponseOrigenEnum;
     /**
