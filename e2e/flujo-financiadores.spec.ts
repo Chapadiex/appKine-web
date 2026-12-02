@@ -41,12 +41,14 @@ test.describe('Financiadores y planes contra el backend real', () => {
 
     // --- Alta del financiador ---------------------------------------------------------------
     await page.getByRole('button', { name: 'Dar de alta una obra social' }).click();
-    const formulario = page.getByRole('dialog', { name: 'Nuevo financiador' });
+    const formulario = page.getByRole('dialog', { name: 'Nueva obra social' });
     await formulario.getByLabel('Código', { exact: true }).fill(codigo);
     await formulario.getByLabel('Nombre', { exact: true }).fill(nombre);
     await formulario.getByLabel('Tipo', { exact: true }).selectOption({ value: 'OBRA_SOCIAL' });
+    // Alta en dos pasos (02/12/2026): la obra social y, opcional, su primer plan.
+    await formulario.getByRole('button', { name: 'Siguiente' }).click();
     const alta = respuestaDe(page, 'POST', /\/financiadores$/);
-    await formulario.getByRole('button', { name: 'Dar de alta', exact: true }).click();
+    await formulario.getByRole('button', { name: 'Dar de alta sin plan', exact: true }).click();
     const creada = await alta;
     expect(creada.status(), await creada.text()).toBe(201);
     const { id: financiadorId } = (await creada.json()) as { id: number };
@@ -77,11 +79,10 @@ test.describe('Financiadores y planes contra el backend real', () => {
       .getByLabel('Código', { exact: true })
       .fill(`P310${sufijo}`.slice(0, 20));
     await formularioDelPlan.getByLabel('Nombre', { exact: true }).fill(plan);
-    await formularioDelPlan.getByLabel('Vigente desde').fill(desde);
-    await formularioDelPlan.getByLabel('Copago (opcional)').fill('1500');
+    await formularioDelPlan.getByLabel('Desde', { exact: true }).fill(desde);
+    await formularioDelPlan.getByLabel('Importe (opcional)').fill('1500');
     await formularioDelPlan.getByLabel('Moneda').fill('ARS');
-    // UX-11: descripcion y requisitos viven en la seccion plegada "Más datos del plan".
-    await formularioDelPlan.locator('summary', { hasText: 'Más datos del plan' }).click();
+    // Los requisitos son interruptores (role=switch) en la seccion Requisitos.
     await formularioDelPlan.getByLabel('Requiere autorización previa').check();
     const altaDelPlan = respuestaDe(page, 'POST', /\/financiadores\/\d+\/planes$/);
     await formularioDelPlan.getByRole('button', { name: 'Dar de alta', exact: true }).click();

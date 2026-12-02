@@ -157,7 +157,7 @@ describe('PlanesDelFinanciadorPage', () => {
     // de los dos campos completar.
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'van juntos o no van ninguno',
+      'van juntos o no va ninguno',
     );
 
     escribir(fixture, '#alta-plan-moneda', 'ars');

@@ -216,7 +216,7 @@
     "ficha": "financiadores",
     "nombre": "nuevo-financiador",
     "ruta": "/contratacion/financiadores",
-    "preparacion": "Con una cuenta con convenio:manage, tocar 'Dar de alta un financiador' y esperar el panel 'Nuevo financiador'.",
+    "preparacion": "Con una cuenta con convenio:manage, tocar 'Dar de alta una obra social' y esperar el panel 'Nueva obra social'.",
     "recorte": "dialog.panel-lateral[open]",
     "marcas": [
       {

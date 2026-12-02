@@ -12,7 +12,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { ConveniosApi } from '../../services/convenios-api';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
@@ -21,7 +21,6 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { tipoDeAlertaContracting } from '../feedback-de-contracting';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
-import { CreatePlanCoberturaRequest } from '../../../../api/generated/model/create-plan-cobertura-request';
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
 import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
@@ -54,6 +53,12 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { publicarMigas } from '../../../../core/services/migas.store';
+import {
+  CamposDelPlan,
+  cuerpoDelPlan,
+  formularioDeAltaDePlan,
+  reiniciarAltaDePlan,
+} from '../../components/campos-del-plan/campos-del-plan';
 
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'baja';
@@ -125,6 +130,7 @@ type TipoAccion = 'editar' | 'baja';
     ConfirmacionConMotivo,
     AccionesDeFila,
     PanelLateral,
+    CamposDelPlan,
   ],
   templateUrl: './planes-del-financiador-page.html',
   styleUrl: '../../contracting.css',
@@ -312,17 +318,7 @@ export class PlanesDelFinanciadorPage {
   /** Un choque con algo existente (codigo en uso, version vieja) es advertencia; lo demas, error. */
   protected readonly tipoDeAlerta = computed(() => tipoDeAlertaContracting(this.causaAccion()));
 
-  protected readonly formularioAlta = this.formBuilder.nonNullable.group({
-    codigo: ['', [textoRequerido]],
-    nombre: ['', [textoRequerido]],
-    descripcion: [''],
-    vigenciaDesde: ['', [Validators.required]],
-    vigenciaHasta: [''],
-    copago: [''],
-    moneda: [''],
-    requiereAutorizacion: [false],
-    requiereCredencial: [false],
-  });
+  protected readonly formularioAlta = formularioDeAltaDePlan(this.formBuilder);
 
   /** Sin `codigo`: es inmutable, igual que el del financiador. */
   protected readonly formularioEdicion = this.formBuilder.nonNullable.group({
@@ -406,19 +402,7 @@ export class PlanesDelFinanciadorPage {
 
   protected abrirAlta(): void {
     this.cerrarPanel();
-    this.formularioAlta.reset({
-      codigo: '',
-      nombre: '',
-      descripcion: '',
-      // Arranca hoy y no vacio: el caso abrumadoramente más frecuente es un plan que empieza a
-      // ofrecerse ya. Dejarlo vacio obligaria a tipear la fecha de hoy en cada alta.
-      vigenciaDesde: this.diaDeLaSede.hoy(),
-      vigenciaHasta: '',
-      copago: '',
-      moneda: '',
-      requiereAutorizacion: false,
-      requiereCredencial: false,
-    });
+    reiniciarAltaDePlan(this.formularioAlta, this.diaDeLaSede.hoy());
     this.altaAbierta.set(true);
     afterNextRender(() => this.enfocar('#alta-plan-codigo'), { injector: this.injector });
   }
@@ -458,16 +442,6 @@ export class PlanesDelFinanciadorPage {
     this.intentos.set(0);
   }
 
-  protected mostrarErrorAlta(campo: 'codigo' | 'nombre' | 'vigenciaDesde'): boolean {
-    const control = this.formularioAlta.controls[campo];
-    return control.invalid && (control.touched || this.intentos() > 0);
-  }
-
-  protected mostrarErrorEdicion(campo: 'nombre'): boolean {
-    const control = this.formularioEdicion.controls[campo];
-    return control.invalid && (control.touched || this.intentos() > 0);
-  }
-
   /**
    * Da de alta un plan bajo el financiador.
    *
@@ -490,37 +464,13 @@ export class PlanesDelFinanciadorPage {
       return;
     }
 
-    const valores = this.formularioAlta.getRawValue();
-    const copago = numeroDeclarado(valores.copago);
-    const moneda = valores.moneda.trim().toUpperCase();
-    if ((copago !== null) !== (moneda !== '')) {
-      this.errorAccion.set(
-        'El copago y su moneda van juntos o no van ninguno: un importe sin moneda no es un ' +
-          'importe. Completa los dos, o deja los dos vacios para no declarar copago.',
-      );
-      this.enfocar(copago === null ? '#alta-plan-copago' : '#alta-plan-moneda');
+    const resultado = cuerpoDelPlan(this.formularioAlta, 'alta-plan');
+    if ('error' in resultado) {
+      this.errorAccion.set(resultado.error);
+      this.enfocar(resultado.campo);
       return;
     }
-
-    const cuerpo: CreatePlanCoberturaRequest = {
-      codigo: valores.codigo.trim(),
-      nombre: valores.nombre.trim(),
-      vigenciaDesde: valores.vigenciaDesde,
-      requiereAutorizacion: valores.requiereAutorizacion,
-      requiereCredencial: valores.requiereCredencial,
-    };
-
-    const descripcion = valores.descripcion.trim();
-    if (descripcion !== '') {
-      cuerpo.descripcion = descripcion;
-    }
-    if (valores.vigenciaHasta !== '') {
-      cuerpo.vigenciaHasta = valores.vigenciaHasta;
-    }
-    if (copago !== null && moneda !== '') {
-      cuerpo.copago = copago;
-      cuerpo.moneda = moneda;
-    }
+    const cuerpo = resultado.cuerpo;
 
     this.empezarEnvio();
 

@@ -99,8 +99,9 @@ describe('FinanciadoresPage', () => {
     escribir(fixture, '#alta-financiador-codigo', '410');
     escribir(fixture, '#alta-financiador-nombre', 'OSDE');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
-    // El alta va en el panel lateral, fuera del listado (refactor UX/UI del 28/10/2026).
+    // El alta va en el panel lateral, en dos pasos: la obra social y, opcional, su primer plan.
     enviar(fixture, '.panel-lateral form');
+    abrir(fixture, 'Dar de alta sin plan');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
@@ -116,9 +117,43 @@ describe('FinanciadoresPage', () => {
     // El aviso de exito explica el paso siguiente: sin plan no se puede firmar ningun convenio.
     // El panel se cerro: no queda abierto solo para el mensaje.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Financiador dado de alta');
+    expect(aviso?.titulo).toBe('Obra social dada de alta');
     expect(aviso?.descripcion).toContain('Todavía no tiene planes');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
+  });
+
+  it('el alta con primer plan crea la obra social y despues el plan bajo ella', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Dar de alta una obra social');
+    escribir(fixture, '#alta-financiador-codigo', '410');
+    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
+    elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
+    enviar(fixture, '.panel-lateral form');
+    // Segundo paso: el plan, con la vigencia desde hoy ya cargada.
+    escribir(fixture, '#alta-financiador-plan-codigo', '210');
+    escribir(fixture, '#alta-financiador-plan-nombre', 'Plan 210');
+    enviar(fixture, '.panel-lateral form');
+
+    httpMock
+      .expectOne(
+        (peticion: HttpRequest<unknown>) =>
+          peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
+      )
+      .flush({ ...OSDE, id: 12 });
+    const plan = httpMock.expectOne(
+      (peticion: HttpRequest<unknown>) =>
+        peticion.method === 'POST' && peticion.url === `${RUTA_FINANCIADORES}/12/planes`,
+    );
+    expect(plan.request.body).toEqual(
+      expect.objectContaining({ codigo: '210', nombre: 'Plan 210' }),
+    );
+    plan.flush({ id: 5, codigo: '210', nombre: 'Plan 210' });
+    httpMock.expectOne(esListado()).flush([OSDE, DE_BAJA]);
+    await fixture.whenStable();
+
+    const [aviso] = TestBed.inject(AvisosStore).avisos();
+    expect(aviso?.descripcion).toContain('con el plan Plan 210');
   });
 
   it('la edicion NO manda el código, y el campo ni siquiera se puede tipear', async () => {
@@ -244,6 +279,7 @@ describe('FinanciadoresPage', () => {
     escribir(fixture, '#alta-financiador-telefono', '011-5555-0000');
     escribir(fixture, '#alta-financiador-observaciones', 'Contacto: Marta');
     enviar(fixture, '.panel-lateral form');
+    abrir(fixture, 'Dar de alta sin plan');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
@@ -278,7 +314,7 @@ describe('FinanciadoresPage', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('El código es obligatorio');
     expect(texto).toContain('El nombre es obligatorio');
-    expect(texto).toContain('Elegí que tipo de financiador es');
+    expect(texto).toContain('Elegí qué tipo de financiador es');
   });
 
   it('la edicion manda todos los campos que cambiaron, y solo esos', async () => {

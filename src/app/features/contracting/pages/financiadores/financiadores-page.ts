@@ -12,6 +12,18 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
+import {
+  AsistenteDePasos,
+  PasoDeAsistente,
+} from '../../../../shared/components/asistente-de-pasos/asistente-de-pasos';
+import {
+  CamposDelPlan,
+  cuerpoDelPlan,
+  formularioDeAltaDePlan,
+  reiniciarAltaDePlan,
+} from '../../components/campos-del-plan/campos-del-plan';
+import { CreatePlanCoberturaRequest } from '../../../../api/generated/model/create-plan-cobertura-request';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { CreateFinanciadorRequest } from '../../../../api/generated/model/create-financiador-request';
@@ -117,6 +129,8 @@ type TipoAccion = 'editar' | 'baja';
     PermisoDirective,
     ConfirmacionConMotivo,
     PanelLateral,
+    AsistenteDePasos,
+    CamposDelPlan,
   ],
   templateUrl: './financiadores-page.html',
   styleUrl: '../../contracting.css',
@@ -263,6 +277,16 @@ export class FinanciadoresPage {
    */
   protected readonly formularioBusqueda = this.formBuilder.nonNullable.group({ q: [''] });
 
+  /** Alta en dos pasos: la obra social y, opcional, su primer plan (02/12/2026). */
+  protected readonly pasosDelAlta: readonly PasoDeAsistente[] = [
+    { numero: 1, titulo: 'Obra social', sub: 'Datos y contacto' },
+    { numero: 2, titulo: 'Primer plan', sub: 'Opcional' },
+  ];
+  protected readonly pasoAlta = signal(1);
+  protected readonly formularioPlan = formularioDeAltaDePlan(this.formBuilder);
+  protected readonly intentosPlan = signal(0);
+  private readonly diaDeLaSede = inject(DiaDeLaSede);
+
   protected readonly formularioAlta = this.formBuilder.nonNullable.group({
     codigo: ['', [textoRequerido]],
     nombre: ['', [textoRequerido]],
@@ -375,6 +399,9 @@ export class FinanciadoresPage {
       telefonoContacto: '',
       observaciones: '',
     });
+    reiniciarAltaDePlan(this.formularioPlan, this.diaDeLaSede.hoy());
+    this.pasoAlta.set(1);
+    this.intentosPlan.set(0);
     this.altaAbierta.set(true);
     afterNextRender(() => this.enfocar('#alta-financiador-codigo'), { injector: this.injector });
   }
@@ -437,21 +464,35 @@ export class FinanciadoresPage {
    * seria una segunda implementacion de esa regla, y es la leccion que 03.01 pago con el
    * documento de una persona.
    */
-  protected enviarAlta(): void {
+  protected enviarAlta(conPlan: boolean): void {
     if (this.enviando()) {
       return;
     }
 
-    this.intentos.update((valor) => valor + 1);
-
-    if (this.formularioAlta.invalid) {
-      this.formularioAlta.markAllAsTouched();
-      this.enfocar(
-        this.formularioAlta.controls.codigo.invalid
-          ? '#alta-financiador-codigo'
-          : '#alta-financiador-nombre',
-      );
+    if (this.pasoAlta() === 1) {
+      this.pasarAlPlan();
       return;
+    }
+
+    let plan: CreatePlanCoberturaRequest | null = null;
+    if (conPlan) {
+      this.intentosPlan.update((valor) => valor + 1);
+      if (this.formularioPlan.invalid) {
+        this.formularioPlan.markAllAsTouched();
+        this.enfocar(
+          this.formularioPlan.controls.codigo.invalid
+            ? '#alta-financiador-plan-codigo'
+            : '#alta-financiador-plan-nombre',
+        );
+        return;
+      }
+      const resultado = cuerpoDelPlan(this.formularioPlan, 'alta-financiador-plan');
+      if ('error' in resultado) {
+        this.errorAccion.set(resultado.error);
+        this.enfocar(resultado.campo);
+        return;
+      }
+      plan = resultado.cuerpo;
     }
 
     const valores = this.formularioAlta.getRawValue();
@@ -469,17 +510,74 @@ export class FinanciadoresPage {
     this.empezarEnvio();
 
     this.api.crearFinanciador(cuerpo).subscribe({
-      next: () => {
-        this.cerrarPanel();
-        this.avisos.exito('Financiador dado de alta', {
-          descripcion:
-            `${cuerpo.nombre}. Todavía no tiene planes: cargale uno y, en el plan, sus precios ` +
-            '(lo que paga la obra social por práctica).',
+      next: (creado) => {
+        if (plan === null || creado.id === undefined) {
+          this.terminarAlta(cuerpo.nombre, null);
+          return;
+        }
+        // La obra social ya existe: si el plan falla, no se deshace. Se avisa y se carga después.
+        this.api.crearPlan(creado.id, plan).subscribe({
+          next: () => this.terminarAlta(cuerpo.nombre, plan.nombre),
+          error: (error: unknown) => {
+            this.cerrarPanel();
+            this.cargar();
+            this.avisos.advertencia(`${cuerpo.nombre} quedó dada de alta, pero el plan no`, {
+              descripcion: `${traducirErrorContracting(error, 'plan').mensaje} Cargalo desde Planes.`,
+              duracion: null,
+            });
+          },
         });
-        this.cargar();
       },
-      error: (error: unknown) => this.fallar(error),
+      error: (error: unknown) => {
+        // El error es de la obra social (código repetido, CUIT): se corrige en el primer paso.
+        this.pasoAlta.set(1);
+        this.fallar(error);
+      },
     });
+  }
+
+  /** Valida el primer paso y pasa al plan. */
+  protected pasarAlPlan(): void {
+    this.intentos.update((valor) => valor + 1);
+    if (this.formularioAlta.invalid) {
+      this.formularioAlta.markAllAsTouched();
+      const controles = this.formularioAlta.controls;
+      this.enfocar(
+        controles.codigo.invalid
+          ? '#alta-financiador-codigo'
+          : controles.nombre.invalid
+            ? '#alta-financiador-nombre'
+            : '#alta-financiador-tipo',
+      );
+      return;
+    }
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+    this.pasoAlta.set(2);
+    afterNextRender(() => this.enfocar('#alta-financiador-plan-codigo'), {
+      injector: this.injector,
+    });
+  }
+
+  protected volverAlPaso(paso: number): void {
+    if (this.enviando()) {
+      return;
+    }
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+    this.pasoAlta.set(paso);
+    afterNextRender(() => this.enfocar('#alta-financiador-codigo'), { injector: this.injector });
+  }
+
+  private terminarAlta(nombre: string, plan: string | null): void {
+    this.cerrarPanel();
+    this.avisos.exito('Obra social dada de alta', {
+      descripcion:
+        plan === null
+          ? `${nombre}. Todavía no tiene planes: cargale uno desde Planes.`
+          : `${nombre}, con el plan ${plan}. Los precios por práctica se cargan en Aranceles.`,
+    });
+    this.cargar();
   }
 
   protected enviarEdicion(): void {
