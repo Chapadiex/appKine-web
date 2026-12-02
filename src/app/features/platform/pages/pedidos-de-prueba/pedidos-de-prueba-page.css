@@ -102,3 +102,22 @@
   font-size: var(--tipo-xs);
   font-weight: var(--peso-normal);
 }
+
+/* Insignia de sedes pedidas: ícono de sede y la cantidad. */
+.marca-sedes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  height: 1.75rem;
+  margin-inline-start: var(--esp-2);
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: default;
+}

@@ -133,6 +133,16 @@
                       [servicios]="serviciosPedidos(pedido)"
                       [ia]="!!pedido.interesaIa"
                     />
+                    <span
+                      class="marca-sedes"
+                      tabindex="0"
+                      [attr.data-globo]="'Sedes: ' + etiquetaDeSedes(pedido.sedes).toLowerCase()"
+                    >
+                      <app-icono nombre="sede" />{{ cantidadDeSedes(pedido.sedes) }}
+                      <span class="visualmente-oculto"
+                        >sedes: {{ etiquetaDeSedes(pedido.sedes) }}</span
+                      >
+                    </span>
                   </td>
                   <td>
                     <span
@@ -233,6 +243,14 @@
           [ia]="!!pedido.interesaIa"
           [mostrarSinIa]="true"
         />
+        <span
+          class="marca-sedes"
+          tabindex="0"
+          [attr.data-globo]="'Sedes: ' + etiquetaDeSedes(pedido.sedes).toLowerCase()"
+        >
+          <app-icono nombre="sede" />{{ cantidadDeSedes(pedido.sedes) }}
+          <span class="visualmente-oculto">sedes: {{ etiquetaDeSedes(pedido.sedes) }}</span>
+        </span>
         <span class="detalle__aclaracion"
           >{{ servicios(pedido) }} · sedes: {{ etiquetaDeSedes(pedido.sedes).toLowerCase() }}</span
         >

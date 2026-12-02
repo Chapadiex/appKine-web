@@ -287,6 +287,20 @@ export class PedidosDePruebaPage {
     return sedes ? PLAN_SUGERIDO[sedes as keyof typeof PLAN_SUGERIDO] : undefined;
   }
 
+  /** "1", "2–3" o "4+": las sedes que pidió, en la insignia de sede. */
+  protected cantidadDeSedes(sedes: string | undefined): string {
+    switch (sedes) {
+      case 'UNA':
+        return '1';
+      case 'HASTA_TRES':
+        return '2–3';
+      case 'MAS_DE_TRES':
+        return '4+';
+      default:
+        return '?';
+    }
+  }
+
   protected globoDelPlanSugerido(sedes: string | undefined): string {
     const plan = this.planSugerido(sedes);
     const etiqueta = etiquetaDeSedes(sedes as Parameters<typeof etiquetaDeSedes>[0]);
