@@ -45,6 +45,9 @@
       <option value="" [selected]="origen() === ''">Todos</option>
       <option value="MANUAL" [selected]="origen() === 'MANUAL'">Manual</option>
       <option value="MERCADO_PAGO" [selected]="origen() === 'MERCADO_PAGO'">Mercado Pago</option>
+      <option value="DEBITO_AUTOMATICO" [selected]="origen() === 'DEBITO_AUTOMATICO'">
+        Débito automático
+      </option>
     </select>
   </div>
   <div class="campo">
@@ -142,18 +145,12 @@
               <td>
                 <span
                   class="registro__origen"
-                  [class.registro__origen--automatico]="m.origen === 'MERCADO_PAGO'"
+                  [class.registro__origen--automatico]="origenDe(m.origen).automatico"
                   tabindex="0"
-                  [attr.data-globo]="
-                    m.origen === 'MERCADO_PAGO'
-                      ? 'Automático: pagado por Mercado Pago'
-                      : 'Manual: lo cargó la plataforma'
-                  "
+                  [attr.data-globo]="origenDe(m.origen).globo"
                 >
-                  <app-icono [nombre]="m.origen === 'MERCADO_PAGO' ? 'repetir' : 'perfil'" />
-                  <span class="visualmente-oculto">{{
-                    m.origen === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Manual'
-                  }}</span>
+                  <app-icono [nombre]="origenDe(m.origen).automatico ? 'repetir' : 'perfil'" />
+                  <span class="visualmente-oculto">{{ origenDe(m.origen).nombre }}</span>
                 </span>
               </td>
               <td class="registro__num">{{ importe(m) }}</td>

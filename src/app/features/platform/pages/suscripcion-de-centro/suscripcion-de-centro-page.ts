@@ -491,7 +491,9 @@ export class SuscripcionDeCentroPage implements OnInit {
   /** El único que se puede anular: el último vigente y cargado a mano (01/12/2026). */
   protected readonly cobroAnulable = computed(() => {
     const ultimo = this.ultimoCobro();
-    return ultimo && ultimo.origen !== 'MERCADO_PAGO' ? ultimo.id : null;
+    return ultimo && ultimo.origen !== 'MERCADO_PAGO' && ultimo.origen !== 'DEBITO_AUTOMATICO'
+      ? ultimo.id
+      : null;
   });
   protected readonly anulandoCobro = signal<number | null>(null);
   protected readonly motivoDeAnulacion = signal('');
@@ -1033,8 +1035,9 @@ export class SuscripcionDeCentroPage implements OnInit {
     return `${meses} · del ${this.fechaDeFin(cobro.periodoDesde)} al ${this.fechaDeFin(cobro.periodoHasta)}`;
   }
 
-  /** "Mercado Pago" o "Manual": de dónde vino el cobro. */
+  /** "Mercado Pago", "Débito automático" o "Manual": de dónde vino el cobro. */
   protected origenDeCobro(cobro: CobroDeSuscripcionResponse): string {
+    if (cobro.origen === 'DEBITO_AUTOMATICO') return 'Débito automático';
     return cobro.origen === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Manual';
   }
 

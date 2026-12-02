@@ -34,6 +34,32 @@ export class RegistroDePagos implements OnInit {
   protected readonly busqueda = signal('');
   protected readonly tipo = signal('');
   protected readonly origen = signal('');
+
+  /**
+   * Cómo se muestra el origen de un movimiento. Recibe texto y no el enum generado: el contrato 0.212.0
+   * declara MANUAL y MERCADO_PAGO, pero un cobro del débito automático llega como DEBITO_AUTOMATICO.
+   */
+  protected origenDe(origen: string | undefined): {
+    nombre: string;
+    globo: string;
+    automatico: boolean;
+  } {
+    if (origen === 'DEBITO_AUTOMATICO') {
+      return {
+        nombre: 'Débito automático',
+        globo: 'Automático: débito mensual de Mercado Pago',
+        automatico: true,
+      };
+    }
+    if (origen === 'MERCADO_PAGO') {
+      return {
+        nombre: 'Mercado Pago',
+        globo: 'Automático: pagado por Mercado Pago',
+        automatico: true,
+      };
+    }
+    return { nombre: 'Manual', globo: 'Manual: lo cargó la plataforma', automatico: false };
+  }
   protected readonly estadoFiltro = signal('');
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
@@ -67,7 +93,9 @@ export class RegistroDePagos implements OnInit {
       .listMovimientosDePlataforma({
         ...(q ? { q } : {}),
         ...(this.tipo() ? { tipo: this.tipo() as 'COBRO' | 'CARGO' } : {}),
-        ...(this.origen() ? { origen: this.origen() as 'MANUAL' | 'MERCADO_PAGO' } : {}),
+        ...(this.origen()
+          ? { origen: this.origen() as 'MANUAL' | 'MERCADO_PAGO' | 'DEBITO_AUTOMATICO' }
+          : {}),
         ...(this.estadoFiltro()
           ? { estado: this.estadoFiltro() as 'VIGENTE' | 'ANULADO' | 'PENDIENTE' | 'PAGADO' }
           : {}),
