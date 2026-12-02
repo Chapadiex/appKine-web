@@ -265,15 +265,12 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Contratación',
     icono: 'contratacion',
     secciones: [
+      // Un solo ítem (02/12/2026): Coberturas es la pantalla de obras sociales y aranceles; el alta
+      // de una obra social, sus planes y convenios se abren desde ahí y siguen marcando este ítem.
       {
-        etiqueta: 'Financiadores',
-        ruta: '/contratacion/financiadores',
-        permisos: [PERMISO_CONVENIO_READ],
-        servicio: 'KINESIOLOGIA',
-      },
-      {
-        etiqueta: 'Coberturas',
+        etiqueta: 'Obras sociales y aranceles',
         ruta: '/contratacion/coberturas',
+        tambien: ['/contratacion/financiadores', '/contratacion/convenios'],
         permisos: [PERMISO_CONVENIO_READ],
         servicio: 'KINESIOLOGIA',
       },

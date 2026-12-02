@@ -1,4 +1,4 @@
-<app-cabecera-de-pagina titulo="Coberturas">
+<app-cabecera-de-pagina titulo="Obras sociales y aranceles">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
       El <b>arancel</b> es lo que vale cada práctica para el centro, igual en todas las sedes. Las
@@ -19,6 +19,11 @@
     </p>
   </app-ayuda>
   <div cabeceraAcciones *akinePermiso="permisoManage">
+    <!-- Alta y edición de obras sociales, planes y convenios (02/12/2026): un solo ítem en el menú. -->
+    <a class="boton boton--secundario" routerLink="/contratacion/financiadores">
+      <app-icono nombre="agregar" />
+      Agregar obra social
+    </a>
     <button
       type="button"
       class="boton"

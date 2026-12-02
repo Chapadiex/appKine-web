@@ -67,7 +67,11 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
       await esperarSinPermiso(page, ruta, centro.nombreCentro);
     }
     await expect(
-      page.getByRole('link', { name: 'Financiadores', includeHidden: true, exact: true }),
+      page.getByRole('link', {
+        name: 'Obras sociales y aranceles',
+        includeHidden: true,
+        exact: true,
+      }),
     ).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),
@@ -84,7 +88,11 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
 
     await deAUnLogin(() => ingresarAlCentro(page, centro.emailProfesional, centro));
     await expect(
-      page.getByRole('link', { name: 'Financiadores', includeHidden: true, exact: true }),
+      page.getByRole('link', {
+        name: 'Obras sociales y aranceles',
+        includeHidden: true,
+        exact: true,
+      }),
     ).toHaveCount(1);
     await expect(
       page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),

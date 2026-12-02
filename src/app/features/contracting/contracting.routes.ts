@@ -75,7 +75,7 @@ export const routes: Routes = [
     path: 'coberturas',
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
-    title: 'AKINE - Coberturas',
+    title: 'AKINE - Obras sociales y aranceles',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
