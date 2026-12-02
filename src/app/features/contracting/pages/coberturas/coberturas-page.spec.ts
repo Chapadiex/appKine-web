@@ -124,17 +124,14 @@ describe('CoberturasPage', () => {
     expect(botonNuevaRegla(html).disabled).toBe(true);
   });
 
-  it('buscar un plan muestra "Plan encontrado" y al elegirla queda ese plan', async () => {
+  it('buscar un plan encuentra su obra social y al elegirla queda ese plan', async () => {
     const fixture = await montar();
     const html = fixture.nativeElement as HTMLElement;
 
-    tipear(html.querySelector<HTMLInputElement>('#buscar-obra-social'), 'SMG30');
+    tipear(html.querySelector<HTMLInputElement>('#coberturas-obra-social'), 'SMG30');
     fixture.detectChanges();
-    const opciones = html.querySelectorAll<HTMLButtonElement>(
-      '.lista-os__item:not(.lista-os__item--particular)',
-    );
+    const opciones = html.querySelectorAll<HTMLElement>('[role="option"]');
     expect(opciones.length).toBe(1);
-    expect(opciones[0].textContent).toContain('Plan encontrado: SMG30');
 
     opciones[0].click();
     const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
@@ -313,7 +310,8 @@ describe('CoberturasPage', () => {
       ?.click();
     httpMock.expectOne(FINANCIADORES).flush([OSDE]);
     fixture.detectChanges();
-    expect(html.textContent).toContain('OSDE');
+    expect(html.textContent).not.toContain('No pudimos leer las obras sociales');
+    expect(html.querySelector('#coberturas-obra-social')).not.toBeNull();
   });
 
   it('con más de cuatro sedes usa un selector, y cambiar de sede recalcula', async () => {
@@ -336,15 +334,15 @@ describe('CoberturasPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sede: Centro');
   });
 
-  it('una búsqueda sin coincidencias lo dice, en la lista y en la tabla', async () => {
+  it('una búsqueda sin coincidencias lo dice, en el buscador y en la tabla', async () => {
     const fixture = await montar();
     const html = fixture.nativeElement as HTMLElement;
 
-    tipear(html.querySelector<HTMLInputElement>('#buscar-obra-social'), 'zzz');
+    tipear(html.querySelector<HTMLInputElement>('#coberturas-obra-social'), 'zzz');
     tipear(html.querySelector<HTMLInputElement>('#buscar-practica'), 'zzz');
     fixture.detectChanges();
 
-    expect(html.textContent).toContain('No hay obras sociales ni planes con ese nombre.');
+    expect(html.textContent).toContain('No hay coincidencias para «zzz».');
     expect(html.textContent).toContain('No encontramos prácticas');
   });
 
@@ -353,7 +351,7 @@ describe('CoberturasPage', () => {
     await elegirOsde(fixture);
     const html = fixture.nativeElement as HTMLElement;
 
-    html.querySelector<HTMLButtonElement>('.lista-os__item--particular')?.click();
+    elegirOpcion(fixture, 'Particular');
     const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
     expect(pedido.request.params.has('financiadorId')).toBe(false);
     pedido.flush([SESION]);
@@ -546,14 +544,23 @@ describe('CoberturasPage', () => {
     fixture: ComponentFixture<CoberturasPage>,
     reglas: readonly unknown[] = [GENERAL],
   ): Promise<void> {
-    const html = fixture.nativeElement as HTMLElement;
-    [...html.querySelectorAll<HTMLButtonElement>('.lista-os__item')]
-      .find((b) => b.textContent?.includes('OSDE'))
-      ?.click();
+    elegirOpcion(fixture, 'OSDE');
     httpMock.expectOne((r) => r.url === PRACTICAS).flush([HIDRO_OSDE_210, { ...SESION }]);
     httpMock.expectOne(reglasDe(31)).flush(reglas);
     await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  /** Abre el buscador de obra social y elige la opcion que dice `texto`. */
+  function elegirOpcion(fixture: ComponentFixture<CoberturasPage>, texto: string): void {
+    const html = fixture.nativeElement as HTMLElement;
+    html
+      .querySelector<HTMLInputElement>('#coberturas-obra-social')
+      ?.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    [...html.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((o) => o.textContent?.includes(texto))
+      ?.click();
   }
 
   function botonNuevaRegla(html: HTMLElement): HTMLButtonElement {
@@ -567,6 +574,6 @@ describe('CoberturasPage', () => {
       throw new Error('No encontré el campo');
     }
     input.value = valor;
-    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 });

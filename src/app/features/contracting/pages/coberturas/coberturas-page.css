@@ -1,128 +1,59 @@
 /*
- * Pantalla Coberturas. Dos columnas —a quién se le cobra y el resultado— que pasan a una sola
- * cuando el contenedor es angosto (@container, no la ventana: la barra lateral del shell come ancho).
+ * Pantalla Obras sociales y aranceles (02/12/2026): una barra arriba —buscador de la obra social,
+ * sus planes y la sede— y debajo las pestañas con la tabla a todo el ancho.
  */
 
 :host {
   display: block;
-  container: coberturas / inline-size;
 }
 
 .coberturas {
-  display: grid;
-  grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr);
-  gap: var(--esp-7);
-  align-items: start;
-}
-
-@container coberturas (max-width: 52rem) {
-  .coberturas {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.coberturas__lista {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-5);
-  margin-bottom: 0;
-  padding: var(--esp-6);
-}
-
-.coberturas__principal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-6);
-  min-width: 0;
-}
-
-/* Lista de obras sociales */
-
-.lista-os {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lista-os__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-1);
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--esp-3) var(--esp-4);
-  border: var(--borde-fino) solid transparent;
-  border-radius: var(--radio-md);
-  background: transparent;
-  color: var(--color-texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.lista-os__item:hover {
-  background: var(--color-hover);
-}
-
-.lista-os__item--particular {
-  border-color: var(--color-borde-control);
-}
-
-.lista-os__item[aria-pressed='true'] {
-  border-color: var(--color-accion-fondo);
-  background: var(--color-accion-fondo);
-  color: var(--color-accion-texto);
-}
-
-.lista-os__nombre {
-  font-weight: var(--peso-medio);
-}
-
-.lista-os__detalle,
-.lista-os__encontrado {
-  font-size: var(--tipo-sm);
-}
-
-.lista-os__item:not([aria-pressed='true']) .lista-os__detalle {
-  color: var(--color-texto-suave);
-}
-
-.lista-os__encontrado {
-  font-weight: var(--peso-fuerte);
-}
-
-.lista-os__vacio {
-  padding: var(--esp-3);
-  color: var(--color-texto-suave);
-}
-
-/* Cabecera de la obra social */
-
-.coberturas__cabecera {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-5);
-  margin-bottom: 0;
-}
-
-.coberturas__fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: var(--esp-4);
 }
 
-.coberturas__titulo {
+.coberturas__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--esp-4) var(--esp-8);
+  margin-bottom: 0;
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.coberturas__buscador {
+  flex: 1 1 18rem;
+  max-width: 24rem;
   margin: 0;
-  font-size: var(--tipo-lg);
+}
+
+.coberturas__resumen {
+  display: block;
+  margin-top: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.coberturas__sin-planes {
+  align-self: center;
+}
+
+.coberturas__planes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.coberturas__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
 }
 
 .coberturas__sede {
   display: flex;
+  align-self: center;
   align-items: center;
   gap: var(--esp-3);
   margin-left: auto;
@@ -134,18 +65,9 @@
 
 .coberturas__sede-unica,
 .coberturas__rotulo,
-.coberturas__leyenda,
-.coberturas__contexto,
 .coberturas__detalle {
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
-}
-
-.coberturas__planes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3);
 }
 
 .plan {
@@ -187,10 +109,6 @@
   gap: var(--esp-4);
   margin: 0 0 var(--esp-4);
   font-size: var(--tipo-md);
-}
-
-.coberturas__contexto {
-  font-weight: var(--peso-normal);
 }
 
 .coberturas__practica {
@@ -329,83 +247,7 @@ tr.fila--atenuada td {
   font-size: var(--tipo-sm);
 }
 
-/*
-  Compacta (02/12/2026): misma densidad que el resto de las pantallas. Lista angosta con la
-  seleccion suave del menu, cabecera de una sola franja, chips de plan chicos y la tabla en tipo
-  chico con encabezados de una linea.
-*/
-.coberturas {
-  grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
-  gap: var(--esp-6);
-}
-
-.coberturas__lista {
-  gap: var(--esp-4);
-  padding: var(--esp-5);
-}
-
-.coberturas__lista label {
-  font-size: var(--tipo-sm);
-}
-
-.lista-os {
-  gap: var(--esp-1);
-}
-
-.lista-os__item {
-  gap: 0;
-  min-height: 2.5rem;
-  padding: var(--esp-2) var(--esp-3);
-  border: 0;
-  border-left: 3px solid transparent;
-  border-radius: var(--radio-sm);
-}
-
-.lista-os__item--particular {
-  margin-bottom: var(--esp-2);
-  border-bottom: var(--borde-fino) solid var(--color-borde-sutil);
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
-}
-
-.lista-os__nombre {
-  font-size: var(--tipo-sm);
-}
-
-.lista-os__detalle,
-.lista-os__encontrado {
-  font-size: var(--tipo-xs);
-}
-
-.lista-os__item[aria-pressed='true'] {
-  border-left-color: var(--color-acento);
-  background: var(--color-seleccion);
-  color: var(--color-texto-fuerte);
-}
-
-.lista-os__item[aria-pressed='true'] .lista-os__nombre {
-  font-weight: var(--peso-fuerte);
-}
-
-.lista-os__item[aria-pressed='true'] .lista-os__detalle {
-  color: var(--color-texto-suave);
-}
-
-.coberturas__principal {
-  gap: var(--esp-4);
-}
-
-.coberturas__cabecera {
-  gap: var(--esp-3);
-  padding: var(--esp-5) var(--esp-6);
-}
-
-.coberturas__titulo {
-  font-size: var(--tipo-lg);
-}
-
-.coberturas__planes {
-  gap: var(--esp-2);
-}
+/* Compacta (02/12/2026): chips de plan chicos y la tabla en tipo chico. */
 
 .plan {
   min-height: 2rem;
@@ -444,7 +286,7 @@ tr.fila--atenuada td {
 
 .coberturas__regla {
   display: inline-block;
-  max-width: 10rem;
+  max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -463,11 +305,4 @@ tr.fila--atenuada td {
 
 .coberturas__panel td:has(> .coberturas__regla) {
   white-space: nowrap;
-}
-
-/* La regla compacta de columnas no pisa la de una sola columna en contenedor angosto. */
-@container coberturas (max-width: 52rem) {
-  .coberturas {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

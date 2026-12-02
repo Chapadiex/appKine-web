@@ -16,6 +16,8 @@ import { Icono } from '../icono/icono';
 export interface OpcionDeSelector {
   readonly valor: string;
   readonly etiqueta: string;
+  /** Texto que tambien encuentra la opcion sin mostrarse (sinonimos, nombres de hijos). */
+  readonly claves?: string;
 }
 
 /** Opciones bajo un titulo de grupo (una categoria). */
@@ -145,6 +147,7 @@ export class SelectorConBuscador implements ControlValueAccessor {
           (opcion) =>
             buscado === '' ||
             normalizar(opcion.etiqueta).includes(buscado) ||
+            normalizar(opcion.claves ?? '').includes(buscado) ||
             normalizar(grupo.etiqueta).includes(buscado),
         ),
       }))
