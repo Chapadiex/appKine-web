@@ -55,8 +55,6 @@ export class SolicitudesDeCentrosPage {
 
   protected elegir(tipo: Tipo): void {
     this.tipoElegido.set(tipo);
-    this.router
-      .navigate([], { queryParams: { tipo }, replaceUrl: true })
-      .catch(() => undefined);
+    this.router.navigate([], { queryParams: { tipo }, replaceUrl: true }).catch(() => undefined);
   }
 }
