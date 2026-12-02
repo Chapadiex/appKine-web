@@ -54,7 +54,22 @@
 
   <div class="tarjeta coberturas__barra">
     <div class="campo coberturas__buscador">
-      <label for="coberturas-obra-social">Obra social</label>
+      <!-- El resumen va al lado del rótulo, no debajo del campo (02/12/2026). -->
+      <div class="coberturas__rotulo-campo">
+        <label for="coberturas-obra-social">Obra social</label>
+        @if (financiadores().tipo === 'listo') {
+          <small id="coberturas-obra-social-resumen" class="coberturas__resumen">
+            @if (financiador(); as fin) {
+              {{ resumenDe(fin) }}
+            } @else if (opcionesDeObraSocial().length === 1) {
+              Todavía no hay obras sociales.
+              <a routerLink="/contratacion/financiadores">Cargá la primera</a>.
+            } @else {
+              Sin obra social: paga el arancel completo.
+            }
+          </small>
+        }
+      </div>
       @switch (financiadores().tipo) {
         @case ('cargando') {
           <p class="estado estado--cargando">Cargando las obras sociales&hellip;</p>
@@ -78,16 +93,6 @@
             (input)="textoBuscado.set($any($event.target).value)"
             (elegido)="alElegirObraSocial($event)"
           />
-          <small id="coberturas-obra-social-resumen" class="coberturas__resumen">
-            @if (financiador(); as fin) {
-              {{ resumenDe(fin) }}
-            } @else if (opcionesDeObraSocial().length === 1) {
-              Todavía no hay obras sociales.
-              <a routerLink="/contratacion/financiadores">Cargá la primera</a>.
-            } @else {
-              Sin obra social: paga el arancel completo.
-            }
-          </small>
         }
       }
     </div>

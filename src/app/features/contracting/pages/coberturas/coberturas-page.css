@@ -24,13 +24,18 @@
 
 .coberturas__buscador {
   flex: 1 1 18rem;
-  max-width: 24rem;
+  max-width: 28rem;
   margin: 0;
 }
 
+.coberturas__rotulo-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-3);
+}
+
 .coberturas__resumen {
-  display: block;
-  margin-top: var(--esp-1);
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
