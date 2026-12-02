@@ -208,35 +208,43 @@
       </app-alerta>
     }
 
-    <dl class="detalle">
-      <dt>Estado</dt>
+    <!-- Detalle del pedido (01/12/2026): cada dato con su ícono y el valor en negrita. -->
+    <dl class="detalle detalle--iconos">
+      <dt><app-icono nombre="info" />Estado</dt>
       <dd>
         <span [class]="'marca-estado ' + marcaDePedido(pedido.estado).clase">{{
           marcaDePedido(pedido.estado).texto
         }}</span>
       </dd>
-      <dt>Persona</dt>
+      <dt><app-icono nombre="perfil" />Persona</dt>
       <dd>{{ persona(pedido) }}</dd>
-      <dt>Correo</dt>
+      <dt><app-icono nombre="correo" />Correo</dt>
       <dd>{{ pedido.email }}</dd>
-      <dt>Teléfono</dt>
+      <dt><app-icono nombre="telefono" />Teléfono</dt>
       <dd>{{ pedido.telefono || 'No lo dejó' }}</dd>
-      <dt>Ciudad</dt>
+      <dt><app-icono nombre="sede" />Ciudad</dt>
       <dd>{{ pedido.ciudad || 'No la dejó' }}</dd>
-      <dt>Servicios</dt>
-      <dd>{{ servicios(pedido) }}</dd>
-      <dt>Sedes</dt>
-      <dd>{{ etiquetaDeSedes(pedido.sedes) }}</dd>
-      <dt>Le interesa la IA</dt>
-      <dd>{{ pedido.interesaIa ? 'Sí' : 'No' }}</dd>
-      <dt>Comentario</dt>
+      <dt><app-icono nombre="capas" />Pide</dt>
+      <dd>
+        <app-contratado
+          [planCode]="planSugerido(pedido.sedes)"
+          [globoDelPlan]="globoDelPlanSugerido(pedido.sedes)"
+          [servicios]="serviciosPedidos(pedido)"
+          [ia]="!!pedido.interesaIa"
+          [mostrarSinIa]="true"
+        />
+        <span class="detalle__aclaracion"
+          >{{ servicios(pedido) }} · sedes: {{ etiquetaDeSedes(pedido.sedes).toLowerCase() }}</span
+        >
+      </dd>
+      <dt><app-icono nombre="documento" />Comentario</dt>
       <dd data-testid="pedido-comentario">{{ pedido.comentario || 'Sin comentario' }}</dd>
       @if (pedido.resueltaEn) {
-        <dt>Resuelto el</dt>
+        <dt><app-icono nombre="calendario" />Resuelto el</dt>
         <dd>{{ fecha(pedido.resueltaEn) }}</dd>
       }
       @if (pedido.motivoDescarte) {
-        <dt>Motivo del descarte</dt>
+        <dt><app-icono nombre="error" />Motivo del descarte</dt>
         <dd>{{ pedido.motivoDescarte }}</dd>
       }
     </dl>

@@ -78,3 +78,27 @@
 .cambio-insignias__flecha {
   color: var(--color-texto-suave);
 }
+
+/* Detalle con íconos: rótulo suave con su ícono, valor en negrita. */
+.detalle--iconos dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.detalle--iconos dt app-icono {
+  color: var(--color-acento);
+}
+
+.detalle--iconos dd {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.detalle__aclaracion {
+  display: block;
+  margin-top: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
