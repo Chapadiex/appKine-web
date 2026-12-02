@@ -1,6 +1,7 @@
 /* Anillo con leyenda (01/12/2026, skill dataviz). Colores: las series del sistema de diseño. */
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 .torta {
@@ -91,11 +92,10 @@
   border-radius: 3px;
 }
 
+/* El nombre entero, sin cortar: si no entra, baja de renglón. */
 .torta__rotulo {
-  overflow: hidden;
   color: var(--color-texto);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .torta__cantidad {
@@ -114,5 +114,17 @@
 @media (prefers-reduced-motion: reduce) {
   .torta__porcion {
     transition: none;
+  }
+}
+
+/* Angosto: la leyenda va debajo del anillo, a todo el ancho, para que se lean los nombres. */
+@container (max-width: 24rem) {
+  .torta__cuerpo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .torta__anillo {
+    align-self: center;
   }
 }
