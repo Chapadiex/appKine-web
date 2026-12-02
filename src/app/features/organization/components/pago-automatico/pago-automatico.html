@@ -38,7 +38,7 @@
             </p>
           </app-alerta>
         }
-        @default {
+        @case ('AUTORIZADO') {
           <p class="debito__estado" data-testid="debito-autorizado">
             <span class="marca-estado marca-estado--activa">Activo</span>
             Mercado Pago cobra la suscripción todos los meses a {{ d.emailPagador }}.
@@ -80,7 +80,9 @@
                   ? 'Cobrado'
                   : c.estado === 'RECHAZADO'
                     ? 'Rechazado'
-                    : 'En revisión'
+                    : c.estado === 'PENDIENTE'
+                      ? 'En proceso'
+                      : 'En revisión'
               }}</span>
             </li>
           }

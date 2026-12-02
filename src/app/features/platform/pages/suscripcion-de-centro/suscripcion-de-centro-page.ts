@@ -205,6 +205,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   /** Debito automatico vivo del centro elegido (contrato 0.212.0), o `null`. */
   protected readonly debito = signal<DebitoAutomaticoResponse | null>(null);
   protected readonly cancelandoDebito = signal(false);
+  protected readonly confirmandoCancelacionDebito = signal(false);
   protected readonly errorDeDebito = signal<string | null>(null);
   protected readonly errorDeCobro = signal<string | null>(null);
   private pedidoDeCobros: Subscription | null = null;
@@ -338,6 +339,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   private leerDebito(orgId: number): void {
     this.debito.set(null);
     this.errorDeDebito.set(null);
+    this.confirmandoCancelacionDebito.set(false);
     this.pagos.verDebitoAutomaticoDePlataforma({ orgId }).subscribe({
       next: (d) => {
         if (this.centro()?.id === orgId) this.debito.set(d);
@@ -354,6 +356,7 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.pagos.cancelarDebitoAutomaticoDePlataforma({ orgId }).subscribe({
       next: () => {
         this.cancelandoDebito.set(false);
+        this.confirmandoCancelacionDebito.set(false);
         this.debito.set(null);
       },
       error: (e: unknown) => {

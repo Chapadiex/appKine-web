@@ -136,6 +136,8 @@ export class PagoAutomatico {
         },
         error: (e: unknown) => {
           this.activando.set(false);
+          // Otro clic es otra operacion: con la misma clave el servidor repetiria el fallo.
+          this.clave = null;
           if (e instanceof AkineHttpError && e.status === 404) {
             this.disponible.set(false);
             return;
