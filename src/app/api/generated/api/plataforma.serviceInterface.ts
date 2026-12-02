@@ -64,7 +64,7 @@ export interface ListCobrosDeSuscripcionRequestParams {
 export interface ListMovimientosDePlataformaRequestParams {
     q?: string;
     tipo?: 'COBRO' | 'CARGO';
-    origen?: 'MANUAL' | 'MERCADO_PAGO';
+    origen?: 'MANUAL' | 'MERCADO_PAGO' | 'DEBITO_AUTOMATICO';
     estado?: 'VIGENTE' | 'ANULADO' | 'PENDIENTE' | 'PAGADO';
     desde?: string;
     hasta?: string;

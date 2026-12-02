@@ -11,12 +11,15 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { ActivarDebitoRequest } from '../model/models';
 import { CargarPreciosRequest } from '../model/models';
 import { CargarTipoDeCambioRequest } from '../model/models';
 import { CompraDirectaRequest } from '../model/models';
 import { CompraIniciadaResponse } from '../model/models';
 import { CotizacionResponse } from '../model/models';
 import { CrearPagoRequest } from '../model/models';
+import { DebitoAutomaticoResponse } from '../model/models';
+import { DebitoIniciadoResponse } from '../model/models';
 import { EstadoDeCompraResponse } from '../model/models';
 import { IntentoDePagoDePlataformaResponse } from '../model/models';
 import { IntentoDePagoPageResponse } from '../model/models';
@@ -31,6 +34,20 @@ import { TipoDeCambioResponse } from '../model/models';
 
 import { Configuration }                                     from '../configuration';
 
+
+export interface ActivarDebitoAutomaticoRequestParams {
+    orgId: number;
+    idempotencyKey: string;
+    activarDebitoRequest: ActivarDebitoRequest;
+}
+
+export interface CancelarDebitoAutomaticoRequestParams {
+    orgId: number;
+}
+
+export interface CancelarDebitoAutomaticoDePlataformaRequestParams {
+    orgId: number;
+}
 
 export interface CargarPreciosRequestParams {
     cargarPreciosRequest: CargarPreciosRequest;
@@ -94,6 +111,14 @@ export interface VerCompraDeCentroRequestParams {
     referencia: string;
 }
 
+export interface VerDebitoAutomaticoRequestParams {
+    orgId: number;
+}
+
+export interface VerDebitoAutomaticoDePlataformaRequestParams {
+    orgId: number;
+}
+
 export interface VerPagoDeSuscripcionRequestParams {
     orgId: number;
     intentoId: string;
@@ -103,6 +128,30 @@ export interface VerPagoDeSuscripcionRequestParams {
 export interface PagosServiceInterface {
     defaultHeaders: HttpHeaders;
     configuration: Configuration;
+
+    /**
+     * Activar el debito automatico
+     * Cotiza un mes de lo contratado, crea la suscripcion de Mercado Pago y devuelve la URL donde el centro la autoriza. El primer cobro cae al vencer lo ya pagado (o la prueba); si ya vencio, en el momento. El monto se actualiza solo con el tipo de cambio y los precios. Idempotente por Idempotency-Key. Requiere tenant:update. Con el debito automatico apagado responde 404.
+     * @endpoint post /api/v1/organizations/{orgId}/subscription/debito-automatico
+* @param requestParameters
+     */
+    activarDebitoAutomatico(requestParameters: ActivarDebitoAutomaticoRequestParams, extraHttpRequestParams?: any): Observable<DebitoIniciadoResponse>;
+
+    /**
+     * Cancelar el debito automatico
+     * Cancela la suscripcion en Mercado Pago y el debito. Lo ya pagado se mantiene. Si Mercado Pago no responde, 502 y no cambia nada. Requiere tenant:update.
+     * @endpoint delete /api/v1/organizations/{orgId}/subscription/debito-automatico
+* @param requestParameters
+     */
+    cancelarDebitoAutomatico(requestParameters: CancelarDebitoAutomaticoRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
+     * Cancelar el debito automatico de un centro (plataforma)
+     * Igual que la cancelacion del centro, desde la consola. Requiere rol de plataforma.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/debito-automatico/cancelacion
+* @param requestParameters
+     */
+    cancelarDebitoAutomaticoDePlataforma(requestParameters: CancelarDebitoAutomaticoDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
      * Cargar una tanda de precios y descuentos
@@ -234,6 +283,22 @@ export interface PagosServiceInterface {
 * @param requestParameters
      */
     verCompraDeCentro(requestParameters: VerCompraDeCentroRequestParams, extraHttpRequestParams?: any): Observable<EstadoDeCompraResponse>;
+
+    /**
+     * Debito automatico del centro
+     * El debito vivo (pendiente, autorizado o pausado). Si sigue pendiente consulta a Mercado Pago, asi la pantalla ve la autorizacion aunque la notificacion no haya llegado. Requiere tenant:update. Sin debito, o con el pago en linea apagado, responde 404.
+     * @endpoint get /api/v1/organizations/{orgId}/subscription/debito-automatico
+* @param requestParameters
+     */
+    verDebitoAutomatico(requestParameters: VerDebitoAutomaticoRequestParams, extraHttpRequestParams?: any): Observable<DebitoAutomaticoResponse>;
+
+    /**
+     * Debito automatico de un centro (plataforma)
+     * El debito vivo del centro, como lo ve el centro. Sin debito, 404. Requiere rol de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/debito-automatico
+* @param requestParameters
+     */
+    verDebitoAutomaticoDePlataforma(requestParameters: VerDebitoAutomaticoDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<DebitoAutomaticoResponse>;
 
     /**
      * Estado de un pago con Mercado Pago
