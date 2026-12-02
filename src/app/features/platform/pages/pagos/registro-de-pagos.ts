@@ -16,8 +16,6 @@ type Estado =
   | { readonly tipo: 'error' }
   | { readonly tipo: 'listo'; readonly datos: MovimientosDePlataformaResponse };
 
-const POR_PAGINA = 20;
-
 /**
  * Registro de pagos de la plataforma (01/12/2026): cobros de la suscripción (manuales y de Mercado
  * Pago) y cargos de ajuste de todos los centros, con los totales del filtro. Cada centro abre su
@@ -41,7 +39,13 @@ export class RegistroDePagos implements OnInit {
   protected readonly hasta = signal('');
   protected readonly pagina = signal(0);
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
-  protected readonly POR_PAGINA = POR_PAGINA;
+  /** Filas por página: 10 por defecto, como el resto de las tablas; se cambia desde el pie. */
+  protected readonly porPagina = signal(10);
+
+  protected cambiarPorPagina(cantidad: number): void {
+    this.porPagina.set(cantidad);
+    this.buscar(0);
+  }
 
   protected readonly datos = computed(() => {
     const e = this.estado();
@@ -70,7 +74,7 @@ export class RegistroDePagos implements OnInit {
         ...(this.desde() ? { desde: this.desde() } : {}),
         ...(this.hasta() ? { hasta: this.hasta() } : {}),
         page: pagina,
-        size: POR_PAGINA,
+        size: this.porPagina(),
       })
       .subscribe({
         next: (datos) => this.estado.set({ tipo: 'listo', datos }),

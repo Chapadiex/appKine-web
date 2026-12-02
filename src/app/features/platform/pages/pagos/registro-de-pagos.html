@@ -167,15 +167,14 @@
         </tbody>
       </table>
     </div>
-    @if ((d.totalPages ?? 1) > 1) {
-      <app-paginacion
-        etiqueta="Páginas del registro de pagos"
-        [paginaActual]="pagina()"
-        [totalPaginas]="d.totalPages ?? 1"
-        [total]="d.totalElements ?? null"
-        [porPagina]="POR_PAGINA"
-        (cambioDePagina)="buscar($event)"
-      />
-    }
+    <app-paginacion
+      etiqueta="Páginas del registro de pagos"
+      [paginaActual]="pagina()"
+      [totalPaginas]="d.totalPages || 1"
+      [total]="d.totalElements ?? null"
+      [porPagina]="porPagina()"
+      (cambioDePagina)="buscar($event)"
+      (cambioDePorPagina)="cambiarPorPagina($event)"
+    />
   }
 }
