@@ -357,7 +357,7 @@ describe('CatalogosPage', () => {
     expect(aviso?.descripcion).toContain('conserva su significado');
   });
 
-  it('un tipo que no existe no le pide nada al backend y ofrece los tres que si', async () => {
+  it('un tipo que no existe no le pide nada al backend y ofrece los que se muestran', async () => {
     tenantContext.select({
       organizationId: 1,
       organizationName: 'Centro Belgrano',
@@ -380,7 +380,7 @@ describe('CatalogosPage', () => {
     const anfitrion = fixture.nativeElement as HTMLElement;
     expect(anfitrion.textContent).toContain('Ese catálogo no existe');
     expect(anfitrion.querySelector('a[href="/catalogo/especialidades"]')).not.toBeNull();
-    expect(anfitrion.querySelector('a[href="/catalogo/nomencladores"]')).not.toBeNull();
+    expect(anfitrion.querySelector('a[href="/catalogo/nomencladores"]')).toBeNull();
   });
 
   it('sin consultorio elegido no consulta nada y manda a elegirlo, no al login', async () => {

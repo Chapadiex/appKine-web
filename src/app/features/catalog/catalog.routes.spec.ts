@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 
 import { CatalogosPage } from './pages/catalogos/catalogos-page';
-import { VigenciasPage } from './pages/vigencias/vigencias-page';
 import { NotFound } from '../../shared/pages/not-found/not-found';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { SessionService } from '../../core/services/session.service';
@@ -68,12 +67,12 @@ describe('Rutas de /catalogo', () => {
   });
 
   it('cada una de las rutas fijas resuelve a su pantalla', async () => {
-    expect(await componenteDe('/catalogo/nomencladores/123/vigencias')).toBe(VigenciasPage);
+    expect(await componenteDe('/catalogo/mediciones')).not.toBe(CatalogosPage);
     expect(await componenteDe('/catalogo/especialidades')).toBe(CatalogosPage);
   });
 
   it('ninguna de las rutas fijas cae en el comodin', async () => {
-    const urls = ['/catalogo', '/catalogo/nomencladores/123/vigencias', '/catalogo/especialidades'];
+    const urls = ['/catalogo', '/catalogo/mediciones', '/catalogo/especialidades'];
     for (const url of urls) {
       expect(await componenteDe(url)).not.toBe(NotFound);
     }
@@ -81,10 +80,15 @@ describe('Rutas de /catalogo', () => {
 
   it('sin catalogo:read ninguna de las dos pantallas abre, aunque tenga catalogo:manage (DP-36)', async () => {
     concedidos = new Set([PERMISO_CATALOGO_MANAGE]);
-    for (const url of ['/catalogo/especialidades', '/catalogo/nomencladores/123/vigencias']) {
+    for (const url of ['/catalogo/especialidades', '/catalogo/mediciones']) {
       await router.navigateByUrl(url);
       expect(router.url).toBe(RUTA_SIN_PERMISO);
     }
+  });
+
+  it('nomencladores ya no tiene pantalla: lleva a practicas (02/12/2026)', async () => {
+    await router.navigateByUrl('/catalogo/nomencladores/123/vigencias');
+    expect(router.url).toBe('/catalogo/practicas');
   });
 
   it('un tipo de catalogo inventado matchea :tipo, a proposito, y no el comodin', async () => {

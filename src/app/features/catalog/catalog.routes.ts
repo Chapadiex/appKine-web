@@ -35,15 +35,9 @@ export const routes: Routes = [
     title: 'AKINE - Medidas del examen físico',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
-  {
-    path: 'nomencladores/:nomencladorId/vigencias',
-    canActivate: [permissionGuard(PERMISO_CATALOGO_READ)],
-    loadComponent: () => import('./pages/vigencias/vigencias-page').then((m) => m.VigenciasPage),
-    title: 'AKINE - Vigencias de un nomenclador',
-    // Seis columnas mas la de acciones no entran en los 46rem de lectura: sin esto, "Dar de
-    // baja" queda detras del scroll horizontal y para el usuario no existe.
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
-  },
+  // Nomencladores sale de la pantalla (02/12/2026): sus rutas llevan a Practicas.
+  { path: 'nomencladores', redirectTo: 'practicas', pathMatch: 'full' },
+  { path: 'nomencladores/:nomencladorId/vigencias', redirectTo: 'practicas' },
   {
     path: ':tipo',
     canActivate: [permissionGuard(PERMISO_CATALOGO_READ)],
