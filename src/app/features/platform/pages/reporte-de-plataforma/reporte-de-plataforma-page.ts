@@ -162,7 +162,8 @@ export class ReporteDePlataformaPage implements OnInit {
   protected embudo(): Parte[] {
     const e = this.datos()?.embudo;
     if (!e) return [];
-    const tope = Math.max(e.pedidos ?? 0, 1);
+    // El tope es el mayor de los cuatro: en prueba hoy puede superar a los pedidos del rango.
+    const tope = Math.max(e.pedidos ?? 0, e.aprobados ?? 0, e.enPrueba ?? 0, e.convertidos ?? 0, 1);
     return [
       { rotulo: 'Pedidos recibidos', cantidad: e.pedidos ?? 0 },
       { rotulo: 'Aprobados', cantidad: e.aprobados ?? 0 },

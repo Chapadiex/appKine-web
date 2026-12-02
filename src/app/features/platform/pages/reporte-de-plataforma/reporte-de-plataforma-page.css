@@ -300,3 +300,8 @@
 .bloque--ampliado app-torta {
   --torta-tamano: 11rem;
 }
+
+/* Una barra nunca pasa de su celda. */
+.reparto__barra > span {
+  max-inline-size: 100%;
+}
