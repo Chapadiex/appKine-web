@@ -249,12 +249,48 @@
           <app-icono [nombre]="ampliada() === 'r-tipos' ? 'menos' : 'agregar'" />
         </button>
       </h2>
-      <div class="repartos">
-        <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
-        <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
-        <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
-        <app-torta titulo="IA" [partes]="partes(d.porIa)" />
-      </div>
+      <!-- Chica: barras con cantidad y porcentaje. Ampliada: anillos con su leyenda. -->
+      @if (ampliada() === 'r-tipos') {
+        <div class="repartos">
+          <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
+          <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
+          <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
+          <app-torta titulo="IA" [partes]="partes(d.porIa)" />
+        </div>
+      } @else {
+        <div class="repartos">
+          @for (
+            reparto of [
+              { titulo: 'Plan', partes: partes(d.porPlan, true) },
+              { titulo: 'Estado', partes: partes(d.porEstado) },
+              { titulo: 'Servicios', partes: partes(d.porServicio) },
+              { titulo: 'IA', partes: partes(d.porIa) },
+            ];
+            track reparto.titulo
+          ) {
+            <table class="reparto">
+              <caption>
+                {{
+                  reparto.titulo
+                }}
+              </caption>
+              <tbody>
+                @for (p of reparto.partes; track p.rotulo) {
+                  <tr>
+                    <th scope="row">{{ p.rotulo }}</th>
+                    <td class="reparto__barra" aria-hidden="true">
+                      <span [style.inline-size.%]="p.porcentaje"></span>
+                    </td>
+                    <td class="reparto__num">
+                      <b>{{ p.cantidad }}</b> <span>{{ p.porcentaje }} %</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      }
     </section>
 
     <section
