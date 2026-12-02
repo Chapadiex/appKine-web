@@ -114,9 +114,9 @@
             <span class="celda-fuerte" [attr.data-globo]="pedido.nombreCentro">{{
               pedido.nombreCentro
             }}</span>
+            <span class="meta"><app-icono nombre="perfil" />{{ pedido.persona }}</span>
             <span class="meta">
-              <app-icono nombre="perfil" />{{ pedido.persona }}
-              <app-icono class="meta__separado" nombre="calendario" /><time
+              <app-icono nombre="calendario" /><time
                 [attr.datetime]="pedido.recibidoEn"
                 [attr.data-globo]="fecha(pedido.recibidoEn)"
                 >{{ fechaCorta(pedido.recibidoEn) }}</time
