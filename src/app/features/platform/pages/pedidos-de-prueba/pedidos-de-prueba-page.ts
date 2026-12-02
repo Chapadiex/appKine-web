@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -82,6 +82,9 @@ type Listado =
   styleUrl: './pedidos-de-prueba-page.css',
 })
 export class PedidosDePruebaPage {
+  /** Dentro de la bandeja de solicitudes: sin cabecera propia (01/12/2026). */
+  readonly incrustada = input(false);
+
   private readonly pedidosDePrueba = inject(PedidosDePruebaService);
   private readonly avisos = inject(AvisosStore);
 

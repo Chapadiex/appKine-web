@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { PedidosDeCambioDePlanService } from '../../../../api/generated/api/pedidos-de-cambio-de-plan.service';
@@ -76,6 +76,9 @@ const MARCA: Readonly<Record<string, { clase: string; texto: string }>> = {
   styleUrls: ['../pedidos-de-prueba/pedidos-de-prueba-page.css', './cambios-de-plan-page.css'],
 })
 export class CambiosDePlanPage {
+  /** Dentro de la bandeja de solicitudes: sin cabecera propia (01/12/2026). */
+  readonly incrustada = input(false);
+
   private readonly api = inject(PedidosDeCambioDePlanService);
   private readonly avisos = inject(AvisosStore);
   private readonly contadores = inject(ContadoresDePlataformaStore);

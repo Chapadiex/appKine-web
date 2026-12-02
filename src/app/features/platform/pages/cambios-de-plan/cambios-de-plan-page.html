@@ -1,18 +1,20 @@
-<app-cabecera-de-pagina titulo="Cambios de plan">
-  <app-ayuda titulo="Sobre esta pantalla">
-    <p>
-      Pedidos que hacen los centros desde su Suscripción para subir o bajar de plan, o sumar y
-      quitar servicios. Aprobar aplica lo pedido; rechazar pide un motivo que el centro ve. Bajar de
-      plan no borra nada: solo rechaza las altas nuevas que pasen el tope.
-    </p>
-  </app-ayuda>
+@if (!incrustada()) {
+  <app-cabecera-de-pagina titulo="Cambios de plan">
+    <app-ayuda titulo="Sobre esta pantalla">
+      <p>
+        Pedidos que hacen los centros desde su Suscripción para subir o bajar de plan, o sumar y
+        quitar servicios. Aprobar aplica lo pedido; rechazar pide un motivo que el centro ve. Bajar
+        de plan no borra nada: solo rechaza las altas nuevas que pasen el tope.
+      </p>
+    </app-ayuda>
 
-  @if (pendientes(); as cantidad) {
-    <span class="marca-estado marca-estado--info">{{ textoPendientes(cantidad) }}</span>
-  }
+    @if (pendientes(); as cantidad) {
+      <span class="marca-estado marca-estado--info">{{ textoPendientes(cantidad) }}</span>
+    }
 
-  <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
-</app-cabecera-de-pagina>
+    <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
+  </app-cabecera-de-pagina>
+}
 
 <section class="tarjeta" aria-label="Bandeja de pedidos de cambio de plan">
   <form (submit)="$event.preventDefault(); buscar()">

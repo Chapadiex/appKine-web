@@ -1,0 +1,49 @@
+/* Bandeja de solicitudes (01/12/2026): el tipo como pestañas con su contador. */
+:host {
+  display: block;
+}
+
+.tipos {
+  display: flex;
+  gap: var(--esp-6);
+  margin-block-end: var(--esp-5);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.tipos__pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.tipos__pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-texto-fuerte);
+}
+
+.tipos__pestana[aria-selected='true'] app-icono {
+  color: var(--color-acento);
+}
+
+.tipos__pestana:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.tipos__cantidad {
+  min-inline-size: 1.5rem;
+  padding: 0 var(--esp-2);
+  border-radius: 999px;
+  background: var(--color-acento);
+  color: var(--color-superficie);
+  font-size: var(--tipo-xs);
+  text-align: center;
+}

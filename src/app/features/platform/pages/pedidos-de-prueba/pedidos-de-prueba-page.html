@@ -1,23 +1,25 @@
-<app-cabecera-de-pagina titulo="Pedidos de prueba">
-  <app-ayuda titulo="Sobre esta pantalla">
-    <p>
-      Pedidos de prueba gratis de 30 días que llegan desde la página pública. Para aprobar uno, dalo
-      de alta: se abre el alta de centro con los datos del pedido y, al crear el centro, el pedido
-      queda aprobado y el dueño recibe la invitación. Descartar pide un motivo. Solo lo ve el equipo
-      de AKINE.
-    </p>
-  </app-ayuda>
+@if (!incrustada()) {
+  <app-cabecera-de-pagina titulo="Pedidos de prueba">
+    <app-ayuda titulo="Sobre esta pantalla">
+      <p>
+        Pedidos de prueba gratis de 30 días que llegan desde la página pública. Para aprobar uno,
+        dalo de alta: se abre el alta de centro con los datos del pedido y, al crear el centro, el
+        pedido queda aprobado y el dueño recibe la invitación. Descartar pide un motivo. Solo lo ve
+        el equipo de AKINE.
+      </p>
+    </app-ayuda>
 
-  @if (pendientes(); as cantidad) {
-    <span class="marca-estado marca-estado--info" data-testid="pedidos-pendientes">
-      {{ textoPendientes(cantidad) }}
-    </span>
-  }
+    @if (pendientes(); as cantidad) {
+      <span class="marca-estado marca-estado--info" data-testid="pedidos-pendientes">
+        {{ textoPendientes(cantidad) }}
+      </span>
+    }
 
-  <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
+    <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
 
-  <a cabeceraAcciones class="boton" [routerLink]="rutaAlta">Dar de alta un centro</a>
-</app-cabecera-de-pagina>
+    <a cabeceraAcciones class="boton" [routerLink]="rutaAlta">Dar de alta un centro</a>
+  </app-cabecera-de-pagina>
+}
 
 <section class="tarjeta" aria-label="Bandeja de pedidos de prueba">
   <form (submit)="$event.preventDefault(); buscar()">
