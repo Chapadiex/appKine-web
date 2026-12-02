@@ -842,6 +842,14 @@ export class SuscripcionDeCentroPage implements OnInit {
     };
   }
 
+  /** "Faltan 90 días" → el número aparte, para destacarlo; sin número, todo en `antes`. */
+  protected partesDelPlazo(texto: string): { antes: string; numero: string; despues: string } {
+    const partes = /^(\D*)(\d+)(.*)$/.exec(texto);
+    return partes
+      ? { antes: partes[1], numero: partes[2], despues: partes[3] }
+      : { antes: texto, numero: '', despues: '' };
+  }
+
   /** Insignia del plan de la fila: PB, PI o PP, con el nombre en el globo. */
   protected planDeFila(centro: PlatformOrganizationResponse): MarcaDePlan {
     const delCatalogo = this.planes().find((p) => p.code === centro.planCode)?.name;

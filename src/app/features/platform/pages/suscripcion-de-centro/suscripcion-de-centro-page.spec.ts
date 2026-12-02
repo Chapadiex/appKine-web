@@ -205,7 +205,7 @@ describe('SuscripcionDeCentroPage', () => {
       centro(10, 'I', 'PRUEBA'),
     ]);
     const plazos = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
-      (fila) => fila.querySelectorAll('td')[4]?.textContent?.trim(),
+      (fila) => fila.querySelectorAll('td')[3]?.textContent?.trim(),
     );
     expect(plazos).toEqual([
       expect.stringMatching(/^Faltan \d+ días$/),

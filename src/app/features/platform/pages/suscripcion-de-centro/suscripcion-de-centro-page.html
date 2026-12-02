@@ -143,10 +143,10 @@
               <tr>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
-                <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col" class="tabla__num">Meses</th>
                 <th scope="col">Período</th>
                 <th scope="col">Vence</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>
             </thead>
@@ -204,21 +204,29 @@
                       <span class="visualmente-oculto">Sin IA</span>
                     }
                   </td>
+                  <td class="tabla__num">
+                    <b>{{ periodoDeFila(c)?.meses ?? '—' }}</b>
+                  </td>
+                  <td class="periodo">
+                    @if (periodoDeFila(c); as periodo) {
+                      <span class="periodo__fecha">Desde {{ periodo.desde }}</span>
+                      <span class="periodo__fecha"
+                        >Hasta <b>{{ periodo.hasta }}</b></span
+                      >
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @let plazo = partesDelPlazo(plazoDeFila(c));
+                    {{ plazo.antes }}<b>{{ plazo.numero }}</b
+                    >{{ plazo.despues }}
+                  </td>
                   <td>
                     <span class="marca-estado" [class]="'marca-estado ' + marcaDeFila(c).clase">{{
                       marcaDeFila(c).texto
                     }}</span>
                   </td>
-                  <td class="tabla__num">{{ periodoDeFila(c)?.meses ?? '—' }}</td>
-                  <td class="periodo">
-                    @if (periodoDeFila(c); as periodo) {
-                      <span class="periodo__fecha">Desde {{ periodo.desde }}</span>
-                      <span class="periodo__fecha">Hasta {{ periodo.hasta }}</span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>{{ plazoDeFila(c) }}</td>
                   <td class="tabla__acciones">
                     <button
                       type="button"
