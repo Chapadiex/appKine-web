@@ -231,66 +231,17 @@
     </section>
 
     <!-- Repartos de hoy: barras horizontales con cantidad y porcentaje. -->
-    <section
-      class="tarjeta bloque"
-      [class.bloque--ampliado]="ampliada() === 'r-tipos'"
-      aria-labelledby="r-tipos"
-    >
+    <section class="tarjeta bloque bloque--ampliado" aria-labelledby="r-tipos">
       <h2 id="r-tipos" class="bloque__titulo">
         Centros por tipo <span class="bloque__total">hoy</span>
-        <button
-          type="button"
-          class="bloque__ampliar"
-          [attr.aria-pressed]="ampliada() === 'r-tipos'"
-          [attr.aria-label]="(ampliada() === 'r-tipos' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
-          [attr.data-globo]="ampliada() === 'r-tipos' ? 'Achicar' : 'Ampliar'"
-          (click)="ampliar('r-tipos')"
-        >
-          <app-icono [nombre]="ampliada() === 'r-tipos' ? 'menos' : 'agregar'" />
-        </button>
       </h2>
-      <!-- Chica: barras con cantidad y porcentaje. Ampliada: anillos con su leyenda. -->
-      @if (ampliada() === 'r-tipos') {
-        <div class="repartos">
-          <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
-          <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
-          <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
-          <app-torta titulo="IA" [partes]="partes(d.porIa)" />
-        </div>
-      } @else {
-        <div class="repartos">
-          @for (
-            reparto of [
-              { titulo: 'Plan', partes: partes(d.porPlan, true) },
-              { titulo: 'Estado', partes: partes(d.porEstado) },
-              { titulo: 'Servicios', partes: partes(d.porServicio) },
-              { titulo: 'IA', partes: partes(d.porIa) },
-            ];
-            track reparto.titulo
-          ) {
-            <table class="reparto">
-              <caption>
-                {{
-                  reparto.titulo
-                }}
-              </caption>
-              <tbody>
-                @for (p of reparto.partes; track p.rotulo) {
-                  <tr>
-                    <th scope="row">{{ p.rotulo }}</th>
-                    <td class="reparto__barra" aria-hidden="true">
-                      <span [style.inline-size.%]="p.porcentaje"></span>
-                    </td>
-                    <td class="reparto__num">
-                      <b>{{ p.cantidad }}</b> <span>{{ p.porcentaje }} %</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      }
+      <!-- Siempre a todo el ancho: cuatro anillos con su leyenda. -->
+      <div class="repartos">
+        <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
+        <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
+        <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
+        <app-torta titulo="IA" [partes]="partes(d.porIa)" />
+      </div>
     </section>
 
     <section
