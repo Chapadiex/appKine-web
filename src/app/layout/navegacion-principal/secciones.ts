@@ -6,6 +6,7 @@ import {
   RUTA_PAGOS_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
+  RUTA_REPORTE_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_PLATAFORMA,
   RUTA_SUSCRIPCIONES_DE_PLATAFORMA,
 } from '../../features/platform/models/rutas-de-plataforma';
@@ -391,6 +392,11 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
       },
       { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA, icono: 'contratacion' },
     ],
+  },
+  {
+    etiqueta: 'Reportes',
+    icono: 'documento',
+    secciones: [{ etiqueta: 'Reportes', ruta: RUTA_REPORTE_DE_PLATAFORMA, icono: 'documento' }],
   },
   {
     etiqueta: 'Catálogos',

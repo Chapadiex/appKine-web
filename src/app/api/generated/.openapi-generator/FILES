@@ -698,8 +698,15 @@ model/regla-cobertura-response.ts
 model/reintegrar-saldo-a-favor.ts
 model/reintegro-de-cobro.ts
 model/reparo-de-presentacion.ts
+model/reporte-cantidad-response.ts
+model/reporte-cargos-response.ts
 model/reporte-disponible.ts
+model/reporte-embudo-response.ts
+model/reporte-indicadores-response.ts
+model/reporte-mes-response.ts
+model/reporte-plataforma-response.ts
 model/reporte-response.ts
+model/reporte-tramo-response.ts
 model/reprogramacion-de-turno.ts
 model/reprogramar-clase.ts
 model/reprogramar-serie-de-turnos.ts

@@ -23,6 +23,7 @@ import { PlatformRoleResponse } from '../model/models';
 import { PlatformSubscriptionResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { RegistrarCobroRequest } from '../model/models';
+import { ReportePlataformaResponse } from '../model/models';
 import { SupportAccessResponse } from '../model/models';
 
 
@@ -37,6 +38,14 @@ export interface AnularCobroDeSuscripcionRequestParams {
 
 export interface GetPlatformSubscriptionRequestParams {
     orgId: number;
+}
+
+export interface GetReporteDePlataformaRequestParams {
+    desde?: string;
+    hasta?: string;
+    plan?: string;
+    servicio?: 'KINESIOLOGIA' | 'ACTIVIDADES';
+    ia?: boolean;
 }
 
 export interface GrantPlatformRoleRequestParams {
@@ -126,6 +135,14 @@ export interface PlataformaServiceInterface {
 * @param requestParameters
      */
     getPlatformSubscription(requestParameters: GetPlatformSubscriptionRequestParams, extraHttpRequestParams?: any): Observable<PlatformSubscriptionResponse>;
+
+    /**
+     * Reporte de la plataforma en un solo tablero
+     * Indicadores del momento, serie por mes (cobrado, vencido sin renovar, altas, bajas, cambios de plan), centros por tipo, embudo de pruebas gratis, vencimientos próximos y cargos pendientes. Plan, servicio e IA recortan los centros; desde y hasta (AAAA-MM) recortan las series y el embudo. Sin rango, los últimos 12 meses. Reservado a la administración de plataforma.
+     * @endpoint get /api/v1/platform/reporte
+* @param requestParameters
+     */
+    getReporteDePlataforma(requestParameters: GetReporteDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<ReportePlataformaResponse>;
 
     /**
      * Otorgar el rol de plataforma a una cuenta

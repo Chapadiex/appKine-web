@@ -41,6 +41,8 @@ import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { RegistrarCobroRequest } from '../model/registrar-cobro-request';
 // @ts-ignore
+import { ReportePlataformaResponse } from '../model/reporte-plataforma-response';
+// @ts-ignore
 import { SupportAccessResponse } from '../model/support-access-response';
 
 // @ts-ignore
@@ -51,6 +53,7 @@ import {
     PlataformaServiceInterface,
     AnularCobroDeSuscripcionRequestParams,
     GetPlatformSubscriptionRequestParams,
+    GetReporteDePlataformaRequestParams,
     GrantPlatformRoleRequestParams,
     GrantSupportAccessRequestParams,
     ListCobrosDeSuscripcionRequestParams,
@@ -319,6 +322,117 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         return this.httpClient.request<PlatformSubscriptionResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Reporte de la plataforma en un solo tablero
+     * Indicadores del momento, serie por mes (cobrado, vencido sin renovar, altas, bajas, cambios de plan), centros por tipo, embudo de pruebas gratis, vencimientos próximos y cargos pendientes. Plan, servicio e IA recortan los centros; desde y hasta (AAAA-MM) recortan las series y el embudo. Sin rango, los últimos 12 meses. Reservado a la administración de plataforma.
+     * @endpoint get /api/v1/platform/reporte
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ReportePlataformaResponse>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReportePlataformaResponse>>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReportePlataformaResponse>>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const desde = requestParameters?.desde;
+        const hasta = requestParameters?.hasta;
+        const plan = requestParameters?.plan;
+        const servicio = requestParameters?.servicio;
+        const ia = requestParameters?.ia;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'plan',
+            <any>plan,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'servicio',
+            <any>servicio,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'ia',
+            <any>ia,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/reporte`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ReportePlataformaResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

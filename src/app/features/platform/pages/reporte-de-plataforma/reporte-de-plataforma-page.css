@@ -1,0 +1,253 @@
+/*
+ * Reporte de la plataforma (01/12/2026, skill `dataviz`). Cero colores literales: la serie usa el
+ * color de acción (validado en los dos temas, como el gráfico de barras compartido); los textos van
+ * en tinta de texto; los avisos con su tono, ícono y texto.
+ */
+:host {
+  display: block;
+}
+
+.filtros-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3) var(--esp-4);
+  margin-block-end: var(--esp-5);
+}
+
+.filtros-reporte .campo {
+  flex: 0 1 10rem;
+  margin: 0;
+}
+
+.filtros-reporte__limpiar {
+  padding-block-end: var(--esp-3);
+}
+
+/* Indicadores del momento. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin: 0 0 var(--esp-5);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+}
+
+.kpi dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.kpi dt app-icono {
+  color: var(--color-acento);
+}
+
+.kpi dd {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kpi__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.kpi--aviso {
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.kpi--aviso dd,
+.kpi--aviso dt app-icono {
+  color: var(--color-aviso-texto);
+}
+
+/* Tablero: dos columnas de tarjetas. */
+.tablero-reporte {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-5);
+}
+
+.bloque {
+  min-width: 0;
+  margin: 0;
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.bloque__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-4);
+  margin: 0 0 var(--esp-3);
+  font-size: var(--tipo-md);
+}
+
+.bloque__total {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+  font-variant-numeric: tabular-nums;
+}
+
+.bloque__nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.bloque__nota b {
+  color: var(--color-texto-fuerte);
+}
+
+.bloque__nota--aviso {
+  color: var(--color-aviso-texto);
+}
+
+.pares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+}
+
+/* Repartos: barra horizontal fina con la cantidad y el porcentaje al lado. */
+.repartos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4) var(--esp-6);
+}
+
+.reparto {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.reparto caption {
+  margin-block-end: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+  text-align: start;
+}
+
+.reparto th,
+.reparto td {
+  padding-block: var(--esp-1);
+  font-size: var(--tipo-sm);
+}
+
+.reparto th {
+  inline-size: 40%;
+  color: var(--color-texto);
+  font-weight: var(--peso-normal);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.reparto__barra {
+  padding-inline: var(--esp-3);
+}
+
+.reparto__barra > span {
+  display: block;
+  block-size: 0.5rem;
+  min-inline-size: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-accion-fondo);
+}
+
+.reparto__num {
+  inline-size: 1%;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.reparto__num span {
+  margin-inline-start: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* Vencimientos por tramo. */
+.tramos {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tramo {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+}
+
+.tramo app-icono {
+  color: var(--color-texto-suave);
+}
+
+.tramo__usd {
+  font-variant-numeric: tabular-nums;
+}
+
+.tramo__centros {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.tramo--aviso {
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.tramo--aviso app-icono,
+.tramo--aviso .tramo__usd {
+  color: var(--color-aviso-texto);
+}
+
+@media (max-width: 64rem) {
+  .kpis,
+  .tablero-reporte {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tablero-reporte,
+  .repartos,
+  .pares {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 30rem) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

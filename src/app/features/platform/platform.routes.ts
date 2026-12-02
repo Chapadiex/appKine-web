@@ -88,5 +88,15 @@ export const routes: Routes = [
     title: 'AKINE - Precios',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
+  {
+    // Reporte de la plataforma en un solo tablero (01/12/2026).
+    path: 'reportes',
+    loadComponent: () =>
+      import('./pages/reporte-de-plataforma/reporte-de-plataforma-page').then(
+        (m) => m.ReporteDePlataformaPage,
+      ),
+    title: 'AKINE - Reportes',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
 ];
