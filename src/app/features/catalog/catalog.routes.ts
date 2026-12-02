@@ -35,23 +35,22 @@ export const routes: Routes = [
     title: 'AKINE - Medidas del examen físico',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
-  // Nomencladores sale de la pantalla (02/12/2026): sus rutas llevan a Practicas.
+  // Nomencladores y Especialidades salen de la pantalla (02/12/2026): sus rutas llevan a Practicas.
+  // Las especialidades vienen precargadas y se eligen al dar de alta una practica.
+  { path: 'especialidades', redirectTo: 'practicas', pathMatch: 'full' },
   { path: 'nomencladores', redirectTo: 'practicas', pathMatch: 'full' },
   { path: 'nomencladores/:nomencladorId/vigencias', redirectTo: 'practicas' },
   {
     path: ':tipo',
     canActivate: [permissionGuard(PERMISO_CATALOGO_READ)],
     loadComponent: () => import('./pages/catalogos/catalogos-page').then((m) => m.CatalogosPage),
-    title: 'AKINE - Catálogo clínico',
+    title: 'AKINE - Prácticas',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
-    // Entrar a `/catalogo` a secas no es un error: es no haber elegido tipo todavia. Las
-    // especialidades son el primero de los tres —las practicas cuelgan de ellas y los
-    // nomencladores codifican practicas—, asi que es el unico que se puede mirar sin haber
-    // cargado nada antes.
+    // Entrar a `/catalogo` a secas lleva a Practicas, la primera pestaña (02/12/2026).
     path: '',
     pathMatch: 'full',
-    redirectTo: 'especialidades',
+    redirectTo: 'practicas',
   },
 ];

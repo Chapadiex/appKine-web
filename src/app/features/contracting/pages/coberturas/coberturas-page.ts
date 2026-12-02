@@ -401,7 +401,7 @@ export class CoberturasPage {
     servicioId: [''],
   });
   /**
-   * Las prácticas se cargan en Catálogo clínico → Prácticas (vienen precargadas) y ésta es la
+   * Las prácticas se cargan en Actividades y prácticas → Prácticas (vienen precargadas) y ésta es la
    * pantalla de su precio: "Poner arancel" ofrece las que todavía no tienen (02/12/2026).
    */
   protected readonly practicasDelCatalogo = signal<readonly PracticaDelCatalogo[] | null>(null);

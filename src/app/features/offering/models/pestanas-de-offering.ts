@@ -25,5 +25,5 @@ export const ETIQUETA_PESTANAS_DE_SERVICIOS = 'Pantallas de servicios';
  */
 export const PESTANAS_DE_SERVICIOS: readonly Pestana[] = [
   { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
-  { etiqueta: 'Actividades de la sede', ruta: '/servicios/ofertas' },
+  { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
 ];

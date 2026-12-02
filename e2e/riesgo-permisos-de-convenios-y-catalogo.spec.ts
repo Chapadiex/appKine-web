@@ -63,7 +63,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     }
 
     await deAUnLogin(() => ingresarAlCentro(page, emailPaciente, centro));
-    for (const ruta of ['/contratacion/financiadores', '/catalogo/especialidades']) {
+    for (const ruta of ['/contratacion/financiadores', '/catalogo/practicas']) {
       await esperarSinPermiso(page, ruta, centro.nombreCentro);
     }
     await expect(
@@ -74,7 +74,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
       }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),
+      page.getByRole('link', { name: 'Prácticas', includeHidden: true, exact: true }),
     ).toHaveCount(0);
   });
 
@@ -95,15 +95,15 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
       }),
     ).toHaveCount(1);
     await expect(
-      page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),
+      page.getByRole('link', { name: 'Prácticas', includeHidden: true, exact: true }),
     ).toHaveCount(1);
 
     await irA(page, '/contratacion/financiadores');
     await expect(page.getByRole('heading', { name: 'Financiadores', level: 1 })).toBeVisible();
-    await irA(page, '/catalogo/especialidades');
-    await expect(page.getByRole('heading', { name: 'Catálogo clínico', level: 1 })).toBeVisible();
+    await irA(page, '/catalogo/practicas');
+    await expect(page.getByRole('heading', { name: 'Prácticas', level: 1 })).toBeVisible();
     await expect(
-      page.getByRole('region', { name: /^Especialidades que este centro puede usar/ }),
+      page.getByRole('region', { name: /^Prácticas que este centro puede usar/ }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: /^Dar de alta una/ })).toHaveCount(0);
   });

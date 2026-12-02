@@ -87,11 +87,11 @@ export function esGlobal(concepto: CatalogoConceptoResponse): boolean {
 export const ETIQUETA_PESTANAS_DE_CATALOGO = 'Tipo de catálogo';
 
 /**
- * Una pestana por tipo: cada una es una ruta propia (`/catalogo/:tipo`). Nomencladores no va
- * (02/12/2026, pedido del usuario): su ruta redirige a Practicas.
+ * Una pestana por tipo: cada una es una ruta propia (`/catalogo/:tipo`). Nomencladores y
+ * Especialidades no van (02/12/2026, pedido del usuario): sus rutas redirigen a Practicas.
  */
 export const PESTANAS_DE_CATALOGO: readonly Pestana[] = [
-  ...TIPOS_DE_CATALOGO.filter((tipo) => tipo.slug !== 'nomencladores').map((tipo) => ({
+  ...TIPOS_DE_CATALOGO.filter((tipo) => tipo.slug === 'practicas').map((tipo) => ({
     etiqueta: tipo.plural,
     ruta: `/catalogo/${tipo.slug}`,
     exacta: true,

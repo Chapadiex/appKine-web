@@ -379,7 +379,7 @@ describe('CatalogosPage', () => {
 
     const anfitrion = fixture.nativeElement as HTMLElement;
     expect(anfitrion.textContent).toContain('Ese catálogo no existe');
-    expect(anfitrion.querySelector('a[href="/catalogo/especialidades"]')).not.toBeNull();
+    expect(anfitrion.querySelector('a[href="/catalogo/practicas"]')).not.toBeNull();
     expect(anfitrion.querySelector('a[href="/catalogo/nomencladores"]')).toBeNull();
   });
 

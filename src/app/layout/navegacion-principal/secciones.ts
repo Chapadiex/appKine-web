@@ -252,14 +252,14 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     ],
   },
   {
-    etiqueta: 'Servicios y catálogo',
+    etiqueta: 'Actividades y prácticas',
     icono: 'servicios',
     secciones: [
       // Catálogo de servicios sale del menú del centro (02/12/2026): las actividades se eligen del
       // catálogo precargado al darlas de alta. La plataforma lo sigue teniendo en su menú.
       // Sin servicio: una sede publica tanto kinesiologia como actividades (offering.routes.ts).
-      { etiqueta: 'Actividades de la sede', ruta: '/servicios/ofertas' },
-      { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
+      { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
+      { etiqueta: 'Prácticas', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
     ],
   },
   {
