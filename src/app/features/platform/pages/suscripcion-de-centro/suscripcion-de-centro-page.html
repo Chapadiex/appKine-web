@@ -805,7 +805,8 @@
             @for (cargo of ajustes()?.cargos ?? []; track cargo.id) {
               <li class="cargo">
                 <span class="cargo__datos">
-                  <b>{{ dolares(cargo.importe) }}</b> ·
+                  <span class="cargo__fecha">{{ fechaDeFin(cargo.creadoEn) }}</span>
+                  <b>{{ dolares(cargo.importe) }}</b>
                   @if (planesDelCargo(cargo.concepto); as cambio) {
                     Cambio de plan
                     <span
@@ -825,12 +826,9 @@
                   } @else {
                     {{ cargo.concepto }}
                   }
-                  <span class="resumen__extra"
-                    >{{ fechaDeFin(cargo.creadoEn) }}
-                    @if (cargo.nota) {
-                      · {{ cargo.nota }}
-                    }
-                  </span>
+                  @if (cargo.nota) {
+                    <span class="cargo__nota">· {{ cargo.nota }}</span>
+                  }
                 </span>
                 @if (cargo.estado === 'PENDIENTE') {
                   <span class="marca-estado marca-estado--suspendida">Pendiente</span>
