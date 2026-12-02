@@ -260,7 +260,10 @@ export class App {
     // devuelve a su consola. Es UX: el backend ya le niega todo dentro de una organizacion.
     effect(() => {
       const url = this.url();
+      // Antes de la primera navegación la URL todavía es "/": decidir ahí mandaba a Inicio a
+      // quien recargaba o abría un enlace directo a una pantalla de la consola.
       if (
+        this.router.navigated &&
         this.session.estado() !== 'anonimo' &&
         rolDePlataforma.esAdminDePlataforma() &&
         !PERMITIDAS_A_LA_PLATAFORMA.test(url)
