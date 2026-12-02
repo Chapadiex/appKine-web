@@ -310,3 +310,16 @@ tr.fila--atenuada td {
 .coberturas__panel td:has(> .coberturas__regla) {
   white-space: nowrap;
 }
+
+.coberturas__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.coberturas__encabezado .coberturas__subtitulo {
+  margin: 0;
+}

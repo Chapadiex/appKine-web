@@ -331,9 +331,9 @@
                               Editar
                             </button>
                           </ng-container>
-                          <!-- Qué se hace en la sesión: lo que ofrece "Tratamiento aplicado" en la atención. -->
-                          <a [routerLink]="['/servicios/ofertas', oferta.id, 'practicas']">
-                            Qué prácticas incluye
+                          <!-- Profesionales, precios y honorarios. Las prácticas se cargan en el catálogo clínico (02/12/2026). -->
+                          <a [routerLink]="['/servicios/ofertas', oferta.id, 'habilitaciones']">
+                            Configurar
                           </a>
                           @if (oferta.esquemaCobro === 'POR_PACK') {
                             <a routerLink="/productos">Productos de pack</a>

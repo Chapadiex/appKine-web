@@ -849,7 +849,7 @@ export class OfertasDeLaSedePage {
       .subscribe({
         error: () =>
           this.avisos.error('No pudimos asociarle la práctica a la actividad', {
-            descripcion: `Asociá ${practica.nombre} desde el menú de la actividad → Prácticas.`,
+            descripcion: `La actividad quedó creada sin ${practica.nombre}. Editala y guardala de nuevo.`,
           }),
       });
   }

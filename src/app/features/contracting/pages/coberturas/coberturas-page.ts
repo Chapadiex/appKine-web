@@ -64,7 +64,12 @@ import {
 } from '../../models/contracting-errors';
 import { etiquetaDeTipo } from '../../models/etiquetas-de-contracting';
 import { enPalabras } from '../../models/vigencia-de-contracting';
-import { CoberturasApi, SedeDeCoberturas } from '../../services/coberturas-api';
+import {
+  CoberturasApi,
+  PracticaDelCatalogo,
+  SedeDeCoberturas,
+  ServicioDeCoberturas,
+} from '../../services/coberturas-api';
 
 type TipoDeCobertura = ReglaCoberturaResponseTipoEnum;
 const Tipo = ReglaCoberturaResponseTipoEnum;
@@ -390,7 +395,44 @@ export class CoberturasPage {
   protected readonly errorSimulacion = signal<string | null>(null);
   private readonly pedidoDeSimulacion = new Subject<ReglaCoberturaRequest | null>();
 
-  protected readonly formularioArancel = this.formBuilder.nonNullable.group({ arancel: [''] });
+  protected readonly formularioArancel = this.formBuilder.nonNullable.group({
+    arancel: [''],
+    practicaId: [''],
+    servicioId: [''],
+  });
+  /**
+   * Las prácticas se cargan en Catálogo clínico → Prácticas (vienen precargadas) y ésta es la
+   * pantalla de su precio: "Poner arancel" ofrece las que todavía no tienen (02/12/2026).
+   */
+  protected readonly practicasDelCatalogo = signal<readonly PracticaDelCatalogo[] | null>(null);
+  protected readonly opcionesDePractica = computed<readonly GrupoDeSelector[]>(() => {
+    const conArancel = new Set(this.practicas().map((p) => p.practicaId));
+    const opciones = (this.practicasDelCatalogo() ?? [])
+      .filter((p) => !conArancel.has(p.id))
+      .map((p) => ({ valor: String(p.id), etiqueta: p.nombre, claves: p.codigo }));
+    return opciones.length > 0 ? [{ etiqueta: 'Prácticas sin arancel', opciones }] : [];
+  });
+  /** Servicios para la primera vez que una práctica recibe arancel; se piden al necesitarlos. */
+  protected readonly todosLosServicios = signal<readonly ServicioDeCoberturas[] | null>(null);
+  protected readonly opcionesDeServicio = computed<readonly GrupoDeSelector[]>(() => {
+    const usados = this.servicios();
+    const idsUsados = new Set(usados.map((s) => s.id));
+    const grupos: GrupoDeSelector[] = [];
+    if (usados.length > 0) {
+      grupos.push({
+        etiqueta: 'Los que ya usás',
+        opciones: usados.map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
+      });
+    }
+    const resto = (this.todosLosServicios() ?? []).filter((s) => !idsUsados.has(s.id));
+    if (resto.length > 0) {
+      grupos.push({
+        etiqueta: 'Todos los servicios',
+        opciones: resto.map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
+      });
+    }
+    return grupos;
+  });
   protected readonly errorArancel = signal<string | null>(null);
 
   protected readonly hoy = computed(() => this.diaDeLaSede.hoy());
@@ -450,6 +492,8 @@ export class CoberturasPage {
     this.cargarFinanciadores();
     this.cargarSedes();
     this.cargarPracticas();
+    this.practicasDelCatalogo.set(null);
+    this.todosLosServicios.set(null);
   }
 
   protected cargarFinanciadores(): void {
@@ -742,16 +786,43 @@ export class CoberturasPage {
   // Arancel de la práctica
   // =======================================================================================
 
+  /** Arancel nuevo: se elige la práctica del catálogo clínico que todavía no tiene. */
+  protected abrirNuevoArancel(): void {
+    this.abrirArancel({});
+    if (this.practicasDelCatalogo() === null) {
+      this.api.practicasDelCatalogo().subscribe((lista) => {
+        this.practicasDelCatalogo.set(lista);
+        afterNextRender(() => this.enfocar('#arancel-practica'), { injector: this.injector });
+      });
+    }
+  }
+
   protected abrirArancel(practica: CoberturaPracticaResponse): void {
     this.cerrarPanel();
-    this.formularioArancel.reset({ arancel: (practica.arancel ?? 0).toFixed(2) });
+    const primera = practica.arancel === undefined;
+    this.formularioArancel.reset({
+      arancel: primera ? '' : (practica.arancel ?? 0).toFixed(2),
+      practicaId: '',
+      servicioId: primera ? String(this.servicios()[0]?.id ?? '') : '',
+    });
+    if (primera && this.todosLosServicios() === null) {
+      this.api.servicios().subscribe((lista) => this.todosLosServicios.set(lista));
+    }
     this.panel.set({ tipo: 'arancel', practica });
-    afterNextRender(() => this.enfocar('#arancel-importe'), { injector: this.injector });
+    const foco = practica.practicaId === undefined ? '#arancel-practica' : '#arancel-importe';
+    afterNextRender(() => this.enfocar(foco), { injector: this.injector });
   }
 
   protected guardarArancel(): void {
     const panel = this.panel();
-    if (panel?.tipo !== 'arancel' || panel.practica.practicaId === undefined || this.enviando()) {
+    if (panel?.tipo !== 'arancel' || this.enviando()) {
+      return;
+    }
+    const practicaId =
+      panel.practica.practicaId ?? Number(this.formularioArancel.getRawValue().practicaId);
+    if (!(practicaId > 0)) {
+      this.errorAccion.set('Elegí la práctica.');
+      this.enfocar('#arancel-practica');
       return;
     }
     const importe = numeroDeclarado(this.formularioArancel.getRawValue().arancel);
@@ -760,12 +831,20 @@ export class CoberturasPage {
       this.enfocar('#arancel-importe');
       return;
     }
+    const primera = panel.practica.arancel === undefined;
+    const servicioId = Number(this.formularioArancel.getRawValue().servicioId);
+    if (primera && !(servicioId > 0)) {
+      this.errorArancel.set(null);
+      this.errorAccion.set('Elegí el servicio al que pertenece la práctica.');
+      return;
+    }
     this.errorArancel.set(null);
     this.empezarEnvio();
     this.api
-      .definirArancel(panel.practica.practicaId, {
+      .definirArancel(practicaId, {
         arancel: importe,
         expectedVersion: panel.practica.arancelVersion,
+        servicioId: primera ? servicioId : undefined,
       })
       .subscribe({
         next: () => {
