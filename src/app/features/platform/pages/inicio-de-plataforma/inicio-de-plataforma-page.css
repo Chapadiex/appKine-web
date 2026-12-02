@@ -287,3 +287,10 @@
 .fecha-en-dos__hora {
   font-size: var(--tipo-xs);
 }
+
+/* Las fechas, en negrita: es el dato que se busca de un vistazo. */
+.meta time,
+.fecha-en-dos__dia {
+  color: var(--color-texto);
+  font-weight: var(--peso-fuerte);
+}
