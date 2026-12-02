@@ -17,44 +17,41 @@
 }
 
 <section class="tarjeta" aria-label="Bandeja de pedidos de cambio de plan">
-  <form (submit)="$event.preventDefault(); buscar()">
-    <app-filtros
-      [activos]="filtrosAvanzadosActivos()"
-      [resultados]="paginaDePedidos()?.total ?? null"
-      [unidad]="['pedido', 'pedidos']"
-      limpiable
-      (limpiar)="limpiarFiltros()"
-    >
-      <div class="campo" filtro-principal>
-        <label class="visualmente-oculto" for="cambios-busqueda">Nombre del centro</label>
-        <div class="campo-busqueda">
-          <app-icono class="campo-busqueda__icono" nombre="buscar" />
-          <input
-            id="cambios-busqueda"
-            type="search"
-            autocomplete="off"
-            placeholder="Buscar por centro"
-            [value]="busqueda()"
-            (input)="busqueda.set($any($event.target).value)"
-          />
-        </div>
+  <form class="bandeja-filtros formulario--libre" (submit)="$event.preventDefault(); buscar()">
+    <div class="campo bandeja-filtros__busqueda">
+      <label class="visualmente-oculto" for="cambios-busqueda">Nombre del centro</label>
+      <div class="campo-busqueda">
+        <app-icono class="campo-busqueda__icono" nombre="buscar" />
+        <input
+          id="cambios-busqueda"
+          type="search"
+          autocomplete="off"
+          placeholder="Buscar por centro"
+          [value]="busqueda()"
+          (input)="busqueda.set($any($event.target).value)"
+        />
       </div>
-      <button filtro-frecuente type="submit" class="boton boton--secundario">Buscar pedidos</button>
-      <div class="campo">
-        <label for="cambios-filtro-estado">Estado</label>
-        <select
-          id="cambios-filtro-estado"
-          [value]="filtroDeEstado()"
-          (change)="filtroDeEstado.set($any($event.target).value); buscar()"
-        >
-          <option value="PENDIENTE">Solo los pendientes</option>
-          <option value="APROBADO">Solo los aprobados</option>
-          <option value="RECHAZADO">Solo los rechazados</option>
-          <option value="CANCELADO">Solo los cancelados</option>
-          <option value="">Todos</option>
-        </select>
-      </div>
-    </app-filtros>
+    </div>
+    <button type="submit" class="boton boton--secundario">Buscar</button>
+    <div class="campo">
+      <label for="cambios-filtro-estado">Estado</label>
+      <select
+        id="cambios-filtro-estado"
+        [value]="filtroDeEstado()"
+        (change)="filtroDeEstado.set($any($event.target).value); buscar()"
+      >
+        <option value="PENDIENTE">Pendientes</option>
+        <option value="APROBADO">Aprobados</option>
+        <option value="RECHAZADO">Rechazados</option>
+        <option value="CANCELADO">Cancelados</option>
+        <option value="">Todos</option>
+      </select>
+    </div>
+    @if (paginaDePedidos(); as p) {
+      <p class="bandeja-filtros__total" aria-live="polite">
+        {{ p.total }} {{ p.total === 1 ? 'pedido' : 'pedidos' }}
+      </p>
+    }
   </form>
 
   <div aria-live="polite">
@@ -95,33 +92,40 @@
             </caption>
             <thead>
               <tr>
-                <th scope="col" aria-sort="descending">Centro y fecha</th>
-                <th scope="col">Tenía</th>
-                <th scope="col">Pide</th>
+                <th scope="col" aria-sort="descending">Fecha</th>
+                <th scope="col">Centro</th>
+                <th scope="col">Cambio</th>
                 <th scope="col">Estado</th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
               @for (pedido of p.pedidos; track pedido.id) {
+                @let estado = marca(pedido.estado);
                 <tr [class.fila--seleccionada]="seleccionado()?.id === pedido.id">
-                  <th scope="row">
-                    {{ pedido.organizationNombre }}
-                    <span class="pedido__dato-secundario">{{ fecha(pedido.pedidoEn) }}</span>
-                  </th>
                   <td>
-                    {{
-                      contratacion(
-                        pedido.planNombreAnterior,
-                        pedido.serviciosAnteriores,
-                        pedido.adicionalesAnteriores
-                      )
-                    }}
+                    <span class="fecha-en-dos">
+                      <b>{{ dia(pedido.pedidoEn) }}</b>
+                      <span>{{ hora(pedido.pedidoEn) }}</span>
+                    </span>
                   </td>
+                  <th scope="row">{{ pedido.organizationNombre }}</th>
                   <td>
-                    <b>{{
-                      contratacion(pedido.planNombre, pedido.servicios, pedido.adicionales)
-                    }}</b>
+                    <span class="cambio-insignias">
+                      <app-contratado
+                        [planCode]="pedido.planCodeAnterior"
+                        [planNombre]="pedido.planNombreAnterior"
+                        [servicios]="pedido.serviciosAnteriores ?? []"
+                        [ia]="tieneIaPedido(pedido.adicionalesAnteriores)"
+                      />
+                      <app-icono class="cambio-insignias__flecha" nombre="flecha-derecha" />
+                      <app-contratado
+                        [planCode]="pedido.planCode"
+                        [planNombre]="pedido.planNombre"
+                        [servicios]="pedido.servicios ?? []"
+                        [ia]="tieneIaPedido(pedido.adicionales)"
+                      />
+                    </span>
                     @if (ajustes(pedido).length > 0) {
                       <span class="pedido__dato-secundario cambio__exceso">
                         <app-icono nombre="advertencia" /> Tiene que ajustarse antes
@@ -129,10 +133,16 @@
                     }
                   </td>
                   <td>
-                    <span [class]="'marca-estado ' + marca(pedido.estado).clase">{{
-                      marca(pedido.estado).texto
-                    }}</span>
+                    <span
+                      class="estado-icono {{ estado.clase }}"
+                      tabindex="0"
+                      [attr.data-globo]="estado.texto"
+                    >
+                      <app-icono [nombre]="iconoDeEstado(estado.clase)" />
+                      <span class="visualmente-oculto">{{ estado.texto }}</span>
+                    </span>
                   </td>
+                  <td class="tabla__acciones"></td>
                   <td class="tabla__acciones">
                     <button
                       type="button"

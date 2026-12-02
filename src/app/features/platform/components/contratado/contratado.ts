@@ -1,0 +1,52 @@
+import { Component, computed, input } from '@angular/core';
+
+import { Icono } from '../../../../shared/components/icono/icono';
+import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../models/contratacion';
+
+/**
+ * Lo contratado (o pedido) como insignias, igual en todas las tablas de la consola (01/12/2026):
+ * plan con su sigla, servicios con su ícono e IA. El detalle va en el globo de cada una.
+ */
+@Component({
+  selector: 'app-contratado',
+  imports: [Icono],
+  template: `
+    <span class="contratado-insignias">
+      @if (planCode() || planNombre()) {
+        <span
+          [class]="'marca-plan ' + plan().clase"
+          tabindex="0"
+          [attr.data-globo]="globoDelPlan() || plan().texto"
+          >{{ plan().sigla || plan().texto
+          }}<span class="visualmente-oculto"> {{ plan().texto }}</span></span
+        >
+      }
+      @for (s of marcas(); track s.valor) {
+        <span
+          [class]="'marca-servicio marca-servicio--' + s.icono"
+          tabindex="0"
+          [attr.data-globo]="detalle[s.valor] ?? s.texto"
+        >
+          <app-icono [nombre]="s.icono" />
+          <span class="visualmente-oculto">{{ s.texto }}</span>
+        </span>
+      }
+      @if (ia()) {
+        <span class="marca-ia" tabindex="0" [attr.data-globo]="detalle['IA']">IA</span>
+      }
+    </span>
+  `,
+  styleUrl: './insignias.css',
+})
+export class Contratado {
+  readonly planCode = input<string | undefined>(undefined);
+  readonly planNombre = input<string | undefined>(undefined);
+  readonly servicios = input<readonly string[]>([]);
+  readonly ia = input(false);
+  /** Texto del globo del plan (topes, por ejemplo); sin él, el nombre. */
+  readonly globoDelPlan = input<string | undefined>(undefined);
+
+  protected readonly detalle = DETALLE_DE_SERVICIO;
+  protected readonly plan = computed(() => marcaDePlan(this.planCode(), this.planNombre()));
+  protected readonly marcas = computed(() => marcasDeServicios(this.servicios()));
+}

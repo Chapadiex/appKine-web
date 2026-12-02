@@ -13,7 +13,8 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
-import { Icono } from '../../../../shared/components/icono/icono';
+import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
+import { Contratado } from '../../components/contratado/contratado';
 import {
   FILAS_POR_PAGINA_INICIAL,
   Paginacion,
@@ -65,6 +66,7 @@ type Listado =
   selector: 'app-pedidos-de-prueba-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Contratado,
     AccionesDeFila,
     Alerta,
     Ayuda,
@@ -253,5 +255,36 @@ export class PedidosDePruebaPage {
         error: (error: unknown) =>
           this.listado.set({ tipo: 'error', error: traducirErrorContratacion(error, 'lectura') }),
       });
+  }
+
+  /** "01/12/2026" y "20:42": la fecha en dos renglones (01/12/2026). */
+  protected dia(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  protected hora(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  }
+
+  /** El ícono del estado según el color de su marca: tilde, cruz, reloj o advertencia. */
+  protected iconoDeEstado(clase: string): NombreDeIcono {
+    if (clase.includes('activa')) return 'exito';
+    if (clase.includes('revocada') || clase.includes('neutra')) return 'error';
+    if (clase.includes('suspendida') || clase.includes('aviso')) return 'advertencia';
+    return 'horarios';
+  }
+
+  /** Los servicios que pide, en el vocabulario de las insignias. */
+  protected serviciosPedidos(pedido: { kinesiologia?: boolean; actividades?: boolean }): string[] {
+    return [
+      ...(pedido.kinesiologia ? ['KINESIOLOGIA'] : []),
+      ...(pedido.actividades ? ['ACTIVIDADES'] : []),
+    ];
   }
 }
