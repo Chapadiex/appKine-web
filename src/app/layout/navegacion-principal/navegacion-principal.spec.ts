@@ -189,16 +189,15 @@ describe('NavegacionPrincipal', () => {
     responderPermisos([]);
     fixture.detectChanges();
 
-    // Sin catalogo:read ni permisos de horarios, Servicios y catalogo y Espacios y horarios siguen
-    // con dos secciones sin permiso cada uno (catalogo y ofertas; espacios y habilitados, 19/11/2026).
+    // Sin catalogo:read, Servicios y catalogo queda con Actividades sola y va directo (02/12/2026);
+    // Espacios y horarios sigue con dos secciones sin permiso (espacios y habilitados).
     expect(rotulos(fixture)).toEqual([
       'Atención',
-      'Servicios y catálogo',
       'Espacios y horarios',
       'Configuración',
     ]);
     expect(enlaces(fixture)).toContain('Espacios y boxes');
-    expect(enlaces(fixture)).toContain('Catálogo de servicios');
+    expect(enlaces(fixture)).not.toContain('Catálogo de servicios');
     expect(enlaces(fixture)).toContain('Actividades de la sede');
     expect(enlaces(fixture)).toContain('Espacios habilitados');
     expect(enlaces(fixture)).toContain('Agenda');
@@ -221,7 +220,6 @@ describe('NavegacionPrincipal', () => {
     expect(rotulos(fixture)).toEqual([
       'Atención',
       'Actividades',
-      'Servicios y catálogo',
       'Espacios y horarios',
       'Configuración',
     ]);
