@@ -76,14 +76,12 @@ describe('PagoAutomatico', () => {
 
     TestBed.resetTestingModule();
     const otro = crear();
-    otro.http
-      .expectOne(RUTA)
-      .flush({
-        referencia: 'd-1',
-        estado: 'AUTORIZADO',
-        montoArs: 45000,
-        emailPagador: 'p@centro.test',
-      });
+    otro.http.expectOne(RUTA).flush({
+      referencia: 'd-1',
+      estado: 'AUTORIZADO',
+      montoArs: 45000,
+      emailPagador: 'p@centro.test',
+    });
     otro.fixture.detectChanges();
     const boton = (texto: string) =>
       (
