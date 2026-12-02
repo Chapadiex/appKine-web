@@ -28,6 +28,7 @@ import { formatearFecha } from '../../../../shared/utils/instantes';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
+import { Contratado } from '../../components/contratado/contratado';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import {
@@ -126,6 +127,7 @@ interface OpcionDeFiltro {
 @Component({
   selector: 'app-suscripcion-de-centro-page',
   imports: [
+    Contratado,
     CabeceraDePagina,
     Ayuda,
     ColumnaOrdenable,

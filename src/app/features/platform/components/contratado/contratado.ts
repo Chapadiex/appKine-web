@@ -5,7 +5,8 @@ import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../model
 
 /**
  * Lo contratado (o pedido) como insignias, igual en todas las tablas de la consola (01/12/2026):
- * plan con su sigla, servicios con su ícono e IA. El detalle va en el globo de cada una.
+ * plan con su sigla, servicios con su ícono e IA. El detalle va en el globo de cada una; lo que
+ * falta se dice solo al lector de pantalla.
  */
 @Component({
   selector: 'app-contratado',
@@ -17,9 +18,14 @@ import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../model
           [class]="'marca-plan ' + plan().clase"
           tabindex="0"
           [attr.data-globo]="globoDelPlan() || plan().texto"
-          >{{ plan().sigla || plan().texto
-          }}<span class="visualmente-oculto"> {{ plan().texto }}</span></span
         >
+          @if (plan().sigla) {
+            <span class="marca-plan__sigla" aria-hidden="true">{{ plan().sigla }}</span>
+            <span class="visualmente-oculto">{{ plan().texto }}</span>
+          } @else {
+            {{ plan().texto }}
+          }
+        </span>
       }
       @for (s of marcas(); track s.valor) {
         <span
@@ -30,9 +36,15 @@ import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../model
           <app-icono [nombre]="s.icono" />
           <span class="visualmente-oculto">{{ s.texto }}</span>
         </span>
+      } @empty {
+        <span class="visualmente-oculto">Sin servicios</span>
       }
       @if (ia()) {
         <span class="marca-ia" tabindex="0" [attr.data-globo]="detalle['IA']">IA</span>
+      } @else if (mostrarSinIa()) {
+        <span class="contratado-sin-ia">Sin IA</span>
+      } @else {
+        <span class="visualmente-oculto">Sin IA</span>
       }
     </span>
   `,
@@ -45,6 +57,8 @@ export class Contratado {
   readonly ia = input(false);
   /** Texto del globo del plan (topes, por ejemplo); sin él, el nombre. */
   readonly globoDelPlan = input<string | undefined>(undefined);
+  /** "Sin IA" a la vista y no solo para el lector (el resumen del panel). */
+  readonly mostrarSinIa = input(false);
 
   protected readonly detalle = DETALLE_DE_SERVICIO;
   protected readonly plan = computed(() => marcaDePlan(this.planCode(), this.planNombre()));

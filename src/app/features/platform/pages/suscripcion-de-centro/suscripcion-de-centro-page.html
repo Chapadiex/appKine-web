@@ -163,46 +163,13 @@
                     <span class="centro__slug">{{ c.slug }}</span>
                   </th>
                   <td class="contratado">
-                    @let plan = planDeFila(c);
-                    <!-- Solo la sigla a la vista; el nombre va en el globo y para el lector. -->
-                    <span
-                      class="marca-plan"
-                      [class]="'marca-plan ' + plan.clase"
-                      [attr.data-globo]="globoDePlanDeFila(c)"
-                      [attr.tabindex]="plan.sigla ? 0 : null"
-                    >
-                      @if (plan.sigla) {
-                        <span class="marca-plan__sigla" aria-hidden="true">{{ plan.sigla }}</span>
-                        <span class="visualmente-oculto">{{ plan.texto }}</span>
-                      } @else {
-                        {{ plan.texto }}
-                      }
-                    </span>
-                    <span class="marcas-servicio">
-                      @for (s of marcasDeServicios(c.servicios); track s.valor) {
-                        <span
-                          class="marca-servicio"
-                          [class]="'marca-servicio marca-servicio--' + s.icono"
-                          [attr.data-globo]="detalleDeServicio[s.valor] ?? s.texto"
-                          tabindex="0"
-                        >
-                          <app-icono [nombre]="s.icono" />
-                          <span class="visualmente-oculto">{{ s.texto }}</span>
-                        </span>
-                      } @empty {
-                        <span class="visualmente-oculto">Sin servicios</span>
-                      }
-                    </span>
-                    @if (c.ia) {
-                      <span
-                        class="marca-ia"
-                        [attr.data-globo]="detalleDeServicio['IA']"
-                        tabindex="0"
-                        >IA</span
-                      >
-                    } @else {
-                      <span class="visualmente-oculto">Sin IA</span>
-                    }
+                    <app-contratado
+                      [planCode]="c.planCode"
+                      [planNombre]="planDeFila(c).texto"
+                      [servicios]="c.servicios ?? []"
+                      [ia]="!!c.ia"
+                      [globoDelPlan]="globoDePlanDeFila(c)"
+                    />
                   </td>
                   <td class="tabla__num">
                     <b>{{ periodoDeFila(c)?.meses ?? '—' }}</b>
@@ -296,43 +263,21 @@
             aria-label="Contratado"
             role="group"
           >
-            @let planVigente = marcaDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode));
-            <span
-              [class]="'marca-plan ' + planVigente.clase"
-              [attr.data-globo]="
+            <app-contratado
+              [planCode]="c.planCode"
+              [planNombre]="c.planNombre ?? nombreDePlan(c.planCode)"
+              [servicios]="c.servicios ?? []"
+              [ia]="tieneIa(c.adicionales)"
+              [mostrarSinIa]="true"
+              [globoDelPlan]="
                 globoDePlan(
-                  planVigente.texto,
+                  nombreVisibleDePlan(c.planCode, c.planNombre ?? nombreDePlan(c.planCode)),
                   rotuloDeTope(c.maxSedes),
                   rotuloDeProfesionales(c.maxProfesionales),
                   rotuloDePacientes(c.maxPacientes)
                 )
               "
-              tabindex="0"
-            >
-              @if (planVigente.sigla) {
-                <span class="marca-plan__sigla" aria-hidden="true">{{ planVigente.sigla }}</span>
-                <span class="visualmente-oculto">{{ planVigente.texto }}</span>
-              } @else {
-                {{ planVigente.texto }}
-              }
-            </span>
-            @for (s of marcasDeServicios(c.servicios); track s.valor) {
-              <span
-                [class]="'marca-servicio marca-servicio--' + s.icono"
-                [attr.data-globo]="detalleDeServicio[s.valor] ?? s.texto"
-                tabindex="0"
-              >
-                <app-icono [nombre]="s.icono" />
-                <span class="visualmente-oculto">{{ s.texto }}</span>
-              </span>
-            }
-            @if (tieneIa(c.adicionales)) {
-              <span class="marca-ia" [attr.data-globo]="detalleDeServicio['IA']" tabindex="0"
-                >IA</span
-              >
-            } @else {
-              <span class="resumen__extra resumen__extra--en-linea">Sin IA</span>
-            }
+            />
           </div>
           <div class="resumen__estados">
             <span
