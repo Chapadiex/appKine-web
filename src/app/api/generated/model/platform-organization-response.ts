@@ -30,7 +30,7 @@ export interface PlatformOrganizationResponse {
      */
     id?: number;
     /**
-     * Meses que cubre el ultimo cobro (1 a 12). Ausente sin cobros
+     * Meses del periodo pagado vigente: la suma del tramo continuo de cobros. Ausente sin cobros
      */
     mesesDelPeriodo?: number;
     /**
@@ -42,7 +42,7 @@ export interface PlatformOrganizationResponse {
      */
     pagadoHasta?: string;
     /**
-     * Inicio del periodo pagado vigente (el del ultimo cobro). Ausente sin cobros
+     * Inicio del periodo pagado vigente: el del primer cobro del tramo continuo que termina en el ultimo. Ausente sin cobros
      */
     periodoDesde?: string;
     /**

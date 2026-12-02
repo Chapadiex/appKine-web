@@ -460,6 +460,31 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly ultimoCobro = computed(
     () => this.cobros()?.find((cobro) => !cobro.anuladoEn) ?? null,
   );
+  /**
+   * El período pagado vigente: el tramo continuo de cobros que termina en el último (un cobro que
+   * arranca donde terminó el anterior lo extiende). Desde el primero del tramo, con la suma de meses.
+   */
+  protected readonly tramoVigente = computed(() => {
+    const vigentes = (this.cobros() ?? []).filter((cobro) => !cobro.anuladoEn);
+    if (vigentes.length === 0) return null;
+    let desde = vigentes[0].periodoDesde;
+    let meses = vigentes[0].meses ?? 0;
+    for (const anterior of vigentes.slice(1)) {
+      if (anterior.periodoHasta !== desde) break;
+      desde = anterior.periodoDesde;
+      meses += anterior.meses ?? 0;
+    }
+    return { desde, meses };
+  });
+
+  /** Si el cobro trae importe: en pesos (Mercado Pago) o en dólares (manual). */
+  protected tieneImporte(cobro: CobroDeSuscripcionResponse): boolean {
+    return (
+      (cobro.total !== null && cobro.total !== undefined) ||
+      (cobro.totalUsd !== null && cobro.totalUsd !== undefined)
+    );
+  }
+
   /** El único que se puede anular: el último vigente y cargado a mano (01/12/2026). */
   protected readonly cobroAnulable = computed(() => {
     const ultimo = this.ultimoCobro();

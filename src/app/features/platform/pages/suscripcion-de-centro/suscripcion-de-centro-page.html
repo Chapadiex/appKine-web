@@ -349,10 +349,10 @@
             <dd>
               @if (enPrueba()) {
                 Hasta el {{ fechaDeFin(c.pruebaHasta) }}
-              } @else if (ultimoCobro(); as cobro) {
-                {{ fechaDeFin(cobro.periodoDesde) }} al {{ fechaDeFin(c.pagadoHasta) }}
+              } @else if (tramoVigente(); as tramo) {
+                {{ fechaDeFin(tramo.desde) }} al {{ fechaDeFin(c.pagadoHasta) }}
                 <span class="resumen__extra"
-                  >{{ cobro.meses }} {{ cobro.meses === 1 ? 'mes' : 'meses' }}</span
+                  >{{ tramo.meses }} {{ tramo.meses === 1 ? 'mes' : 'meses' }}</span
                 >
               } @else if (c.pagadoHasta) {
                 Hasta el {{ fechaDeFin(c.pagadoHasta) }}
@@ -945,11 +945,7 @@
                         </span>
                       </td>
                       <td class="tabla__num" data-testid="cobro-total">
-                        {{
-                          cobro.total !== null && cobro.total !== undefined
-                            ? totalDeCobro(cobro)
-                            : '—'
-                        }}
+                        {{ tieneImporte(cobro) ? totalDeCobro(cobro) : '—' }}
                       </td>
                       <td>
                         {{ fechaDeFin(cobro.registradoEn) }}
