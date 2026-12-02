@@ -68,7 +68,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     }
     await expect(
       page.getByRole('link', {
-        name: 'Aranceles y coseguro',
+        name: 'Aranceles',
         includeHidden: true,
         exact: true,
       }),
@@ -89,7 +89,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     await deAUnLogin(() => ingresarAlCentro(page, centro.emailProfesional, centro));
     await expect(
       page.getByRole('link', {
-        name: 'Aranceles y coseguro',
+        name: 'Aranceles',
         includeHidden: true,
         exact: true,
       }),

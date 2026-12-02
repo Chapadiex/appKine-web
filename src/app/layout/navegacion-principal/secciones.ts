@@ -263,19 +263,19 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     ],
   },
   {
-    etiqueta: 'Obras sociales y prepagas',
+    etiqueta: 'Coberturas',
     icono: 'contratacion',
     // Dos entradas (02/12/2026): primero quién paga (la obra social y sus planes), después cuánto
     // (aranceles, reglas y coseguro). Los convenios viejos siguen marcando la de aranceles.
     secciones: [
       {
-        etiqueta: 'Obras sociales y planes',
+        etiqueta: 'Obras sociales',
         ruta: '/contratacion/financiadores',
         permisos: [PERMISO_CONVENIO_READ],
         servicio: 'KINESIOLOGIA',
       },
       {
-        etiqueta: 'Aranceles y coseguro',
+        etiqueta: 'Aranceles',
         ruta: '/contratacion/coberturas',
         tambien: ['/contratacion/convenios'],
         permisos: [PERMISO_CONVENIO_READ],
