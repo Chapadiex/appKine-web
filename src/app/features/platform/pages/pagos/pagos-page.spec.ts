@@ -40,6 +40,10 @@ describe('PagosPage', () => {
 
   async function abrir(): Promise<ComponentFixture<PagosPage>> {
     const fixture = TestBed.createComponent(PagosPage);
+    // Estos casos miran la bandeja de intentos de Mercado Pago, no el registro de pagos.
+    (fixture.componentInstance as unknown as { vista: { set(v: string): void } }).vista.set(
+      'mercado-pago',
+    );
     fixture.detectChanges();
     httpMock
       .expectOne((r) => r.url === LISTADO)
@@ -181,6 +185,10 @@ describe('PagosPage', () => {
       altaTrabada: true,
     };
     const fixture = TestBed.createComponent(PagosPage);
+    // Estos casos miran la bandeja de intentos de Mercado Pago, no el registro de pagos.
+    (fixture.componentInstance as unknown as { vista: { set(v: string): void } }).vista.set(
+      'mercado-pago',
+    );
     fixture.detectChanges();
     httpMock.expectOne((r) => r.url === LISTADO).flush(pagina([compra]));
     await fixture.whenStable();
@@ -216,6 +224,10 @@ describe('PagosPage', () => {
       causaRevision: 'ALTA_FALLIDA',
     };
     const fixture = TestBed.createComponent(PagosPage);
+    // Estos casos miran la bandeja de intentos de Mercado Pago, no el registro de pagos.
+    (fixture.componentInstance as unknown as { vista: { set(v: string): void } }).vista.set(
+      'mercado-pago',
+    );
     fixture.detectChanges();
     httpMock
       .expectOne((r) => r.url === LISTADO)

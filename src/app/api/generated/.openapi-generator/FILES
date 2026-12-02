@@ -559,8 +559,10 @@ model/models.ts
 model/modificar-plan-tratamiento-request.ts
 model/motivo-de-rechazo.ts
 model/movimiento-de-caja.ts
+model/movimiento-de-plataforma-response.ts
 model/movimiento-pase.ts
 model/movimiento-response.ts
+model/movimientos-de-plataforma-response.ts
 model/my-platform-role-response.ts
 model/my-profile-response.ts
 model/notification-page-response.ts

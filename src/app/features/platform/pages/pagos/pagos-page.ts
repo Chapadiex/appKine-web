@@ -33,6 +33,7 @@ import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
   PESTANAS_DE_CENTROS,
 } from '../../models/pestanas-de-plataforma';
+import { RegistroDePagos } from './registro-de-pagos';
 
 type EstadoDelPago = NonNullable<ListarPagosDePlataformaRequestParams['estado']>;
 
@@ -112,6 +113,7 @@ const MARCA: Readonly<Record<string, { clase: string; texto: string }>> = {
     Paginacion,
     PanelLateral,
     Pestanas,
+    RegistroDePagos,
   ],
   templateUrl: './pagos-page.html',
   styleUrls: ['../pedidos-de-prueba/pedidos-de-prueba-page.css', './pagos-page.css'],
@@ -124,6 +126,8 @@ export class PagosPage {
   protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
 
+  /** Vista de la pantalla: el registro de todo lo cobrado, o los intentos de Mercado Pago. */
+  protected readonly vista = signal<'registro' | 'mercado-pago'>('registro');
   protected readonly busqueda = signal('');
   protected readonly filtroDeEstado = signal<EstadoDelPago | ''>('');
   protected readonly filtrosAvanzadosActivos = computed(() => Number(this.filtroDeEstado() !== ''));

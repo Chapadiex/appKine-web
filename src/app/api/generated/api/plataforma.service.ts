@@ -27,6 +27,8 @@ import { GrantPlatformRoleRequest } from '../model/grant-platform-role-request';
 // @ts-ignore
 import { GrantSupportAccessRequest } from '../model/grant-support-access-request';
 // @ts-ignore
+import { MovimientosDePlataformaResponse } from '../model/movimientos-de-plataforma-response';
+// @ts-ignore
 import { PanelDePlataformaResponse } from '../model/panel-de-plataforma-response';
 // @ts-ignore
 import { PlatformOrganizationPageResponse } from '../model/platform-organization-page-response';
@@ -52,6 +54,7 @@ import {
     GrantPlatformRoleRequestParams,
     GrantSupportAccessRequestParams,
     ListCobrosDeSuscripcionRequestParams,
+    ListMovimientosDePlataformaRequestParams,
     ListPlatformOrganizationsRequestParams,
     ListSupportAccessRequestParams,
     RegistrarCobroDeSuscripcionRequestParams,
@@ -526,6 +529,147 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         return this.httpClient.request<Array<CobroDeSuscripcionResponse>>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Registro de pagos: cobros y cargos de todos los centros
+     * Cobros de la suscripcion (manuales y de Mercado Pago) y cargos de ajuste, del mas nuevo al mas viejo, con los totales del filtro. Los intentos de Mercado Pago sin aprobar siguen en su propio listado. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/movimientos
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<MovimientosDePlataformaResponse>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<MovimientosDePlataformaResponse>>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<MovimientosDePlataformaResponse>>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const q = requestParameters?.q;
+        const tipo = requestParameters?.tipo;
+        const origen = requestParameters?.origen;
+        const estado = requestParameters?.estado;
+        const desde = requestParameters?.desde;
+        const hasta = requestParameters?.hasta;
+        const page = requestParameters?.page;
+        const size = requestParameters?.size;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'q',
+            <any>q,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'tipo',
+            <any>tipo,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'origen',
+            <any>origen,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'estado',
+            <any>estado,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'page',
+            <any>page,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'size',
+            <any>size,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/movimientos`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<MovimientosDePlataformaResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

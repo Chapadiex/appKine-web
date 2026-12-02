@@ -16,6 +16,7 @@ import { CobroDeSuscripcionResponse } from '../model/models';
 import { CuentasDePlataformaResponse } from '../model/models';
 import { GrantPlatformRoleRequest } from '../model/models';
 import { GrantSupportAccessRequest } from '../model/models';
+import { MovimientosDePlataformaResponse } from '../model/models';
 import { PanelDePlataformaResponse } from '../model/models';
 import { PlatformOrganizationPageResponse } from '../model/models';
 import { PlatformRoleResponse } from '../model/models';
@@ -49,6 +50,17 @@ export interface GrantSupportAccessRequestParams {
 
 export interface ListCobrosDeSuscripcionRequestParams {
     orgId: number;
+}
+
+export interface ListMovimientosDePlataformaRequestParams {
+    q?: string;
+    tipo?: 'COBRO' | 'CARGO';
+    origen?: 'MANUAL' | 'MERCADO_PAGO';
+    estado?: 'VIGENTE' | 'ANULADO' | 'PENDIENTE' | 'PAGADO';
+    desde?: string;
+    hasta?: string;
+    page?: number;
+    size?: number;
 }
 
 export interface ListPlatformOrganizationsRequestParams {
@@ -138,6 +150,14 @@ export interface PlataformaServiceInterface {
 * @param requestParameters
      */
     listCobrosDeSuscripcion(requestParameters: ListCobrosDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<Array<CobroDeSuscripcionResponse>>;
+
+    /**
+     * Registro de pagos: cobros y cargos de todos los centros
+     * Cobros de la suscripcion (manuales y de Mercado Pago) y cargos de ajuste, del mas nuevo al mas viejo, con los totales del filtro. Los intentos de Mercado Pago sin aprobar siguen en su propio listado. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/movimientos
+* @param requestParameters
+     */
+    listMovimientosDePlataforma(requestParameters: ListMovimientosDePlataformaRequestParams, extraHttpRequestParams?: any): Observable<MovimientosDePlataformaResponse>;
 
     /**
      * Listado de centros, para la administracion de plataforma
