@@ -126,13 +126,13 @@
                     >
                   </th>
                   <td>
+                    <!-- El plan que corresponde a las sedes que pidió, como insignia; las sedes en el globo. -->
                     <app-contratado
+                      [planCode]="planSugerido(pedido.sedes)"
+                      [globoDelPlan]="globoDelPlanSugerido(pedido.sedes)"
                       [servicios]="serviciosPedidos(pedido)"
                       [ia]="!!pedido.interesaIa"
                     />
-                    <span class="pedido__dato-secundario"
-                      ><app-icono nombre="sede" /> {{ etiquetaDeSedes(pedido.sedes) }}</span
-                    >
                   </td>
                   <td>
                     <span

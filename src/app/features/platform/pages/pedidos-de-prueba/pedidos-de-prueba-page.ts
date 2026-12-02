@@ -25,6 +25,8 @@ import { formatearInstante } from '../../../../shared/utils/instantes';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   etiquetaDeSedes,
+  PLAN_SUGERIDO,
+  nombreVisibleDePlan,
   marcaDePedido,
   serviciosDelPedido,
   serviciosEnTexto,
@@ -278,6 +280,19 @@ export class PedidosDePruebaPage {
     if (clase.includes('revocada') || clase.includes('neutra')) return 'error';
     if (clase.includes('suspendida') || clase.includes('aviso')) return 'advertencia';
     return 'horarios';
+  }
+
+  /** El plan que corresponde a las sedes del pedido: una → Inicial, hasta tres → Consultorio, más → Centro. */
+  protected planSugerido(sedes: string | undefined): string | undefined {
+    return sedes ? PLAN_SUGERIDO[sedes as keyof typeof PLAN_SUGERIDO] : undefined;
+  }
+
+  protected globoDelPlanSugerido(sedes: string | undefined): string {
+    const plan = this.planSugerido(sedes);
+    const etiqueta = etiquetaDeSedes(sedes as Parameters<typeof etiquetaDeSedes>[0]);
+    return plan
+      ? `Plan sugerido: ${nombreVisibleDePlan(plan)}\nSedes: ${etiqueta.toLowerCase()}`
+      : 'Sin dato de sedes';
   }
 
   /** Los servicios que pide, en el vocabulario de las insignias. */
