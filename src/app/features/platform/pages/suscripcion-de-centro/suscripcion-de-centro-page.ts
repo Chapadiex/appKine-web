@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
+import { PagosService } from '../../../../api/generated/api/pagos.service';
+import { DebitoAutomaticoResponse } from '../../../../api/generated/model/debito-automatico-response';
 import { PlanesService } from '../../../../api/generated/api/planes.service';
 import { PlataformaService } from '../../../../api/generated/api/plataforma.service';
 import { ListPlatformOrganizationsRequestParams } from '../../../../api/generated/api/plataforma.serviceInterface';
@@ -134,6 +136,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   private readonly contratacionDeCentro = inject(ContratacionService);
   private readonly avisos = inject(AvisosStore);
   private readonly catalogoDePlanes = inject(PlanesService);
+  private readonly pagos = inject(PagosService);
 
   /** `?org=<id>&nombre=<nombre>`: abre el panel de ese centro (vuelta del alta). */
   readonly org = input<string | undefined>(undefined);
@@ -199,6 +202,10 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly mesesACobrar = signal(1);
   protected readonly notaDeCobro = signal('');
   protected readonly registrandoCobro = signal(false);
+  /** Debito automatico vivo del centro elegido (contrato 0.212.0), o `null`. */
+  protected readonly debito = signal<DebitoAutomaticoResponse | null>(null);
+  protected readonly cancelandoDebito = signal(false);
+  protected readonly errorDeDebito = signal<string | null>(null);
   protected readonly errorDeCobro = signal<string | null>(null);
   private pedidoDeCobros: Subscription | null = null;
 
@@ -321,6 +328,39 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.errorCambio.set(null);
     this.limpiarCobro();
     this.leer();
+    this.leerDebito(centro.id);
+  }
+
+  protected importe(monto: number | undefined): string {
+    return `$ ${formatearImporte(monto ?? 0)}`;
+  }
+
+  private leerDebito(orgId: number): void {
+    this.debito.set(null);
+    this.errorDeDebito.set(null);
+    this.pagos.verDebitoAutomaticoDePlataforma({ orgId }).subscribe({
+      next: (d) => {
+        if (this.centro()?.id === orgId) this.debito.set(d);
+      },
+      error: () => undefined, // 404: sin debito vivo
+    });
+  }
+
+  protected cancelarDebito(): void {
+    const orgId = this.centro()?.id;
+    if (orgId === undefined || this.cancelandoDebito()) return;
+    this.cancelandoDebito.set(true);
+    this.errorDeDebito.set(null);
+    this.pagos.cancelarDebitoAutomaticoDePlataforma({ orgId }).subscribe({
+      next: () => {
+        this.cancelandoDebito.set(false);
+        this.debito.set(null);
+      },
+      error: (e: unknown) => {
+        this.cancelandoDebito.set(false);
+        this.errorDeDebito.set(e instanceof Error ? e.message : 'No pudimos cancelar el débito.');
+      },
+    });
   }
 
   /** Cierra el panel: descarta la lectura en vuelo y el resultado. */

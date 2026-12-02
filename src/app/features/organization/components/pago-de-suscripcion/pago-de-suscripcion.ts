@@ -36,6 +36,7 @@ import { ContratacionStore } from '../../../../core/services/contratacion.store'
 import { SessionService } from '../../../../core/services/session.service';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { PagoAutomatico } from '../pago-automatico/pago-automatico';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { esInitPointDeMercadoPago } from '../../../../shared/utils/init-point-de-mercado-pago';
 
@@ -132,7 +133,7 @@ const TEXTO_ACREDITANDO = 'Todavía estamos acreditando el acceso. Probá de nue
  */
 @Component({
   selector: 'app-pago-de-suscripcion',
-  imports: [DatePipe, Alerta],
+  imports: [DatePipe, Alerta, PagoAutomatico],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pago-de-suscripcion.html',
   styleUrl: './pago-de-suscripcion.css',
@@ -188,6 +189,18 @@ export class PagoDeSuscripcion {
     return c?.arsPorUsd == null
       ? null
       : { arsPorUsd: this.pesos(Number(c.arsPorUsd)), desde: c.tipoDeCambioDesde };
+  });
+
+  /** Estado del debito automatico que informa la tarjeta (contrato 0.212.0). */
+  protected readonly estadoDebito = signal('NINGUNO');
+  /** Con el debito autorizado no se ofrece el pago por periodo (el servidor responde 409). */
+  protected readonly debitoAutorizado = computed(() => this.estadoDebito() === 'AUTORIZADO');
+  /** Un mes en pesos al tipo de cambio de la cotizacion vigente, para la tarjeta del debito. */
+  protected readonly montoMensualEstimado = computed(() => {
+    const c = this.cotizacion();
+    return c?.mensualUsd == null || c.arsPorUsd == null
+      ? null
+      : Math.round(Number(c.mensualUsd) * Number(c.arsPorUsd) * 100) / 100;
   });
 
   protected readonly pagadoHasta = computed(() => this.contratacion.contratacion()?.pagadoHasta);

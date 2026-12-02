@@ -30,6 +30,8 @@ export const TEXTO_TIPO: Readonly<Record<TipoNotificacion, string>> = {
   [TipoNotificacion.PRUEBA_VENCIDA]: 'Prueba gratis vencida',
   [TipoNotificacion.SUSCRIPCION_POR_VENCER]: 'Suscripción por vencer',
   [TipoNotificacion.SUSCRIPCION_VENCIDA]: 'Suscripción vencida',
+  [TipoNotificacion.DEBITO_AUTOMATICO_RECHAZADO]: 'Pago automático rechazado',
+  [TipoNotificacion.DEBITO_AUTOMATICO_CANCELADO]: 'Pago automático cancelado',
   [TipoNotificacion.SUSCRIPCION_SUSPENDIDA]: 'Suscripción en solo lectura',
   [TipoNotificacion.SUSCRIPCION_CERRADA]: 'Acceso cerrado por falta de pago',
   [TipoNotificacion.PAGO_A_REVISAR]: 'Pago a revisar',

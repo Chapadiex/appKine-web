@@ -185,6 +185,15 @@
                     <span class="marca-estado" [class]="'marca-estado ' + marcaDeFila(c).clase">{{
                       marcaDeFila(c).texto
                     }}</span>
+                    @if (c.debitoConProblema) {
+                      <span class="marca-estado marca-estado--suspendida" data-testid="fila-debito"
+                        >Débito con problema</span
+                      >
+                    } @else if (c.debitoAutomatico === 'AUTORIZADO') {
+                      <span class="marca-estado marca-estado--info" data-testid="fila-debito"
+                        >Débito</span
+                      >
+                    }
                   </td>
                   <td class="tabla__col--secundaria">{{ plazoDeFila(c) }}</td>
                   <td class="tabla__col--secundaria">{{ fechaDeAlta(c) }}</td>
@@ -322,6 +331,34 @@
             </p>
           } @else {
             <p class="vigente__nota">Todavía no tiene cobros registrados.</p>
+          }
+          @if (debito(); as d) {
+            <p class="vigente__nota" data-testid="debito-de-centro">
+              Pago automático
+              {{
+                d.estado === 'AUTORIZADO'
+                  ? 'activo'
+                  : d.estado === 'PAUSADO'
+                    ? 'pausado'
+                    : 'esperando autorización'
+              }}: {{ importe(d.montoArs) }} por mes.
+              @if (d.conProblema) {
+                <b>El monto o la cancelación no se pudieron fijar en Mercado Pago.</b>
+              }
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="cancelandoDebito()"
+                (click)="cancelarDebito()"
+              >
+                Cancelar débito
+              </button>
+            </p>
+            @if (errorDeDebito(); as e) {
+              <app-alerta tipo="error" titulo="No pudimos cancelar el débito"
+                ><p>{{ e }}</p></app-alerta
+              >
+            }
           }
         </div>
 

@@ -1,0 +1,34 @@
+/* Pago automatico de la suscripcion (01/12/2026). Cero colores literales: todo sale de los tokens. */
+
+.debito__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.debito__correo {
+  max-width: 28rem;
+  margin-block: var(--esp-3);
+}
+
+.debito__subtitulo {
+  margin-block: var(--esp-4) var(--esp-2);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.debito__cobros {
+  display: grid;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tipo-sm);
+}
+
+.debito__cobros li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}

@@ -187,6 +187,7 @@ model/account-response.ts
 model/account-state-change-request.ts
 model/aceptar-consentimiento-ia-request.ts
 model/aceptar-terminos-request.ts
+model/activar-debito-request.ts
 model/activar-perfil-paciente-request.ts
 model/activate-account-request.ts
 model/active-work-context.ts
@@ -306,6 +307,7 @@ model/cobertura-plan-response.ts
 model/cobertura-practica-response.ts
 model/cobertura-response.ts
 model/cobro-de-suscripcion-response.ts
+model/cobro-del-debito-automatico.ts
 model/cobro.ts
 model/colores-de-interfaz.ts
 model/comparacion-de-mediciones.ts
@@ -386,6 +388,8 @@ model/deactivate-espacio-request.ts
 model/deactivate-excepcion-request.ts
 model/deactivate-medicion-definicion-request.ts
 model/deactivate-offering-request.ts
+model/debito-automatico-response.ts
+model/debito-iniciado-response.ts
 model/decline-invitacion-request.ts
 model/definir-arancel-de-practica-request.ts
 model/derivacion-de-participante.ts

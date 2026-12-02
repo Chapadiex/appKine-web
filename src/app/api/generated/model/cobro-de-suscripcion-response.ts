@@ -60,7 +60,8 @@ export interface CobroDeSuscripcionResponse {
 }
 export enum CobroDeSuscripcionResponseOrigenEnum {
     MANUAL = 'MANUAL',
-    MERCADO_PAGO = 'MERCADO_PAGO'
+    MERCADO_PAGO = 'MERCADO_PAGO',
+    DEBITO_AUTOMATICO = 'DEBITO_AUTOMATICO'
 };
 
 
