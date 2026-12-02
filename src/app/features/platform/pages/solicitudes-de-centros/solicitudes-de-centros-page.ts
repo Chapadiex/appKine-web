@@ -8,7 +8,7 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
-  PESTANAS_DE_CENTROS,
+  PESTANAS_DE_PENDIENTES,
 } from '../../models/pestanas-de-plataforma';
 import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
 import { CambiosDePlanPage } from '../cambios-de-plan/cambios-de-plan-page';
@@ -42,7 +42,7 @@ export class SolicitudesDeCentrosPage {
   /** `?tipo=prueba|plan`. */
   readonly tipo = input<string | undefined>(undefined);
 
-  protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
+  protected readonly pestanasDePlataforma = PESTANAS_DE_PENDIENTES;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly rutaAlta = RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA;
 

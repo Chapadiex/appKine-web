@@ -285,3 +285,15 @@
     transition: none;
   }
 }
+
+/* Ícono de cada entrada dentro de su grupo (01/12/2026, consola de plataforma). */
+.nav__icono-seccion {
+  flex-shrink: 0;
+  margin-inline-end: var(--esp-2);
+  color: var(--color-texto-suave);
+  vertical-align: -0.15em;
+}
+
+.nav__enlace--actual .nav__icono-seccion {
+  color: currentColor;
+}

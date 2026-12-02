@@ -78,6 +78,9 @@
                   [attr.aria-current]="esActual(seccion) ? 'page' : null"
                   (click)="navegar()"
                 >
+                  @if (seccion.icono) {
+                    <app-icono class="nav__icono-seccion" [nombre]="seccion.icono" />
+                  }
                   {{ seccion.etiqueta }}
                   @if (contador(seccion); as valor) {
                     <!-- El numero se ve; el lector de pantalla oye "3 pendientes" como parte del nombre del enlace. -->

@@ -1,5 +1,6 @@
 import { Pestana } from '../../../shared/components/pestanas/pestanas';
 import {
+  RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_PAGOS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
@@ -22,12 +23,26 @@ export const ETIQUETA_PESTANAS_DE_PLATAFORMA = 'Pantallas de la plataforma';
  */
 export const PESTANAS_DE_CENTROS: readonly Pestana[] = [
   { etiqueta: 'Centros y suscripciones', ruta: RUTA_SUSCRIPCIONES_DE_PLATAFORMA },
-  { etiqueta: 'Solicitudes', ruta: RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA },
-  { etiqueta: 'Pagos', ruta: RUTA_PAGOS_DE_PLATAFORMA },
+  { etiqueta: 'Dar de alta un centro', ruta: RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA },
 ];
 
-export const PESTANAS_DE_CATALOGO_DE_PLATAFORMA: readonly Pestana[] = [
+/** Lo que espera una respuesta de la plataforma (01/12/2026). */
+export const PESTANAS_DE_PENDIENTES: readonly Pestana[] = [
+  { etiqueta: 'Solicitudes de centros', ruta: RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA },
   { etiqueta: 'Solicitudes de catálogo', ruta: RUTA_SOLICITUDES_DE_PLATAFORMA },
-  { etiqueta: 'Catálogo de financiadores', ruta: RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA },
+];
+
+/** Lo cobrado y lo que se cobra (01/12/2026). */
+export const PESTANAS_DE_COBROS: readonly Pestana[] = [
+  { etiqueta: 'Pagos', ruta: RUTA_PAGOS_DE_PLATAFORMA },
   { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA },
 ];
+
+/** Los catálogos globales (01/12/2026). */
+export const PESTANAS_DE_CATALOGOS: readonly Pestana[] = [
+  { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
+  { etiqueta: 'Catálogo de financiadores', ruta: RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA },
+];
+
+/** @deprecated Los grupos de la consola cambiaron el 01/12/2026: usar los de arriba. */
+export const PESTANAS_DE_CATALOGO_DE_PLATAFORMA = PESTANAS_DE_CATALOGOS;

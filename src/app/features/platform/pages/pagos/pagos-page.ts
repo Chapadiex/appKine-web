@@ -31,7 +31,7 @@ import { marcaDePlan } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
-  PESTANAS_DE_CENTROS,
+  PESTANAS_DE_COBROS,
 } from '../../models/pestanas-de-plataforma';
 import { RegistroDePagos } from './registro-de-pagos';
 
@@ -123,7 +123,7 @@ export class PagosPage {
   private readonly avisos = inject(AvisosStore);
   private readonly contadores = inject(ContadoresDePlataformaStore);
 
-  protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
+  protected readonly pestanasDePlataforma = PESTANAS_DE_COBROS;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
 
   /** Vista de la pantalla: el registro de todo lo cobrado, o los intentos de Mercado Pago. */

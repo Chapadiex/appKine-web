@@ -25,7 +25,7 @@ import { planesOfrecidos, topesDelPlan } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
-  PESTANAS_DE_CATALOGO_DE_PLATAFORMA,
+  PESTANAS_DE_COBROS,
 } from '../../models/pestanas-de-plataforma';
 
 /** Combinación de servicios de un precio de plan (§16.1 del diseño). */
@@ -131,7 +131,7 @@ export class PreciosPage {
   private readonly catalogoDePlanes = inject(PlanesService);
   private readonly avisos = inject(AvisosStore);
 
-  protected readonly pestanas = PESTANAS_DE_CATALOGO_DE_PLATAFORMA;
+  protected readonly pestanas = PESTANAS_DE_COBROS;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly filasDeServicios = FILAS_DE_SERVICIOS;
   protected readonly rotuloIa = ROTULO_IA;
