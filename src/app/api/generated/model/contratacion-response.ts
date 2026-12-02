@@ -26,6 +26,10 @@ export interface ContratacionResponse {
      */
     cierreEl?: string;
     /**
+     * Debito automatico vivo: NINGUNO, PENDIENTE, AUTORIZADO o PAUSADO. Con AUTORIZADO no se ofrece el pago por periodo ni se avisa por vencer (01/12/2026)
+     */
+    debitoAutomatico?: ContratacionResponseDebitoAutomaticoEnum;
+    /**
      * El centro lo dio de alta o lo ajusto la plataforma. Sin esto es un centro autoregistrado o anterior al 18/11/2026, y tiene los dos servicios y la IA
      */
     definidaPorPlataforma?: boolean;
@@ -84,6 +88,12 @@ export interface ContratacionResponse {
 }
 export enum ContratacionResponseAdicionalesEnum {
     IA = 'IA'
+};
+export enum ContratacionResponseDebitoAutomaticoEnum {
+    NINGUNO = 'NINGUNO',
+    PENDIENTE = 'PENDIENTE',
+    AUTORIZADO = 'AUTORIZADO',
+    PAUSADO = 'PAUSADO'
 };
 export enum ContratacionResponseEstadoEnum {
     PRUEBA = 'PRUEBA',

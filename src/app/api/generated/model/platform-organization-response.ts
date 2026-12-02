@@ -22,6 +22,14 @@ export interface PlatformOrganizationResponse {
      */
     createdAt?: string;
     /**
+     * Debito automatico vivo: NINGUNO, PENDIENTE, AUTORIZADO o PAUSADO (01/12/2026)
+     */
+    debitoAutomatico?: PlatformOrganizationResponseDebitoAutomaticoEnum;
+    /**
+     * El debito tiene un monto sin fijar hace mas de 24 h o una cancelacion trabada
+     */
+    debitoConProblema?: boolean;
+    /**
      * Tiene el adicional de IA contratado
      */
     ia?: boolean;
@@ -74,6 +82,12 @@ export interface PlatformOrganizationResponse {
      */
     status?: PlatformOrganizationResponseStatusEnum;
 }
+export enum PlatformOrganizationResponseDebitoAutomaticoEnum {
+    NINGUNO = 'NINGUNO',
+    PENDIENTE = 'PENDIENTE',
+    AUTORIZADO = 'AUTORIZADO',
+    PAUSADO = 'PAUSADO'
+};
 export enum PlatformOrganizationResponseServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',
     ACTIVIDADES = 'ACTIVIDADES'
