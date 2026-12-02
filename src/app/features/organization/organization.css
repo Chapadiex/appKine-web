@@ -943,3 +943,122 @@ form .auditoria-barra > .grilla-campos > .grilla-campos__fila {
   color: var(--color-acento);
   vertical-align: -0.2em;
 }
+
+/*
+  Suscripcion rediseñada (02/12/2026): resumen del plan arriba, uso del plan con la situacion de
+  cada tope (color + texto + icono) y los pagos como dos alternativas lado a lado.
+*/
+.suscripcion-resumen {
+  margin-bottom: var(--esp-8);
+}
+
+.suscripcion-resumen__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-6);
+}
+
+.suscripcion-resumen__rotulo {
+  margin: 0 0 var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.suscripcion-resumen__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+}
+
+.suscripcion-resumen__nombre .marca-estado {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+}
+
+.suscripcion-resumen__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-8);
+  margin: var(--esp-5) 0 0;
+}
+
+.suscripcion-resumen__datos dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.suscripcion-resumen__datos dd {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
+}
+
+.suscripcion-resumen__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+.suscripcion-resumen .banner {
+  margin: var(--esp-6) 0 0;
+}
+
+.limite__pie {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.limite__situacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-weight: var(--peso-semi);
+}
+
+.limite--completo .medidor__barra {
+  background: var(--color-aviso);
+}
+
+.limite--completo .limite__situacion {
+  color: var(--color-aviso-texto);
+}
+
+.limite--excedido .medidor__barra {
+  background: var(--color-peligro);
+}
+
+.limite--excedido .limite__situacion {
+  color: var(--color-peligro);
+}
+
+.suscripcion-resumen + app-alerta {
+  display: block;
+  margin-bottom: var(--esp-8);
+}
+
+.suscripcion-seccion {
+  margin-bottom: var(--esp-8);
+}
+
+.suscripcion-seccion__cabecera {
+  margin-bottom: var(--esp-5);
+}
+
+.suscripcion-seccion__cabecera h2 {
+  margin: 0 0 var(--esp-1);
+  font-size: var(--tipo-xl);
+}
+
+.suscripcion-seccion__cabecera .ayuda {
+  margin: 0;
+}
