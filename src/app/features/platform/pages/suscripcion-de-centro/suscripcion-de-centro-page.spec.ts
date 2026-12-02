@@ -225,6 +225,40 @@ describe('SuscripcionDeCentroPage', () => {
     ]);
   });
 
+  it('muestra el pago automático del centro y lo cancela después de confirmar', async () => {
+    const fixture = await buscar();
+    httpMock.expectOne(LECTURA).flush(contratacion(7, 'ACTIVA', { situacionDeCobro: 'AL_DIA' }));
+    httpMock.expectOne(COBROS).flush([]);
+    httpMock
+      .expectOne('/api/v1/platform/organizations/4/debito-automatico')
+      .flush({ referencia: 'd-1', estado: 'AUTORIZADO', montoArs: 42000 });
+    await estabilizar(fixture);
+
+    const bloque = texto(fixture, '[data-testid="debito-de-centro"]');
+    expect(bloque).toContain('Pago automático activo');
+    expect(bloque).toContain('42.000');
+
+    const botones = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+    botones()
+      .find((b) => b.textContent?.includes('Cancelar débito'))!
+      .click();
+    fixture.detectChanges();
+    botones()
+      .find((b) => b.textContent?.includes('Sí, cancelar'))!
+      .click();
+    httpMock
+      .expectOne(
+        (r) =>
+          r.url === '/api/v1/platform/organizations/4/debito-automatico/cancelacion' &&
+          r.method === 'POST',
+      )
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await estabilizar(fixture);
+
+    expect(fixture.nativeElement.querySelector('[data-testid="debito-de-centro"]')).toBeNull();
+  });
+
   it('registra un cobro con los meses y la nota, y relee la situación y el historial', async () => {
     const fixture = await buscar();
     httpMock

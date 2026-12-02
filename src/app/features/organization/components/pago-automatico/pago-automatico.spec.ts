@@ -61,6 +61,42 @@ describe('PagoAutomatico', () => {
     http.verify();
   });
 
+  it('un correo inválido deshabilita activar, y cancelar se puede deshacer antes de confirmar', () => {
+    const { http, fixture } = crear();
+    http.expectOne(RUTA).flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    const campo = fixture.nativeElement.querySelector('#debito-email') as HTMLInputElement;
+    campo.value = 'no-es-correo';
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement.querySelector('button.boton') as HTMLButtonElement).disabled,
+    ).toBe(true);
+    http.verify();
+
+    TestBed.resetTestingModule();
+    const otro = crear();
+    otro.http
+      .expectOne(RUTA)
+      .flush({
+        referencia: 'd-1',
+        estado: 'AUTORIZADO',
+        montoArs: 45000,
+        emailPagador: 'p@centro.test',
+      });
+    otro.fixture.detectChanges();
+    const boton = (texto: string) =>
+      (
+        Array.from(otro.fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]
+      ).find((b) => b.textContent?.includes(texto))!;
+    boton(TEXTO_DEBITO.cancelar).click();
+    otro.fixture.detectChanges();
+    boton('No, dejarlo activo').click();
+    otro.fixture.detectChanges();
+    expect(boton(TEXTO_DEBITO.cancelar)).toBeTruthy();
+    otro.http.verify();
+  });
+
   it('activar manda el correo y con un pago en curso muestra el motivo del servidor', () => {
     const { http, fixture } = crear();
     http.expectOne(RUTA).flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
