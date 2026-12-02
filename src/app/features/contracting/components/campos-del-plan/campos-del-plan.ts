@@ -56,34 +56,19 @@ export function reiniciarAltaDePlan(grupo: FormularioDePlan, hoy: string): void 
     vigenciaDesde: hoy,
     vigenciaHasta: '',
     copago: '',
-    moneda: '',
+    moneda: MONEDA_DEL_COPAGO,
     requiereAutorizacion: false,
     requiereCredencial: false,
   });
 }
 
-/** El cuerpo del alta, o qué campo corregir. */
-export type ResultadoDelPlan =
-  | { readonly cuerpo: CreatePlanCoberturaRequest }
-  | { readonly error: string; readonly campo: string };
+/** Moneda del copago: los centros cobran en pesos, así que no se pregunta (02/12/2026). */
+export const MONEDA_DEL_COPAGO = 'ARS';
 
-/**
- * Arma el cuerpo del alta de un plan. Copago y moneda van los dos o ninguno: se valida antes de
- * mandar para poder señalar el campo; el backend lo rechaza igual con un `400`.
- */
-export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): ResultadoDelPlan {
+/** Arma el cuerpo del alta de un plan. Con copago, la moneda es siempre pesos. */
+export function cuerpoDelPlan(grupo: FormularioDePlan): CreatePlanCoberturaRequest {
   const valores = grupo.getRawValue();
   const copago = numeroDeclarado(valores.copago);
-  const moneda = valores.moneda.trim().toUpperCase();
-  if ((copago !== null) !== (moneda !== '')) {
-    return {
-      error:
-        'El copago y su moneda van juntos o no va ninguno: un importe sin moneda no es un ' +
-        'importe. Completá los dos, o dejá los dos vacíos para no declarar copago.',
-      campo: `#${prefijo}-${copago === null ? 'copago' : 'moneda'}`,
-    };
-  }
-
   const cuerpo: CreatePlanCoberturaRequest = {
     codigo: valores.codigo.trim(),
     nombre: valores.nombre.trim(),
@@ -100,18 +85,20 @@ export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): Resulta
   }
   if (copago !== null) {
     cuerpo.copago = copago;
-    cuerpo.moneda = moneda;
+    cuerpo.moneda = MONEDA_DEL_COPAGO;
   }
-  return { cuerpo };
+  return cuerpo;
 }
 
 /**
  * Los campos de un plan, en secciones con ícono (02/12/2026): datos, vigencia, copago y requisitos
- * como interruptores. Lo usan el alta y la edición del plan y el segundo paso del alta de una obra
+ * como casillas. Lo usan el alta y la edición del plan y el segundo paso del alta de una obra
  * social, para que se vean igual en los tres.
  *
  * <p>Trae su propia grilla de 12 (`.grilla-campos`): un host con `display: contents` no cuenta
- * para el selector `form > .campo` de la grilla global. Los controles se enlazan con `[formControl]`, sin contenedor de formulario propio.
+ * para el selector `form > .campo` de la grilla global. Los controles se enlazan con
+ * `[formControl]`, sin contenedor de formulario propio. Compacto: las aclaraciones van en la
+ * cabecera de cada sección o en el `title` del campo, para que el alta entre sin desplazar.
  */
 @Component({
   selector: 'app-campos-del-plan',
@@ -122,30 +109,26 @@ export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): Resulta
     @let g = grupo();
     @let p = prefijo();
 
-    <div class="grilla-campos">
+    <div class="grilla-campos alta-compacta">
       <h3 class="formulario__seccion seccion-alta seccion-alta--primera">
         <app-icono nombre="documento" />Datos del plan
       </h3>
 
       @if (codigoDe(g); as codigo) {
         <div class="campo campo--2">
-          <label [for]="p + '-codigo'">Código</label>
+          <label [for]="p + '-codigo'">Código <span class="rotulo-nota">(fijo)</span></label>
           <input
             [id]="p + '-codigo'"
             type="text"
             [formControl]="codigo"
             autocomplete="off"
+            title="No se puede cambiar después"
             [attr.aria-invalid]="conError(codigo) ? 'true' : null"
-            [attr.aria-describedby]="
-              conError(codigo) ? p + '-codigo-error ' + p + '-codigo-ayuda' : p + '-codigo-ayuda'
-            "
+            [attr.aria-describedby]="conError(codigo) ? p + '-codigo-error' : null"
           />
           @if (conError(codigo)) {
-            <p class="campo__error" [id]="p + '-codigo-error'" role="alert">
-              El código es obligatorio.
-            </p>
+            <p class="campo__error" [id]="p + '-codigo-error'" role="alert">Obligatorio.</p>
           }
-          <p class="ayuda ayuda--fija" [id]="p + '-codigo-ayuda'">No se puede cambiar después.</p>
         </div>
       } @else {
         <div class="campo campo--2">
@@ -165,9 +148,7 @@ export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): Resulta
           [attr.aria-describedby]="conError(g.controls.nombre) ? p + '-nombre-error' : null"
         />
         @if (conError(g.controls.nombre)) {
-          <p class="campo__error" [id]="p + '-nombre-error'" role="alert">
-            El nombre es obligatorio.
-          </p>
+          <p class="campo__error" [id]="p + '-nombre-error'" role="alert">Obligatorio.</p>
         }
       </div>
 
@@ -181,9 +162,12 @@ export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): Resulta
         />
       </div>
 
-      <h3 class="formulario__seccion seccion-alta"><app-icono nombre="calendario" />Vigencia</h3>
+      <h3 class="formulario__seccion seccion-alta">
+        <app-icono nombre="calendario" />Vigencia y copago
+        <span class="seccion-alta__nota">· el fin es inclusivo</span>
+      </h3>
 
-      <div class="campo campo--3">
+      <div class="campo campo--2">
         <label [for]="p + '-desde'">Desde</label>
         <input
           [id]="p + '-desde'"
@@ -193,87 +177,58 @@ export function cuerpoDelPlan(grupo: FormularioDePlan, prefijo: string): Resulta
           [attr.aria-describedby]="conError(g.controls.vigenciaDesde) ? p + '-desde-error' : null"
         />
         @if (conError(g.controls.vigenciaDesde)) {
-          <p class="campo__error" [id]="p + '-desde-error'" role="alert">
-            La fecha de inicio es obligatoria.
-          </p>
+          <p class="campo__error" [id]="p + '-desde-error'" role="alert">Obligatoria.</p>
         }
       </div>
 
-      <div class="campo campo--3">
+      <div class="campo campo--2">
         <label [for]="p + '-hasta'">Hasta (opcional)</label>
         <input
           [id]="p + '-hasta'"
           type="date"
           [formControl]="g.controls.vigenciaHasta"
-          [attr.aria-describedby]="p + '-vigencia-ayuda'"
+          title="Inclusivo: ese día el plan todavía se ofrece. Vacío, sin fin previsto."
         />
       </div>
-      <p class="ayuda seccion-alta__ayuda" [id]="p + '-vigencia-ayuda'">
-        El fin es inclusivo: ese día el plan todavía se ofrece. Vacío, sin fin previsto.
-      </p>
 
-      <h3 class="formulario__seccion seccion-alta"><app-icono nombre="economia" />Copago</h3>
-
-      <div class="campo campo--3">
-        <label [for]="p + '-copago'">Importe (opcional)</label>
+      <div class="campo campo--2">
+        <label [for]="p + '-copago'">Copago en pesos (opcional)</label>
         <input
           [id]="p + '-copago'"
           type="number"
           min="0"
           step="0.01"
           [formControl]="g.controls.copago"
-          [attr.aria-describedby]="p + '-copago-ayuda'"
+          title="Vacío es sin copago declarado, que no es cero."
         />
+      </div>
+
+      <h3 class="formulario__seccion seccion-alta">
+        <app-icono nombre="candado" />Requisitos
+        <span class="seccion-alta__nota">· se muestran; todavía no bloquean nada</span>
+      </h3>
+
+      <div class="campo campo--3">
+        <label class="requisito" [for]="p + '-autorizacion'">
+          <input
+            [id]="p + '-autorizacion'"
+            type="checkbox"
+            [formControl]="g.controls.requiereAutorizacion"
+          />
+          Requiere autorización previa
+        </label>
       </div>
 
       <div class="campo campo--3">
-        <label [for]="p + '-moneda'">Moneda</label>
-        <input
-          [id]="p + '-moneda'"
-          type="text"
-          maxlength="3"
-          [formControl]="g.controls.moneda"
-          autocomplete="off"
-          placeholder="ARS"
-          [attr.aria-describedby]="p + '-copago-ayuda'"
-        />
+        <label class="requisito" [for]="p + '-credencial'">
+          <input
+            [id]="p + '-credencial'"
+            type="checkbox"
+            [formControl]="g.controls.requiereCredencial"
+          />
+          Requiere credencial
+        </label>
       </div>
-      <p class="ayuda seccion-alta__ayuda" [id]="p + '-copago-ayuda'">
-        Importe y moneda van juntos o no va ninguno. Vacío es sin copago declarado, que no es cero.
-      </p>
-
-      <h3 class="formulario__seccion seccion-alta"><app-icono nombre="candado" />Requisitos</h3>
-
-      <label class="requisito" [for]="p + '-autorizacion'">
-        <span class="requisito__textos">
-          <span class="requisito__titulo">Requiere autorización previa</span>
-          <span class="requisito__detalle"
-            >La obra social aprueba la práctica antes de atender.</span
-          >
-        </span>
-        <input
-          [id]="p + '-autorizacion'"
-          type="checkbox"
-          role="switch"
-          [formControl]="g.controls.requiereAutorizacion"
-        />
-      </label>
-
-      <label class="requisito" [for]="p + '-credencial'">
-        <span class="requisito__textos">
-          <span class="requisito__titulo">Requiere credencial</span>
-          <span class="requisito__detalle">El paciente presenta la credencial del plan.</span>
-        </span>
-        <input
-          [id]="p + '-credencial'"
-          type="checkbox"
-          role="switch"
-          [formControl]="g.controls.requiereCredencial"
-        />
-      </label>
-      <p class="ayuda seccion-alta__ayuda">
-        Los requisitos se guardan y se muestran; todavía no bloquean nada.
-      </p>
     </div>
   `,
 })

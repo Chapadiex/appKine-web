@@ -96,18 +96,22 @@ describe('FinanciadoresPage', () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta una obra social');
-    escribir(fixture, '#alta-financiador-codigo', '410');
-    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
-    // El alta va en el panel lateral, en dos pasos: la obra social y, opcional, su primer plan.
+    escribir(fixture, '#alta-financiador-nombre', 'Swiss Médical');
+    // El alta va en el panel lateral, en dos pasos: la obra social y, opcional, sus planes.
     enviar(fixture, '.panel-lateral form');
-    abrir(fixture, 'Dar de alta sin plan');
+    abrir(fixture, 'Dar de alta sin planes');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
         peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
     );
-    expect(alta.request.body).toEqual({ codigo: '410', nombre: 'OSDE', tipo: 'PREPAGA' });
+    // El código sale del nombre corto: mayúsculas, sin tildes, guion bajo.
+    expect(alta.request.body).toEqual({
+      codigo: 'SWISS_MEDICAL',
+      nombre: 'Swiss Médical',
+      tipo: 'PREPAGA',
+    });
 
     alta.flush({ ...OSDE, id: 12 });
     httpMock.expectOne(esListado()).flush([OSDE, DE_BAJA]);
@@ -122,17 +126,24 @@ describe('FinanciadoresPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
   });
 
-  it('el alta con primer plan crea la obra social y despues el plan bajo ella', async () => {
+  it('el alta con planes crea la obra social y despues cada plan de la tabla, en orden', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta una obra social');
-    escribir(fixture, '#alta-financiador-codigo', '410');
-    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
+    escribir(fixture, '#alta-financiador-nombre', 'Swiss Medical');
     enviar(fixture, '.panel-lateral form');
-    // Segundo paso: el plan, con la vigencia desde hoy ya cargada.
-    escribir(fixture, '#alta-financiador-plan-codigo', '210');
-    escribir(fixture, '#alta-financiador-plan-nombre', 'Plan 210');
+    // Segundo paso: cada plan se agrega a la tabla; el repetido no entra.
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Plan 210');
+    escribir(fixture, '#alta-plan-nuevo-copago', '1500');
+    abrir(fixture, 'Agregar');
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'plan 210');
+    abrir(fixture, 'Agregar');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Ese plan ya está en la lista',
+    );
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Familiar');
+    abrir(fixture, 'Agregar');
     enviar(fixture, '.panel-lateral form');
 
     httpMock
@@ -141,19 +152,44 @@ describe('FinanciadoresPage', () => {
           peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
       )
       .flush({ ...OSDE, id: 12 });
-    const plan = httpMock.expectOne(
-      (peticion: HttpRequest<unknown>) =>
-        peticion.method === 'POST' && peticion.url === `${RUTA_FINANCIADORES}/12/planes`,
+    const esPlan = (peticion: HttpRequest<unknown>) =>
+      peticion.method === 'POST' && peticion.url === `${RUTA_FINANCIADORES}/12/planes`;
+    const primero = httpMock.expectOne(esPlan);
+    expect(primero.request.body).toEqual(
+      expect.objectContaining({
+        codigo: 'PLAN_210',
+        nombre: 'Plan 210',
+        copago: 1500,
+        moneda: 'ARS',
+      }),
     );
-    expect(plan.request.body).toEqual(
-      expect.objectContaining({ codigo: '210', nombre: 'Plan 210' }),
+    primero.flush({ id: 5 });
+    const segundo = httpMock.expectOne(esPlan);
+    expect(segundo.request.body).toEqual(
+      expect.objectContaining({ codigo: 'FAMILIAR', nombre: 'Familiar' }),
     );
-    plan.flush({ id: 5, codigo: '210', nombre: 'Plan 210' });
+    segundo.flush({ id: 6 });
     httpMock.expectOne(esListado()).flush([OSDE, DE_BAJA]);
     await fixture.whenStable();
 
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.descripcion).toContain('con el plan Plan 210');
+    expect(aviso?.descripcion).toContain('con 2 planes');
+  });
+
+  it('el alta no deja usar el nombre de una obra social vigente', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Dar de alta una obra social');
+    elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
+    escribir(fixture, '#alta-financiador-nombre', 'osde');
+    enviar(fixture, '.panel-lateral form');
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Ya hay una obra social con ese nombre',
+    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#alta-plan-nuevo-nombre'),
+    ).toBeNull();
   });
 
   it('la edicion NO manda el código, y el campo ni siquiera se puede tipear', async () => {
@@ -271,23 +307,22 @@ describe('FinanciadoresPage', () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta una obra social');
-    escribir(fixture, '#alta-financiador-codigo', '  410  ');
-    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
+    escribir(fixture, '#alta-financiador-nombre', '  Swiss Medical  ');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
     escribir(fixture, '#alta-financiador-cuit', '30-12345678-9');
     escribir(fixture, '#alta-financiador-email', 'convenios@osde.test');
     escribir(fixture, '#alta-financiador-telefono', '011-5555-0000');
-    escribir(fixture, '#alta-financiador-observaciones', 'Contacto: Marta');
+    escribir(fixture, '#alta-financiador-observaciones', 'Swiss Medical S.A.');
     enviar(fixture, '.panel-lateral form');
-    abrir(fixture, 'Dar de alta sin plan');
+    abrir(fixture, 'Dar de alta sin planes');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
         peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
     );
     expect(alta.request.body).toEqual({
-      codigo: '410',
-      nombre: 'OSDE',
+      codigo: 'SWISS_MEDICAL',
+      nombre: 'Swiss Medical',
       tipo: 'PREPAGA',
       // El CUIT viaja TAL COMO SE ESCRIBIO: lo normaliza el backend a 11 digitos. Limpiarlo aca
       // seria una segunda implementacion de esa regla, y es la leccion que 03.01 pago con el
@@ -295,7 +330,7 @@ describe('FinanciadoresPage', () => {
       cuit: '30-12345678-9',
       emailContacto: 'convenios@osde.test',
       telefonoContacto: '011-5555-0000',
-      observaciones: 'Contacto: Marta',
+      observaciones: 'Swiss Medical S.A.',
     });
 
     alta.flush({ ...OSDE, id: 12 });
@@ -312,9 +347,8 @@ describe('FinanciadoresPage', () => {
 
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('El código es obligatorio');
-    expect(texto).toContain('El nombre es obligatorio');
-    expect(texto).toContain('Elegí qué tipo de financiador es');
+    expect(texto).toContain('Obligatorio.');
+    expect(texto).toContain('Elegí un tipo.');
   });
 
   it('la edicion manda todos los campos que cambiaron, y solo esos', async () => {

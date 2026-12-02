@@ -55,6 +55,7 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { publicarMigas } from '../../../../core/services/migas.store';
 import {
   CamposDelPlan,
+  MONEDA_DEL_COPAGO,
   cuerpoDelPlan,
   formularioDeAltaDePlan,
   reiniciarAltaDePlan,
@@ -424,7 +425,7 @@ export class PlanesDelFinanciadorPage {
         vigenciaDesde: plan.vigenciaDesde ?? '',
         vigenciaHasta: plan.vigenciaHasta ?? '',
         copago: comoTexto(plan.copago),
-        moneda: plan.moneda ?? '',
+        moneda: plan.moneda || MONEDA_DEL_COPAGO,
         requiereAutorizacion: plan.requiereAutorizacion ?? false,
         requiereCredencial: plan.requiereCredencial ?? false,
       });
@@ -464,13 +465,7 @@ export class PlanesDelFinanciadorPage {
       return;
     }
 
-    const resultado = cuerpoDelPlan(this.formularioAlta, 'alta-plan');
-    if ('error' in resultado) {
-      this.errorAccion.set(resultado.error);
-      this.enfocar(resultado.campo);
-      return;
-    }
-    const cuerpo = resultado.cuerpo;
+    const cuerpo = cuerpoDelPlan(this.formularioAlta);
 
     this.empezarEnvio();
 

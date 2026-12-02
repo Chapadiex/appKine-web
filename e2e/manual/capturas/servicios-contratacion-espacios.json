@@ -220,7 +220,7 @@
     "recorte": "dialog.panel-lateral[open]",
     "marcas": [
       {
-        "selector": "#alta-financiador-codigo",
+        "selector": "#alta-financiador-tipo",
         "numero": 2
       },
       {
@@ -228,7 +228,7 @@
         "numero": 3
       },
       {
-        "selector": "#alta-financiador-tipo",
+        "selector": "#alta-financiador-observaciones",
         "numero": 4
       },
       {
@@ -239,7 +239,7 @@
     "pasos": [
       {
         "accion": "click",
-        "selector": "role=button[name=\"Dar de alta un financiador\"]"
+        "selector": "role=button[name=\"Dar de alta una obra social\"]"
       }
     ]
   },

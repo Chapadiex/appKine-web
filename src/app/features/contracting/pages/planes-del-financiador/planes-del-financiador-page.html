@@ -313,7 +313,7 @@
   una tarjeta arriba del listado y la edicion en una fila de la tabla, que partia el listado.
 -->
 @if (altaAbierta()) {
-  <app-panel-lateral titulo="Nuevo plan" (cerrar)="cerrarPanel()">
+  <app-panel-lateral titulo="Nuevo plan" ancho="amplio" (cerrar)="cerrarPanel()">
     <form [formGroup]="formularioAlta" (ngSubmit)="enviarAlta()" novalidate>
       <!-- Error general del alta: arriba del formulario, a la vista mientras se corrige. -->
       @if (errorAccion(); as mensaje) {
@@ -343,7 +343,7 @@
 
 @if (planEnPanel(); as plan) {
   @if (panel()?.tipo === 'editar') {
-    <app-panel-lateral [titulo]="'Editar ' + plan.nombre" (cerrar)="cerrarPanel()">
+    <app-panel-lateral [titulo]="'Editar ' + plan.nombre" ancho="amplio" (cerrar)="cerrarPanel()">
       <form [formGroup]="formularioEdicion" (ngSubmit)="enviarEdicion()" novalidate>
         <!--
           Error de la edicion arriba del formulario. La version vieja (409) es una advertencia:

@@ -144,23 +144,14 @@ describe('PlanesDelFinanciadorPage', () => {
     expect((filas[0] as HTMLElement).textContent).toContain('ARS 1500.00');
   });
 
-  it('el alta no deja mandar copago sin moneda, y lo dice antes de la peticion', async () => {
+  it('el copago del alta viaja siempre en pesos: la moneda no se pregunta', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta un plan');
     escribir(fixture, '#alta-plan-codigo', '450');
     escribir(fixture, '#alta-plan-nombre', 'Plan 450');
     escribir(fixture, '#alta-plan-copago', '2000');
-    enviar(fixture, '.panel-lateral form');
-
-    // Ni una peticion: el backend lo rechazaria con un 400 generico y el usuario no sabria cual
-    // de los dos campos completar.
-    httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'van juntos o no va ninguno',
-    );
-
-    escribir(fixture, '#alta-plan-moneda', 'ars');
+    expect((fixture.nativeElement as HTMLElement).querySelector('#alta-plan-moneda')).toBeNull();
     enviar(fixture, '.panel-lateral form');
 
     const alta = httpMock.expectOne(
@@ -168,7 +159,6 @@ describe('PlanesDelFinanciadorPage', () => {
     );
     const cuerpo = alta.request.body as Record<string, unknown>;
     expect(cuerpo['copago']).toBe(2000);
-    // La moneda va en mayusculas: el backend la compara asi, y `ars` seria otra moneda.
     expect(cuerpo['moneda']).toBe('ARS');
     expect(cuerpo['codigo']).toBe('450');
 
@@ -232,7 +222,6 @@ describe('PlanesDelFinanciadorPage', () => {
     escribir(fixture, '#alta-plan-desde', '2026-01-01');
     escribir(fixture, '#alta-plan-hasta', '2026-12-31');
     escribir(fixture, '#alta-plan-copago', '1200');
-    escribir(fixture, '#alta-plan-moneda', 'ARS');
     marcar(fixture, '#alta-plan-autorizacion');
     marcar(fixture, '#alta-plan-credencial');
     enviar(fixture, '.panel-lateral form');
@@ -271,8 +260,7 @@ describe('PlanesDelFinanciadorPage', () => {
 
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('El código es obligatorio');
-    expect(texto).toContain('El nombre es obligatorio');
+    expect(texto).toContain('Obligatorio.');
   });
 
   it('la edicion manda todo lo que cambio, incluido el par copago y moneda', async () => {
@@ -283,7 +271,6 @@ describe('PlanesDelFinanciadorPage', () => {
     escribir(fixture, '#editar-plan-descripcion', 'Con reintegros');
     escribir(fixture, '#editar-plan-desde', '2026-02-01');
     escribir(fixture, '#editar-plan-copago', '1800');
-    escribir(fixture, '#editar-plan-moneda', 'ARS');
     marcar(fixture, '#editar-plan-credencial');
     enviar(fixture, '.panel-lateral form');
 
