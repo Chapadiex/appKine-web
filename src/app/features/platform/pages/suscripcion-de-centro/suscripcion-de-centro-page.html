@@ -933,7 +933,9 @@
                           >Hasta {{ fechaDeFin(cobro.periodoHasta) }}</span
                         >
                       </td>
-                      <td class="tabla__num">{{ cobro.meses }}</td>
+                      <td class="tabla__num">
+                        <b>{{ cobro.meses }}</b>
+                      </td>
                       <td>
                         <span
                           class="marca-origen"
@@ -953,7 +955,7 @@
                         </span>
                       </td>
                       <td class="tabla__num" data-testid="cobro-total">
-                        {{ tieneImporte(cobro) ? totalDeCobro(cobro) : '—' }}
+                        <b>{{ tieneImporte(cobro) ? totalDeCobro(cobro) : '—' }}</b>
                       </td>
                       <td>
                         {{ fechaDeFin(cobro.registradoEn) }}

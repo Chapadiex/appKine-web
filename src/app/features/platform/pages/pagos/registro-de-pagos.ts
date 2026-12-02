@@ -106,7 +106,7 @@ export class RegistroDePagos implements OnInit {
 
   protected dolares(valor: number | undefined | null): string {
     if (valor === undefined || valor === null) return '—';
-    return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
   protected pesos(valor: number | undefined | null): string {

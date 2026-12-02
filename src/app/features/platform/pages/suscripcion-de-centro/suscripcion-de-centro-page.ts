@@ -372,7 +372,7 @@ export class SuscripcionDeCentroPage implements OnInit {
 
   protected dolares(valor: number | undefined | null): string {
     if (valor === undefined || valor === null) return '—';
-    return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    return `US$ ${valor.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
   /** "Cambio de contratación: Inicial → Centro" → las insignias de los dos planes, si se reconocen. */
