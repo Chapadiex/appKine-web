@@ -32,12 +32,15 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import {
-  OpcionEnTarjeta,
-  OpcionesEnTarjetas,
-} from '../../../../shared/components/opciones-en-tarjetas/opciones-en-tarjetas';
+import { OpcionEnTarjeta } from '../../../../shared/components/opciones-en-tarjetas/opciones-en-tarjetas';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { traducirErrorContratacion } from '../../models/contratacion-errors';
+import {
+  DETALLE_DE_SERVICIO,
+  marcaDePlan,
+  nombreVisibleDePlan as nombreDePlanVisible,
+  topesDelPlan as topesDePlan,
+} from '../../models/contratacion';
 import {
   PLAN_SUGERIDO,
   SERVICIOS,
@@ -114,17 +117,9 @@ type Campo = (typeof CAMPOS)[number];
 @Component({
   selector: 'app-alta-de-centro-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    Alerta,
-    Ayuda,
-    CabeceraDePagina,
-    Icono,
-    OpcionesEnTarjetas,
-    ReactiveFormsModule,
-    RouterLink,
-  ],
+  imports: [Alerta, Ayuda, CabeceraDePagina, Icono, ReactiveFormsModule, RouterLink],
   templateUrl: './alta-de-centro-page.html',
-  styleUrl: './alta-de-centro-page.css',
+  styleUrls: ['../../components/contratado/insignias.css', './alta-de-centro-page.css'],
 })
 export class AltaDeCentroPage implements OnInit {
   private readonly contratacion = inject(ContratacionService);
@@ -139,6 +134,35 @@ export class AltaDeCentroPage implements OnInit {
   protected readonly rutaPedidos = RUTA_PEDIDOS_DE_PRUEBA_DE_PLATAFORMA;
   protected readonly zonas = ZONAS;
   protected readonly servicios = SERVICIOS;
+  protected readonly detalleDeServicio = DETALLE_DE_SERVICIO;
+  protected readonly marcaDePlan = marcaDePlan;
+  protected readonly topesDelPlan = topesDePlan;
+
+  /** El globo de un plan: el nombre en mayúsculas y cada tope en su renglón. */
+  protected globoDePlan(nombre: string, topes: string): string {
+    return [nombre.toUpperCase(), ...topes.split(' · ')].join('\n');
+  }
+
+  /** "Inicial · Kinesiología · con IA": lo elegido en palabras, debajo de las insignias. */
+  protected resumenDeLaEleccion(): string {
+    const valor = this.formulario.getRawValue() as {
+      planCode?: string;
+      servicios?: Record<string, boolean>;
+      ia?: boolean;
+    };
+    const plan = this.planes().find((p) => p.code === valor.planCode);
+    const servicios = this.servicios
+      .filter((s) => valor.servicios?.[s.valor])
+      .map((s) => s.etiqueta)
+      .join(' y ');
+    return [
+      plan ? nombreDePlanVisible(plan.code, plan.name) : '',
+      servicios || 'sin servicios',
+      valor.ia ? 'con IA' : 'sin IA',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
 
   /** Ícono de cada servicio en su tarjeta de selección. */
   protected readonly iconoDeServicio: Readonly<Record<string, NombreDeIcono>> = {
