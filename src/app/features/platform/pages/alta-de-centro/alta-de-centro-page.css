@@ -349,3 +349,16 @@
   font-size: var(--tipo-sm);
   text-align: center;
 }
+
+/* Las dos columnas a la misma altura (01/12/2026): la última tarjeta de cada lado se estira. */
+.alta {
+  align-items: stretch;
+}
+
+.alta__columna > .alta__seccion:last-child {
+  flex: 1;
+}
+
+.alta > .alta__contratacion {
+  align-self: stretch;
+}
