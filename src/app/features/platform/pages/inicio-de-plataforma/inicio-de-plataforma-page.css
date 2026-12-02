@@ -206,3 +206,84 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Paneles con íconos (01/12/2026). */
+.panel__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.panel__icono {
+  color: var(--color-acento);
+}
+
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-1) var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.meta app-icono {
+  flex-shrink: 0;
+  color: var(--color-texto-suave);
+}
+
+.meta__separado {
+  margin-inline-start: var(--esp-2);
+}
+
+.meta--lado {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* El estado como ícono con globo: color de su marca, sin el texto a la vista. */
+.estado-icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: 50%;
+  cursor: default;
+}
+
+.estado-icono::before {
+  content: none !important;
+}
+
+/* Paso de un cambio de estado: dos pastillas chicas con la flecha en el medio. */
+.paso {
+  padding: 0 var(--esp-2);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  font-size: var(--tipo-xs);
+}
+
+.paso--nuevo {
+  border-color: var(--color-acento);
+  color: var(--color-texto);
+  font-weight: var(--peso-semi);
+}
+
+/* Fecha en dos renglones, alineada a la derecha. */
+.fecha-en-dos {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.fecha-en-dos__hora {
+  font-size: var(--tipo-xs);
+}

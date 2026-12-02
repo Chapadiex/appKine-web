@@ -189,6 +189,37 @@ export class InicioDePlataformaPage {
     });
   }
 
+  /** "18/11 21:02": día, mes y hora; la fecha completa va en el globo. */
+  protected fechaCorta(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getDate())}/${dos(d.getMonth() + 1)} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  }
+
+  /** "01/12/2026" y "20:42": la fecha en dos renglones. */
+  protected diaDe(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  protected horaDe(instante: string | undefined): string {
+    if (!instante) return '';
+    const d = new Date(instante);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+  }
+
+  /** El ícono del estado según el color de su marca: tilde, cruz, reloj o advertencia. */
+  protected iconoDeMarca(clase: string): NombreDeIcono {
+    if (clase.includes('activa')) return 'exito';
+    if (clase.includes('revocada') || clase.includes('cancelada')) return 'error';
+    if (clase.includes('suspendida') || clase.includes('aviso')) return 'advertencia';
+    return 'horarios';
+  }
+
   protected fecha(instante: string | undefined): string {
     return formatearInstante(instante) ?? '';
   }
