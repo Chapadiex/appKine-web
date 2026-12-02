@@ -143,9 +143,11 @@
               <tr>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
-                <th scope="col" class="tabla__num">Meses</th>
-                <th scope="col">Período</th>
-                <th scope="col">Vence</th>
+                <th scope="col" class="tabla__num" appOrdenable [tabla]="orden" columna="meses">
+                  Meses
+                </th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="periodo">Período</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="vence">Vence</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="estado">Suscripción</th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>

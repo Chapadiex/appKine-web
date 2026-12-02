@@ -682,7 +682,7 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
 
     /**
      * Listado de centros, para la administracion de plataforma
-     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug, creadaEn, plan o estado; sin el, por nombre. Filtros opcionales por plan, servicio contratado y adicional de IA (01/12/2026).
+     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug, creadaEn, plan, estado, vence, periodo (fin) o meses (pagados vigentes); sin el, por nombre. Filtros opcionales por plan, servicio contratado y adicional de IA (01/12/2026).
      * @endpoint get /api/v1/platform/organizations
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
