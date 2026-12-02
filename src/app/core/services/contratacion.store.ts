@@ -51,7 +51,7 @@ export class ContratacionStore {
     return Math.max(0, Math.ceil((Date.parse(c.pruebaHasta) - Date.now()) / UN_DIA));
   });
 
-  /** El centro tiene el debito automatico autorizado (contrato 0.212.0): paga solo cada mes. */
+  /** El centro tiene el debito automatico autorizado (contrato 0.211.0): paga solo cada mes. */
   readonly debitoAutorizado = computed(() => this.actual()?.debitoAutomatico === 'AUTORIZADO');
 
   /** La prueba termino y el centro quedo en solo lectura. */

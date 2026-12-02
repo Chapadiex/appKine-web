@@ -35,7 +35,7 @@ export const TEXTO_DEBITO = {
 const PESOS = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
 
 /**
- * Tarjeta del debito automatico de la suscripcion (01/12/2026, contrato 0.212.0): activarlo con el
+ * Tarjeta del debito automatico de la suscripcion (01/12/2026, contrato 0.211.0): activarlo con el
  * correo de la cuenta de Mercado Pago, esperar la autorizacion, ver el monto y cancelarlo. El monto
  * estimado lo pasa la pantalla desde su cotizacion; el cliente nunca manda montos. Si el debito
  * automatico esta apagado en el despliegue (404 al activar) la tarjeta no se ofrece.

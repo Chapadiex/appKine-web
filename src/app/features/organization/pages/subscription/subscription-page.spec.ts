@@ -69,7 +69,7 @@ describe('SubscriptionPage', () => {
     tenantContext = TestBed.inject(TenantContextStore);
   });
 
-  // La tarjeta del debito automatico (contrato 0.212.0) pide el suyo al montarse: no es de este spec.
+  // La tarjeta del debito automatico (contrato 0.211.0) pide el suyo al montarse: no es de este spec.
   afterEach(() => {
     httpMock
       .match((r) => r.url.endsWith('/debito-automatico'))

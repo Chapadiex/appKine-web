@@ -191,7 +191,7 @@ export class PagoDeSuscripcion {
       : { arsPorUsd: this.pesos(Number(c.arsPorUsd)), desde: c.tipoDeCambioDesde };
   });
 
-  /** Estado del debito automatico que informa la tarjeta (contrato 0.212.0). */
+  /** Estado del debito automatico que informa la tarjeta (contrato 0.211.0). */
   protected readonly estadoDebito = signal('NINGUNO');
   /** Con el debito autorizado no se ofrece el pago por periodo (el servidor responde 409). */
   protected readonly debitoAutorizado = computed(() => this.estadoDebito() === 'AUTORIZADO');

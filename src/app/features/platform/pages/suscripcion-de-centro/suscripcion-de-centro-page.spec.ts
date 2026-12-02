@@ -74,7 +74,7 @@ describe('SuscripcionDeCentroPage', () => {
       .match((r) => r.url === COBROS && r.method === 'GET')
       .filter((r) => !r.cancelled)
       .forEach((r) => r.flush([]));
-    // Y el debito automatico del centro elegido (contrato 0.212.0): sin debito vivo.
+    // Y el debito automatico del centro elegido (contrato 0.211.0): sin debito vivo.
     httpMock
       .match((r) => r.url.endsWith('/debito-automatico') && r.method === 'GET')
       .filter((r) => !r.cancelled)

@@ -202,7 +202,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly mesesACobrar = signal(1);
   protected readonly notaDeCobro = signal('');
   protected readonly registrandoCobro = signal(false);
-  /** Debito automatico vivo del centro elegido (contrato 0.212.0), o `null`. */
+  /** Debito automatico vivo del centro elegido (contrato 0.211.0), o `null`. */
   protected readonly debito = signal<DebitoAutomaticoResponse | null>(null);
   protected readonly cancelandoDebito = signal(false);
   protected readonly confirmandoCancelacionDebito = signal(false);
