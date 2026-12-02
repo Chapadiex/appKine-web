@@ -121,29 +121,30 @@
       }
     }
 
-    <div class="coberturas__sede">
-      @if (sedeComoSegmentado()) {
-        <app-segmentado
-          etiqueta="Sede"
-          [opciones]="opcionesDeSede()"
-          [valor]="sedeId() === null ? null : '' + sedeId()"
-          (valorChange)="elegirSede($event)"
-        />
-      } @else if (sedes().length > 1) {
-        <label for="coberturas-sede">Sede</label>
-        <select
-          id="coberturas-sede"
-          [value]="sedeId() === null ? '' : '' + sedeId()"
-          (change)="elegirSede($any($event.target).value)"
-        >
-          @for (sede of sedes(); track sede.id) {
-            <option [value]="sede.id">{{ sede.nombre }}</option>
-          }
-        </select>
-      } @else {
-        <span class="coberturas__sede-unica">Sede: {{ sedeNombre() }}</span>
-      }
-    </div>
+    <!-- Con una sola sede no se muestra nada: no hay qué elegir (02/12/2026). -->
+    @if (sedes().length > 1) {
+      <div class="coberturas__sede">
+        @if (sedeComoSegmentado()) {
+          <app-segmentado
+            etiqueta="Sede"
+            [opciones]="opcionesDeSede()"
+            [valor]="sedeId() === null ? null : '' + sedeId()"
+            (valorChange)="elegirSede($event)"
+          />
+        } @else {
+          <label for="coberturas-sede">Sede</label>
+          <select
+            id="coberturas-sede"
+            [value]="sedeId() === null ? '' : '' + sedeId()"
+            (change)="elegirSede($any($event.target).value)"
+          >
+            @for (sede of sedes(); track sede.id) {
+              <option [value]="sede.id">{{ sede.nombre }}</option>
+            }
+          </select>
+        }
+      </div>
+    }
   </div>
   <app-pestanas-internas
     etiqueta="Coberturas"

@@ -328,10 +328,12 @@ describe('CoberturasPage', () => {
     pedido.flush([SESION]);
   });
 
-  it('con una sola sede la muestra como texto', async () => {
+  it('con una sola sede no muestra la sede: no hay qué elegir', async () => {
     const fixture = await montar({ sedes: [{ id: 3, name: 'Centro' }] });
+    const html = fixture.nativeElement as HTMLElement;
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sede: Centro');
+    expect(html.querySelector('.coberturas__sede')).toBeNull();
+    expect(html.textContent).not.toContain('Sede:');
   });
 
   it('una búsqueda sin coincidencias lo dice, en el buscador y en la tabla', async () => {

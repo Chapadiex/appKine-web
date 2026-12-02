@@ -271,9 +271,6 @@ export class CoberturasPage {
   protected readonly opcionesDeSede = computed(() =>
     this.sedes().map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
   );
-  protected readonly sedeNombre = computed(
-    () => this.sedes().find((s) => s.id === this.sedeId())?.nombre ?? 'la sede actual',
-  );
 
   // ---------------------------------------------------------------------------------------
   // Pestañas
