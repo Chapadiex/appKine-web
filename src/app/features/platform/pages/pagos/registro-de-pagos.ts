@@ -36,10 +36,9 @@ export class RegistroDePagos implements OnInit {
   protected readonly origen = signal('');
 
   /**
-   * Cómo se muestra el origen de un movimiento. Recibe texto y no el enum generado: el contrato 0.212.0
-   * declara MANUAL y MERCADO_PAGO, pero un cobro del débito automático llega como DEBITO_AUTOMATICO.
+   * Cómo se muestra el origen de un movimiento: manual, Mercado Pago o débito automático (contrato 0.213.0).
    */
-  protected origenDe(origen: string | undefined): {
+  protected origenDe(origen: MovimientoDePlataformaResponse['origen']): {
     nombre: string;
     globo: string;
     automatico: boolean;
