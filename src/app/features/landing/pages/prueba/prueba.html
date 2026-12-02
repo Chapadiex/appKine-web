@@ -91,23 +91,33 @@
         </ul>
 
         <div class="compra-total" aria-live="polite" aria-atomic="true">
-          <div class="compra-total__fila">
-            <span class="compra-total__rotulo">Hoy pagás</span>
-            <span class="compra-total__descuento">30 días gratis</span>
-          </div>
-          <div class="compra-total__fila compra-total__fila--montos">
-            <b class="compra-total__usd">US$ 0</b>
-            <p class="compra-total__pesos">
-              <span>Sin tarjeta. Probás con todo lo que elegiste.</span>
+          @if (despues(); as mensual) {
+            <div class="compra-total__fila">
+              <span class="compra-total__rotulo">Después de la prueba</span>
+              <span class="compra-total__descuento">30 días gratis</span>
+            </div>
+            <div class="compra-total__fila compra-total__fila--montos">
+              <b class="compra-total__usd">{{ mensual }}</b>
+              <p class="compra-total__pesos"><span>por mes con IVA</span></p>
+            </div>
+            <p class="compra-total__notas">
+              Hoy no pagás nada y no pedimos tarjeta. Elegís si seguís cuando termina la prueba.
             </p>
-          </div>
-          <p class="compra-total__notas">
-            @if (despues(); as mensual) {
-              Después, {{ mensual }} por mes con IVA. Elegís cuando termina la prueba.
-            } @else {
+          } @else {
+            <div class="compra-total__fila">
+              <span class="compra-total__rotulo">Hoy pagás</span>
+              <span class="compra-total__descuento">30 días gratis</span>
+            </div>
+            <div class="compra-total__fila compra-total__fila--montos">
+              <b class="compra-total__usd">US$ 0</b>
+              <p class="compra-total__pesos">
+                <span>Sin tarjeta. Probás con todo lo que elegiste.</span>
+              </p>
+            </div>
+            <p class="compra-total__notas">
               Cuando termina la prueba elegís si seguís y con qué plan.
-            }
-          </p>
+            </p>
+          }
         </div>
       </aside>
 

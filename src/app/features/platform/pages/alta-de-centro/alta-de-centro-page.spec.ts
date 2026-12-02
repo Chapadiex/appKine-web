@@ -65,18 +65,11 @@ describe('AltaDeCentroPage', () => {
   it('ofrece solo los planes ofrecidos y manda el alta en prueba sin pedido', async () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = await abrir();
+    // Planes como insignias elegibles: solo los ofrecidos, con el nombre y los topes en el globo.
     const planes = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll('.opcion-en-tarjeta'),
-    ].map((p) =>
-      [...p.querySelectorAll('.opcion-en-tarjeta__textos > span')].map((t) =>
-        t.textContent?.trim(),
-      ),
-    );
-    expect(planes).toEqual([
-      ['Inicial', 'Hasta 1 sede · Sin tope de profesionales · Pacientes sin tope'],
-      ['Consultorio', 'Hasta 3 sedes · Sin tope de profesionales · Pacientes sin tope'],
-      ['Centro', 'Sin tope de sedes · Sin tope de profesionales · Pacientes sin tope'],
-    ]);
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('[aria-label="Plan"] .elegible'),
+    ].map((p) => (p as HTMLElement).dataset['globo']?.split('\n')[0]);
+    expect(planes).toEqual(['INICIAL', 'CONSULTORIO', 'CENTRO']);
 
     escribir(fixture, '#alta-nombre-centro', '  Centro Nuevo ');
     escribir(fixture, '#alta-email', 'duenio@centro.test');

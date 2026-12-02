@@ -31,18 +31,22 @@ export const routes: Routes = [
   {
     // Pedidos de prueba gratis de la landing (18/11/2026): nueve columnas con las acciones.
     path: 'pedidos-de-prueba',
+    redirectTo: '/plataforma/bandeja?tipo=prueba',
+  },
+  {
+    // Bandeja única de solicitudes de centros (01/12/2026): pedidos de prueba y cambios de plan.
+    path: 'bandeja',
     loadComponent: () =>
-      import('./pages/pedidos-de-prueba/pedidos-de-prueba-page').then((m) => m.PedidosDePruebaPage),
-    title: 'AKINE - Pedidos de prueba',
+      import('./pages/solicitudes-de-centros/solicitudes-de-centros-page').then(
+        (m) => m.SolicitudesDeCentrosPage,
+      ),
+    title: 'AKINE - Solicitudes',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
     // Pedidos de cambio de plan de los centros (25/11/2026).
     path: 'cambios-de-plan',
-    loadComponent: () =>
-      import('./pages/cambios-de-plan/cambios-de-plan-page').then((m) => m.CambiosDePlanPage),
-    title: 'AKINE - Cambios de plan',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+    redirectTo: '/plataforma/bandeja?tipo=plan',
   },
   {
     // Pagos con Mercado Pago de los centros (27/11/2026).
@@ -82,6 +86,16 @@ export const routes: Routes = [
     path: 'precios',
     loadComponent: () => import('./pages/precios/precios-page').then((m) => m.PreciosPage),
     title: 'AKINE - Precios',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
+    // Reporte de la plataforma en un solo tablero (01/12/2026).
+    path: 'reportes',
+    loadComponent: () =>
+      import('./pages/reporte-de-plataforma/reporte-de-plataforma-page').then(
+        (m) => m.ReporteDePlataformaPage,
+      ),
+    title: 'AKINE - Reportes',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },

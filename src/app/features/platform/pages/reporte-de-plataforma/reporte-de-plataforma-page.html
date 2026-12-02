@@ -1,0 +1,322 @@
+<app-cabecera-de-pagina titulo="Reportes">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Todo lo de la plataforma en un tablero. Los filtros de plan, servicio e IA recortan todos los
+      números; el rango de meses recorta las series y el embudo. Lo de "hoy" (centros por tipo,
+      vencimientos, cargos) es la foto del momento.
+    </p>
+    <p>
+      <b>Vencido</b> es el período pagado que terminó sin un cobro que lo continúe, valuado al
+      precio mensual de hoy: lo que dejó de entrar, no una deuda. Pesos y dólares no se suman.
+    </p>
+  </app-ayuda>
+</app-cabecera-de-pagina>
+
+<!-- Filtros en una fila sobre todo el tablero. -->
+<form class="filtros-reporte formulario--libre" (submit)="$event.preventDefault()">
+  <div class="campo">
+    <label for="reporte-desde">Desde</label>
+    <input
+      id="reporte-desde"
+      type="month"
+      [value]="desde()"
+      (change)="filtrar('desde', $any($event.target).value)"
+    />
+  </div>
+  <div class="campo">
+    <label for="reporte-hasta">Hasta</label>
+    <input
+      id="reporte-hasta"
+      type="month"
+      [value]="hasta()"
+      (change)="filtrar('hasta', $any($event.target).value)"
+    />
+  </div>
+  <div class="campo">
+    <label for="reporte-plan">Plan</label>
+    <select id="reporte-plan" (change)="filtrar('plan', $any($event.target).value)">
+      <option value="" [selected]="plan() === ''">Todos</option>
+      @for (p of planes(); track p.code) {
+        <option [value]="p.code" [selected]="plan() === p.code">
+          {{ nombreDePlan(p.code, p.name) }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="reporte-servicio">Servicios</label>
+    <select id="reporte-servicio" (change)="filtrar('servicio', $any($event.target).value)">
+      <option value="" [selected]="servicio() === ''">Todos</option>
+      <option value="KINESIOLOGIA" [selected]="servicio() === 'KINESIOLOGIA'">Kinesiología</option>
+      <option value="ACTIVIDADES" [selected]="servicio() === 'ACTIVIDADES'">Actividades</option>
+    </select>
+  </div>
+  <div class="campo">
+    <label for="reporte-ia">IA</label>
+    <select id="reporte-ia" (change)="filtrar('ia', $any($event.target).value)">
+      <option value="" [selected]="ia() === ''">Todos</option>
+      <option value="si" [selected]="ia() === 'si'">Con IA</option>
+      <option value="no" [selected]="ia() === 'no'">Sin IA</option>
+    </select>
+  </div>
+  <button type="button" class="boton-texto filtros-reporte__limpiar" (click)="limpiar()">
+    Limpiar
+  </button>
+</form>
+
+<div aria-live="polite">
+  @switch (estado().tipo) {
+    @case ('cargando') {
+      <p class="estado estado--cargando">Armando el reporte&hellip;</p>
+    }
+    @case ('error') {
+      <p class="estado estado--error" role="alert">
+        No pudimos armar el reporte.
+        <button type="button" class="boton-texto" (click)="cargar()">Reintentar</button>
+      </p>
+    }
+  }
+</div>
+
+@if (datos(); as d) {
+  <!-- Indicadores del momento. -->
+  <dl class="kpis" aria-label="Indicadores del momento">
+    <div class="kpi">
+      <dt><app-icono nombre="economia" />Ingreso mensual recurrente</dt>
+      <dd>{{ dolares(d.indicadores?.ingresoMensualUsd) }}</dd>
+      <span class="kpi__detalle">a precio de hoy</span>
+    </div>
+    <div class="kpi">
+      <dt><app-icono nombre="edificio" />Centros activos</dt>
+      <dd>{{ d.indicadores?.centrosActivos ?? 0 }}</dd>
+      <span class="kpi__detalle">al día con el pago</span>
+    </div>
+    <div class="kpi">
+      <dt><app-icono nombre="horarios" />En prueba gratis</dt>
+      <dd>{{ d.indicadores?.centrosEnPrueba ?? 0 }}</dd>
+      <span class="kpi__detalle">conversión del rango: {{ conversion() }}</span>
+    </div>
+    <div class="kpi" [class.kpi--aviso]="(d.indicadores?.centrosPorVencer30 ?? 0) > 0">
+      <dt><app-icono nombre="advertencia" />Vence en 30 días</dt>
+      <dd>{{ dolares(d.indicadores?.porVencer30Usd) }}</dd>
+      <span class="kpi__detalle">{{ d.indicadores?.centrosPorVencer30 ?? 0 }} centros</span>
+    </div>
+  </dl>
+
+  <div class="tablero-reporte">
+    <!-- Ingresos y vencidos: dos gráficos de una serie, uno al lado del otro (nunca dos ejes). -->
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-cobrado'"
+      aria-labelledby="r-cobrado"
+    >
+      <h2 id="r-cobrado" class="bloque__titulo">
+        Cobrado en dólares <span class="bloque__total">{{ dolares(totalDe('cobradoUsd')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-cobrado'"
+          [attr.aria-label]="(ampliada() === 'r-cobrado' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-cobrado' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-cobrado')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-cobrado' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <app-grafico-de-barras
+        descripcion="Cobrado en dólares por mes"
+        encabezadoPeriodo="Mes"
+        encabezadoValor="Cobrado"
+        [barras]="serie('cobradoUsd', 'usd')"
+      />
+    </section>
+
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-vencido'"
+      aria-labelledby="r-vencido"
+    >
+      <h2 id="r-vencido" class="bloque__titulo">
+        Vencido sin renovar <span class="bloque__total">{{ dolares(totalDe('vencidoUsd')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-vencido'"
+          [attr.aria-label]="(ampliada() === 'r-vencido' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-vencido' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-vencido')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-vencido' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <app-grafico-de-barras
+        descripcion="Vencido sin renovar por mes, a precio mensual de hoy"
+        encabezadoPeriodo="Mes"
+        encabezadoValor="Vencido"
+        textoSinValores="Nada venció sin renovar en el período."
+        [barras]="serie('vencidoUsd', 'usd')"
+      />
+    </section>
+
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-ars'"
+      aria-labelledby="r-ars"
+    >
+      <h2 id="r-ars" class="bloque__titulo">
+        Cobrado en pesos (Mercado Pago)
+        <span class="bloque__total">{{ pesos(totalDe('cobradoArs')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-ars'"
+          [attr.aria-label]="(ampliada() === 'r-ars' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-ars' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-ars')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-ars' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <app-grafico-de-barras
+        descripcion="Cobrado en pesos por Mercado Pago por mes"
+        encabezadoPeriodo="Mes"
+        encabezadoValor="Cobrado"
+        textoSinValores="Sin cobros por Mercado Pago en el período."
+        [barras]="serie('cobradoArs', 'ars')"
+      />
+    </section>
+
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-altas'"
+      aria-labelledby="r-altas"
+    >
+      <h2 id="r-altas" class="bloque__titulo">
+        Altas y bajas
+        <span class="bloque__total"
+          >+{{ totalDe('altas') }} / −{{ totalDe('bajas') }} · neto
+          {{ totalDe('altas') - totalDe('bajas') }}</span
+        >
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-altas'"
+          [attr.aria-label]="(ampliada() === 'r-altas' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-altas' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-altas')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-altas' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <div class="pares">
+        <app-grafico-de-barras
+          descripcion="Centros dados de alta por mes"
+          encabezadoPeriodo="Mes"
+          encabezadoValor="Altas"
+          textoSinValores="Sin altas en el período."
+          [barras]="serie('altas', null)"
+        />
+        <app-grafico-de-barras
+          descripcion="Centros suspendidos o cancelados por mes"
+          encabezadoPeriodo="Mes"
+          encabezadoValor="Bajas"
+          textoSinValores="Sin bajas en el período."
+          [barras]="serie('bajas', null)"
+        />
+      </div>
+      <p class="bloque__nota">
+        <app-icono nombre="repetir" />Cambios de plan aprobados: subieron
+        <b>{{ totalDe('subidas') }}</b>, bajaron <b>{{ totalDe('bajadas') }}</b>.
+      </p>
+    </section>
+
+    <!-- Repartos de hoy: barras horizontales con cantidad y porcentaje. -->
+    <section class="tarjeta bloque bloque--ampliado" aria-labelledby="r-tipos">
+      <h2 id="r-tipos" class="bloque__titulo">
+        Centros por tipo <span class="bloque__total">hoy</span>
+      </h2>
+      <!-- Siempre a todo el ancho: cuatro anillos con su leyenda. -->
+      <div class="repartos">
+        <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
+        <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
+        <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
+        <app-torta titulo="IA" [partes]="partes(d.porIa)" />
+      </div>
+    </section>
+
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-embudo'"
+      aria-labelledby="r-embudo"
+    >
+      <h2 id="r-embudo" class="bloque__titulo">
+        Pruebas gratis <span class="bloque__total">conversión {{ conversion() }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-embudo'"
+          [attr.aria-label]="(ampliada() === 'r-embudo' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-embudo' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-embudo')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-embudo' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <table class="reparto">
+        <caption class="visualmente-oculto">
+          Embudo de las pruebas gratis en el período
+        </caption>
+        <tbody>
+          @for (p of embudo(); track p.rotulo) {
+            <tr>
+              <th scope="row">{{ p.rotulo }}</th>
+              <td class="reparto__barra" aria-hidden="true">
+                <span [style.inline-size.%]="p.porcentaje"></span>
+              </td>
+              <td class="reparto__num">
+                <b>{{ p.cantidad }}</b>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-vencimientos'"
+      aria-labelledby="r-vencimientos"
+    >
+      <h2 id="r-vencimientos" class="bloque__titulo">
+        Vencimientos próximos
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-vencimientos'"
+          [attr.aria-label]="
+            (ampliada() === 'r-vencimientos' ? 'Achicar' : 'Ampliar') + ' el gráfico'
+          "
+          [attr.data-globo]="ampliada() === 'r-vencimientos' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-vencimientos')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-vencimientos' ? 'menos' : 'agregar'" />
+        </button>
+      </h2>
+      <ul class="tramos">
+        @for (t of d.vencimientos ?? []; track t.dias) {
+          <li class="tramo" [class.tramo--aviso]="(t.dias ?? 0) <= 30 && (t.centros ?? 0) > 0">
+            <app-icono [nombre]="iconoDeTramo(t.dias)" />
+            <span class="tramo__dias">En {{ t.dias }} días</span>
+            <b class="tramo__usd">{{ dolares(t.usd) }}</b>
+            <span class="tramo__centros">{{ t.centros }} centros</span>
+          </li>
+        }
+      </ul>
+      <p class="bloque__nota" [class.bloque__nota--aviso]="(d.cargosPendientes?.cantidad ?? 0) > 0">
+        <app-icono nombre="economia" />Cargos de ajuste pendientes:
+        <b>{{ dolares(d.cargosPendientes?.usd) }}</b> ({{ d.cargosPendientes?.cantidad ?? 0 }},
+        {{ d.cargosPendientes?.masDe30Dias ?? 0 }} con más de 30 días)
+      </p>
+    </section>
+  </div>
+}

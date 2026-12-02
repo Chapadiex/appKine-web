@@ -38,6 +38,10 @@ export interface PlatformOrganizationResponse {
      */
     id?: number;
     /**
+     * Meses del periodo pagado vigente: la suma del tramo continuo de cobros. Ausente sin cobros
+     */
+    mesesDelPeriodo?: number;
+    /**
      * Nombre del centro
      */
     name?: string;
@@ -45,6 +49,10 @@ export interface PlatformOrganizationResponse {
      * Hasta cuando esta pagada la suscripcion, instante UTC. Ausente = sin control de cobro (el centro opera como siempre)
      */
     pagadoHasta?: string;
+    /**
+     * Inicio del periodo pagado vigente: el del primer cobro del tramo continuo que termina en el ultimo. Ausente sin cobros
+     */
+    periodoDesde?: string;
     /**
      * Codigo del plan contratado
      */

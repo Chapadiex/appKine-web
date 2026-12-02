@@ -285,7 +285,7 @@ describe('PreciosPage', () => {
     expect(leer<string>(pagina, 'montoIa')).toBe('15,25');
   });
 
-  it('resume cada tanda y pagina el historial de a diez', async () => {
+  it('resume cada tanda y pagina el historial de a tres', async () => {
     const fixture = TestBed.createComponent(PreciosPage);
     fixture.detectChanges();
     const sinDescuentos = { ...VIGENTES, escalones: [] };
@@ -314,7 +314,7 @@ describe('PreciosPage', () => {
     expect(pagina['dolares'](undefined)).toBe('—');
     expect(pagina['dolares'](12.5)).toBe('US$ 12,50');
 
-    expect(leer<number>(pagina, 'totalPaginasDeTandas')).toBe(2);
+    expect(leer<number>(pagina, 'totalPaginasDeTandas')).toBe(4);
     pagina['alternarTanda'](1);
     expect(leer<number | null>(pagina, 'tandaAbierta')).toBe(1);
     pagina['alternarTanda'](1);
@@ -322,7 +322,7 @@ describe('PreciosPage', () => {
     pagina['alternarTanda'](2);
     pagina['irAPaginaDeTandas'](1);
     expect(leer<number | null>(pagina, 'tandaAbierta')).toBeNull();
-    expect(leer<unknown[]>(pagina, 'tandasDeLaPagina')).toHaveLength(2);
+    expect(leer<unknown[]>(pagina, 'tandasDeLaPagina')).toHaveLength(3);
     fixture.detectChanges();
   });
 

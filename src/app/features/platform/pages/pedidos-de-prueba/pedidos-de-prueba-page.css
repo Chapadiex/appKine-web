@@ -15,3 +15,109 @@
   display: block;
   margin-top: var(--esp-7);
 }
+
+/* Diseño común de las bandejas de la consola (01/12/2026). */
+.bandeja-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3) var(--esp-4);
+  margin-block-end: var(--esp-5);
+}
+
+.bandeja-filtros .campo {
+  flex: 0 1 11rem;
+  margin: 0;
+}
+
+.bandeja-filtros .bandeja-filtros__busqueda {
+  flex: 1 1 18rem;
+}
+
+.bandeja-filtros__total {
+  margin: 0 0 0 auto;
+  padding-block-end: var(--esp-3);
+  color: var(--color-texto-suave);
+}
+
+.fecha-en-dos {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fecha-en-dos > span {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.estado-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: 50%;
+  cursor: default;
+}
+
+.estado-icono::before {
+  content: none !important;
+}
+
+.cambio-insignias {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.cambio-insignias__flecha {
+  color: var(--color-texto-suave);
+}
+
+/* Detalle con íconos: rótulo suave con su ícono, valor en negrita. */
+.detalle--iconos dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.detalle--iconos dt app-icono {
+  color: var(--color-acento);
+}
+
+.detalle--iconos dd {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.detalle__aclaracion {
+  display: block;
+  margin-top: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+/* Insignia de sedes pedidas: ícono de sede y la cantidad. */
+.marca-sedes {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  height: 1.75rem;
+  margin-inline-start: var(--esp-2);
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: default;
+}

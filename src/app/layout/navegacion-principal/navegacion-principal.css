@@ -195,10 +195,6 @@
   text-align: center;
 }
 
-.nav__plataforma {
-  margin-top: var(--esp-6);
-}
-
 /*
   «Ayuda», fija abajo a la izquierda (21/11/2026). El contenedor lleva el fondo y la línea de
   arriba, `margin-top: auto` lo baja al pie y `sticky` lo deja a la vista aunque la barra se
@@ -288,4 +284,16 @@
   .nav__flecha {
     transition: none;
   }
+}
+
+/* Ícono de cada entrada dentro de su grupo (01/12/2026, consola de plataforma). */
+.nav__icono-seccion {
+  flex-shrink: 0;
+  margin-inline-end: var(--esp-2);
+  color: var(--color-texto-suave);
+  vertical-align: -0.15em;
+}
+
+.nav__enlace--actual .nav__icono-seccion {
+  color: currentColor;
 }

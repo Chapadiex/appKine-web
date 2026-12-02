@@ -3,7 +3,7 @@
   Con contexto: a la izquierda donde se esta (el titulo de la pantalla) y a la derecha donde se
   trabaja (la sede) y quien es (el perfil). Sin contexto, la marca y la unica salida que sirve.
 -->
-@if (sesionResuelta() && contexto()) {
+@if (sesionResuelta() && contexto() && !esAdminDePlataforma()) {
   <div class="barra__izquierda">
     <!--
       Boton de menu: solo se ve en tablet (CSS). `aria-controls` apunta al `nav` de la barra
@@ -55,6 +55,8 @@
     <!--
       Consola de plataforma (19/11/2026): tiene barra lateral propia, así que la barra superior hace
       lo mismo que con un centro (menú en tablet y título de la pantalla) y no repite la marca.
+      Desde el 01/12/2026 la cuenta de plataforma no trabaja en ningún centro: aunque tenga un
+      contexto, la barra no muestra sede ni ofrece elegir una; sólo el perfil.
     -->
     <div class="barra__izquierda">
       <button
@@ -73,11 +75,17 @@
         <p class="titulo">{{ titulo() }}</p>
       }
     </div>
+    <div class="barra__derecha">
+      @if (!derechaMontada()) {
+        <span class="reserva-avatar" aria-hidden="true"></span>
+      }
+      <ng-container #anclaPerfil />
+    </div>
   } @else {
     <a class="marca" [routerLink]="rutaInicio">AKINE</a>
   }
 
-  @if (sesionResuelta() && faltaContexto()) {
+  @if (sesionResuelta() && faltaContexto() && !esAdminDePlataforma()) {
     <!--
       Autenticado sin contexto: con un token `pre_context` ninguna seccion responde, asi que el
       unico enlace util es el que resuelve eso.

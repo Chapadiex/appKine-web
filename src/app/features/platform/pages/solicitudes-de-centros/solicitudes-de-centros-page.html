@@ -1,0 +1,49 @@
+<app-cabecera-de-pagina titulo="Solicitudes">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Todo lo que espera una respuesta de la plataforma: los pedidos de prueba gratis que llegan
+      desde la página pública y los pedidos de cambio de plan de los centros. Elegí el tipo arriba.
+    </p>
+  </app-ayuda>
+
+  <app-pestanas [pestanas]="pestanasDePlataforma" [etiqueta]="etiquetaDePestanas" />
+
+  <a cabeceraAcciones class="boton" [routerLink]="rutaAlta">Dar de alta un centro</a>
+</app-cabecera-de-pagina>
+
+<div class="tipos" role="tablist" aria-label="Tipo de solicitud">
+  <button
+    type="button"
+    role="tab"
+    class="tipos__pestana"
+    data-testid="tipo-prueba"
+    [attr.aria-selected]="tipoElegido() === 'prueba'"
+    (click)="elegir('prueba')"
+  >
+    <app-icono nombre="correo" />
+    Pruebas gratis
+    @if (pedidos(); as n) {
+      <span class="tipos__cantidad" [attr.aria-label]="n + ' pendientes'">{{ n }}</span>
+    }
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="tipos__pestana"
+    data-testid="tipo-plan"
+    [attr.aria-selected]="tipoElegido() === 'plan'"
+    (click)="elegir('plan')"
+  >
+    <app-icono nombre="capas" />
+    Cambios de plan
+    @if (cambios(); as n) {
+      <span class="tipos__cantidad" [attr.aria-label]="n + ' pendientes'">{{ n }}</span>
+    }
+  </button>
+</div>
+
+@if (tipoElegido() === 'prueba') {
+  <app-pedidos-de-prueba-page [incrustada]="true" />
+} @else {
+  <app-cambios-de-plan-page [incrustada]="true" />
+}

@@ -78,6 +78,9 @@
                   [attr.aria-current]="esActual(seccion) ? 'page' : null"
                   (click)="navegar()"
                 >
+                  @if (seccion.icono) {
+                    <app-icono class="nav__icono-seccion" [nombre]="seccion.icono" />
+                  }
                   {{ seccion.etiqueta }}
                   @if (contador(seccion); as valor) {
                     <!-- El numero se ve; el lector de pantalla oye "3 pendientes" como parte del nombre del enlace. -->
@@ -90,35 +93,6 @@
           </ul>
         </details>
       }
-    }
-
-    <!--
-      Un administrador de plataforma con contexto tiene ademas su consola, separada al pie: no es
-      una seccion del centro.
-    -->
-    @if (esAdminDePlataforma() && !modoPlataforma()) {
-      <a
-        class="nav__enlace nav__enlace--grupo nav__plataforma"
-        [class.nav__enlace--actual]="esActual(seccionPlataforma)"
-        [routerLink]="rutaPlataforma"
-        [attr.aria-current]="esActual(seccionPlataforma) ? 'page' : null"
-        (click)="navegar()"
-      >
-        <app-icono class="nav__icono" nombre="plataforma" />
-        Plataforma
-      </a>
-    }
-
-    <!-- En la consola con un centro elegido: la salida hacia el selector de centro. -->
-    @if (volverAlCentro()) {
-      <a
-        class="nav__enlace nav__enlace--grupo nav__plataforma"
-        [routerLink]="rutaDelCentro"
-        (click)="navegar()"
-      >
-        <app-icono class="nav__icono" nombre="flecha-derecha" />
-        Elegir centro
-      </a>
     }
 
     <!-- Manual de usuario de la pantalla actual (F1). Fijo al pie, fuera de los grupos: el

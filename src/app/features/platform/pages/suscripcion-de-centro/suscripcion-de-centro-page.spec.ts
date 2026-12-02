@@ -79,6 +79,15 @@ describe('SuscripcionDeCentroPage', () => {
       .match((r) => r.url.endsWith('/debito-automatico') && r.method === 'GET')
       .filter((r) => !r.cancelled)
       .forEach((r) => r.flush({ status: 404 }, { status: 404, statusText: 'Not Found' }));
+    // Lo mismo con los precios (costo sugerido) y los ajustes (cambio programado y cargos).
+    httpMock
+      .match((r) => r.url === '/api/v1/platform/precios' && r.method === 'GET')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ precios: [], escalones: [] }));
+    httpMock
+      .match((r) => r.url.endsWith('/contratacion/ajustes') && r.method === 'GET')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ cargos: [] }));
     httpMock.verify();
   });
 
@@ -90,11 +99,13 @@ describe('SuscripcionDeCentroPage', () => {
     expect(texto(fixture, '[data-testid="suscripcion-version"]')).toBe('7');
     expect(texto(fixture, '[data-testid="suscripcion-estado"]')).toBe('Activa');
     const opciones = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll('#suscripcion-plan-nuevo option'),
-    ].map((o) => (o as HTMLOptionElement).value);
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll(
+        'input[name="suscripcion-plan-nuevo"]',
+      ),
+    ].map((o) => (o as HTMLInputElement).value);
     expect(opciones).toEqual(['BASE', 'CRECIMIENTO']);
 
-    elegir(fixture, '#suscripcion-plan-nuevo', 'CRECIMIENTO');
+    elegirPlan(fixture, 'CRECIMIENTO');
     marcarServicio(fixture, 1);
     enviar(fixture, 2);
     const cambio = httpMock.expectOne(LECTURA);
@@ -159,7 +170,7 @@ describe('SuscripcionDeCentroPage', () => {
     httpMock.expectOne(LECTURA).flush(contratacion(7));
     await estabilizar(fixture);
 
-    elegir(fixture, '#suscripcion-plan-nuevo', 'CRECIMIENTO');
+    elegirPlan(fixture, 'CRECIMIENTO');
     enviar(fixture, 2);
     httpMock
       .expectOne((r) => r.url === LECTURA && r.method === 'PUT')
@@ -180,7 +191,7 @@ describe('SuscripcionDeCentroPage', () => {
     httpMock.expectOne(LECTURA).flush(contratacion(2, 'SUSPENDIDA', { soloLectura: true }));
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('la contratación solo se cambia con la suscripción activa');
-    expect(fixture.nativeElement.querySelector('#suscripcion-plan-nuevo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('input[name="suscripcion-plan-nuevo"]')).toBeNull();
     // Tampoco se cobra: primero se reactiva.
     expect(fixture.nativeElement.querySelector('[data-testid="registrar-cobro"]')).toBeNull();
   });
@@ -199,10 +210,10 @@ describe('SuscripcionDeCentroPage', () => {
       centro(10, 'I', 'PRUEBA'),
     ]);
     const plazos = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
-      (fila) => fila.querySelectorAll('td')[5]?.textContent?.trim(),
+      (fila) => fila.querySelectorAll('td')[3]?.textContent?.trim(),
     );
     expect(plazos).toEqual([
-      'Pagado hasta el 23/02/2027',
+      expect.stringMatching(/^Faltan \d+ días$/),
       'Vence en 5 días',
       'Vence mañana',
       'Solo lectura por falta de pago',
@@ -222,7 +233,7 @@ describe('SuscripcionDeCentroPage', () => {
     httpMock.expectOne(COBROS).flush([]);
     await estabilizar(fixture);
     expect(texto(fixture, '[data-testid="cobro-situacion"]')).toBe('Sin control de cobro');
-    expect(texto(fixture, '[data-testid="cobro-mensual"]')).toContain('Sin cobros registrados');
+    expect(texto(fixture, '.resumen')).toContain('Sin cobros');
 
     elegir(fixture, '#cobro-meses', '3');
     const nota = fixture.nativeElement.querySelector('#cobro-nota') as HTMLInputElement;
@@ -230,7 +241,7 @@ describe('SuscripcionDeCentroPage', () => {
     nota.dispatchEvent(new Event('input'));
     enviar(fixture, 1);
     const cobro = httpMock.expectOne((r) => r.url === COBROS && r.method === 'POST');
-    expect(cobro.request.body).toEqual({ meses: 3, nota: 'Transferencia' });
+    expect(cobro.request.body).toEqual({ meses: 3, nota: 'Transferencia', descuentoPorcentaje: 0 });
     cobro.flush({
       id: 1,
       meses: 3,
@@ -261,7 +272,11 @@ describe('SuscripcionDeCentroPage', () => {
 
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Cobro registrado');
     expect(texto(fixture, '[data-testid="cobro-situacion"]')).toBe('Al día');
-    expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('3 meses · del 23/11/2026');
+    (
+      fixture.nativeElement.querySelector('[data-testid="pestana-cobros"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('Desde 23/11/2026');
     expect(texto(fixture, '[data-testid="cobro-historial"]')).toContain('Transferencia');
   });
 
@@ -269,11 +284,12 @@ describe('SuscripcionDeCentroPage', () => {
     const fixture = await abrir();
     expect(texto(fixture, 'table')).toContain('Kinesio Norte');
     expect(texto(fixture, 'table')).toContain('kinesio-norte');
-    expect(texto(fixture, 'table')).toContain('01/10/2026');
     expect(fixture.nativeElement.querySelector('#suscripcion-organizacion')).toBeNull();
     // Insignia del plan y la IA: sin IA, la celda solo lo dice al lector.
     expect(texto(fixture, 'tbody .marca-plan__sigla')).toBe('IN');
-    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toBe('Inicial');
+    expect(fixture.nativeElement.querySelector('tbody .marca-plan').dataset.globo).toMatch(
+      /^INICIAL\n/,
+    );
     expect(fixture.nativeElement.querySelector('tbody .marca-plan--base')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('tbody .marca-ia')).toBeNull();
     expect(texto(fixture, 'tbody')).toContain('Sin IA');
@@ -455,6 +471,15 @@ describe('SuscripcionDeCentroPage', () => {
   }
 
   /** Tilda o destilda el servicio numero `indice` del panel (0: Kinesiologia, 1: Actividades). */
+  function elegirPlan(fixture: ComponentFixture<SuscripcionDeCentroPage>, codigo: string): void {
+    (
+      fixture.nativeElement.querySelector(
+        `input[name="suscripcion-plan-nuevo"][value="${codigo}"]`,
+      ) as HTMLInputElement
+    ).click();
+    fixture.detectChanges();
+  }
+
   function marcarServicio(
     fixture: ComponentFixture<SuscripcionDeCentroPage>,
     indice: number,

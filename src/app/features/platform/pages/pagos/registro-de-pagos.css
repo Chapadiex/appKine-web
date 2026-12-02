@@ -1,0 +1,115 @@
+/* Registro de pagos de la plataforma (01/12/2026). */
+:host {
+  display: block;
+}
+
+.totales {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin: 0 0 var(--esp-5);
+}
+
+.total {
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+}
+
+.total dt {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.total dt app-icono {
+  color: var(--color-acento);
+}
+
+.total dd {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+
+.total--aviso {
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.total--aviso dd,
+.total--aviso dt app-icono {
+  color: var(--color-aviso-texto);
+}
+
+.filtros-registro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3) var(--esp-4);
+  margin-block-end: var(--esp-5);
+}
+
+.filtros-registro .campo {
+  flex: 0 1 9.5rem;
+  margin: 0;
+}
+
+.filtros-registro .filtros-registro__busqueda {
+  flex: 1 1 16rem;
+}
+
+.filtros-registro__limpiar {
+  padding-block-end: var(--esp-3);
+}
+
+.registro__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.registro__centro {
+  color: inherit;
+  font-weight: var(--peso-semi);
+}
+
+.registro__detalle {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.registro--anulado > td:not(:last-child),
+.registro--anulado > th {
+  color: var(--color-texto-suave);
+  text-decoration: line-through;
+}
+
+.registro__origen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  cursor: default;
+}
+
+.registro__origen--automatico {
+  border-color: var(--color-acento);
+  color: var(--color-acento);
+}
+
+@media (max-width: 48rem) {
+  .totales {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

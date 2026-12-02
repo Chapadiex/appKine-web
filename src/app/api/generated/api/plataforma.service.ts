@@ -17,6 +17,8 @@ import { Observable }                                        from 'rxjs';
 import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 
 // @ts-ignore
+import { AnularCobroRequest } from '../model/anular-cobro-request';
+// @ts-ignore
 import { CobroDeSuscripcionResponse } from '../model/cobro-de-suscripcion-response';
 // @ts-ignore
 import { CuentasDePlataformaResponse } from '../model/cuentas-de-plataforma-response';
@@ -24,6 +26,8 @@ import { CuentasDePlataformaResponse } from '../model/cuentas-de-plataforma-resp
 import { GrantPlatformRoleRequest } from '../model/grant-platform-role-request';
 // @ts-ignore
 import { GrantSupportAccessRequest } from '../model/grant-support-access-request';
+// @ts-ignore
+import { MovimientosDePlataformaResponse } from '../model/movimientos-de-plataforma-response';
 // @ts-ignore
 import { PanelDePlataformaResponse } from '../model/panel-de-plataforma-response';
 // @ts-ignore
@@ -37,6 +41,8 @@ import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { RegistrarCobroRequest } from '../model/registrar-cobro-request';
 // @ts-ignore
+import { ReportePlataformaResponse } from '../model/reporte-plataforma-response';
+// @ts-ignore
 import { SupportAccessResponse } from '../model/support-access-response';
 
 // @ts-ignore
@@ -45,10 +51,13 @@ import { Configuration }                                     from '../configurat
 import { BaseService } from '../api.base.service';
 import {
     PlataformaServiceInterface,
+    AnularCobroDeSuscripcionRequestParams,
     GetPlatformSubscriptionRequestParams,
+    GetReporteDePlataformaRequestParams,
     GrantPlatformRoleRequestParams,
     GrantSupportAccessRequestParams,
     ListCobrosDeSuscripcionRequestParams,
+    ListMovimientosDePlataformaRequestParams,
     ListPlatformOrganizationsRequestParams,
     ListSupportAccessRequestParams,
     RegistrarCobroDeSuscripcionRequestParams,
@@ -65,6 +74,86 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
+    }
+
+    /**
+     * Anular el ultimo cobro cargado a mano
+     * Solo el ultimo cobro vigente y de origen MANUAL; uno de Mercado Pago se devuelve en      Mercado Pago. El cobro queda en el historial con anuladoEn y el motivo, y pagadoHasta      vuelve al fin del cobro vigente anterior o, si no hay, al inicio del anulado.      Reservado a la administracion de plataforma (01/12/2026).
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cobros/{cobroId}/anulacion
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<CobroDeSuscripcionResponse>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CobroDeSuscripcionResponse>>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CobroDeSuscripcionResponse>>;
+    public anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+        const cobroId = requestParameters?.cobroId;
+        if (cobroId === null || cobroId === undefined) {
+            throw new Error('Required parameter cobroId was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+        const anularCobroRequest = requestParameters?.anularCobroRequest;
+        if (anularCobroRequest === null || anularCobroRequest === undefined) {
+            throw new Error('Required parameter anularCobroRequest was null or undefined when calling anularCobroDeSuscripcion.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/cobros/${this.configuration.encodeParam({name: "cobroId", value: cobroId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/anulacion`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<CobroDeSuscripcionResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: anularCobroRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
     }
 
     /**
@@ -233,6 +322,117 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         return this.httpClient.request<PlatformSubscriptionResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Reporte de la plataforma en un solo tablero
+     * Indicadores del momento, serie por mes (cobrado, vencido sin renovar, altas, bajas, cambios de plan), centros por tipo, embudo de pruebas gratis, vencimientos próximos y cargos pendientes. Plan, servicio e IA recortan los centros; desde y hasta (AAAA-MM) recortan las series y el embudo. Sin rango, los últimos 12 meses. Reservado a la administración de plataforma.
+     * @endpoint get /api/v1/platform/reporte
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ReportePlataformaResponse>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ReportePlataformaResponse>>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ReportePlataformaResponse>>;
+    public getReporteDePlataforma(requestParameters?: GetReporteDePlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const desde = requestParameters?.desde;
+        const hasta = requestParameters?.hasta;
+        const plan = requestParameters?.plan;
+        const servicio = requestParameters?.servicio;
+        const ia = requestParameters?.ia;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'plan',
+            <any>plan,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'servicio',
+            <any>servicio,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'ia',
+            <any>ia,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/reporte`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ReportePlataformaResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -454,8 +654,149 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Registro de pagos: cobros y cargos de todos los centros
+     * Cobros de la suscripcion (manuales y de Mercado Pago) y cargos de ajuste, del mas nuevo al mas viejo, con los totales del filtro. Los intentos de Mercado Pago sin aprobar siguen en su propio listado. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/movimientos
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<MovimientosDePlataformaResponse>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<MovimientosDePlataformaResponse>>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<MovimientosDePlataformaResponse>>;
+    public listMovimientosDePlataforma(requestParameters?: ListMovimientosDePlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const q = requestParameters?.q;
+        const tipo = requestParameters?.tipo;
+        const origen = requestParameters?.origen;
+        const estado = requestParameters?.estado;
+        const desde = requestParameters?.desde;
+        const hasta = requestParameters?.hasta;
+        const page = requestParameters?.page;
+        const size = requestParameters?.size;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'q',
+            <any>q,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'tipo',
+            <any>tipo,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'origen',
+            <any>origen,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'estado',
+            <any>estado,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'page',
+            <any>page,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'size',
+            <any>size,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/movimientos`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<MovimientosDePlataformaResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Listado de centros, para la administracion de plataforma
-     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug o creadaEn; sin el, por nombre.
+     * Listado paginado de las organizaciones vigentes con el estado y el plan de su suscripcion, ordenado por nombre. Es el insumo para elegir el centro cuya suscripcion se opera. Las dadas de baja no aparecen. No trae miembros, sedes, consumo de limites ni datos de pacientes. Reservado a la administracion de plataforma, igual que la lectura y el cambio del plan. El tamano de pagina se acota a 100: pedir mas devuelve ese maximo, no un error. DP-45: sort ordena por nombre, slug, creadaEn, plan, estado, vence, periodo (fin) o meses (pagados vigentes); sin el, por nombre. Filtros opcionales por plan, servicio contratado y adicional de IA (01/12/2026).
      * @endpoint get /api/v1/platform/organizations
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -468,6 +809,9 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     public listPlatformOrganizations(requestParameters?: ListPlatformOrganizationsRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const q = requestParameters?.q;
         const status = requestParameters?.status;
+        const plan = requestParameters?.plan;
+        const servicio = requestParameters?.servicio;
+        const ia = requestParameters?.ia;
         const page = requestParameters?.page;
         const size = requestParameters?.size;
         const sort = requestParameters?.sort;
@@ -487,6 +831,33 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
             localVarQueryParameters,
             'status',
             <any>status,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'plan',
+            <any>plan,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'servicio',
+            <any>servicio,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'ia',
+            <any>ia,
             QueryParamStyle.Form,
             true,
         );

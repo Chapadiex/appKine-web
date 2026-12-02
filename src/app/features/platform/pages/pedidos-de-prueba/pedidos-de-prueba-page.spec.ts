@@ -69,7 +69,9 @@ describe('PedidosDePruebaPage', () => {
     await estabilizar(fixture);
 
     expect(texto(fixture, '[data-testid="pedidos-pendientes"]')).toBe('5 pendientes');
-    expect(texto(fixture, 'table')).toContain('Kinesiología y Actividades');
+    expect(fixture.nativeElement.querySelectorAll('table .marca-servicio').length).toBeGreaterThan(
+      0,
+    );
     const alta = fixture.nativeElement.querySelector('a[principal]') as HTMLAnchorElement;
     expect(alta.getAttribute('href')).toBe('/plataforma/centros/nuevo?solicitud=1');
   });

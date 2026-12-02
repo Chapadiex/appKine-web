@@ -227,6 +227,14 @@ const MARCAS_DE_SERVICIO: readonly MarcaDeServicio[] = [
   { valor: 'ACTIVIDADES', icono: 'actividades', texto: ETIQUETA_CORTA.ACTIVIDADES },
 ];
 
+/** Qué incluye cada servicio y la IA: el texto de los globos de la consola (01/12/2026). */
+export const DETALLE_DE_SERVICIO: Readonly<Record<string, string>> = {
+  KINESIOLOGIA:
+    'Kinesiología y rehabilitación: historia clínica, casos, sesiones, coberturas, convenios y presentaciones a obras sociales.',
+  ACTIVIDADES: 'Actividades: clases, inscripciones, asistencia, pases y abonos.',
+  IA: 'Adicional de IA: asistente de datos, dictado por voz, análisis de la evolución y biblioteca.',
+};
+
 /** Los servicios contratados, siempre en el mismo orden: Kinesiologia y despues Actividades. */
 export function marcasDeServicios(servicios: readonly string[] | undefined): MarcaDeServicio[] {
   return MARCAS_DE_SERVICIO.filter((marca) => (servicios ?? []).includes(marca.valor));

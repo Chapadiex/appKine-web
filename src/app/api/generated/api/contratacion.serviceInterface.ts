@@ -11,18 +11,28 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
+import { AjustesDeContratacionResponse } from '../model/models';
 import { AltaDeCentroRequest } from '../model/models';
 import { AltaDeCentroResponse } from '../model/models';
 import { ContratacionResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
+import { ResolverCargoRequest } from '../model/models';
 import { UpdateContratacionRequest } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
 
 
+export interface CancelarCambioProgramadoRequestParams {
+    orgId: number;
+}
+
 export interface DarDeAltaCentroRequestParams {
     altaDeCentroRequest: AltaDeCentroRequest;
+}
+
+export interface GetAjustesDeContratacionRequestParams {
+    orgId: number;
 }
 
 export interface GetContratacionDeCentroEnPlataformaRequestParams {
@@ -31,6 +41,12 @@ export interface GetContratacionDeCentroEnPlataformaRequestParams {
 
 export interface GetContratacionDeOrganizacionRequestParams {
     orgId: number;
+}
+
+export interface ResolverCargoDeSuscripcionRequestParams {
+    orgId: number;
+    cargoId: number;
+    resolverCargoRequest: ResolverCargoRequest;
 }
 
 export interface UpdateContratacionDeCentroRequestParams {
@@ -44,12 +60,28 @@ export interface ContratacionServiceInterface {
     configuration: Configuration;
 
     /**
+     * Cancelar el cambio de contratacion programado
+     * Lo deja CANCELADO: la contratacion sigue como esta. Reservado a la administracion de plataforma.
+     * @endpoint delete /api/v1/platform/organizations/{orgId}/contratacion/cambio-programado
+* @param requestParameters
+     */
+    cancelarCambioProgramado(requestParameters: CancelarCambioProgramadoRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
      * Dar de alta un centro
      * Crea el centro con su primera sede y su contratacion (plan ofrecido, servicios y adicionales), en prueba gratis de 30 dias o activo, e invita al correo del duenio como administrador de toda la organizacion: la cuenta y la membership nacen cuando acepta. Con solicitudId, el pedido de la landing queda APROBADO con este centro. Todo o nada. Reservado a la administracion de plataforma.
      * @endpoint post /api/v1/platform/organizations
 * @param requestParameters
      */
     darDeAltaCentro(requestParameters: DarDeAltaCentroRequestParams, extraHttpRequestParams?: any): Observable<AltaDeCentroResponse>;
+
+    /**
+     * Cambio programado y cargos de ajuste de un centro
+     * El cambio de contratacion que rige desde una fecha futura, si hay, y los cargos de ajuste (pendientes, pagados y anulados). Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/contratacion/ajustes
+* @param requestParameters
+     */
+    getAjustesDeContratacion(requestParameters: GetAjustesDeContratacionRequestParams, extraHttpRequestParams?: any): Observable<AjustesDeContratacionResponse>;
 
     /**
      * Contratacion de un centro, para la plataforma
@@ -68,8 +100,16 @@ export interface ContratacionServiceInterface {
     getContratacionDeOrganizacion(requestParameters: GetContratacionDeOrganizacionRequestParams, extraHttpRequestParams?: any): Observable<ContratacionResponse>;
 
     /**
+     * Registrar pagado o anular un cargo de ajuste
+     * Solo un cargo PENDIENTE. Pagado no extiende el periodo: eso lo hace un cobro. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/cargos/{cargoId}/resolucion
+* @param requestParameters
+     */
+    resolverCargoDeSuscripcion(requestParameters: ResolverCargoDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
      * Cambiar la contratacion de un centro
-     * Reemplazo completo: plan ofrecido, servicios (al menos uno) y adicionales. Con contratar&#x3D;true una suscripcion en PRUEBA pasa a ACTIVA. Bajar de plan no toca lo que ya existe: solo rechaza las altas que excedan el tope nuevo. Reservado a la administracion de plataforma. Version vieja: 409 concurrent-modification.
+     * Reemplazo completo: plan ofrecido, servicios (al menos uno) y adicionales. Con contratar&#x3D;true una suscripcion en PRUEBA pasa a ACTIVA. Bajar de plan no toca lo que ya existe: solo rechaza las altas que excedan el tope nuevo. Reservado a la administracion de plataforma. Version vieja: 409 concurrent-modification. Con      rigeDesde futuro el cambio queda programado (la respuesta es la contratacion de hoy) y      reemplaza al que hubiera; con costo mayor que cero queda un cargo pendiente.
      * @endpoint put /api/v1/platform/organizations/{orgId}/contratacion
 * @param requestParameters
      */

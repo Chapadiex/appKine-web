@@ -6,7 +6,7 @@ export interface FiltroRapido {
 
   readonly etiqueta: string;
 
-  readonly cantidad: number;
+  readonly cantidad?: number;
 }
 
 /**
@@ -37,7 +37,9 @@ export interface FiltroRapido {
           (click)="valor.set(opcion.valor)"
         >
           {{ opcion.etiqueta }}
-          <span class="filtros-rapidos__cantidad">{{ opcion.cantidad }}</span>
+          @if (opcion.cantidad !== undefined) {
+            <span class="filtros-rapidos__cantidad">{{ opcion.cantidad }}</span>
+          }
         </button>
       }
     </div>

@@ -1,0 +1,130 @@
+/* Anillo con leyenda (01/12/2026, skill dataviz). Colores: las series del sistema de diseño. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.torta {
+  margin: 0;
+}
+
+.torta__titulo {
+  margin-block-end: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+}
+
+.torta__cuerpo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.torta__anillo {
+  flex: none;
+  inline-size: var(--torta-tamano, 7.5rem);
+  block-size: var(--torta-tamano, 7.5rem);
+  transform: rotate(-90deg);
+}
+
+.torta__fondo {
+  fill: none;
+  stroke: var(--color-borde-sutil);
+  stroke-width: 14;
+}
+
+.torta__porcion {
+  fill: none;
+  stroke-width: 14;
+  transition: opacity 120ms ease;
+}
+
+.torta__porcion--apagada {
+  opacity: 0.3;
+}
+
+/* Los textos del centro se enderezan: el anillo está girado para arrancar arriba. */
+.torta__total,
+.torta__total-rotulo {
+  transform: rotate(90deg);
+  transform-origin: 50px 50px;
+  fill: var(--color-texto-fuerte);
+}
+
+.torta__total {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.torta__total-rotulo {
+  fill: var(--color-texto-suave);
+  font-size: 8px;
+}
+
+.torta__leyenda {
+  display: grid;
+  flex: 1;
+  gap: var(--esp-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.torta__fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 2px var(--esp-2);
+  border-radius: var(--radio-sm);
+  font-size: var(--tipo-sm);
+}
+
+.torta__fila--activa {
+  background: var(--color-superficie-sutil);
+}
+
+.torta__muestra {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 3px;
+}
+
+/* El nombre entero, sin cortar: si no entra, baja de renglón. */
+.torta__rotulo {
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.torta__cantidad {
+  color: var(--color-texto-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+
+.torta__porcentaje {
+  min-inline-size: 3ch;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .torta__porcion {
+    transition: none;
+  }
+}
+
+/* Angosto: la leyenda va debajo del anillo, a todo el ancho, para que se lean los nombres. */
+@container (max-width: 24rem) {
+  .torta__cuerpo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .torta__anillo {
+    align-self: center;
+  }
+}

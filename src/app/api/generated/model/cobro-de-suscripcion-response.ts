@@ -14,6 +14,14 @@
  */
 export interface CobroDeSuscripcionResponse { 
     /**
+     * Cuando se anulo. Ausente = vigente (01/12/2026)
+     */
+    anuladoEn?: string;
+    /**
+     * Descuento aplicado en un cobro manual, en porcentaje
+     */
+    descuentoPorcentaje?: number;
+    /**
      * Identificador del cobro
      */
     id?: number;
@@ -25,6 +33,10 @@ export interface CobroDeSuscripcionResponse {
      * Meses cobrados
      */
     meses?: number;
+    /**
+     * Por que se anulo
+     */
+    motivoAnulacion?: string;
     /**
      * Nota libre de quien lo registro
      */

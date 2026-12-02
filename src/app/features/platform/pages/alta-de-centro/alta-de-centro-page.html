@@ -163,51 +163,59 @@
           <p>Recargá la página para volver a intentar.</p>
         </app-alerta>
       } @else {
-        <app-opciones-en-tarjetas
-          class="alta__planes"
-          formControlName="planCode"
-          [opciones]="opcionesDePlan()"
-          [columnas]="1"
-          [error]="errorDe('planCode')"
-          ><span leyenda>Plan</span></app-opciones-en-tarjetas
-        >
-      }
+        <!-- Plan, servicios e IA como insignias en una fila (01/12/2026): el detalle en el globo. -->
+        <div class="contratacion-nueva">
+          <div class="contratacion-nueva__grupo" role="radiogroup" aria-label="Plan">
+            @for (plan of planes(); track plan.code) {
+              @let marca = marcaDePlan(plan.code, plan.name);
+              <label
+                class="elegible"
+                [attr.data-globo]="globoDePlan(marca.texto, topesDelPlan(plan))"
+              >
+                <input type="radio" formControlName="planCode" [value]="plan.code" />
+                <span [class]="'marca-plan ' + marca.clase">{{ marca.sigla || marca.texto }}</span>
+                <span class="visualmente-oculto">{{ marca.texto }}</span>
+              </label>
+            }
+          </div>
 
-      <fieldset
-        class="grupo alta__grupo"
-        formGroupName="servicios"
-        [attr.aria-invalid]="errorDe('servicios') ? 'true' : null"
-        [attr.aria-describedby]="errorDe('servicios') ? 'alta-servicios-error' : null"
-      >
-        <legend>Servicios <span class="alta__leyenda-nota">al menos uno</span></legend>
-        <div class="alta__fichas">
-          @for (servicio of servicios; track servicio.valor) {
-            <label class="alta__ficha">
-              <input type="checkbox" [formControlName]="servicio.valor" />
-              <app-icono class="alta__ficha-icono" [nombre]="iconoDeServicio[servicio.valor]" />
-              <span class="alta__ficha-texto">
-                <span class="alta__ficha-titulo">{{ servicio.etiqueta }}</span>
-              </span>
-              <app-icono class="alta__ficha-tilde" nombre="tilde" />
+          <fieldset
+            class="contratacion-nueva__grupo"
+            formGroupName="servicios"
+            [attr.aria-invalid]="errorDe('servicios') ? 'true' : null"
+            [attr.aria-describedby]="errorDe('servicios') ? 'alta-servicios-error' : null"
+          >
+            <legend class="visualmente-oculto">Servicios, al menos uno</legend>
+            @for (servicio of servicios; track servicio.valor) {
+              <label class="elegible" [attr.data-globo]="detalleDeServicio[servicio.valor]">
+                <input type="checkbox" [formControlName]="servicio.valor" />
+                <span [class]="'marca-servicio marca-servicio--' + iconoDeServicio[servicio.valor]">
+                  <app-icono [nombre]="iconoDeServicio[servicio.valor]" />
+                </span>
+                <span class="visualmente-oculto">{{ servicio.etiqueta }}</span>
+              </label>
+            }
+          </fieldset>
+
+          <fieldset class="contratacion-nueva__grupo">
+            <legend class="visualmente-oculto">Adicional de IA</legend>
+            <label class="elegible" [attr.data-globo]="detalleDeServicio['IA']">
+              <input type="checkbox" formControlName="ia" />
+              <span class="marca-ia">IA</span>
+              <span class="visualmente-oculto">Sumar inteligencia artificial</span>
             </label>
-          }
+          </fieldset>
         </div>
+        @if (errorDe('planCode'); as error) {
+          <p class="campo__error">{{ error }}</p>
+        }
         @if (errorDe('servicios'); as error) {
           <p class="campo__error" id="alta-servicios-error">{{ error }}</p>
         }
-      </fieldset>
-
-      <fieldset class="grupo alta__grupo">
-        <legend>Adicional</legend>
-        <label class="alta__ficha alta__ficha--ia">
-          <input type="checkbox" formControlName="ia" />
-          <span class="alta__ia-sello" aria-hidden="true">IA</span>
-          <span class="alta__ficha-texto">
-            <span class="alta__ficha-titulo">Sumar inteligencia artificial</span>
-          </span>
-          <app-icono class="alta__ficha-tilde" nombre="tilde" />
-        </label>
-      </fieldset>
+        @if (resumenDeLaEleccion(); as resumen) {
+          <p class="alta__resumen-eleccion">{{ resumen }}</p>
+        }
+      }
 
       <fieldset class="grupo alta__grupo">
         <legend>Modalidad</legend>

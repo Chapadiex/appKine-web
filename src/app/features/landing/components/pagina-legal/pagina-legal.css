@@ -39,11 +39,3 @@
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
-
-.por-completar {
-  padding-inline: var(--esp-1);
-  border-radius: var(--radio-sm);
-  background: var(--color-aviso-fondo);
-  color: var(--color-aviso-texto);
-  font-weight: var(--peso-medio);
-}

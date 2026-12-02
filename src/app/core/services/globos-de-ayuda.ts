@@ -138,6 +138,12 @@ export class GlobosDeAyuda {
       return;
     }
     const globo = this.elGlobo();
+    // Dentro de un dialog modal (panel lateral) el globo va adentro: en body queda debajo de la
+    // capa superior y no se ve. Ahí se posiciona contra el dialog, no contra el documento.
+    const contenedor = elemento.closest('dialog[open]') ?? this.documento.body;
+    if (globo.parentElement !== contenedor) {
+      contenedor.appendChild(globo);
+    }
     globo.textContent = texto;
     globo.classList.remove('globo-de-ayuda--abajo');
     globo.style.left = '0px';
@@ -146,19 +152,29 @@ export class GlobosDeAyuda {
 
     const caja = elemento.getBoundingClientRect();
     const propio = globo.getBoundingClientRect();
-    const ancho = this.documento.documentElement.clientWidth;
+    // Límites: la ventana, o el dialog si el globo vive adentro (fuera de él se recorta).
+    const enDialogo = contenedor !== this.documento.body;
+    const marco = enDialogo
+      ? contenedor.getBoundingClientRect()
+      : { left: 0, top: 0, right: this.documento.documentElement.clientWidth };
     let arriba = caja.top - propio.height - SEPARACION_PX;
-    if (arriba < SEPARACION_PX) {
+    if (arriba < marco.top + SEPARACION_PX) {
       arriba = caja.bottom + SEPARACION_PX;
       globo.classList.add('globo-de-ayuda--abajo');
     }
     const centro = caja.left + caja.width / 2;
     const izquierda = Math.min(
-      Math.max(SEPARACION_PX, centro - propio.width / 2),
-      ancho - propio.width - SEPARACION_PX,
+      Math.max(marco.left + SEPARACION_PX, centro - propio.width / 2),
+      marco.right - propio.width - SEPARACION_PX,
     );
-    globo.style.left = `${Math.round(izquierda + window.scrollX)}px`;
-    globo.style.top = `${Math.round(arriba + window.scrollY)}px`;
+    let desplazamientoX = window.scrollX;
+    let desplazamientoY = window.scrollY;
+    if (enDialogo) {
+      desplazamientoX = contenedor.scrollLeft - marco.left - contenedor.clientLeft;
+      desplazamientoY = contenedor.scrollTop - marco.top - contenedor.clientTop;
+    }
+    globo.style.left = `${Math.round(izquierda + desplazamientoX)}px`;
+    globo.style.top = `${Math.round(arriba + desplazamientoY)}px`;
     globo.style.setProperty('--globo-flecha', `${Math.round(centro - izquierda)}px`);
   }
 
