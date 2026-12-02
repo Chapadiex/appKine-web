@@ -236,7 +236,7 @@ describe('SuscripcionDeCentroPage', () => {
     nota.dispatchEvent(new Event('input'));
     enviar(fixture, 1);
     const cobro = httpMock.expectOne((r) => r.url === COBROS && r.method === 'POST');
-    expect(cobro.request.body).toEqual({ meses: 3, nota: 'Transferencia' });
+    expect(cobro.request.body).toEqual({ meses: 3, nota: 'Transferencia', descuentoPorcentaje: 0 });
     cobro.flush({
       id: 1,
       meses: 3,

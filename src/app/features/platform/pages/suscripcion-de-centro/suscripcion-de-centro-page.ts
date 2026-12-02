@@ -407,6 +407,55 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.pestanaDelPanel.set('cobros');
   }
 
+  /** Descuento e importe del cobro manual (01/12/2026): null = el sugerido. */
+  protected readonly descuentoElegido = signal<string | null>(null);
+  protected readonly importeElegido = signal<string | null>(null);
+
+  /** Precio mensual de lo contratado hoy, de los precios vigentes. */
+  protected readonly precioMensualVigente = computed(() => {
+    const c = this.contratacion();
+    return c
+      ? this.precioMensual(planEquivalente(c.planCode), c.servicios ?? [], tieneIa(c.adicionales))
+      : null;
+  });
+
+  /** El escalón de descuento que corresponde a los meses elegidos (el de más meses que entra). */
+  protected readonly descuentoSugerido = computed(() => {
+    const meses = this.mesesACobrar();
+    const escalones = this.precios()?.escalones ?? [];
+    return escalones
+      .filter((e) => (e.mesesDesde ?? 99) <= meses)
+      .reduce((max, e) => Math.max(max, e.porcentaje ?? 0), 0);
+  });
+
+  protected readonly descuentoDelCobro = computed(() => {
+    const elegido = this.descuentoElegido();
+    if (elegido === null) return this.descuentoSugerido();
+    const n = Number(elegido.replace(',', '.'));
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+  });
+
+  protected readonly importeSugerido = computed(() => {
+    const mensual = this.precioMensualVigente();
+    if (mensual === null) return null;
+    const bruto = mensual * this.mesesACobrar();
+    return Math.round(bruto * (1 - this.descuentoDelCobro() / 100) * 100) / 100;
+  });
+
+  protected readonly importeDelCobro = computed(() => {
+    const elegido = this.importeElegido();
+    if (elegido === null) return this.importeSugerido();
+    const n = Number(elegido.replace(',', '.'));
+    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+  });
+
+  /** Cambiar los meses vuelve a sugerir descuento e importe. */
+  protected cambiarMesesACobrar(meses: number): void {
+    this.mesesACobrar.set(meses);
+    this.descuentoElegido.set(null);
+    this.importeElegido.set(null);
+  }
+
   /** El último cobro: de él salen el inicio y los meses del período vigente. */
   protected readonly ultimoCobro = computed(
     () => this.cobros()?.find((cobro) => !cobro.anuladoEn) ?? null,
@@ -873,7 +922,12 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.plataforma
       .registrarCobroDeSuscripcion({
         orgId,
-        registrarCobroRequest: { meses, ...(nota === '' ? {} : { nota }) },
+        registrarCobroRequest: {
+          meses,
+          ...(nota === '' ? {} : { nota }),
+          ...(this.importeDelCobro() === null ? {} : { totalUsd: this.importeDelCobro() ?? 0 }),
+          descuentoPorcentaje: this.descuentoDelCobro(),
+        },
       })
       .subscribe({
         next: (cobro) => {
@@ -910,6 +964,10 @@ export class SuscripcionDeCentroPage implements OnInit {
 
   /** "$ 30.000,00 IVA incluido" cuando el cobro lo informa (los manuales no tienen total). */
   protected totalDeCobro(cobro: CobroDeSuscripcionResponse): string {
+    if ((cobro.total === null || cobro.total === undefined) && cobro.totalUsd !== undefined) {
+      const descuento = cobro.descuentoPorcentaje ? ` (−${cobro.descuentoPorcentaje} %)` : '';
+      return this.dolares(cobro.totalUsd) + descuento;
+    }
     return `$ ${formatearImporte(cobro.total)} IVA incluido`;
   }
 

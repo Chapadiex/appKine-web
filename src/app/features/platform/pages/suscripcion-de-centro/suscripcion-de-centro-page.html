@@ -486,7 +486,7 @@
                 <select
                   id="cobro-meses"
                   [value]="mesesACobrar()"
-                  (change)="mesesACobrar.set(+$any($event.target).value)"
+                  (change)="cambiarMesesACobrar(+$any($event.target).value)"
                 >
                   @for (n of opcionesDeMeses; track n) {
                     <option [value]="n" [selected]="n === mesesACobrar()">
@@ -496,6 +496,35 @@
                 </select>
               </div>
               <div class="campo">
+                <label for="cobro-descuento">Descuento</label>
+                <span class="campo-importe campo-importe--sufijo">
+                  <input
+                    id="cobro-descuento"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [value]="descuentoDelCobro()"
+                    (input)="descuentoElegido.set($any($event.target).value)"
+                  />
+                  <span class="campo-importe__sufijo" aria-hidden="true">%</span>
+                </span>
+              </div>
+              <div class="campo">
+                <label for="cobro-importe">Importe</label>
+                <span class="campo-importe">
+                  <span class="campo-importe__signo" aria-hidden="true">US$</span>
+                  <input
+                    id="cobro-importe"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.aria-describedby]="'cobro-importe-ayuda'"
+                    [value]="importeDelCobro() ?? ''"
+                    (input)="importeElegido.set($any($event.target).value)"
+                  />
+                </span>
+              </div>
+              <div class="campo cobro__nota">
                 <label for="cobro-nota">Nota <span class="opciones__regla">opcional</span></label>
                 <input
                   id="cobro-nota"
@@ -520,6 +549,18 @@
                   }
                 </button>
               </div>
+              <p class="cobro__sugerido" id="cobro-importe-ayuda">
+                @if (precioMensualVigente(); as mensual) {
+                  Sugerido: {{ dolares(mensual) }} por mes × {{ mesesACobrar() }}
+                  @if (descuentoSugerido() > 0) {
+                    con {{ descuentoSugerido() }} % de descuento por pagar
+                    {{ mesesACobrar() }} meses
+                  }
+                  = {{ dolares(importeSugerido()) }}. Todo editable.
+                } @else {
+                  Sin precio vigente para lo contratado: cargá el importe a mano.
+                }
+              </p>
             </form>
           } @else {
             <p class="estado estado--vacio">

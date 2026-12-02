@@ -18,6 +18,10 @@ export interface CobroDeSuscripcionResponse {
      */
     anuladoEn?: string;
     /**
+     * Descuento aplicado en un cobro manual, en porcentaje
+     */
+    descuentoPorcentaje?: number;
+    /**
      * Identificador del cobro
      */
     id?: number;

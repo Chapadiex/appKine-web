@@ -248,7 +248,7 @@
 /* Meses, nota y botón en una fila. */
 .cobro__form {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 7.5rem 6.5rem 9rem minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--esp-4);
 }
@@ -622,4 +622,32 @@
   margin-inline: var(--esp-1);
   color: var(--color-texto-suave);
   vertical-align: middle;
+}
+
+/* La línea del sugerido va entera, debajo de meses, descuento e importe. */
+.cobro__sugerido {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.campo-importe--sufijo {
+  position: relative;
+  display: block;
+}
+
+.campo-importe--sufijo > input {
+  padding-inline-end: calc(var(--esp-4) + 2ch);
+  text-align: right;
+}
+
+.campo-importe__sufijo {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--esp-4);
+  display: flex;
+  align-items: center;
+  color: var(--color-texto-suave);
+  pointer-events: none;
 }
