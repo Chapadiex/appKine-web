@@ -1,4 +1,4 @@
-<app-cabecera-de-pagina titulo="Financiadores">
+<app-cabecera-de-pagina titulo="Obras sociales y planes">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
       Con quien trabaja tu organización: obras sociales, prepagas, ART, mutuales y organismos. Es el
@@ -21,7 +21,7 @@
     </a>
     <button type="button" class="boton" (click)="abrirAlta()">
       <app-icono nombre="agregar" />
-      Dar de alta un financiador
+      Dar de alta una obra social
     </button>
   </div>
 </app-cabecera-de-pagina>
@@ -173,7 +173,9 @@
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" appOrdenable [tabla]="tabla" columna="nombre">Financiador</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="nombre">
+                    Obra social o prepaga
+                  </th>
                   <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
                   <th scope="col" class="tabla__col--secundaria">CUIT</th>
                   <th scope="col" class="tabla__col--secundaria">Contacto</th>

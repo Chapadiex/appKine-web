@@ -180,7 +180,7 @@ export class PlanesDelFinanciadorPage {
   }
 
   private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Financiadores', ruta: '/contratacion/financiadores' },
+    { etiqueta: 'Obras sociales y planes', ruta: '/contratacion/financiadores' },
     { etiqueta: 'Planes' },
   ]);
 

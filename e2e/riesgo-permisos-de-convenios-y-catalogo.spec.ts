@@ -68,7 +68,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     }
     await expect(
       page.getByRole('link', {
-        name: 'Obras sociales y aranceles',
+        name: 'Aranceles y coseguro',
         includeHidden: true,
         exact: true,
       }),
@@ -89,7 +89,7 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     await deAUnLogin(() => ingresarAlCentro(page, centro.emailProfesional, centro));
     await expect(
       page.getByRole('link', {
-        name: 'Obras sociales y aranceles',
+        name: 'Aranceles y coseguro',
         includeHidden: true,
         exact: true,
       }),
@@ -99,7 +99,9 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     ).toHaveCount(1);
 
     await irA(page, '/contratacion/financiadores');
-    await expect(page.getByRole('heading', { name: 'Financiadores', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Obras sociales y planes', level: 1 }),
+    ).toBeVisible();
     await irA(page, '/catalogo/practicas');
     await expect(page.getByRole('heading', { name: 'Prácticas', level: 1 })).toBeVisible();
     await expect(

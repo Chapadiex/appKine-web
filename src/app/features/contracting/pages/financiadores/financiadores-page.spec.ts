@@ -95,7 +95,7 @@ describe('FinanciadoresPage', () => {
   it('el alta manda los obligatorios y omite los opcionales vacios', async () => {
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
+    abrir(fixture, 'Dar de alta una obra social');
     escribir(fixture, '#alta-financiador-codigo', '410');
     escribir(fixture, '#alta-financiador-nombre', 'OSDE');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
@@ -235,7 +235,7 @@ describe('FinanciadoresPage', () => {
     // solo una se ejercitaba: un `agregarSiTiene` que se olvidara de un campo pasaba igual.
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
+    abrir(fixture, 'Dar de alta una obra social');
     escribir(fixture, '#alta-financiador-codigo', '  410  ');
     escribir(fixture, '#alta-financiador-nombre', 'OSDE');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
@@ -271,7 +271,7 @@ describe('FinanciadoresPage', () => {
   it('el alta con los obligatorios vacios no manda nada y senala el campo', async () => {
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
+    abrir(fixture, 'Dar de alta una obra social');
     enviar(fixture, '.panel-lateral form');
 
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');

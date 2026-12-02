@@ -35,10 +35,12 @@ test.describe('Financiadores y planes contra el backend real', () => {
 
     await ingresar(page, centro);
     await navegar(page, '/contratacion/financiadores');
-    await expect(page.getByRole('heading', { name: 'Financiadores', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Obras sociales y planes', level: 1 }),
+    ).toBeVisible();
 
     // --- Alta del financiador ---------------------------------------------------------------
-    await page.getByRole('button', { name: 'Dar de alta un financiador' }).click();
+    await page.getByRole('button', { name: 'Dar de alta una obra social' }).click();
     const formulario = page.getByRole('dialog', { name: 'Nuevo financiador' });
     await formulario.getByLabel('Código', { exact: true }).fill(codigo);
     await formulario.getByLabel('Nombre', { exact: true }).fill(nombre);

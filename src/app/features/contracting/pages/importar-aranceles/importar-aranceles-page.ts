@@ -124,7 +124,7 @@ export class ImportarArancelesPage {
   protected readonly rutaDeLaGrilla = `/contratacion/convenios/${this.convenioId}/aranceles`;
 
   protected readonly migas = computed(() => [
-    { etiqueta: 'Financiadores', ruta: '/contratacion/financiadores' },
+    { etiqueta: 'Obras sociales y planes', ruta: '/contratacion/financiadores' },
     { etiqueta: 'Precios', ruta: this.rutaDeLaGrilla },
   ]);
 

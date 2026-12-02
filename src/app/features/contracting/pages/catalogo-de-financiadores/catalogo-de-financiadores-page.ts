@@ -61,7 +61,7 @@ type Estado =
 export class CatalogoDeFinanciadoresPage {
   /** Ruta de navegacion de la barra superior (UX-13). */
   private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Financiadores', ruta: '/contratacion/financiadores' },
+    { etiqueta: 'Obras sociales y planes', ruta: '/contratacion/financiadores' },
     { etiqueta: 'Catálogo de financiadores' },
   ]);
 

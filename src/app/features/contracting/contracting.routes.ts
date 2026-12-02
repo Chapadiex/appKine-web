@@ -54,7 +54,7 @@ export const routes: Routes = [
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () =>
       import('./pages/financiadores/financiadores-page').then((m) => m.FinanciadoresPage),
-    title: 'AKINE - Financiadores',
+    title: 'AKINE - Obras sociales y planes',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
@@ -75,7 +75,7 @@ export const routes: Routes = [
     path: 'coberturas',
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
-    title: 'AKINE - Obras sociales y aranceles',
+    title: 'AKINE - Aranceles y coseguro',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
