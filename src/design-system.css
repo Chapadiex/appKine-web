@@ -100,6 +100,12 @@
   --ref-oscuro-borde: #405365;
 
   --color-superficie: #ffffff;
+  /* Series categóricas de los gráficos (skill dataviz, 01/12/2026): orden fijo, validadas con
+     validate_palette.js contra esta superficie; debajo de 3:1 llevan rótulo visible. */
+  --color-serie-1: #2a78d6;
+  --color-serie-2: #eb6834;
+  --color-serie-3: #1baf7a;
+  --color-serie-4: #eda100;
   /* Fondo de la pagina: el contenido se despega de el por tono. */
   --color-superficie-sutil: #f4f6f9;
   /* Fondo de las pantallas de acceso (ingreso, invitacion): siempre en claro, un celeste suave. */
@@ -327,6 +333,10 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
     --color-superficie: #1d2a36;
+    --color-serie-1: #3987e5;
+    --color-serie-2: #d95926;
+    --color-serie-3: #199e70;
+    --color-serie-4: #c98500;
     --color-superficie-sutil: #101820;
     --color-superficie-secundaria: #263746;
     --color-superficie-atenuada: #263746;
@@ -390,6 +400,10 @@
 
 :root[data-tema='oscuro'] {
   --color-superficie: #1d2a36;
+  --color-serie-1: #3987e5;
+  --color-serie-2: #d95926;
+  --color-serie-3: #199e70;
+  --color-serie-4: #c98500;
   --color-superficie-sutil: #101820;
   --color-superficie-secundaria: #263746;
   --color-superficie-atenuada: #263746;

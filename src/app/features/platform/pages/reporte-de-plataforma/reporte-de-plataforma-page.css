@@ -251,3 +251,52 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Tarjeta ampliada: a todo el ancho, con los gráficos más grandes (01/12/2026). */
+.bloque__titulo {
+  position: relative;
+  padding-inline-end: 2.5rem;
+}
+
+.bloque__ampliar {
+  position: absolute;
+  inset-block-start: -0.25rem;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.bloque__ampliar:hover {
+  background: var(--color-hover);
+}
+
+.bloque__ampliar:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.bloque--ampliado {
+  grid-column: 1 / -1;
+  --grafico-alto: 22rem;
+}
+
+.bloque--ampliado app-grafico-de-barras {
+  --grafico-alto: 22rem;
+}
+
+.bloque--ampliado .repartos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bloque--ampliado app-torta {
+  --torta-tamano: 11rem;
+}

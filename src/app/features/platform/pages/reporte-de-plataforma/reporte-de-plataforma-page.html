@@ -105,9 +105,23 @@
 
   <div class="tablero-reporte">
     <!-- Ingresos y vencidos: dos gráficos de una serie, uno al lado del otro (nunca dos ejes). -->
-    <section class="tarjeta bloque" aria-labelledby="r-cobrado">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-cobrado'"
+      aria-labelledby="r-cobrado"
+    >
       <h2 id="r-cobrado" class="bloque__titulo">
         Cobrado en dólares <span class="bloque__total">{{ dolares(totalDe('cobradoUsd')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-cobrado'"
+          [attr.aria-label]="(ampliada() === 'r-cobrado' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-cobrado' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-cobrado')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-cobrado' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <app-grafico-de-barras
         descripcion="Cobrado en dólares por mes"
@@ -117,9 +131,23 @@
       />
     </section>
 
-    <section class="tarjeta bloque" aria-labelledby="r-vencido">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-vencido'"
+      aria-labelledby="r-vencido"
+    >
       <h2 id="r-vencido" class="bloque__titulo">
         Vencido sin renovar <span class="bloque__total">{{ dolares(totalDe('vencidoUsd')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-vencido'"
+          [attr.aria-label]="(ampliada() === 'r-vencido' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-vencido' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-vencido')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-vencido' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <app-grafico-de-barras
         descripcion="Vencido sin renovar por mes, a precio mensual de hoy"
@@ -130,10 +158,24 @@
       />
     </section>
 
-    <section class="tarjeta bloque" aria-labelledby="r-ars">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-ars'"
+      aria-labelledby="r-ars"
+    >
       <h2 id="r-ars" class="bloque__titulo">
         Cobrado en pesos (Mercado Pago)
         <span class="bloque__total">{{ pesos(totalDe('cobradoArs')) }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-ars'"
+          [attr.aria-label]="(ampliada() === 'r-ars' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-ars' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-ars')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-ars' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <app-grafico-de-barras
         descripcion="Cobrado en pesos por Mercado Pago por mes"
@@ -144,13 +186,27 @@
       />
     </section>
 
-    <section class="tarjeta bloque" aria-labelledby="r-altas">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-altas'"
+      aria-labelledby="r-altas"
+    >
       <h2 id="r-altas" class="bloque__titulo">
         Altas y bajas
         <span class="bloque__total"
           >+{{ totalDe('altas') }} / −{{ totalDe('bajas') }} · neto
           {{ totalDe('altas') - totalDe('bajas') }}</span
         >
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-altas'"
+          [attr.aria-label]="(ampliada() === 'r-altas' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-altas' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-altas')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-altas' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <div class="pares">
         <app-grafico-de-barras
@@ -175,47 +231,49 @@
     </section>
 
     <!-- Repartos de hoy: barras horizontales con cantidad y porcentaje. -->
-    <section class="tarjeta bloque" aria-labelledby="r-tipos">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-tipos'"
+      aria-labelledby="r-tipos"
+    >
       <h2 id="r-tipos" class="bloque__titulo">
         Centros por tipo <span class="bloque__total">hoy</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-tipos'"
+          [attr.aria-label]="(ampliada() === 'r-tipos' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-tipos' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-tipos')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-tipos' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <div class="repartos">
-        @for (
-          reparto of [
-            { titulo: 'Plan', partes: partes(d.porPlan, true) },
-            { titulo: 'Estado', partes: partes(d.porEstado) },
-            { titulo: 'Servicios', partes: partes(d.porServicio) },
-            { titulo: 'IA', partes: partes(d.porIa) },
-          ];
-          track reparto.titulo
-        ) {
-          <table class="reparto">
-            <caption>
-              {{
-                reparto.titulo
-              }}
-            </caption>
-            <tbody>
-              @for (p of reparto.partes; track p.rotulo) {
-                <tr>
-                  <th scope="row">{{ p.rotulo }}</th>
-                  <td class="reparto__barra" aria-hidden="true">
-                    <span [style.inline-size.%]="p.porcentaje"></span>
-                  </td>
-                  <td class="reparto__num">
-                    <b>{{ p.cantidad }}</b> <span>{{ p.porcentaje }} %</span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
+        <app-torta titulo="Plan" [partes]="partes(d.porPlan, true)" />
+        <app-torta titulo="Estado" [partes]="partes(d.porEstado)" />
+        <app-torta titulo="Servicios" [partes]="partes(d.porServicio)" />
+        <app-torta titulo="IA" [partes]="partes(d.porIa)" />
       </div>
     </section>
 
-    <section class="tarjeta bloque" aria-labelledby="r-embudo">
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-embudo'"
+      aria-labelledby="r-embudo"
+    >
       <h2 id="r-embudo" class="bloque__titulo">
         Pruebas gratis <span class="bloque__total">conversión {{ conversion() }}</span>
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-embudo'"
+          [attr.aria-label]="(ampliada() === 'r-embudo' ? 'Achicar' : 'Ampliar') + ' el gráfico'"
+          [attr.data-globo]="ampliada() === 'r-embudo' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-embudo')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-embudo' ? 'menos' : 'mas'" />
+        </button>
       </h2>
       <table class="reparto">
         <caption class="visualmente-oculto">
@@ -237,8 +295,26 @@
       </table>
     </section>
 
-    <section class="tarjeta bloque" aria-labelledby="r-vencimientos">
-      <h2 id="r-vencimientos" class="bloque__titulo">Vencimientos próximos</h2>
+    <section
+      class="tarjeta bloque"
+      [class.bloque--ampliado]="ampliada() === 'r-vencimientos'"
+      aria-labelledby="r-vencimientos"
+    >
+      <h2 id="r-vencimientos" class="bloque__titulo">
+        Vencimientos próximos
+        <button
+          type="button"
+          class="bloque__ampliar"
+          [attr.aria-pressed]="ampliada() === 'r-vencimientos'"
+          [attr.aria-label]="
+            (ampliada() === 'r-vencimientos' ? 'Achicar' : 'Ampliar') + ' el gráfico'
+          "
+          [attr.data-globo]="ampliada() === 'r-vencimientos' ? 'Achicar' : 'Ampliar'"
+          (click)="ampliar('r-vencimientos')"
+        >
+          <app-icono [nombre]="ampliada() === 'r-vencimientos' ? 'menos' : 'mas'" />
+        </button>
+      </h2>
       <ul class="tramos">
         @for (t of d.vencimientos ?? []; track t.dias) {
           <li class="tramo" [class.tramo--aviso]="(t.dias ?? 0) <= 30 && (t.centros ?? 0) > 0">

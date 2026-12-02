@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/components/grafico-de-barras/grafico-de-barras';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
+import { Torta } from '../../components/torta/torta';
 import { nombreVisibleDePlan, planesOfrecidos } from '../../models/contratacion';
 
 type Estado =
@@ -49,7 +50,7 @@ interface Parte {
  */
 @Component({
   selector: 'app-reporte-de-plataforma-page',
-  imports: [Ayuda, CabeceraDePagina, GraficoDeBarras, Icono],
+  imports: [Ayuda, CabeceraDePagina, GraficoDeBarras, Icono, Torta],
   templateUrl: './reporte-de-plataforma-page.html',
   styleUrl: './reporte-de-plataforma-page.css',
 })
@@ -64,6 +65,12 @@ export class ReporteDePlataformaPage implements OnInit {
   protected readonly ia = signal('');
   protected readonly planes = signal<readonly PlanResponse[]>([]);
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
+  /** La tarjeta ampliada (a todo el ancho y más alta), o ninguna. */
+  protected readonly ampliada = signal<string | null>(null);
+
+  protected ampliar(id: string): void {
+    this.ampliada.update((actual) => (actual === id ? null : id));
+  }
   private pedido: Subscription | null = null;
 
   protected readonly datos = computed(() => {
