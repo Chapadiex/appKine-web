@@ -246,10 +246,6 @@ export class CoberturasPage {
     return actual.tipo === 'obra-social' ? actual.planId : null;
   });
 
-  protected readonly planNombre = computed(
-    () => this.financiador()?.planes?.find((p) => p.id === this.planId())?.nombre ?? null,
-  );
-
   // ---------------------------------------------------------------------------------------
   // Sede
   // ---------------------------------------------------------------------------------------

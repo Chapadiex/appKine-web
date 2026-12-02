@@ -328,3 +328,146 @@ tr.fila--atenuada td {
   color: var(--color-aviso-texto);
   font-size: var(--tipo-sm);
 }
+
+/*
+  Compacta (02/12/2026): misma densidad que el resto de las pantallas. Lista angosta con la
+  seleccion suave del menu, cabecera de una sola franja, chips de plan chicos y la tabla en tipo
+  chico con encabezados de una linea.
+*/
+.coberturas {
+  grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
+  gap: var(--esp-6);
+}
+
+.coberturas__lista {
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+}
+
+.coberturas__lista label {
+  font-size: var(--tipo-sm);
+}
+
+.lista-os {
+  gap: var(--esp-1);
+}
+
+.lista-os__item {
+  gap: 0;
+  min-height: 2.5rem;
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radio-sm);
+}
+
+.lista-os__item--particular {
+  margin-bottom: var(--esp-2);
+  border-bottom: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
+}
+
+.lista-os__nombre {
+  font-size: var(--tipo-sm);
+}
+
+.lista-os__detalle,
+.lista-os__encontrado {
+  font-size: var(--tipo-xs);
+}
+
+.lista-os__item[aria-pressed='true'] {
+  border-left-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+}
+
+.lista-os__item[aria-pressed='true'] .lista-os__nombre {
+  font-weight: var(--peso-fuerte);
+}
+
+.lista-os__item[aria-pressed='true'] .lista-os__detalle {
+  color: var(--color-texto-suave);
+}
+
+.coberturas__principal {
+  gap: var(--esp-4);
+}
+
+.coberturas__cabecera {
+  gap: var(--esp-3);
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.coberturas__titulo {
+  font-size: var(--tipo-lg);
+}
+
+.coberturas__planes {
+  gap: var(--esp-2);
+}
+
+.plan {
+  min-height: 2rem;
+  padding: 0 var(--esp-4);
+  border-radius: 999px;
+  font-size: var(--tipo-sm);
+}
+
+.plan[aria-pressed='true'] {
+  border-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.plan__marca {
+  color: var(--color-acento);
+  font-size: var(--tipo-2xs);
+}
+
+.coberturas__panel {
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.coberturas__panel .tabla {
+  font-size: var(--tipo-sm);
+}
+
+.coberturas__panel th {
+  white-space: nowrap;
+}
+
+.coberturas__detalle {
+  font-size: var(--tipo-xs);
+}
+
+.coberturas__regla {
+  display: inline-block;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.coberturas__panel td:first-child {
+  min-width: 10rem;
+  white-space: normal;
+}
+
+.coberturas__panel .vigencia {
+  margin-left: var(--esp-1);
+  vertical-align: middle;
+}
+
+.coberturas__panel td:has(> .coberturas__regla) {
+  white-space: nowrap;
+}
+
+/* La regla compacta de columnas no pisa la de una sola columna en contenedor angosto. */
+@container coberturas (max-width: 52rem) {
+  .coberturas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

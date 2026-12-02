@@ -1,5 +1,6 @@
 <app-cabecera-de-pagina titulo="Obras sociales y aranceles">
   <app-ayuda titulo="Sobre esta pantalla">
+    <p>Arancel − lo que paga la obra social = <b>coseguro</b>, que paga el paciente.</p>
     <p>
       El <b>arancel</b> es lo que vale cada práctica para el centro, igual en todas las sedes. Las
       <b>reglas</b> dicen cuánto paga cada obra social; lo que falta lo paga el paciente
@@ -41,10 +42,6 @@
     }
   </div>
 </app-cabecera-de-pagina>
-
-<p class="descripcion">
-  Arancel − lo que paga la obra social = <b>coseguro</b>, que paga el paciente.
-</p>
 
 <div class="coberturas">
   <aside class="tarjeta coberturas__lista" aria-label="A quién se le cobra">
@@ -172,6 +169,7 @@
               <button
                 type="button"
                 class="plan"
+                [attr.title]="plan.conExcepcion ? 'Este plan tiene una excepción propia' : null"
                 [attr.aria-pressed]="plan.id === planId()"
                 (click)="elegirPlan(plan.id)"
               >
@@ -182,9 +180,6 @@
                 }
               </button>
             }
-            <span class="coberturas__leyenda"
-              ><span aria-hidden="true">●</span> plan con excepción propia</span
-            >
           </div>
         } @else {
           <p class="ayuda ayuda--fija">
@@ -208,17 +203,7 @@
         id="panel-practicas"
         aria-labelledby="pestana-practicas"
       >
-        <h3 class="coberturas__subtitulo">
-          Cuánto paga cada práctica
-          <span class="coberturas__contexto">
-            {{
-              financiador()
-                ? financiador()?.nombre + (planNombre() ? ' plan ' + planNombre() : '')
-                : 'Particular'
-            }}
-            · {{ sedeNombre() }}
-          </span>
-        </h3>
+        <h3 class="coberturas__subtitulo">Cuánto paga cada práctica</h3>
         <app-filtros
           sinAvanzados
           [resultados]="estadoPracticas().tipo === 'listo' ? tablaPracticas.total() : null"
@@ -284,7 +269,7 @@
                   <table class="tabla">
                     <caption class="visualmente-oculto">
                       Cada práctica con su arancel, lo que paga la obra social en porcentaje y en
-                      pesos, el coseguro, la regla aplicada y su vigencia.
+                      pesos, el coseguro, la regla aplicada con su vigencia.
                     </caption>
                     <thead>
                       <tr>
@@ -307,7 +292,7 @@
                           [tabla]="tablaPracticas"
                           columna="porcentaje"
                         >
-                          % que paga la OS
+                          Cubre
                         </th>
                         <th
                           scope="col"
@@ -316,7 +301,7 @@
                           [tabla]="tablaPracticas"
                           columna="paga"
                         >
-                          Monto que paga la OS
+                          Paga la OS
                         </th>
                         <th
                           scope="col"
@@ -327,8 +312,7 @@
                         >
                           Coseguro
                         </th>
-                        <th scope="col">Regla aplicada</th>
-                        <th scope="col">Vigencia</th>
+                        <th scope="col">Regla</th>
                         <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
                       </tr>
                     </thead>
@@ -353,14 +337,14 @@
                           </td>
                           <td>
                             <span
-                              class="marca-estado"
+                              class="marca-estado coberturas__regla"
+                              [attr.title]="practica.reglaAplicada"
                               [class.marca-estado--info]="conCobertura(practica)"
                               [class.marca-estado--suspendida]="!conCobertura(practica)"
                             >
                               {{ practica.reglaAplicada }}
                             </span>
-                          </td>
-                          <td>
+                            <!-- La vigencia de la regla, junto a la regla: una columna menos (02/12/2026). -->
                             @if (vigenciaDePractica(practica); as vigencia) {
                               <span
                                 class="vigencia"
@@ -374,8 +358,6 @@
                               >
                                 <app-icono nombre="calendario" />
                               </span>
-                            } @else {
-                              <span aria-label="Sin regla">—</span>
                             }
                           </td>
                           <td class="coberturas__accion">
@@ -508,8 +490,8 @@
                           <th scope="col" appOrdenable [tabla]="tablaReglas" columna="sede">
                             Sede
                           </th>
-                          <th scope="col" class="importe">% que paga la OS</th>
-                          <th scope="col" class="importe">Monto que paga la OS</th>
+                          <th scope="col" class="importe">Cubre</th>
+                          <th scope="col" class="importe">Paga la OS</th>
                           <th scope="col" appOrdenable [tabla]="tablaReglas" columna="vigencia">
                             Vigencia
                           </th>
