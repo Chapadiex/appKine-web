@@ -55,21 +55,61 @@
   font-size: var(--tipo-sm);
 }
 
+/* Importe con el "$" adentro del mismo recuadro: un solo control a la vista, borde 3:1 y anillo
+   de foco en el recuadro (el input no dibuja el suyo). */
 .aranceles__importe {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: var(--esp-2);
+  height: 2rem;
+  padding-inline: var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+}
+
+.aranceles__importe:focus-within {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
 }
 
 .aranceles__importe input {
-  width: 8rem;
+  width: 7rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.aranceles__importe input:focus,
+.aranceles__importe input:focus-visible {
+  outline: none;
 }
 
 .aranceles__lista {
   max-height: calc(100dvh - 22rem);
   min-height: 16rem;
   overflow-y: auto;
+}
+
+/* Filas compactas: 93 prácticas se recorren mejor con más renglones a la vista. */
+.aranceles__lista .tabla th,
+.aranceles__lista .tabla td {
+  padding-block: var(--esp-3);
+}
+
+.aranceles__lista .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.aranceles__elegir,
+.aranceles__lista td:first-child {
+  width: 2.5rem;
 }
 
 .aranceles__lista thead th {
@@ -92,6 +132,7 @@
 
 .aranceles__codigo {
   display: block;
+  line-height: 1.2;
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }

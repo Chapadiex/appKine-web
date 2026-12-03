@@ -103,10 +103,12 @@
           </caption>
           <thead>
             <tr>
-              <th scope="col"><span class="visualmente-oculto">Elegida</span></th>
+              <th scope="col" class="aranceles__elegir">
+                <span class="visualmente-oculto">Elegida</span>
+              </th>
               <th scope="col">Práctica</th>
               <th scope="col" class="numero">Arancel actual</th>
-              <th scope="col">Arancel nuevo</th>
+              <th scope="col" class="numero">Arancel nuevo</th>
             </tr>
           </thead>
           <tbody>
@@ -127,7 +129,7 @@
                 <td class="numero" [class.aranceles__sin]="practica.arancel === null">
                   {{ pesos(practica.arancel) }}
                 </td>
-                <td>
+                <td class="numero">
                   <div class="aranceles__importe">
                     <span aria-hidden="true">$</span>
                     <label class="visualmente-oculto" [for]="'arancel-' + practica.id">
