@@ -11,23 +11,15 @@
 
 <section class="tarjeta tarjeta--tabla" aria-label="Financiadores del catálogo">
   <!--
-    Toolbar de la tabla (UX-14): la busqueda, el boton que la aplica, el tipo detras del embudo y
-    el conteo en la misma fila. La busqueda va con el submit (Enter o "Buscar"), no con cada tecla.
+    Toolbar de la tabla: sólo el buscador y el conteo (02/12/2026). El catálogo llega entero, así
+    que filtra en pantalla mientras se escribe, sin botón ni filtro de tipo.
   -->
   <app-filtros
-    [activos]="filtrosAvanzadosActivos()"
     [resultados]="estado().tipo === 'listo' ? tabla.total() : null"
     [unidad]="['financiador', 'financiadores']"
-    limpiable
-    (limpiar)="limpiarFiltros()"
+    sinAvanzados
   >
-    <form
-      id="catalogo-buscar"
-      class="campo"
-      filtro-principal
-      aria-label="Buscar en el catálogo"
-      (submit)="$event.preventDefault(); cargar()"
-    >
+    <div class="campo" filtro-principal>
       <label class="visualmente-oculto" for="catalogo-busqueda">Nombre, código o CUIT</label>
       <div class="campo-busqueda">
         <app-icono class="campo-busqueda__icono" nombre="buscar" />
@@ -40,22 +32,6 @@
           (input)="busqueda.set($any($event.target).value)"
         />
       </div>
-    </form>
-    <button type="submit" form="catalogo-buscar" class="boton boton--secundario" filtro-frecuente>
-      Buscar
-    </button>
-    <div class="campo">
-      <label for="catalogo-tipo">Tipo</label>
-      <select
-        id="catalogo-tipo"
-        [value]="filtroTipo()"
-        (change)="filtroTipo.set($any($event.target).value)"
-      >
-        <option value="">Todos</option>
-        @for (tipo of tipos; track tipo.valor) {
-          <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
-        }
-      </select>
     </div>
   </app-filtros>
 
@@ -82,7 +58,7 @@
         </app-alerta>
       }
       @case ('listo') {
-        @if (entradas().length === 0 && !hayFiltrosAplicados()) {
+        @if (todas().length === 0) {
           <app-estado-vacio
             titulo="El catálogo todavía no tiene financiadores"
             texto="Cuando la plataforma cargue obras sociales, prepagas o ART, vas a poder agregarlas al centro desde acá."

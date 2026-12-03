@@ -7,9 +7,9 @@ import { CatalogoFinanciadorResponse } from '../../../../api/generated/model/cat
 import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
-import { ContractingApi, FiltroTipo } from '../../services/contracting-api';
+import { ContractingApi } from '../../services/contracting-api';
 import { traducirErrorContracting } from '../../models/contracting-errors';
-import { TIPOS_DE_FINANCIADOR, etiquetaDeTipo } from '../../models/etiquetas-de-contracting';
+import { etiquetaDeTipo } from '../../models/etiquetas-de-contracting';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
@@ -71,19 +71,10 @@ export class CatalogoDeFinanciadoresPage {
   private readonly permisos = inject(PermissionsStore);
   private readonly tenantContext = inject(TenantContextStore);
 
-  protected readonly tipos = TIPOS_DE_FINANCIADOR;
   protected readonly etiquetaDeTipo = etiquetaDeTipo;
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   protected readonly busqueda = signal('');
-  protected readonly filtroTipo = signal<FiltroTipo | ''>('');
-  /** Filtros avanzados (detras del embudo) fuera de su valor por defecto. */
-  protected readonly filtrosAvanzadosActivos = computed(() => Number(this.filtroTipo() !== ''));
-  /**
-   * Si el listado mostrado salio de una busqueda o un tipo. La busqueda se aplica con el submit,
-   * asi que no alcanza con mirar lo tipeado: un vacio con filtros aplicados ofrece limpiarlos.
-   */
-  protected readonly hayFiltrosAplicados = signal(false);
   /** Id de la entrada con una adopcion en vuelo, o `null`. */
   protected readonly adoptando = signal<number | null>(null);
   /** Entradas marcadas para agregar juntas. Solo entran las que el centro todavia no tiene. */
@@ -96,9 +87,22 @@ export class CatalogoDeFinanciadoresPage {
   private pedidoDeListado: Subscription | null = null;
 
   protected readonly puedeAdoptar = computed(() => this.permisos.tiene(PERMISO_CONVENIO_MANAGE));
-  protected readonly entradas = computed(() => {
+  /** Todo el catálogo, como llegó. */
+  protected readonly todas = computed(() => {
     const actual = this.estado();
     return actual.tipo === 'listo' ? actual.entradas : [];
+  });
+  /** Lo que se ve: filtrado en pantalla por nombre, código o CUIT mientras se escribe. */
+  protected readonly entradas = computed(() => {
+    const texto = this.busqueda().trim().toLocaleLowerCase('es');
+    if (texto === '') {
+      return this.todas();
+    }
+    return this.todas().filter((entrada) =>
+      [entrada.nombre, entrada.codigo, entrada.cuit, entrada.observaciones].some((valor) =>
+        (valor ?? '').toLocaleLowerCase('es').includes(texto),
+      ),
+    );
   });
 
   /** Orden y paginado de la lista completa (plan Â§3.4): el catalogo llega entero. */
@@ -149,36 +153,28 @@ export class CatalogoDeFinanciadoresPage {
 
   protected cargar(): void {
     this.estado.set({ tipo: 'cargando' });
-    const q = this.busqueda().trim();
-    const tipo = this.filtroTipo();
-    this.hayFiltrosAplicados.set(q !== '' || tipo !== '');
     this.pedidoDeListado?.unsubscribe();
-    this.pedidoDeListado = this.api
-      .listarCatalogo({ q: q === '' ? undefined : q, tipo: tipo === '' ? undefined : tipo })
-      .subscribe({
-        next: (entradas) => {
-          this.estado.set({ tipo: 'listo', entradas });
-          // Lo ya agregado (o lo que dejo de listarse) sale de la seleccion.
-          const seleccionables = new Set(
-            entradas.filter((e) => !e.financiadorAdoptadoId).map((e) => e.id),
-          );
-          this.seleccionados.update(
-            (actual) => new Set([...actual].filter((id) => seleccionables.has(id))),
-          );
-        },
-        error: (error: unknown) =>
-          this.estado.set({
-            tipo: 'error',
-            mensaje: traducirErrorContracting(error, 'financiador').mensaje,
-          }),
-      });
+    this.pedidoDeListado = this.api.listarCatalogo({}).subscribe({
+      next: (entradas) => {
+        this.estado.set({ tipo: 'listo', entradas });
+        // Lo ya agregado (o lo que dejo de listarse) sale de la seleccion.
+        const seleccionables = new Set(
+          entradas.filter((e) => !e.financiadorAdoptadoId).map((e) => e.id),
+        );
+        this.seleccionados.update(
+          (actual) => new Set([...actual].filter((id) => seleccionables.has(id))),
+        );
+      },
+      error: (error: unknown) =>
+        this.estado.set({
+          tipo: 'error',
+          mensaje: traducirErrorContracting(error, 'financiador').mensaje,
+        }),
+    });
   }
 
-  /** Vuelve la busqueda y el tipo a su valor por defecto y relee el catalogo entero. */
   protected limpiarFiltros(): void {
     this.busqueda.set('');
-    this.filtroTipo.set('');
-    this.cargar();
   }
 
   protected abrir(entrada: CatalogoFinanciadorResponse): void {
