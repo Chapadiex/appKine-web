@@ -79,6 +79,17 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    // Aranceles en lote (02/12/2026): todas las prácticas del catálogo con su arancel.
+    path: 'coberturas/aranceles',
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_MANAGE)],
+    loadComponent: () =>
+      import('./pages/carga-de-aranceles/carga-de-aranceles-page').then(
+        (m) => m.CargaDeArancelesPage,
+      ),
+    title: 'AKINE - Cargar aranceles',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     // Carga masiva (02/12/2026): una obra social, sus planes y varias prácticas de una vez.
     path: 'coberturas/carga-masiva',
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_MANAGE)],

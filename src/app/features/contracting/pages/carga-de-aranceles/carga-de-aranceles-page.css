@@ -1,0 +1,113 @@
+/*
+ * Carga de aranceles en lote (02/12/2026): buscador y filtro arriba, una franja para aplicar el
+ * mismo arancel a las elegidas y la tabla de todas las prácticas con su arancel nuevo.
+ */
+
+:host {
+  display: block;
+}
+
+.aranceles {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-4);
+  margin-bottom: 0;
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.aranceles__barra,
+.aranceles__lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+}
+
+.aranceles__buscar {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+.aranceles__conteo {
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.aranceles__lote {
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-fondo);
+}
+
+.aranceles__todas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.aranceles__rotulo {
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.aranceles__importe {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.aranceles__importe input {
+  width: 8rem;
+  text-align: right;
+}
+
+.aranceles__lista {
+  max-height: calc(100dvh - 22rem);
+  min-height: 16rem;
+  overflow-y: auto;
+}
+
+.aranceles__lista thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-superficie);
+}
+
+.aranceles__lista select {
+  width: 15rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aranceles__fila--elegida > td {
+  background: var(--color-seleccion);
+}
+
+.aranceles__codigo {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.aranceles__sin {
+  color: var(--color-texto-suave);
+}
+
+.aranceles__errores {
+  max-height: 10rem;
+  margin: 0;
+  padding-left: var(--esp-5);
+  overflow-y: auto;
+}
+
+.aranceles__acciones {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -25,13 +25,17 @@
       <app-icono nombre="agregar" />
       Agregar obra social
     </a>
+    <a class="boton boton--secundario" routerLink="/contratacion/coberturas/aranceles">
+      <app-icono nombre="economia" />
+      Cargar aranceles
+    </a>
     <a
       class="boton boton--secundario"
       routerLink="/contratacion/coberturas/carga-masiva"
       [queryParams]="financiador() ? { financiador: financiador()!.id } : {}"
     >
       <app-icono nombre="agregar" />
-      Carga masiva
+      Reglas en lote
     </a>
     <button
       type="button"
