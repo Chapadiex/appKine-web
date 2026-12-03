@@ -33,8 +33,8 @@ import { PERMISO_CONVENIO_READ } from '../../core/models/permisos';
  *
  * <h2>Por que las jerarquias cuelgan de su padre y no son rutas sueltas</h2>
  *
- * <p>`financiadores/:financiadorId/planes` y `convenios/:convenioId/aranceles` siguen el
- * precedente de `ofertas/:ofertaId/habilitaciones`: un plan no existe sin su financiador y un
+ * <p>`convenios/:convenioId/aranceles` sigue el
+ * precedente de `ofertas/:ofertaId/habilitaciones`: un
  * arancel no existe sin su convenio —la vigencia del arancel tiene que estar contenida en la del
  * convenio—, asi que la URL tiene que poder compartirse con el padre puesto. Una pantalla de
  * "planes" suelta obligaria a elegir el financiador de nuevo en cada visita.
@@ -76,16 +76,6 @@ export const routes: Routes = [
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
     title: 'AKINE - Aranceles y coseguro',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
-  },
-  {
-    path: 'financiadores/:financiadorId/planes',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
-    loadComponent: () =>
-      import('./pages/planes-del-financiador/planes-del-financiador-page').then(
-        (m) => m.PlanesDelFinanciadorPage,
-      ),
-    title: 'AKINE - Planes de cobertura',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {

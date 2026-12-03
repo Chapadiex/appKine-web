@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
 import {
   AsistenteDePasos,
@@ -37,15 +37,8 @@ import {
   NOTA_PARTICULAR,
   TIPOS_DE_FINANCIADOR,
   etiquetaDeTipo,
-  importeEnPalabras,
 } from '../../models/etiquetas-de-contracting';
-import {
-  SituacionDeVigencia,
-  situacionDeVigencia,
-  ventanaEnPalabras,
-} from '../../models/vigencia-de-contracting';
-import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
-import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { PlanesDeFinanciador } from '../../components/planes-de-financiador/planes-de-financiador';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
@@ -116,6 +109,7 @@ type TipoAccion = 'editar' | 'baja';
 @Component({
   selector: 'app-financiadores-page',
   imports: [
+    PlanesDeFinanciador,
     CargaDePlanes,
     CabeceraDePagina,
     Alerta,
@@ -286,20 +280,14 @@ export class FinanciadoresPage {
   ];
   protected readonly pasoAlta = signal(1);
   private readonly carga = viewChild(CargaDePlanes);
-  private readonly diaDeLaSede = inject(DiaDeLaSede);
-
-  protected readonly importeEnPalabras = importeEnPalabras;
-  protected readonly ventanaEnPalabras = ventanaEnPalabras;
-
-  /** El financiador con los planes desplegados en la tabla. Uno a la vez. */
+  /**
+   * El financiador con los planes desplegados en la tabla. Uno a la vez. `?planes=<id>` lo abre
+   * al entrar: así vuelven los Precios de un plan y la copia recién agregada del catálogo.
+   */
   protected readonly desplegado = signal<number | null>(null);
-  protected readonly planesDesplegados = signal<EstadoDeListado<readonly PlanCoberturaResponse[]>>({
-    tipo: 'cargando',
-  });
-  protected readonly listaDePlanes = computed(() => {
-    const actual = this.planesDesplegados();
-    return actual.tipo === 'listo' ? actual.pagina : [];
-  });
+  /** El `?planes=<id>` de la URL: se abre una sola vez, al llegar el primer listado. */
+  private abrirAlEntrar: number | null =
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('planes')) || null;
   /** El nombre corto choca con una obra social vigente (el código sale de él). */
   protected readonly nombreRepetido = signal(false);
   protected readonly textoDelAlta = computed(() => {
@@ -344,11 +332,6 @@ export class FinanciadoresPage {
 
   protected cargar(): void {
     this.estado.set({ tipo: 'cargando' });
-    // Un alta o una baja pudo cambiar los planes del desplegado: se releen.
-    const abierto = this.desplegado();
-    if (abierto !== null) {
-      this.cargarPlanes(abierto);
-    }
 
     const texto = this.busqueda().trim();
     this.api
@@ -369,7 +352,29 @@ export class FinanciadoresPage {
           return;
         }
         this.estado.set({ tipo: 'listo', pagina: respuesta });
+        this.abrirElDeLaUrl();
       });
+  }
+
+  /**
+   * Despliega el financiador del `?planes=` y va a la página donde quedó. Se consume recién
+   * cuando aparece en el listado: el contexto de trabajo puede llegar después del primer pedido y
+   * reiniciar la pantalla.
+   */
+  private abrirElDeLaUrl(): void {
+    const id = this.abrirAlEntrar;
+    if (id === null) {
+      return;
+    }
+    for (let pagina = 1; pagina <= this.tabla.totalPaginas(); pagina++) {
+      this.tabla.irA(pagina);
+      if (this.tabla.visibles().some((financiador) => financiador.id === id)) {
+        this.abrirAlEntrar = null;
+        this.desplegado.set(id);
+        return;
+      }
+    }
+    this.tabla.irA(1);
   }
 
   /**
@@ -787,46 +792,9 @@ export class FinanciadoresPage {
 
   protected alternarPlanes(financiador: FinanciadorResponse): void {
     const id = financiador.id;
-    if (id === undefined) {
-      return;
+    if (id !== undefined) {
+      this.desplegado.update((actual) => (actual === id ? null : id));
     }
-    if (this.desplegado() === id) {
-      this.desplegado.set(null);
-      return;
-    }
-    this.desplegado.set(id);
-    this.cargarPlanes(id);
-  }
-
-  /** Todos los planes, también los dados de baja: la columna Situación dice cuál es cuál. */
-  protected cargarPlanes(financiadorId: number): void {
-    this.planesDesplegados.set({ tipo: 'cargando' });
-    this.api
-      .listarPlanes(financiadorId, { estado: 'TODOS', fecha: this.diaDeLaSede.hoy() })
-      .pipe(catchError(() => of(null)))
-      .subscribe((planes) => {
-        // Otra fila pudo abrirse mientras tanto: esa respuesta ya no es la que se ve.
-        if (this.desplegado() !== financiadorId) {
-          return;
-        }
-        this.planesDesplegados.set(
-          planes === null
-            ? { tipo: 'error', mensaje: '', faltaContexto: false }
-            : { tipo: 'listo', pagina: planes },
-        );
-      });
-  }
-
-  protected situacionDe(plan: PlanCoberturaResponse): SituacionDeVigencia {
-    return situacionDeVigencia(plan, this.diaDeLaSede.hoy(), 'plan');
-  }
-
-  protected requisitosDe(plan: PlanCoberturaResponse): string {
-    const requisitos = [
-      plan.requiereAutorizacion ? 'Autorización' : null,
-      plan.requiereCredencial ? 'Credencial' : null,
-    ].filter((texto) => texto !== null);
-    return requisitos.length === 0 ? 'Ninguno' : requisitos.join(' y ');
   }
 
   /** Deja la pantalla como recien entrada: sin panel, sin filtros, sin busqueda. */

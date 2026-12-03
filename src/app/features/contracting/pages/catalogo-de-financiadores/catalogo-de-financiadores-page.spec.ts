@@ -127,7 +127,9 @@ describe('CatalogoDeFinanciadoresPage', () => {
     expect(panel?.textContent).toContain('El catálogo cambió después de agregarlo');
     botonEn(panel, 'Ver sus planes en el centro')?.click();
 
-    expect(navegar).toHaveBeenCalledWith(['/contratacion', 'financiadores', 77, 'planes']);
+    expect(navegar).toHaveBeenCalledWith(['/contratacion', 'financiadores'], {
+      queryParams: { planes: 77 },
+    });
   });
 
   it('marcar varios y agregarlos juntos: una adopcion por cada uno y un solo aviso', async () => {

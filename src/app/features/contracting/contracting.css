@@ -599,3 +599,20 @@
   padding-block: var(--esp-2);
   font-size: var(--tipo-sm);
 }
+
+.planes-desplegados__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  padding-top: var(--esp-4);
+}
+
+.planes-desplegados__titulo {
+  font-weight: 600;
+}
+
+.planes-desplegados__nota {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

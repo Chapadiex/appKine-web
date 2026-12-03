@@ -225,7 +225,7 @@ export class CatalogoDeFinanciadoresPage {
   }
 
   protected irALosPlanes(copia: number): void {
-    this.router.navigate(['/contratacion', 'financiadores', copia, 'planes']);
+    this.router.navigate(['/contratacion', 'financiadores'], { queryParams: { planes: copia } });
   }
 
   /**

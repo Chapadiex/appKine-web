@@ -1,0 +1,228 @@
+@switch (estado().tipo) {
+  @case ('cargando') {
+    <p class="estado estado--cargando">Cargando los planes&hellip;</p>
+  }
+
+  @case ('error') {
+    <p class="estado">
+      No pudimos leer los planes.
+      <button type="button" class="boton boton--secundario boton--chico" (click)="cargar()">
+        Reintentar
+      </button>
+    </p>
+  }
+
+  @case ('listo') {
+    <div class="planes-desplegados__cabecera">
+      <span class="planes-desplegados__titulo">
+        {{ planes().length === 0 ? 'Todavía no tiene planes' : 'Planes' }}
+      </span>
+      @if (financiadorInactivo()) {
+        <span class="planes-desplegados__nota">Dado de baja: no admite planes nuevos.</span>
+      } @else {
+        <button
+          type="button"
+          class="boton boton--secundario boton--chico"
+          *akinePermiso="permisoManage"
+          (click)="abrirAlta()"
+        >
+          <app-icono nombre="agregar" />
+          Agregar planes
+        </button>
+      }
+    </div>
+
+    @if (planes().length > 0) {
+      <table class="tabla tabla-planes-desplegados">
+        <caption class="visualmente-oculto">
+          Planes de
+          {{
+            financiador().nombre
+          }}, con su código, vigencia, copago, requisitos, situación y acciones.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Plan</th>
+            <th scope="col">Código</th>
+            <th scope="col">Vigencia</th>
+            <th scope="col" class="importe">Copago</th>
+            <th scope="col">Requisitos</th>
+            <th scope="col">Situación</th>
+            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plan of planes(); track plan.id) {
+            @let situacionDelPlan = situacion(plan);
+            <tr
+              [class.fila--revocada]="plan.estado === 'INACTIVO'"
+              [class.fila--seleccionada]="planEnPanel()?.id === plan.id"
+            >
+              <th scope="row">
+                {{ plan.nombre }}
+                @if (plan.descripcion) {
+                  <span class="celda-secundaria">{{ plan.descripcion }}</span>
+                }
+              </th>
+              <td>{{ plan.codigo }}</td>
+              <td>{{ vigenciaCorta(plan) }}</td>
+              <td class="importe">{{ importeEnPalabras(plan.copago, plan.moneda) }}</td>
+              <td>{{ requisitosDe(plan) }}</td>
+              <td>
+                <span
+                  class="marca-estado"
+                  [class.marca-estado--activa]="situacionDelPlan.clave === 'vigente'"
+                  [class.marca-estado--revocada]="situacionDelPlan.clave === 'dada-de-baja'"
+                  [class.marca-estado--suspendida]="
+                    situacionDelPlan.clave !== 'vigente' &&
+                    situacionDelPlan.clave !== 'dada-de-baja'
+                  "
+                  >{{ situacionDelPlan.resumen }}</span
+                >
+                @if (plan.estado === 'INACTIVO' && plan.deactivationReason) {
+                  <span class="celda-secundaria">{{ plan.deactivationReason }}</span>
+                }
+              </td>
+              <td class="tabla__acciones">
+                @if (plan.estado === 'ACTIVO') {
+                  <!-- "Precios" es lo que paga la obra social por práctica, en todas las sedes. -->
+                  <app-acciones-de-fila [de]="plan.nombre ?? ''">
+                    <button
+                      principal
+                      type="button"
+                      class="boton boton--secundario boton--chico"
+                      [disabled]="abriendoPrecios() === plan.id"
+                      (click)="abrirPrecios(plan)"
+                    >
+                      Precios
+                    </button>
+                    <ng-container *akinePermiso="permisoManage">
+                      <button type="button" (click)="abrirPanel(plan, 'editar')">Editar</button>
+                      <button
+                        type="button"
+                        class="accion--peligro"
+                        (click)="abrirPanel(plan, 'baja')"
+                      >
+                        Dar de baja
+                      </button>
+                    </ng-container>
+                  </app-acciones-de-fila>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+}
+
+@if (altaAbierta()) {
+  <app-panel-lateral titulo="Nuevos planes" ancho="amplio" (cerrar)="cerrarPanel()">
+    <form class="alta-compacta" (submit)="$event.preventDefault(); enviarAlta()" novalidate>
+      @if (errorAccion(); as mensaje) {
+        <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos dar de alta los planes">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+
+      <h3 class="formulario__seccion seccion-alta seccion-alta--primera">
+        <app-icono nombre="documento" />Planes de {{ financiador().nombre }}
+        <span class="seccion-alta__nota">· el código se arma con el nombre</span>
+      </h3>
+
+      <app-carga-de-planes
+        [ocupados]="planes()"
+        textoVacio="Escribí el nombre y tocá Agregar o Enter. Podés cargar varios."
+      />
+
+      <p class="acciones">
+        <button type="submit" class="boton" [disabled]="enviando()">
+          {{ enviando() ? 'Guardando...' : textoDelAlta() }}
+        </button>
+        <button
+          type="button"
+          class="boton boton--secundario"
+          (click)="cerrarPanel()"
+          [disabled]="enviando()"
+        >
+          Cancelar
+        </button>
+      </p>
+    </form>
+  </app-panel-lateral>
+}
+
+@if (planEnPanel(); as plan) {
+  @if (panel()?.tipo === 'editar') {
+    <app-panel-lateral [titulo]="'Editar ' + plan.nombre" ancho="amplio" (cerrar)="cerrarPanel()">
+      <form [formGroup]="formularioEdicion" (ngSubmit)="enviarEdicion()" novalidate>
+        @if (errorAccion(); as mensaje) {
+          <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos guardar los cambios">
+            <p>{{ mensaje }}</p>
+            @if (hayQueRecargar()) {
+              <p class="alerta__acciones">
+                <button type="button" class="boton boton--secundario" (click)="cargar()">
+                  Recargar los planes
+                </button>
+              </p>
+            }
+          </app-alerta>
+        }
+
+        <p class="ayuda">
+          Se guarda <b>solo lo que cambies</b>. Una fecha en "hasta" <b>cierra la vigencia</b> y el
+          plan sigue activo; borrar esa fecha <b>no la saca</b>.
+        </p>
+
+        <app-campos-del-plan
+          [grupo]="formularioEdicion"
+          prefijo="editar-plan"
+          [intentos]="intentos()"
+          [codigoFijo]="plan.codigo ?? ''"
+        />
+
+        <p class="acciones">
+          <button type="submit" class="boton" [disabled]="enviando()">
+            {{ enviando() ? 'Guardando...' : 'Guardar cambios' }}
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            (click)="cerrarPanel()"
+            [disabled]="enviando()"
+          >
+            Cancelar
+          </button>
+        </p>
+      </form>
+    </app-panel-lateral>
+  }
+
+  @if (panel()?.tipo === 'baja') {
+    <app-panel-lateral [titulo]="'Dar de baja ' + plan.nombre" (cerrar)="cerrarPanel()">
+      @if (errorAccion(); as mensaje) {
+        <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos dar de baja el plan">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+      <app-confirmacion-con-motivo
+        idCampo="baja-plan-motivo"
+        [titulo]="'Dar de baja ' + plan.nombre"
+        [mostrarTitulo]="false"
+        etiqueta="Motivo de la baja"
+        ayuda="Queda registrado junto al plan y se muestra en la lista."
+        textoConfirmar="Dar de baja"
+        [enviando]="enviando()"
+        (confirmado)="enviarBaja($event)"
+        (cancelado)="cerrarPanel()"
+      >
+        <p class="ayuda">
+          Si querés que el plan deje de ofrecerse a partir de una fecha, la operación NO es esta: es
+          cerrar la vigencia desde Editar. Dar de baja es terminal y no hay reactivación. Las
+          coberturas ya firmadas siguen resolviendo con su copia congelada.
+        </p>
+      </app-confirmacion-con-motivo>
+    </app-panel-lateral>
+  }
+}

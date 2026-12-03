@@ -244,128 +244,32 @@
                       }
                     </td>
                     <td class="tabla__acciones">
-                      <!--
-                        Los planes se ven SIEMPRE, tambien los de un financiador dado de baja: sus
-                        planes conservan sus filas y hay que poder consultarlos para explicar una
-                        cobertura vieja. El enlace no lleva permiso, por lo mismo que el listado.
-                        Planes a la vista; editar y dar de baja, en el menu "⋯".
-                      -->
+                      <!-- Los planes se ven y se gestionan desplegando la fila. -->
                       @if (financiador.estado === 'ACTIVO' && puedeGestionar()) {
                         <app-acciones-de-fila [de]="financiador.nombre ?? ''">
-                          <a
+                          <button
                             principal
+                            type="button"
                             class="boton boton--secundario boton--chico"
-                            [routerLink]="['/contratacion/financiadores', financiador.id, 'planes']"
+                            (click)="abrirPanel(financiador, 'editar')"
                           >
-                            Planes
-                          </a>
-                          <ng-container *akinePermiso="permisoManage">
-                            <button type="button" (click)="abrirPanel(financiador, 'editar')">
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              class="accion--peligro"
-                              (click)="abrirPanel(financiador, 'baja')"
-                            >
-                              Dar de baja
-                            </button>
-                          </ng-container>
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            class="accion--peligro"
+                            (click)="abrirPanel(financiador, 'baja')"
+                          >
+                            Dar de baja
+                          </button>
                         </app-acciones-de-fila>
-                      } @else {
-                        <a
-                          class="boton boton--secundario boton--chico"
-                          [routerLink]="['/contratacion/financiadores', financiador.id, 'planes']"
-                        >
-                          Planes
-                        </a>
                       }
                     </td>
                   </tr>
                   @if (abierta) {
                     <tr class="fila-planes" [id]="'planes-de-' + financiador.id">
                       <td colspan="6">
-                        @switch (planesDesplegados().tipo) {
-                          @case ('cargando') {
-                            <p class="estado estado--cargando">Cargando los planes&hellip;</p>
-                          }
-                          @case ('error') {
-                            <p class="estado">
-                              No pudimos leer los planes.
-                              <button
-                                type="button"
-                                class="boton boton--secundario boton--chico"
-                                (click)="cargarPlanes(financiador.id!)"
-                              >
-                                Reintentar
-                              </button>
-                            </p>
-                          }
-                          @case ('listo') {
-                            @if (listaDePlanes().length === 0) {
-                              <p class="estado estado--vacio">
-                                Todavía no tiene planes.
-                                <a
-                                  [routerLink]="[
-                                    '/contratacion/financiadores',
-                                    financiador.id,
-                                    'planes',
-                                  ]"
-                                  >Cargarlos desde Planes</a
-                                >
-                              </p>
-                            } @else {
-                              <table class="tabla tabla-planes-desplegados">
-                                <caption class="visualmente-oculto">
-                                  Planes de
-                                  {{
-                                    financiador.nombre
-                                  }}
-                                </caption>
-                                <thead>
-                                  <tr>
-                                    <th scope="col">Plan</th>
-                                    <th scope="col">Código</th>
-                                    <th scope="col">Vigencia</th>
-                                    <th scope="col" class="importe">Copago</th>
-                                    <th scope="col">Requisitos</th>
-                                    <th scope="col">Situación</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  @for (plan of listaDePlanes(); track plan.id) {
-                                    @let situacionDelPlan = situacionDe(plan);
-                                    <tr [class.fila--revocada]="plan.estado === 'INACTIVO'">
-                                      <th scope="row">{{ plan.nombre }}</th>
-                                      <td>{{ plan.codigo }}</td>
-                                      <td>{{ ventanaEnPalabras(plan) }}</td>
-                                      <td class="importe">
-                                        {{ importeEnPalabras(plan.copago, plan.moneda) }}
-                                      </td>
-                                      <td>{{ requisitosDe(plan) }}</td>
-                                      <td>
-                                        <span
-                                          class="marca-estado"
-                                          [class.marca-estado--activa]="
-                                            situacionDelPlan.clave === 'vigente'
-                                          "
-                                          [class.marca-estado--revocada]="
-                                            situacionDelPlan.clave === 'dada-de-baja'
-                                          "
-                                          [class.marca-estado--suspendida]="
-                                            situacionDelPlan.clave !== 'vigente' &&
-                                            situacionDelPlan.clave !== 'dada-de-baja'
-                                          "
-                                          >{{ situacionDelPlan.resumen }}</span
-                                        >
-                                      </td>
-                                    </tr>
-                                  }
-                                </tbody>
-                              </table>
-                            }
-                          }
-                        }
+                        <app-planes-de-financiador [financiador]="financiador" />
                       </td>
                     </tr>
                   }

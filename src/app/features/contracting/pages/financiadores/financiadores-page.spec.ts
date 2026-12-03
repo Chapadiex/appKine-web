@@ -287,11 +287,8 @@ describe('FinanciadoresPage', () => {
     expect(inactivo.className).toContain('fila--revocada');
     expect(inactivo.textContent).toContain('Dejamos de trabajar con ellos');
     // Sus planes conservan sus filas y hay que poder consultarlos para explicar una cobertura
-    // vieja. Esconderlos no daria ningun error: dejaria un historico sin explicacion.
-    expect(
-      inactivo.querySelector('a[href="/contratacion/financiadores/11/planes"]'),
-    ).not.toBeNull();
-    // El único botón es el que despliega sus planes.
+    // vieja: la fila se sigue desplegando. El único botón es el que la despliega.
+    expect(inactivo.querySelector('.fila-desplegable__boton')).not.toBeNull();
     expect(
       [...inactivo.querySelectorAll('button:not(.fila-desplegable__boton)')].map((boton) =>
         boton.textContent?.trim(),
@@ -585,15 +582,15 @@ describe('FinanciadoresPage', () => {
     // Ningun filtro rapido dispara otra peticion: httpMock.verify() lo comprueba al terminar.
   });
 
-  it('con tres acciones, Planes queda a la vista y Editar y Dar de baja van en el menu', async () => {
+  it('Editar queda a la vista y Dar de baja va en el menu; los planes, desplegando la fila', async () => {
     const fixture = await montar();
     const fila = (fixture.nativeElement as HTMLElement).querySelector('tbody tr') as HTMLElement;
 
     const menu = fila.querySelector('app-acciones-de-fila') as HTMLElement;
     expect(menu).not.toBeNull();
-    expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).toContain('Editar');
     expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).toContain('Dar de baja');
-    expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).not.toContain('Planes');
+    expect(menu.textContent).toContain('Editar');
+    expect(fila.textContent).not.toContain('Planes');
     expect(menu.textContent).toContain('Más acciones de OSDE');
   });
 
