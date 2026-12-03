@@ -381,7 +381,7 @@
 }
 
 /* El asistente de alta de una obra social, dentro del panel lateral. */
-.alta-por-pasos .indicador-pasos {
+.alta-por-pasos > app-asistente-de-pasos {
   margin-bottom: var(--esp-6);
 }
 
@@ -437,15 +437,15 @@
 }
 
 /*
- * Fila de carga de planes, en dos renglones: arriba nombre y copago; abajo las dos casillas, la
- * vigencia y "Agregar" contra el borde derecho. Todo alineado a la base de los controles.
+ * Fila de carga de planes, en dos renglones: arriba nombre y copago; abajo las dos casillas con la
+ * vigencia al lado, y "Agregar" contra el borde derecho. Todo alineado a la base de los controles.
  */
 .alta-compacta > .fila-de-carga {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) 10rem auto;
+  grid-template-columns: auto auto 10rem minmax(0, 1fr) 9rem;
   grid-template-areas:
-    'nombre nombre nombre copago copago'
-    'aut cred . desde agregar';
+    'nombre nombre nombre nombre copago'
+    'aut cred desde . agregar';
   align-items: end;
   column-gap: var(--esp-4);
   row-gap: var(--esp-5);
@@ -466,6 +466,7 @@
 
 .fila-de-carga__agregar {
   grid-area: agregar;
+  justify-self: end;
 }
 
 .fila-de-carga > .campo {
