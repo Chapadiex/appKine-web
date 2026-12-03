@@ -176,6 +176,32 @@ describe('FinanciadoresPage', () => {
     expect(aviso?.descripcion).toContain('con 2 planes');
   });
 
+  it('el clic en la fila despliega sus planes en la misma tabla, y otro clic los oculta', async () => {
+    const fixture = await montar();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const fila = raiz.querySelector<HTMLElement>('tr.fila-desplegable');
+    fila?.querySelector('td')?.click();
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(
+        (peticion: HttpRequest<unknown>) =>
+          peticion.method === 'GET' && peticion.url === `${RUTA_FINANCIADORES}/10/planes`,
+      )
+      .flush([{ id: 1, codigo: 'PLAN_210', nombre: 'Plan 210', estado: 'ACTIVO', vigente: true }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.fila-planes')?.textContent).toContain('Plan 210');
+    expect(fila?.querySelector('.fila-desplegable__boton')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+
+    fila?.querySelector('td')?.click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('.fila-planes')).toBeNull();
+  });
+
   it('el alta no deja usar el nombre de una obra social vigente', async () => {
     const fixture = await montar();
 
@@ -265,8 +291,11 @@ describe('FinanciadoresPage', () => {
     expect(
       inactivo.querySelector('a[href="/contratacion/financiadores/11/planes"]'),
     ).not.toBeNull();
+    // El único botón es el que despliega sus planes.
     expect(
-      [...inactivo.querySelectorAll('button')].map((boton) => boton.textContent?.trim()),
+      [...inactivo.querySelectorAll('button:not(.fila-desplegable__boton)')].map((boton) =>
+        boton.textContent?.trim(),
+      ),
     ).toEqual([]);
   });
 

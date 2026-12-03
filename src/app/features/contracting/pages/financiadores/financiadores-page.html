@@ -185,12 +185,33 @@
               </thead>
               <tbody>
                 @for (financiador of tabla.visibles(); track financiador.id) {
+                  @let abierta = desplegado() === financiador.id;
+                  <!--
+                    Clic en la fila: despliega sus planes debajo, en la misma tabla (02/12/2026).
+                    Los botones y enlaces de la fila siguen haciendo lo suyo; para el teclado, el
+                    nombre es un botón con aria-expanded.
+                  -->
                   <tr
+                    class="fila-desplegable"
                     [class.fila--revocada]="financiador.estado === 'INACTIVO'"
                     [class.fila--seleccionada]="financiadorEnPanel()?.id === financiador.id"
+                    [class.fila-desplegable--abierta]="abierta"
+                    (click)="alternarDesdeFila($event, financiador)"
                   >
                     <th scope="row" class="celda-ancha">
                       <span class="celda-principal">
+                        <button
+                          type="button"
+                          class="fila-desplegable__boton"
+                          [attr.aria-expanded]="abierta"
+                          [attr.aria-controls]="'planes-de-' + financiador.id"
+                          [attr.aria-label]="
+                            (abierta ? 'Ocultar' : 'Ver') + ' los planes de ' + financiador.nombre
+                          "
+                          (click)="alternarPlanes(financiador)"
+                        >
+                          <app-icono [nombre]="abierta ? 'flecha-abajo' : 'chevron-derecha'" />
+                        </button>
                         {{ financiador.nombre }}
                         @if (financiador.catalogoId) {
                           <!-- Informativo: la copia es del centro y el catalogo no la cambia. -->
@@ -261,6 +282,93 @@
                       }
                     </td>
                   </tr>
+                  @if (abierta) {
+                    <tr class="fila-planes" [id]="'planes-de-' + financiador.id">
+                      <td colspan="6">
+                        @switch (planesDesplegados().tipo) {
+                          @case ('cargando') {
+                            <p class="estado estado--cargando">Cargando los planes&hellip;</p>
+                          }
+                          @case ('error') {
+                            <p class="estado">
+                              No pudimos leer los planes.
+                              <button
+                                type="button"
+                                class="boton boton--secundario boton--chico"
+                                (click)="cargarPlanes(financiador.id!)"
+                              >
+                                Reintentar
+                              </button>
+                            </p>
+                          }
+                          @case ('listo') {
+                            @if (listaDePlanes().length === 0) {
+                              <p class="estado estado--vacio">
+                                Todavía no tiene planes.
+                                <a
+                                  [routerLink]="[
+                                    '/contratacion/financiadores',
+                                    financiador.id,
+                                    'planes',
+                                  ]"
+                                  >Cargarlos desde Planes</a
+                                >
+                              </p>
+                            } @else {
+                              <table class="tabla tabla-planes-desplegados">
+                                <caption class="visualmente-oculto">
+                                  Planes de
+                                  {{
+                                    financiador.nombre
+                                  }}
+                                </caption>
+                                <thead>
+                                  <tr>
+                                    <th scope="col">Plan</th>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Vigencia</th>
+                                    <th scope="col" class="importe">Copago</th>
+                                    <th scope="col">Requisitos</th>
+                                    <th scope="col">Situación</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (plan of listaDePlanes(); track plan.id) {
+                                    @let situacionDelPlan = situacionDe(plan);
+                                    <tr [class.fila--revocada]="plan.estado === 'INACTIVO'">
+                                      <th scope="row">{{ plan.nombre }}</th>
+                                      <td>{{ plan.codigo }}</td>
+                                      <td>{{ ventanaEnPalabras(plan) }}</td>
+                                      <td class="importe">
+                                        {{ importeEnPalabras(plan.copago, plan.moneda) }}
+                                      </td>
+                                      <td>{{ requisitosDe(plan) }}</td>
+                                      <td>
+                                        <span
+                                          class="marca-estado"
+                                          [class.marca-estado--activa]="
+                                            situacionDelPlan.clave === 'vigente'
+                                          "
+                                          [class.marca-estado--revocada]="
+                                            situacionDelPlan.clave === 'dada-de-baja'
+                                          "
+                                          [class.marca-estado--suspendida]="
+                                            situacionDelPlan.clave !== 'vigente' &&
+                                            situacionDelPlan.clave !== 'dada-de-baja'
+                                          "
+                                          >{{ situacionDelPlan.resumen }}</span
+                                        >
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            }
+                          }
+                        }
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>

@@ -537,3 +537,65 @@
 .fila-de-carga > .requisito[for$='credencial'] {
   grid-area: cred;
 }
+
+/* Fila de financiador que despliega sus planes debajo, en la misma tabla (02/12/2026). */
+.fila-desplegable {
+  cursor: pointer;
+}
+
+.fila-desplegable__boton {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-inline-end: var(--esp-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: none;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.fila-desplegable__boton:hover {
+  color: var(--color-texto);
+  background: var(--color-superficie-sutil);
+}
+
+/* La fila abierta se marca entera, con una barra del acento que sigue por sus planes. */
+.fila-desplegable--abierta > :is(th, td) {
+  background: var(--color-seleccion);
+  border-bottom-color: transparent;
+}
+
+.fila-desplegable--abierta > :first-child,
+.fila-planes > td {
+  box-shadow: inset 3px 0 0 var(--color-acento);
+}
+
+.fila-desplegable--abierta .fila-desplegable__boton {
+  color: var(--color-acento);
+}
+
+.fila-planes > td {
+  padding: 0 var(--esp-5) var(--esp-5) var(--esp-9);
+  background: var(--color-seleccion);
+}
+
+.fila-planes .estado {
+  margin: 0;
+  padding-block: var(--esp-4);
+}
+
+.tabla-planes-desplegados {
+  margin-top: var(--esp-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.tabla-planes-desplegados :is(th, td) {
+  padding-block: var(--esp-2);
+  font-size: var(--tipo-sm);
+}

@@ -37,7 +37,15 @@ import {
   NOTA_PARTICULAR,
   TIPOS_DE_FINANCIADOR,
   etiquetaDeTipo,
+  importeEnPalabras,
 } from '../../models/etiquetas-de-contracting';
+import {
+  SituacionDeVigencia,
+  situacionDeVigencia,
+  ventanaEnPalabras,
+} from '../../models/vigencia-de-contracting';
+import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
@@ -278,6 +286,20 @@ export class FinanciadoresPage {
   ];
   protected readonly pasoAlta = signal(1);
   private readonly carga = viewChild(CargaDePlanes);
+  private readonly diaDeLaSede = inject(DiaDeLaSede);
+
+  protected readonly importeEnPalabras = importeEnPalabras;
+  protected readonly ventanaEnPalabras = ventanaEnPalabras;
+
+  /** El financiador con los planes desplegados en la tabla. Uno a la vez. */
+  protected readonly desplegado = signal<number | null>(null);
+  protected readonly planesDesplegados = signal<EstadoDeListado<readonly PlanCoberturaResponse[]>>({
+    tipo: 'cargando',
+  });
+  protected readonly listaDePlanes = computed(() => {
+    const actual = this.planesDesplegados();
+    return actual.tipo === 'listo' ? actual.pagina : [];
+  });
   /** El nombre corto choca con una obra social vigente (el código sale de él). */
   protected readonly nombreRepetido = signal(false);
   protected readonly textoDelAlta = computed(() => {
@@ -322,6 +344,11 @@ export class FinanciadoresPage {
 
   protected cargar(): void {
     this.estado.set({ tipo: 'cargando' });
+    // Un alta o una baja pudo cambiar los planes del desplegado: se releen.
+    const abierto = this.desplegado();
+    if (abierto !== null) {
+      this.cargarPlanes(abierto);
+    }
 
     const texto = this.busqueda().trim();
     this.api
@@ -750,9 +777,62 @@ export class FinanciadoresPage {
     this.causaAccion.set(null);
   }
 
+  /** Clic en cualquier lugar de la fila, salvo sus botones y enlaces, que hacen lo suyo. */
+  protected alternarDesdeFila(evento: MouseEvent, financiador: FinanciadorResponse): void {
+    if ((evento.target as HTMLElement).closest('a, button, input, select, [role="menu"]')) {
+      return;
+    }
+    this.alternarPlanes(financiador);
+  }
+
+  protected alternarPlanes(financiador: FinanciadorResponse): void {
+    const id = financiador.id;
+    if (id === undefined) {
+      return;
+    }
+    if (this.desplegado() === id) {
+      this.desplegado.set(null);
+      return;
+    }
+    this.desplegado.set(id);
+    this.cargarPlanes(id);
+  }
+
+  /** Todos los planes, también los dados de baja: la columna Situación dice cuál es cuál. */
+  protected cargarPlanes(financiadorId: number): void {
+    this.planesDesplegados.set({ tipo: 'cargando' });
+    this.api
+      .listarPlanes(financiadorId, { estado: 'TODOS', fecha: this.diaDeLaSede.hoy() })
+      .pipe(catchError(() => of(null)))
+      .subscribe((planes) => {
+        // Otra fila pudo abrirse mientras tanto: esa respuesta ya no es la que se ve.
+        if (this.desplegado() !== financiadorId) {
+          return;
+        }
+        this.planesDesplegados.set(
+          planes === null
+            ? { tipo: 'error', mensaje: '', faltaContexto: false }
+            : { tipo: 'listo', pagina: planes },
+        );
+      });
+  }
+
+  protected situacionDe(plan: PlanCoberturaResponse): SituacionDeVigencia {
+    return situacionDeVigencia(plan, this.diaDeLaSede.hoy(), 'plan');
+  }
+
+  protected requisitosDe(plan: PlanCoberturaResponse): string {
+    const requisitos = [
+      plan.requiereAutorizacion ? 'Autorización' : null,
+      plan.requiereCredencial ? 'Credencial' : null,
+    ].filter((texto) => texto !== null);
+    return requisitos.length === 0 ? 'Ninguno' : requisitos.join(' y ');
+  }
+
   /** Deja la pantalla como recien entrada: sin panel, sin filtros, sin busqueda. */
   private reiniciar(): void {
     this.cerrarPanel();
+    this.desplegado.set(null);
     this.filtroRapido.set('ACTIVO');
     this.filtroTipo.set(null);
     this.busqueda.set('');
