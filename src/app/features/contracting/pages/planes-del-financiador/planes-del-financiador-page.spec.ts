@@ -144,28 +144,44 @@ describe('PlanesDelFinanciadorPage', () => {
     expect((filas[0] as HTMLElement).textContent).toContain('ARS 1500.00');
   });
 
-  it('el copago del alta viaja siempre en pesos: la moneda no se pregunta', async () => {
+  it('el alta carga varios planes y los crea de a uno, en orden, con el código del nombre', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta un plan');
-    escribir(fixture, '#alta-plan-codigo', '450');
-    escribir(fixture, '#alta-plan-nombre', 'Plan 450');
-    escribir(fixture, '#alta-plan-copago', '2000');
+    escribir(fixture, '#alta-planes-desde', '2026-01-01');
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Plan 450');
+    escribir(fixture, '#alta-plan-nuevo-copago', '2000');
+    marcar(fixture, '#alta-plan-nuevo-autorizacion');
+    abrir(fixture, 'Agregar');
+    // El segundo queda escrito y sin agregar: "Dar de alta" lo cuenta igual.
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Familiar Básico');
     expect((fixture.nativeElement as HTMLElement).querySelector('#alta-plan-moneda')).toBeNull();
     enviar(fixture, '.panel-lateral form');
 
-    const alta = httpMock.expectOne(
-      (peticion: HttpRequest<unknown>) => peticion.method === 'POST' && peticion.url === PLANES,
+    const esAlta = (peticion: HttpRequest<unknown>) =>
+      peticion.method === 'POST' && peticion.url === PLANES;
+    const primero = httpMock.expectOne(esAlta);
+    expect(primero.request.body).toEqual({
+      codigo: 'PLAN_450',
+      nombre: 'Plan 450',
+      vigenciaDesde: '2026-01-01',
+      copago: 2000,
+      moneda: 'ARS',
+      requiereAutorizacion: true,
+      requiereCredencial: false,
+    });
+    primero.flush({ ...VIGENTE, id: 102 });
+    const segundo = httpMock.expectOne(esAlta);
+    expect(segundo.request.body).toEqual(
+      expect.objectContaining({ codigo: 'FAMILIAR_BASICO', nombre: 'Familiar Básico' }),
     );
-    const cuerpo = alta.request.body as Record<string, unknown>;
-    expect(cuerpo['copago']).toBe(2000);
-    expect(cuerpo['moneda']).toBe('ARS');
-    expect(cuerpo['codigo']).toBe('450');
-
-    alta.flush({ ...VIGENTE, id: 102 });
+    segundo.flush({ ...VIGENTE, id: 103 });
     httpMock.expectOne(esListado()).flush([VIGENTE, VIGENCIA_CERRADA]);
     await fixture.whenStable();
     fixture.detectChanges();
+
+    const [aviso] = TestBed.inject(AvisosStore).avisos();
+    expect(aviso?.titulo).toBe('Planes dados de alta');
   });
 
   it('un financiador dado de baja no ofrece dar de alta, y explica por que', async () => {
@@ -210,57 +226,22 @@ describe('PlanesDelFinanciadorPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
   });
 
-  it('el alta manda todos los campos cuando estan completos', async () => {
-    // La contracara del caso del copago: cada opcional tiene sus dos ramas —viaja o no viaja— y
-    // solo se ejercitaba la de omitir.
+  it('el alta no deja repetir un plan existente ni mandar la tabla vacía', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta un plan');
-    escribir(fixture, '#alta-plan-codigo', '450');
-    escribir(fixture, '#alta-plan-nombre', 'Plan 450');
-    escribir(fixture, '#alta-plan-descripcion', 'Plan superior');
-    escribir(fixture, '#alta-plan-desde', '2026-01-01');
-    escribir(fixture, '#alta-plan-hasta', '2026-12-31');
-    escribir(fixture, '#alta-plan-copago', '1200');
-    marcar(fixture, '#alta-plan-autorizacion');
-    marcar(fixture, '#alta-plan-credencial');
     enviar(fixture, '.panel-lateral form');
+    let texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Agregá al menos un plan');
 
-    const alta = httpMock.expectOne(
-      (peticion: HttpRequest<unknown>) => peticion.method === 'POST' && peticion.url === PLANES,
-    );
-    expect(alta.request.body).toEqual({
-      codigo: '450',
-      nombre: 'Plan 450',
-      descripcion: 'Plan superior',
-      vigenciaDesde: '2026-01-01',
-      vigenciaHasta: '2026-12-31',
-      copago: 1200,
-      moneda: 'ARS',
-      requiereAutorizacion: true,
-      requiereCredencial: true,
-    });
-
-    alta.flush({ ...VIGENTE, id: 102 });
-    httpMock.expectOne(esListado()).flush([VIGENTE, VIGENCIA_CERRADA]);
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Plan dado de alta');
-    expect(aviso?.descripcion).toContain('activo pero todavía sin vigencia');
-  });
-
-  it('el alta sin los obligatorios no manda nada', async () => {
-    const fixture = await montar();
-
-    abrir(fixture, 'Dar de alta un plan');
-    // `vigenciaDesde` arranca en hoy, asi que lo que falta es codigo y nombre.
+    // "plan 210" es el nombre de un plan que ya existe, sin importar mayúsculas.
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'plan 210');
+    abrir(fixture, 'Agregar');
+    texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Ya hay un plan con ese nombre');
     enviar(fixture, '.panel-lateral form');
 
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('Obligatorio.');
   });
 
   it('la edicion manda todo lo que cambio, incluido el par copago y moneda', async () => {

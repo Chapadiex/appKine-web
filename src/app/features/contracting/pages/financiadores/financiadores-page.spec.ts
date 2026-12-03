@@ -187,9 +187,12 @@ describe('FinanciadoresPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Ya hay una obra social con ese nombre',
     );
+    // Sigue en el primer paso: la carga de planes está montada pero oculta.
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('#alta-plan-nuevo-nombre'),
-    ).toBeNull();
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('app-carga-de-planes')
+        ?.hasAttribute('hidden'),
+    ).toBe(true);
   });
 
   it('la edicion NO manda el código, y el campo ni siquiera se puede tipear', async () => {

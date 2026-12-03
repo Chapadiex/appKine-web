@@ -1,18 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 
-import { CreatePlanCoberturaRequest } from '../../../../api/generated/model/create-plan-cobertura-request';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
-import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 
-/** Los campos que un plan tiene en el alta y en la edición. */
+/** Los campos editables de un plan: todos menos el código, que es inmutable. */
 interface CamposEditables {
   nombre: FormControl<string>;
   descripcion: FormControl<string>;
@@ -24,76 +15,12 @@ interface CamposEditables {
   requiereCredencial: FormControl<boolean>;
 }
 
-/** La edición: sin código, que es inmutable. */
+/** La edición de un plan. */
 export type FormularioDeEdicionDePlan = FormGroup<CamposEditables>;
-/** El alta: con código. */
-export type FormularioDePlan = FormGroup<CamposEditables & { codigo: FormControl<string> }>;
-
-/** Formulario del alta de un plan: código, nombre y fecha de inicio obligatorios. */
-export function formularioDeAltaDePlan(fb: FormBuilder): FormularioDePlan {
-  return fb.nonNullable.group({
-    codigo: ['', [textoRequerido]],
-    nombre: ['', [textoRequerido]],
-    descripcion: [''],
-    vigenciaDesde: ['', [Validators.required]],
-    vigenciaHasta: [''],
-    copago: [''],
-    moneda: [''],
-    requiereAutorizacion: [false],
-    requiereCredencial: [false],
-  });
-}
-
-/**
- * Deja el alta vacía con la vigencia desde hoy: el caso abrumadoramente más frecuente es un plan
- * que empieza a ofrecerse ya.
- */
-export function reiniciarAltaDePlan(grupo: FormularioDePlan, hoy: string): void {
-  grupo.reset({
-    codigo: '',
-    nombre: '',
-    descripcion: '',
-    vigenciaDesde: hoy,
-    vigenciaHasta: '',
-    copago: '',
-    moneda: MONEDA_DEL_COPAGO,
-    requiereAutorizacion: false,
-    requiereCredencial: false,
-  });
-}
-
-/** Moneda del copago: los centros cobran en pesos, así que no se pregunta (02/12/2026). */
-export const MONEDA_DEL_COPAGO = 'ARS';
-
-/** Arma el cuerpo del alta de un plan. Con copago, la moneda es siempre pesos. */
-export function cuerpoDelPlan(grupo: FormularioDePlan): CreatePlanCoberturaRequest {
-  const valores = grupo.getRawValue();
-  const copago = numeroDeclarado(valores.copago);
-  const cuerpo: CreatePlanCoberturaRequest = {
-    codigo: valores.codigo.trim(),
-    nombre: valores.nombre.trim(),
-    vigenciaDesde: valores.vigenciaDesde,
-    requiereAutorizacion: valores.requiereAutorizacion,
-    requiereCredencial: valores.requiereCredencial,
-  };
-  const descripcion = valores.descripcion.trim();
-  if (descripcion !== '') {
-    cuerpo.descripcion = descripcion;
-  }
-  if (valores.vigenciaHasta !== '') {
-    cuerpo.vigenciaHasta = valores.vigenciaHasta;
-  }
-  if (copago !== null) {
-    cuerpo.copago = copago;
-    cuerpo.moneda = MONEDA_DEL_COPAGO;
-  }
-  return cuerpo;
-}
 
 /**
  * Los campos de un plan, en secciones con ícono (02/12/2026): datos, vigencia, copago y requisitos
- * como casillas. Lo usan el alta y la edición del plan y el segundo paso del alta de una obra
- * social, para que se vean igual en los tres.
+ * como casillas. Es la edición de un plan; el alta de varios planes va por `app-carga-de-planes`.
  *
  * <p>Trae su propia grilla de 12 (`.grilla-campos`): un host con `display: contents` no cuenta
  * para el selector `form > .campo` de la grilla global. Los controles se enlazan con
@@ -114,28 +41,10 @@ export function cuerpoDelPlan(grupo: FormularioDePlan): CreatePlanCoberturaReque
         <app-icono nombre="documento" />Datos del plan
       </h3>
 
-      @if (codigoDe(g); as codigo) {
-        <div class="campo campo--2">
-          <label [for]="p + '-codigo'">Código <span class="rotulo-nota">(fijo)</span></label>
-          <input
-            [id]="p + '-codigo'"
-            type="text"
-            [formControl]="codigo"
-            autocomplete="off"
-            title="No se puede cambiar después"
-            [attr.aria-invalid]="conError(codigo) ? 'true' : null"
-            [attr.aria-describedby]="conError(codigo) ? p + '-codigo-error' : null"
-          />
-          @if (conError(codigo)) {
-            <p class="campo__error" [id]="p + '-codigo-error'" role="alert">Obligatorio.</p>
-          }
-        </div>
-      } @else {
-        <div class="campo campo--2">
-          <label [for]="p + '-codigo'">Código</label>
-          <input [id]="p + '-codigo'" type="text" [value]="codigoFijo()" disabled />
-        </div>
-      }
+      <div class="campo campo--2">
+        <label [for]="p + '-codigo'">Código</label>
+        <input [id]="p + '-codigo'" type="text" [value]="codigoFijo()" disabled />
+      </div>
 
       <div class="campo campo--4">
         <label [for]="p + '-nombre'">Nombre</label>
@@ -233,19 +142,13 @@ export function cuerpoDelPlan(grupo: FormularioDePlan): CreatePlanCoberturaReque
   `,
 })
 export class CamposDelPlan {
-  readonly grupo = input.required<FormularioDePlan | FormularioDeEdicionDePlan>();
-  /** Prefijo de los `id`: `alta-plan`, `editar-plan`. */
+  readonly grupo = input.required<FormularioDeEdicionDePlan>();
+  /** Prefijo de los `id`: `editar-plan`. */
   readonly prefijo = input.required<string>();
   /** Veces que se intentó guardar: con uno o más, los errores se ven aunque no se haya tocado. */
   readonly intentos = input(0);
-  /** En la edición el código no está en el formulario: se muestra deshabilitado. */
+  /** El código no se edita: se muestra deshabilitado. */
   readonly codigoFijo = input('');
-
-  protected codigoDe(
-    grupo: FormularioDePlan | FormularioDeEdicionDePlan,
-  ): FormControl<string> | null {
-    return 'codigo' in grupo.controls ? grupo.controls.codigo : null;
-  }
 
   protected conError(control: FormControl<string>): boolean {
     return control.invalid && (control.touched || this.intentos() > 0);

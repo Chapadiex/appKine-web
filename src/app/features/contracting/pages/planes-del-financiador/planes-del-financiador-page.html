@@ -313,20 +313,28 @@
   una tarjeta arriba del listado y la edicion en una fila de la tabla, que partia el listado.
 -->
 @if (altaAbierta()) {
-  <app-panel-lateral titulo="Nuevo plan" ancho="amplio" (cerrar)="cerrarPanel()">
-    <form [formGroup]="formularioAlta" (ngSubmit)="enviarAlta()" novalidate>
+  <app-panel-lateral titulo="Nuevos planes" ancho="amplio" (cerrar)="cerrarPanel()">
+    <form class="alta-compacta" (submit)="$event.preventDefault(); enviarAlta()" novalidate>
       <!-- Error general del alta: arriba del formulario, a la vista mientras se corrige. -->
       @if (errorAccion(); as mensaje) {
-        <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos dar de alta el plan">
+        <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos dar de alta los planes">
           <p>{{ mensaje }}</p>
         </app-alerta>
       }
 
-      <app-campos-del-plan [grupo]="formularioAlta" prefijo="alta-plan" [intentos]="intentos()" />
+      <h3 class="formulario__seccion seccion-alta seccion-alta--primera">
+        <app-icono nombre="documento" />Planes de {{ financiador()?.nombre ?? 'la obra social' }}
+        <span class="seccion-alta__nota">· el código se arma con el nombre</span>
+      </h3>
+
+      <app-carga-de-planes
+        [ocupados]="cargados()"
+        textoVacio="Escribí el nombre y tocá Agregar o Enter. Podés cargar varios."
+      />
 
       <p class="acciones">
         <button type="submit" class="boton" [disabled]="enviando()">
-          {{ enviando() ? 'Guardando...' : 'Dar de alta' }}
+          {{ enviando() ? 'Guardando...' : textoDelAlta() }}
         </button>
         <button
           type="button"

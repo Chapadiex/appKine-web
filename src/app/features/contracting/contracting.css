@@ -436,25 +436,75 @@
   margin-bottom: var(--esp-6);
 }
 
-/* Fila de carga de planes: requisitos a la izquierda y "Agregar" contra el borde derecho. */
+/*
+ * Fila de carga de planes, en dos renglones: arriba nombre y copago; abajo las dos casillas, la
+ * vigencia y "Agregar" contra el borde derecho. Todo alineado a la base de los controles.
+ */
 .alta-compacta > .fila-de-carga {
-  display: flex;
-  grid-row: auto;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-4);
-  margin-top: calc(-1 * var(--esp-3));
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) 10rem auto;
+  grid-template-areas:
+    'nombre nombre nombre copago copago'
+    'aut cred . desde agregar';
+  align-items: end;
+  column-gap: var(--esp-4);
+  row-gap: var(--esp-5);
+  margin-bottom: var(--esp-6);
 }
 
-.fila-de-carga__requisitos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-5);
+.fila-de-carga__nombre {
+  grid-area: nombre;
 }
 
-.campo--vigencia-planes input {
-  max-width: 12rem;
+.fila-de-carga__copago {
+  grid-area: copago;
+}
+
+.fila-de-carga__desde {
+  grid-area: desde;
+}
+
+.fila-de-carga__agregar {
+  grid-area: agregar;
+}
+
+.fila-de-carga > .campo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  margin: 0;
+  min-width: 0;
+}
+
+.fila-de-carga > .campo input {
+  width: 100%;
+}
+
+.fila-de-carga > .requisito {
+  min-height: var(--alto-control);
+  white-space: nowrap;
+}
+
+.fila-de-carga .campo__error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin: 0;
+  font-size: var(--tipo-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@container (max-width: 34rem) {
+  .alta-compacta > .fila-de-carga {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'nombre nombre nombre'
+      'copago copago copago'
+      'aut cred .'
+      'desde desde agregar';
+  }
 }
 
 /* Mini tabla de los planes a cargar: corta, con desplazamiento propio si se llena. */
@@ -477,4 +527,12 @@
 .tabla-planes-a-cargar__vacia {
   color: var(--color-texto-suave);
   text-align: center;
+}
+
+.fila-de-carga > .requisito[for$='autorizacion'] {
+  grid-area: aut;
+}
+
+.fila-de-carga > .requisito[for$='credencial'] {
+  grid-area: cred;
 }

@@ -8,18 +8,16 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
 import {
   AsistenteDePasos,
   PasoDeAsistente,
 } from '../../../../shared/components/asistente-de-pasos/asistente-de-pasos';
-import { MONEDA_DEL_COPAGO } from '../../components/campos-del-plan/campos-del-plan';
-import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
-import { CreatePlanCoberturaRequest } from '../../../../api/generated/model/create-plan-cobertura-request';
-import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { CargaDePlanes, codigoDesde } from '../../components/carga-de-planes/carga-de-planes';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { CreateFinanciadorRequest } from '../../../../api/generated/model/create-financiador-request';
@@ -110,6 +108,7 @@ type TipoAccion = 'editar' | 'baja';
 @Component({
   selector: 'app-financiadores-page',
   imports: [
+    CargaDePlanes,
     CabeceraDePagina,
     Alerta,
     ColumnaOrdenable,
@@ -278,23 +277,11 @@ export class FinanciadoresPage {
     { numero: 2, titulo: 'Planes', sub: 'Opcional' },
   ];
   protected readonly pasoAlta = signal(1);
-  private readonly diaDeLaSede = inject(DiaDeLaSede);
-  /** Una sola vigencia para todos los planes del alta: el caso normal es que empiecen juntos. */
-  protected readonly planesDesde = new FormControl(this.diaDeLaSede.hoy(), { nonNullable: true });
-  /** La fila de carga: se agrega a la tabla con "Agregar" o con Enter. */
-  protected readonly planNuevo = this.formBuilder.nonNullable.group({
-    nombre: [''],
-    copago: [''],
-    requiereAutorizacion: [false],
-    requiereCredencial: [false],
-  });
-  protected readonly planesACargar = signal<readonly PlanACargar[]>([]);
+  private readonly carga = viewChild(CargaDePlanes);
   /** El nombre corto choca con una obra social vigente (el código sale de él). */
   protected readonly nombreRepetido = signal(false);
-  /** El plan de la fila de carga ya está en la tabla. */
-  protected readonly planRepetido = signal(false);
   protected readonly textoDelAlta = computed(() => {
-    const cuantos = this.planesACargar().length;
+    const cuantos = this.carga()?.cantidad() ?? 0;
     return cuantos === 0
       ? 'Dar de alta sin planes'
       : `Dar de alta con ${cuantos} ${cuantos === 1 ? 'plan' : 'planes'}`;
@@ -410,11 +397,7 @@ export class FinanciadoresPage {
       telefonoContacto: '',
       observaciones: '',
     });
-    this.planesDesde.reset(this.diaDeLaSede.hoy());
-    this.planNuevo.reset();
-    this.planesACargar.set([]);
     this.nombreRepetido.set(false);
-    this.planRepetido.set(false);
     this.pasoAlta.set(1);
     this.altaAbierta.set(true);
     afterNextRender(() => this.enfocar('#alta-financiador-tipo'), { injector: this.injector });
@@ -488,20 +471,8 @@ export class FinanciadoresPage {
       return;
     }
 
-    // Un nombre escrito y sin agregar cuenta: es lo que la persona espera al tocar "Dar de alta".
-    this.agregarPlan();
-    const desde = this.planesDesde.value;
-    const planes: CreatePlanCoberturaRequest[] = this.planesACargar().map((plan) => ({
-      codigo: plan.codigo,
-      nombre: plan.nombre,
-      vigenciaDesde: desde,
-      requiereAutorizacion: plan.requiereAutorizacion,
-      requiereCredencial: plan.requiereCredencial,
-      ...(plan.copago === null ? {} : { copago: plan.copago, moneda: MONEDA_DEL_COPAGO }),
-    }));
-    if (planes.length > 0 && desde === '') {
-      this.errorAccion.set('Falta desde cuándo rigen los planes.');
-      this.enfocar('#alta-planes-desde');
+    const planes = this.carga()?.armar() ?? [];
+    if (planes === null) {
       return;
     }
 
@@ -584,9 +555,7 @@ export class FinanciadoresPage {
     this.errorAccion.set(null);
     this.causaAccion.set(null);
     this.pasoAlta.set(2);
-    afterNextRender(() => this.enfocar('#alta-plan-nuevo-nombre'), {
-      injector: this.injector,
-    });
+    afterNextRender(() => this.carga()?.enfocar(), { injector: this.injector });
   }
 
   protected volverAlPaso(paso: number): void {
@@ -597,48 +566,6 @@ export class FinanciadoresPage {
     this.causaAccion.set(null);
     this.pasoAlta.set(paso);
     afterNextRender(() => this.enfocar('#alta-financiador-tipo'), { injector: this.injector });
-  }
-
-  /** Pasa la fila de carga a la tabla. Sin nombre no hace nada; el código sale del nombre. */
-  protected agregarPlan(): void {
-    const valores = this.planNuevo.getRawValue();
-    const nombre = valores.nombre.trim();
-    if (nombre === '') {
-      return;
-    }
-    const codigo = codigoDesde(nombre);
-    const repetido = this.planesACargar().some(
-      (plan) => plan.codigo === codigo || plan.nombre.toLowerCase() === nombre.toLowerCase(),
-    );
-    this.planRepetido.set(repetido);
-    if (repetido) {
-      this.enfocar('#alta-plan-nuevo-nombre');
-      return;
-    }
-    this.planesACargar.update((planes) => [
-      ...planes,
-      {
-        nombre,
-        codigo,
-        copago: numeroDeclarado(valores.copago),
-        requiereAutorizacion: valores.requiereAutorizacion,
-        requiereCredencial: valores.requiereCredencial,
-      },
-    ]);
-    this.planNuevo.reset();
-    this.enfocar('#alta-plan-nuevo-nombre');
-  }
-
-  protected quitarPlan(indice: number): void {
-    this.planesACargar.update((planes) => planes.filter((_, i) => i !== indice));
-  }
-
-  protected requisitosDe(plan: PlanACargar): string {
-    const requisitos = [
-      plan.requiereAutorizacion ? 'Autorización' : null,
-      plan.requiereCredencial ? 'Credencial' : null,
-    ].filter((texto) => texto !== null);
-    return requisitos.length === 0 ? 'Ninguno' : requisitos.join(' y ');
   }
 
   private terminarAlta(nombre: string, planes: number): void {
@@ -847,27 +774,4 @@ function agregarSiTiene<T extends object, K extends keyof T>(
   if (limpio !== '') {
     cuerpo[clave] = limpio as T[K];
   }
-}
-
-/** Un plan agregado en el segundo paso del alta, todavía sin mandar. */
-interface PlanACargar {
-  readonly nombre: string;
-  readonly codigo: string;
-  readonly copago: number | null;
-  readonly requiereAutorizacion: boolean;
-  readonly requiereCredencial: boolean;
-}
-
-/**
- * Código a partir de un nombre: mayúsculas, sin tildes, guion bajo en lugar de espacios y signos,
- * hasta 64 caracteres (el tope del contrato). "Plan 210 Familiar" da PLAN_210_FAMILIAR.
- */
-function codigoDesde(nombre: string): string {
-  return nombre
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 64);
 }

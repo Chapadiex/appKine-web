@@ -72,17 +72,15 @@ test.describe('Financiadores y planes contra el backend real', () => {
       page.getByRole('heading', { name: `Planes de ${nombre}`, level: 1 }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Dar de alta un plan' }).click();
-    const formularioDelPlan = page.getByRole('dialog', { name: 'Nuevo plan' });
+    // Alta de varios planes (02/12/2026): el código sale del nombre y el copago va en pesos.
+    const formularioDelPlan = page.getByRole('dialog', { name: 'Nuevos planes' });
     const plan = `Plan 310 ${sufijo}`;
     const desde = sumarDias(fechaLocal(centro.timezone), -1);
-    await formularioDelPlan
-      .getByLabel('Código (fijo)', { exact: true })
-      .fill(`P310${sufijo}`.slice(0, 20));
-    await formularioDelPlan.getByLabel('Nombre', { exact: true }).fill(plan);
-    await formularioDelPlan.getByLabel('Desde', { exact: true }).fill(desde);
-    // El copago va siempre en pesos: la moneda no se pregunta.
-    await formularioDelPlan.getByLabel('Copago en pesos (opcional)').fill('1500');
-    await formularioDelPlan.getByLabel('Requiere autorización previa').check();
+    await formularioDelPlan.getByLabel('Vigentes desde', { exact: true }).fill(desde);
+    await formularioDelPlan.getByLabel('Nombre del plan', { exact: true }).fill(plan);
+    await formularioDelPlan.getByLabel('Copago en pesos', { exact: true }).fill('1500');
+    await formularioDelPlan.getByLabel('Autorización', { exact: true }).check();
+    await formularioDelPlan.getByRole('button', { name: 'Agregar', exact: true }).click();
     const altaDelPlan = respuestaDe(page, 'POST', /\/financiadores\/\d+\/planes$/);
     await formularioDelPlan.getByRole('button', { name: 'Dar de alta', exact: true }).click();
     const planCreado = await altaDelPlan;

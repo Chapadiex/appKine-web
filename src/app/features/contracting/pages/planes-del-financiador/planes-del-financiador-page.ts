@@ -8,12 +8,13 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { ConveniosApi } from '../../services/convenios-api';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
+import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
 
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -53,13 +54,8 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { publicarMigas } from '../../../../core/services/migas.store';
-import {
-  CamposDelPlan,
-  MONEDA_DEL_COPAGO,
-  cuerpoDelPlan,
-  formularioDeAltaDePlan,
-  reiniciarAltaDePlan,
-} from '../../components/campos-del-plan/campos-del-plan';
+import { CamposDelPlan } from '../../components/campos-del-plan/campos-del-plan';
+import { CargaDePlanes, MONEDA_DEL_COPAGO } from '../../components/carga-de-planes/carga-de-planes';
 
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'baja';
@@ -132,6 +128,7 @@ type TipoAccion = 'editar' | 'baja';
     AccionesDeFila,
     PanelLateral,
     CamposDelPlan,
+    CargaDePlanes,
   ],
   templateUrl: './planes-del-financiador-page.html',
   styleUrl: '../../contracting.css',
@@ -319,7 +316,18 @@ export class PlanesDelFinanciadorPage {
   /** Un choque con algo existente (codigo en uso, version vieja) es advertencia; lo demas, error. */
   protected readonly tipoDeAlerta = computed(() => tipoDeAlertaContracting(this.causaAccion()));
 
-  protected readonly formularioAlta = formularioDeAltaDePlan(this.formBuilder);
+  private readonly carga = viewChild(CargaDePlanes);
+
+  /** Todos los planes leídos, sin la búsqueda: el alta no deja repetir ninguno. */
+  protected readonly cargados = computed<readonly PlanCoberturaResponse[]>(() => {
+    const actual = this.estado();
+    return actual.tipo === 'listo' ? actual.pagina : [];
+  });
+
+  protected readonly textoDelAlta = computed(() => {
+    const cuantos = this.carga()?.cantidad() ?? 0;
+    return cuantos <= 1 ? 'Dar de alta' : `Dar de alta ${cuantos} planes`;
+  });
 
   /** Sin `codigo`: es inmutable, igual que el del financiador. */
   protected readonly formularioEdicion = this.formBuilder.nonNullable.group({
@@ -403,9 +411,8 @@ export class PlanesDelFinanciadorPage {
 
   protected abrirAlta(): void {
     this.cerrarPanel();
-    reiniciarAltaDePlan(this.formularioAlta, this.diaDeLaSede.hoy());
     this.altaAbierta.set(true);
-    afterNextRender(() => this.enfocar('#alta-plan-codigo'), { injector: this.injector });
+    afterNextRender(() => this.carga()?.enfocar(), { injector: this.injector });
   }
 
   protected abrirPanel(plan: PlanCoberturaResponse, tipo: TipoAccion): void {
@@ -444,43 +451,61 @@ export class PlanesDelFinanciadorPage {
   }
 
   /**
-   * Da de alta un plan bajo el financiador.
+   * Da de alta los planes de la tabla, de a uno y en orden (02/12/2026).
    *
-   * <p><b>Copago y moneda: los dos o ninguno.</b> Se valida antes de mandar para poder senalar el
-   * campo, no porque el backend no lo haga: lo hace, con un `400`, y esa es la autoridad. Mandar
-   * uno solo seria un rechazo garantizado.
+   * <p>Cada plan creado sale de la tabla: si uno falla, los anteriores ya quedaron y no se mandan
+   * de nuevo al reintentar. El listado se relee igual, para que se vean.
    */
   protected enviarAlta(): void {
-    if (this.enviando()) {
+    const carga = this.carga();
+    if (this.enviando() || carga === undefined) {
       return;
     }
-
-    this.intentos.update((valor) => valor + 1);
-
-    if (this.formularioAlta.invalid) {
-      this.formularioAlta.markAllAsTouched();
-      this.enfocar(
-        this.formularioAlta.controls.codigo.invalid ? '#alta-plan-codigo' : '#alta-plan-nombre',
-      );
+    const planes = carga.armar();
+    if (planes === null) {
       return;
     }
-
-    const cuerpo = cuerpoDelPlan(this.formularioAlta);
+    if (planes.length === 0) {
+      this.errorAccion.set('Agregá al menos un plan: escribí su nombre y tocá Agregar.');
+      carga.enfocar();
+      return;
+    }
 
     this.empezarEnvio();
-
-    this.api.crearPlan(this.financiadorId, cuerpo).subscribe({
-      next: () => {
-        this.cerrarPanel();
-        this.avisos.exito('Plan dado de alta', {
-          descripcion:
-            `${cuerpo.nombre}. Si su vigencia arranca más adelante figura como activo pero ` +
-            'todavía sin vigencia: empieza a ofrecerse ese día.',
-        });
-        this.cargar();
-      },
-      error: (error: unknown) => this.fallar(error),
-    });
+    let creados = 0;
+    from(planes)
+      .pipe(
+        concatMap((plan) =>
+          this.api.crearPlan(this.financiadorId, plan).pipe(
+            tap(() => {
+              creados++;
+              carga.quitarCreado(plan.codigo);
+            }),
+          ),
+        ),
+        toArray(),
+      )
+      .subscribe({
+        next: () => {
+          this.cerrarPanel();
+          this.avisos.exito(planes.length === 1 ? 'Plan dado de alta' : 'Planes dados de alta', {
+            descripcion:
+              planes.length === 1
+                ? `${planes[0].nombre}. Los precios por práctica se cargan desde Precios.`
+                : `${planes.length} planes. Los precios por práctica se cargan desde Precios.`,
+          });
+          this.cargar();
+        },
+        error: (error: unknown) => {
+          this.fallar(error);
+          if (creados > 0) {
+            this.errorAccion.set(
+              `Se dieron de alta ${creados} de ${planes.length}. ${this.errorAccion() ?? ''}`,
+            );
+            this.cargar();
+          }
+        },
+      });
   }
 
   protected enviarEdicion(): void {

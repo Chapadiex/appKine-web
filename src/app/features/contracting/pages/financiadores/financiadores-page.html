@@ -414,122 +414,17 @@
           <app-icono nombre="documento" />Planes de {{ formularioAlta.controls.nombre.value }}
           <span class="seccion-alta__nota">· opcional; el código se arma con el nombre</span>
         </h3>
+      }
 
-        <div class="campo campo--12 campo--vigencia-planes">
-          <label for="alta-planes-desde">Vigentes desde</label>
-          <input id="alta-planes-desde" type="date" [formControl]="planesDesde" />
-        </div>
+      <!--
+        La carga de planes vive fuera del @if: volver al primer paso no puede perder lo agregado.
+      -->
+      <app-carga-de-planes
+        [hidden]="pasoAlta() === 1"
+        textoVacio="Todavía no agregaste planes. Podés darla de alta sin planes y cargarlos después."
+      />
 
-        <!-- Fila de carga: Enter en el nombre agrega el plan a la tabla, sin mandar nada. -->
-        <div class="campo campo--4">
-          <label for="alta-plan-nuevo-nombre">Nombre del plan</label>
-          <input
-            id="alta-plan-nuevo-nombre"
-            type="text"
-            autocomplete="off"
-            placeholder="Plan 210"
-            [formControl]="planNuevo.controls.nombre"
-            [attr.aria-invalid]="planRepetido() ? 'true' : null"
-            [attr.aria-describedby]="planRepetido() ? 'alta-plan-nuevo-nombre-error' : null"
-            (input)="planRepetido.set(false)"
-            (keydown.enter)="$event.preventDefault(); agregarPlan()"
-          />
-          @if (planRepetido()) {
-            <p class="campo__error" id="alta-plan-nuevo-nombre-error" role="alert">
-              Ese plan ya está en la lista.
-            </p>
-          }
-        </div>
-
-        <div class="campo campo--2">
-          <label for="alta-plan-nuevo-copago">Copago en pesos</label>
-          <input
-            id="alta-plan-nuevo-copago"
-            type="number"
-            min="0"
-            step="0.01"
-            [formControl]="planNuevo.controls.copago"
-            title="Vacío es sin copago declarado, que no es cero."
-            (keydown.enter)="$event.preventDefault(); agregarPlan()"
-          />
-        </div>
-
-        <div class="campo campo--12 fila-de-carga">
-          <span class="fila-de-carga__requisitos" role="group" aria-label="Requisitos del plan">
-            <label class="requisito" for="alta-plan-nuevo-autorizacion">
-              <input
-                id="alta-plan-nuevo-autorizacion"
-                type="checkbox"
-                [formControl]="planNuevo.controls.requiereAutorizacion"
-              />
-              Autorización
-            </label>
-            <label class="requisito" for="alta-plan-nuevo-credencial">
-              <input
-                id="alta-plan-nuevo-credencial"
-                type="checkbox"
-                [formControl]="planNuevo.controls.requiereCredencial"
-              />
-              Credencial
-            </label>
-          </span>
-          <button type="button" class="boton boton--secundario" (click)="agregarPlan()">
-            <app-icono nombre="agregar" />
-            Agregar
-          </button>
-        </div>
-
-        <div
-          class="tabla-scroll tabla-planes-a-cargar"
-          tabindex="0"
-          role="region"
-          aria-label="Planes a cargar"
-        >
-          <table class="tabla">
-            <caption class="visualmente-oculto">
-              Planes que se van a dar de alta con la obra social.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Plan</th>
-                <th scope="col">Código</th>
-                <th scope="col" class="tabla-planes-a-cargar__numero">Copago</th>
-                <th scope="col">Requisitos</th>
-                <th scope="col"><span class="visualmente-oculto">Quitar</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (plan of planesACargar(); track plan.codigo; let i = $index) {
-                <tr>
-                  <th scope="row">{{ plan.nombre }}</th>
-                  <td>{{ plan.codigo }}</td>
-                  <td class="tabla-planes-a-cargar__numero">
-                    {{ plan.copago === null ? '—' : '$ ' + plan.copago }}
-                  </td>
-                  <td>{{ requisitosDe(plan) }}</td>
-                  <td class="tabla__acciones">
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [attr.aria-label]="'Quitar ' + plan.nombre"
-                      title="Quitar"
-                      (click)="quitarPlan(i)"
-                    >
-                      <app-icono nombre="papelera" />
-                    </button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="5" class="tabla-planes-a-cargar__vacia">
-                    Todavía no agregaste planes. Podés darla de alta sin planes y cargarlos después.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-
+      @if (pasoAlta() === 2) {
         <p class="acciones">
           <button type="submit" class="boton" [disabled]="enviando()">
             {{ enviando() ? 'Guardando...' : textoDelAlta() }}
