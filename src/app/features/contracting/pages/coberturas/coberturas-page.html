@@ -25,18 +25,6 @@
       <app-icono nombre="agregar" />
       Agregar obra social
     </a>
-    <a class="boton boton--secundario" routerLink="/contratacion/coberturas/aranceles">
-      <app-icono nombre="economia" />
-      Cargar aranceles
-    </a>
-    <a
-      class="boton boton--secundario"
-      routerLink="/contratacion/coberturas/carga-masiva"
-      [queryParams]="financiador() ? { financiador: financiador()!.id } : {}"
-    >
-      <app-icono nombre="agregar" />
-      Reglas en lote
-    </a>
     <button
       type="button"
       class="boton"
@@ -179,15 +167,35 @@
     >
       <div class="coberturas__encabezado">
         <h3 class="coberturas__subtitulo">Cuánto paga cada práctica</h3>
-        <button
-          *akinePermiso="permisoManage"
-          type="button"
-          class="boton boton--secundario boton--chico"
-          (click)="abrirNuevoArancel()"
-        >
-          <app-icono nombre="agregar" />
-          Poner arancel
-        </button>
+        <!-- Las cargas en lote viven con la tabla que cambian (03/12/2026): las reglas se abren con
+             la obra social y el plan elegidos arriba. -->
+        <div class="coberturas__cargas" *akinePermiso="permisoManage">
+          <a
+            class="boton boton--secundario boton--chico"
+            routerLink="/contratacion/coberturas/aranceles"
+          >
+            <app-icono nombre="economia" />
+            Cargar aranceles
+          </a>
+          <a
+            class="boton boton--secundario boton--chico"
+            routerLink="/contratacion/coberturas/carga-masiva"
+            [queryParams]="
+              financiador() ? { financiador: financiador()!.id, plan: planId() ?? undefined } : {}
+            "
+          >
+            <app-icono nombre="agregar" />
+            {{ financiador() ? 'Reglas en lote de ' + financiador()!.nombre : 'Reglas en lote' }}
+          </a>
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="abrirNuevoArancel()"
+          >
+            <app-icono nombre="agregar" />
+            Poner arancel
+          </button>
+        </div>
       </div>
       <app-filtros
         sinAvanzados
@@ -202,7 +210,7 @@
               id="buscar-practica"
               type="search"
               autocomplete="off"
-              placeholder="Buscar por práctica, código o servicio"
+              placeholder="Buscar por práctica o código"
               [value]="busquedaPracticas()"
               (input)="busquedaPracticas.set($any($event.target).value)"
             />

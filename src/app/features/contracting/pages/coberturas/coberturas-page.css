@@ -320,6 +320,12 @@ tr.fila--atenuada td {
   margin-bottom: var(--esp-4);
 }
 
+.coberturas__cargas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
 .coberturas__encabezado .coberturas__subtitulo {
   margin: 0;
 }
