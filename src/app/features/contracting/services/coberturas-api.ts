@@ -2,7 +2,6 @@ import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, catchError, expand, map, of, reduce } from 'rxjs';
 
 import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
-import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
 
 import { CoberturaFinanciadorResponse } from '../../../api/generated/model/cobertura-financiador-response';
 import { CoberturaPracticaResponse } from '../../../api/generated/model/cobertura-practica-response';
@@ -36,12 +35,6 @@ export interface PracticaDelCatalogo {
   readonly nombre: string;
 }
 
-/** Un servicio al que puede pertenecer una práctica. */
-export interface ServicioDeCoberturas {
-  readonly id: number;
-  readonly nombre: string;
-}
-
 /**
  * La pantalla Coberturas (REQ aranceles, coberturas y coseguro). <b>Ningún importe se calcula
  * acá</b>: arancel, lo que paga la obra social y coseguro llegan del backend, que usa la misma
@@ -52,7 +45,6 @@ export class CoberturasApi {
   private readonly api = inject(CoberturasService);
   private readonly organizaciones = inject(OrganizacionesService);
   private readonly catalogo = inject(CatalogoClinicoService);
-  private readonly serviciosYOfertas = inject(ServiciosYOfertasService);
 
   /**
    * Todas las prácticas activas del catálogo, página por página (el backend acota a 100). Si no
@@ -76,18 +68,6 @@ export class CoberturasApi {
             .map((c) => ({ id: c.id as number, codigo: c.codigo ?? '', nombre: c.name ?? '' })),
         ],
         [] as PracticaDelCatalogo[],
-      ),
-      catchError(() => of([])),
-    );
-  }
-
-  /** Servicios activos, para elegir a cuál pertenece una práctica la primera vez. */
-  servicios(): Observable<readonly ServicioDeCoberturas[]> {
-    return this.serviciosYOfertas.listServicios({ estado: 'ACTIVO' }).pipe(
-      map((lista) =>
-        lista
-          .filter((s) => s.id !== undefined)
-          .map((s) => ({ id: s.id as number, nombre: s.nombre ?? `Servicio ${s.id}` })),
       ),
       catchError(() => of([])),
     );

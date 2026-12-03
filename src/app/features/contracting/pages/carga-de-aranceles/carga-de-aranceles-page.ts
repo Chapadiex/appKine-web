@@ -16,7 +16,7 @@ import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
 import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
 import { traducirErrorContracting } from '../../models/contracting-errors';
-import { CoberturasApi, ServicioDeCoberturas } from '../../services/coberturas-api';
+import { CoberturasApi } from '../../services/coberturas-api';
 
 /** Una práctica del catálogo con su arancel actual, si tiene. */
 export interface PracticaConArancel {
@@ -25,14 +25,6 @@ export interface PracticaConArancel {
   readonly nombre: string;
   readonly arancel: number | null;
   readonly version: number | undefined;
-  readonly servicioId: number | null;
-  readonly servicioNombre: string | null;
-}
-
-/** Lo escrito en un renglón. `servicioId` sólo cuenta para la práctica sin arancel. */
-interface Edicion {
-  readonly arancel: string;
-  readonly servicioId: string;
 }
 
 type Filtro = 'todas' | 'sin' | 'con';
@@ -46,7 +38,7 @@ export interface ResultadoDeAranceles {
 /**
  * Carga de aranceles en lote (02/12/2026): todas las prácticas del catálogo en una tabla, el
  * arancel de cada una a mano o el mismo para varias de una vez, y un solo "Guardar". El backend
- * guarda de a una práctica; la primera vez pide el servicio al que pertenece.
+ * guarda de a una práctica. Sin servicio: el arancel es de la práctica (V72).
  */
 @Component({
   selector: 'app-carga-de-aranceles-page',
@@ -73,15 +65,14 @@ export class CargaDeArancelesPage {
   protected readonly estado = signal<EstadoDeListado<readonly PracticaConArancel[]>>({
     tipo: 'cargando',
   });
-  protected readonly servicios = signal<readonly ServicioDeCoberturas[]>([]);
   protected readonly busqueda = signal('');
   protected readonly filtro = signal<Filtro>('todas');
-  protected readonly ediciones = signal<ReadonlyMap<number, Edicion>>(new Map());
+  /** El arancel escrito en cada renglón, por práctica. */
+  protected readonly ediciones = signal<ReadonlyMap<number, string>>(new Map());
   protected readonly elegidas = signal<ReadonlySet<number>>(new Set());
 
-  /** Lo que se aplica a las elegidas. */
+  /** El arancel que se aplica a las elegidas. */
   protected readonly arancelEnLote = signal('');
-  protected readonly servicioEnLote = signal('');
 
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -103,9 +94,7 @@ export class CargaDeArancelesPage {
       (p) =>
         (filtro === 'todas' || (filtro === 'sin') === (p.arancel === null)) &&
         (texto === '' ||
-          [p.nombre, p.codigo, p.servicioNombre].some((v) =>
-            (v ?? '').toLocaleLowerCase('es').includes(texto),
-          )),
+          [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto))),
     );
   });
 
@@ -119,7 +108,7 @@ export class CargaDeArancelesPage {
   /** Los renglones con un arancel nuevo o distinto del que tienen. */
   protected readonly cambios = computed(() =>
     this.practicas().filter((p) => {
-      const escrito = this.ediciones().get(p.id)?.arancel ?? '';
+      const escrito = this.ediciones().get(p.id) ?? '';
       if (escrito.trim() === '') {
         return false;
       }
@@ -146,10 +135,8 @@ export class CargaDeArancelesPage {
     forkJoin({
       catalogo: this.api.practicasDelCatalogo(),
       conArancel: this.api.practicas({ financiadorId: null, planId: null, consultorioId: null }),
-      servicios: this.api.servicios(),
     }).subscribe({
-      next: ({ catalogo, conArancel, servicios }) => {
-        this.servicios.set(servicios);
+      next: ({ catalogo, conArancel }) => {
         this.estado.set({ tipo: 'listo', pagina: unir(catalogo, conArancel) });
       },
       error: (error: unknown) =>
@@ -165,20 +152,12 @@ export class CargaDeArancelesPage {
     return valor === null ? 'Sin arancel' : `$ ${formatearImporte(valor)}`;
   }
 
-  protected escrito(practica: PracticaConArancel): Edicion {
-    return this.ediciones().get(practica.id) ?? { arancel: '', servicioId: '' };
+  protected escrito(practica: PracticaConArancel): string {
+    return this.ediciones().get(practica.id) ?? '';
   }
 
-  protected servicioDe(practica: PracticaConArancel): string {
-    return this.escrito(practica).servicioId;
-  }
-
-  protected editar(id: number, cambio: Partial<Edicion>): void {
-    this.ediciones.update((actual) => {
-      const nuevo = new Map(actual);
-      nuevo.set(id, { ...(actual.get(id) ?? { arancel: '', servicioId: '' }), ...cambio });
-      return nuevo;
-    });
+  protected editar(id: number, arancel: string): void {
+    this.ediciones.update((actual) => new Map(actual).set(id, arancel));
   }
 
   protected alternar(id: number): void {
@@ -206,22 +185,17 @@ export class CargaDeArancelesPage {
     });
   }
 
-  /** Escribe el arancel (y el servicio, si se eligió) en cada práctica elegida. */
+  /** Escribe el mismo arancel en cada práctica elegida. */
   protected aplicarALasElegidas(): void {
     const arancel = this.arancelEnLote().trim();
-    const servicio = this.servicioEnLote();
-    if (arancel === '' && servicio === '') {
+    if (arancel === '') {
       return;
     }
     for (const id of this.elegidas()) {
-      this.editar(id, {
-        ...(arancel === '' ? {} : { arancel }),
-        ...(servicio === '' ? {} : { servicioId: servicio }),
-      });
+      this.editar(id, arancel);
     }
     this.elegidas.set(new Set());
     this.arancelEnLote.set('');
-    this.servicioEnLote.set('');
   }
 
   protected guardar(): void {
@@ -229,13 +203,9 @@ export class CargaDeArancelesPage {
       return;
     }
     for (const p of this.cambios()) {
-      const valor = numeroDeclarado(this.escrito(p).arancel);
+      const valor = numeroDeclarado(this.escrito(p));
       if (valor === null || valor < 0) {
         this.error.set(`${p.nombre}: el arancel tiene que ser un número, 0 o más.`);
-        return;
-      }
-      if (p.arancel === null && this.servicioDe(p) === '') {
-        this.error.set(`${p.nombre}: elegí el servicio al que pertenece.`);
         return;
       }
     }
@@ -247,9 +217,8 @@ export class CargaDeArancelesPage {
         concatMap((p) =>
           this.api
             .definirArancel(p.id, {
-              arancel: numeroDeclarado(this.escrito(p).arancel) as number,
+              arancel: numeroDeclarado(this.escrito(p)) as number,
               expectedVersion: p.version,
-              servicioId: p.arancel === null ? Number(this.servicioDe(p)) : undefined,
             })
             .pipe(
               map(() => null),
@@ -286,8 +255,6 @@ export function unir(
       nombre: c.nombre,
       arancel: precio?.arancel ?? null,
       version: precio?.arancelVersion,
-      servicioId: precio?.servicioId ?? null,
-      servicioNombre: precio?.servicioNombre ?? null,
     });
   }
   for (const [id, p] of porId) {
@@ -298,8 +265,6 @@ export function unir(
         nombre: p.nombre ?? '',
         arancel: p.arancel ?? null,
         version: p.arancelVersion,
-        servicioId: p.servicioId ?? null,
-        servicioNombre: p.servicioNombre ?? null,
       });
     }
   }

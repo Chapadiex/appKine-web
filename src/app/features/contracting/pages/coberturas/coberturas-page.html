@@ -316,7 +316,7 @@
                         <td>
                           <span class="coberturas__practica">{{ practica.nombre }}</span>
                           <span class="coberturas__detalle">
-                            {{ practica.codigo }} · {{ practica.servicioNombre }}
+                            {{ practica.codigo }}
                           </span>
                         </td>
                         <td class="importe">{{ pesos(practica.arancel) }}</td>
@@ -501,7 +501,12 @@
                             [class.coberturas__puntual]="regla.practicaId"
                             [class.coberturas__todos]="!regla.practicaId"
                           >
-                            {{ regla.practicaNombre ?? 'Todas las de ' + regla.servicioNombre }}
+                            {{
+                              regla.practicaNombre ??
+                                (regla.servicioNombre
+                                  ? 'Todas las de ' + regla.servicioNombre
+                                  : 'Todas')
+                            }}
                           </td>
                           <td
                             [class.coberturas__puntual]="regla.consultorioId"
@@ -604,27 +609,10 @@
           </select>
         </div>
         <div class="campo campo--6">
-          <label for="regla-servicio">Servicio</label>
-          <select
-            id="regla-servicio"
-            formControlName="servicioId"
-            aria-describedby="regla-servicio-ayuda"
-          >
-            @for (servicio of servicios(); track servicio.id) {
-              <option [value]="servicio.id">{{ servicio.nombre }}</option>
-            }
-          </select>
-          @if (servicios().length === 0) {
-            <p class="campo__error" id="regla-servicio-ayuda" role="alert">
-              Ninguna práctica tiene arancel: cargá uno antes de definir reglas.
-            </p>
-          }
-        </div>
-        <div class="campo campo--6">
           <label for="regla-practica">Práctica</label>
           <select id="regla-practica" formControlName="practicaId">
-            <option value="">Todas las del servicio</option>
-            @for (practica of practicasDelServicio(); track practica.practicaId) {
+            <option value="">Todas las prácticas</option>
+            @for (practica of practicas(); track practica.practicaId) {
               <option [value]="practica.practicaId">{{ practica.nombre }}</option>
             }
           </select>
@@ -765,24 +753,9 @@
           </div>
         } @else {
           <p class="ayuda ayuda--fija campo--12">
-            {{ abierto.practica.codigo }} · {{ abierto.practica.servicioNombre }}. El arancel es el
-            mismo en todas las sedes. Al cambiarlo, los coseguros se recalculan solos.
+            {{ abierto.practica.codigo }}. El arancel es el mismo en todas las sedes. Al cambiarlo,
+            los coseguros se recalculan solos.
           </p>
-        }
-        @if (abierto.practica.arancel === undefined) {
-          <div class="campo campo--12">
-            <label for="arancel-servicio">Servicio</label>
-            <app-selector-con-buscador
-              idCampo="arancel-servicio"
-              placeholder="Buscá el servicio (Kinesiología, Fisioterapia…)"
-              describedby="arancel-servicio-ayuda"
-              formControlName="servicioId"
-              [grupos]="opcionesDeServicio()"
-            />
-            <small id="arancel-servicio-ayuda" class="campo__ayuda">
-              Las reglas de las obras sociales se cargan por servicio. Se elige una sola vez.
-            </small>
-          </div>
         }
         <div class="campo campo--6">
           <label for="arancel-importe">Arancel</label>

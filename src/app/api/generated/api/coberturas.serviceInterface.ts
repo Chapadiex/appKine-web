@@ -62,7 +62,7 @@ export interface CoberturasServiceInterface {
 
     /**
      * Cargar una regla de cobertura
-     * Dice cuanto paga la obra social. Plan, practica y sede se omiten cuando la regla vale para todos; se cargan solo cuando algo paga distinto.  TOTAL y NO_CUBRE no llevan valor; PORCENTAJE lleva de 0 a 100; MONTO, un importe mayor o igual a cero (si supera el arancel, la obra social paga hasta el arancel).  NO PUEDE HABER DOS REGLAS DE LA MISMA COMBINACION (plan, servicio, practica, sede) CON VIGENCIAS SUPERPUESTAS: 409 regla-cobertura-solapada. Para cambiar una cobertura se cierra la regla vieja con vigenciaHasta y se carga otra.
+     * Dice cuanto paga la obra social. Plan, practica y sede se omiten cuando la regla vale para todos; se cargan solo cuando algo paga distinto.  TOTAL y NO_CUBRE no llevan valor; PORCENTAJE lleva de 0 a 100; MONTO, un importe mayor o igual a cero (si supera el arancel, la obra social paga hasta el arancel).  El servicio es opcional (V72): sin servicio, la regla vale para cualquier practica; con servicio, solo para las de ese servicio.  NO PUEDE HABER DOS REGLAS DE LA MISMA COMBINACION (plan, servicio, practica, sede) CON VIGENCIAS SUPERPUESTAS: 409 regla-cobertura-solapada. Para cambiar una cobertura se cierra la regla vieja con vigenciaHasta y se carga otra.
      * @endpoint post /api/v1/financiadores/{financiadorId}/reglas-de-cobertura
 * @param requestParameters
      */
@@ -70,7 +70,7 @@ export interface CoberturasServiceInterface {
 
     /**
      * Definir el arancel de una practica
-     * El arancel es uno por practica para toda la organizacion. Cambiarlo recalcula los coseguros de aca en adelante; lo ya atendido conserva sus valores.  La primera vez hay que indicar el servicio al que pertenece la practica, y desde entonces aparece en la pantalla. Una practica con reglas de cobertura propias no se puede cambiar de servicio.  Responde la practica como particular (sin obra social).
+     * El arancel es uno por practica para toda la organizacion. Cambiarlo recalcula los coseguros de aca en adelante; lo ya atendido conserva sus valores.  Desde que tiene arancel la practica aparece en la pantalla. El servicio es opcional (V72): el arancel es de la practica. Una practica que ya tenia servicio y reglas de cobertura propias no se puede cambiar de servicio.  Responde la practica como particular (sin obra social).
      * @endpoint put /api/v1/coberturas/practicas/{practicaId}/arancel
 * @param requestParameters
      */
@@ -101,7 +101,7 @@ export interface CoberturasServiceInterface {
 
     /**
      * Vista previa de una regla de cobertura, sin guardarla
-     * La frase \&quot;Así queda\&quot; y un ejemplo con arancel, lo que paga la obra social y el coseguro. Si la regla es para todas las practicas, el ejemplo usa la primera del servicio con arancel. No guarda nada ni valida superposicion de vigencias.
+     * La frase \&quot;Así queda\&quot; y un ejemplo con arancel, lo que paga la obra social y el coseguro. Si la regla es para todas las practicas, el ejemplo usa la primera con arancel (del servicio, si la regla tiene uno). No guarda nada ni valida superposicion de vigencias.
      * @endpoint post /api/v1/financiadores/{financiadorId}/reglas-de-cobertura/simular
 * @param requestParameters
      */

@@ -142,9 +142,7 @@ export class CargaMasivaDeCoberturasPage {
 
   protected readonly practicas = computed(() => {
     const estado = this.estadoPracticas();
-    return (estado.tipo === 'listo' ? estado.pagina : []).filter(
-      (p) => p.practicaId !== undefined && p.servicioId !== undefined,
-    );
+    return (estado.tipo === 'listo' ? estado.pagina : []).filter((p) => p.practicaId !== undefined);
   });
 
   protected readonly visibles = computed(() => {
@@ -153,9 +151,7 @@ export class CargaMasivaDeCoberturasPage {
       return this.practicas();
     }
     return this.practicas().filter((p) =>
-      [p.nombre, p.codigo, p.servicioNombre].some((v) =>
-        (v ?? '').toLocaleLowerCase('es').includes(texto),
-      ),
+      [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto)),
     );
   });
 
@@ -380,7 +376,6 @@ export class CargaMasivaDeCoberturasPage {
         concatMap((pedido) =>
           this.api
             .crearRegla(financiadorId, {
-              servicioId: pedido.practica.servicioId as number,
               practicaId: pedido.practica.practicaId,
               planId: pedido.fila.planId ?? undefined,
               tipo: pedido.fila.tipo,

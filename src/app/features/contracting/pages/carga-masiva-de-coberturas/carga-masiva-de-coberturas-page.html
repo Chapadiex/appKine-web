@@ -109,7 +109,7 @@
                   <input
                     id="carga-buscar"
                     type="search"
-                    placeholder="Buscar por nombre, código o servicio"
+                    placeholder="Buscar por nombre o código"
                     [value]="busqueda()"
                     (input)="busqueda.set($any($event.target).value)"
                   />
@@ -134,7 +134,6 @@
                     <tr>
                       <th scope="col"><span class="visualmente-oculto">Elegida</span></th>
                       <th scope="col">Práctica</th>
-                      <th scope="col">Servicio</th>
                       <th scope="col" class="numero">Arancel</th>
                     </tr>
                   </thead>
@@ -161,12 +160,11 @@
                           </label>
                           <small class="carga-masiva__codigo">{{ practica.codigo }}</small>
                         </td>
-                        <td>{{ practica.servicioNombre }}</td>
                         <td class="numero">{{ pesos(practica.arancel) }}</td>
                       </tr>
                     } @empty {
                       <tr>
-                        <td colspan="4" class="carga-masiva__nota">
+                        <td colspan="3" class="carga-masiva__nota">
                           Ninguna práctica coincide con «{{ busqueda() }}».
                         </td>
                       </tr>

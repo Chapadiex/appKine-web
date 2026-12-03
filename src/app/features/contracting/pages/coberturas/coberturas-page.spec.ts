@@ -186,8 +186,10 @@ describe('CoberturasPage', () => {
     await new Promise((listo) => setTimeout(listo, 350));
     const simulacion = httpMock.expectOne(`${reglasDe(31)}/simular`);
     expect(simulacion.request.body).toEqual(
-      expect.objectContaining({ servicioId: 7, tipo: 'PORCENTAJE', valor: 80 }),
+      expect.objectContaining({ tipo: 'PORCENTAJE', valor: 80 }),
     );
+    // V72: las reglas nuevas no llevan servicio.
+    expect(simulacion.request.body).not.toHaveProperty('servicioId');
     simulacion.flush({
       frase: 'OSDE (todos los planes) paga el 80% del arancel en todas las prácticas.',
       practicaId: 1,

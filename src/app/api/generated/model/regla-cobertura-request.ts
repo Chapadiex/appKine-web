@@ -26,13 +26,13 @@ export interface ReglaCoberturaRequest {
      */
     planId?: number;
     /**
-     * Practica puntual, del servicio elegido. Omitida = todas
+     * Practica puntual. Omitida = todas
      */
     practicaId?: number;
     /**
-     * Servicio al que se aplica
+     * Solo para reglas anteriores a V72: limita la regla a las practicas de ese servicio. Omitido = cualquier practica
      */
-    servicioId: number;
+    servicioId?: number;
     /**
      * Tipo de cobertura
      */

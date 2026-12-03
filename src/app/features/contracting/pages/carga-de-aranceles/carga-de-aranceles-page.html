@@ -5,10 +5,7 @@
       están todas las prácticas del catálogo: escribí el arancel de cada una, o elegí varias y
       aplicales el mismo.
     </p>
-    <p>
-      La primera vez que una práctica recibe arancel hay que decir a qué <b>servicio</b> pertenece.
-      Después, en Aranceles y coseguro, se le cargan las reglas de cada obra social.
-    </p>
+    <p>Después, en Aranceles y coseguro, se le cargan las reglas de cada obra social.</p>
   </app-ayuda>
   <a cabeceraAcciones class="boton boton--secundario" routerLink="/contratacion/coberturas">
     Volver a Aranceles y coseguro
@@ -40,7 +37,7 @@
           <input
             id="aranceles-buscar"
             type="search"
-            placeholder="Buscar por nombre, código o servicio"
+            placeholder="Buscar por nombre o código"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
           />
@@ -89,26 +86,10 @@
             (input)="arancelEnLote.set($any($event.target).value)"
           />
         </div>
-        <label for="aranceles-lote-servicio" class="visualmente-oculto">
-          Servicio para las elegidas
-        </label>
-        <select
-          id="aranceles-lote-servicio"
-          (change)="servicioEnLote.set($any($event.target).value)"
-        >
-          <option value="" [selected]="servicioEnLote() === ''">Servicio (las nuevas)</option>
-          @for (servicio of servicios(); track servicio.id) {
-            <option [value]="servicio.id" [selected]="servicioEnLote() === '' + servicio.id">
-              {{ servicio.nombre }}
-            </option>
-          }
-        </select>
         <button
           type="button"
           class="boton boton--secundario"
-          [disabled]="
-            elegidas().size === 0 || (arancelEnLote().trim() === '' && servicioEnLote() === '')
-          "
+          [disabled]="elegidas().size === 0 || arancelEnLote().trim() === ''"
           (click)="aplicarALasElegidas()"
         >
           Aplicar
@@ -124,7 +105,6 @@
             <tr>
               <th scope="col"><span class="visualmente-oculto">Elegida</span></th>
               <th scope="col">Práctica</th>
-              <th scope="col">Servicio</th>
               <th scope="col" class="numero">Arancel actual</th>
               <th scope="col">Arancel nuevo</th>
             </tr>
@@ -144,31 +124,6 @@
                   <label [for]="'elegir-' + practica.id">{{ practica.nombre }}</label>
                   <small class="aranceles__codigo">{{ practica.codigo }}</small>
                 </td>
-                <td>
-                  @if (practica.arancel === null) {
-                    <label class="visualmente-oculto" [for]="'servicio-' + practica.id">
-                      Servicio de {{ practica.nombre }}
-                    </label>
-                    <select
-                      [id]="'servicio-' + practica.id"
-                      (change)="editar(practica.id, { servicioId: $any($event.target).value })"
-                    >
-                      <option value="" [selected]="servicioDe(practica) === ''">
-                        Elegí el servicio
-                      </option>
-                      @for (servicio of servicios(); track servicio.id) {
-                        <option
-                          [value]="servicio.id"
-                          [selected]="servicioDe(practica) === '' + servicio.id"
-                        >
-                          {{ servicio.nombre }}
-                        </option>
-                      }
-                    </select>
-                  } @else {
-                    {{ practica.servicioNombre }}
-                  }
-                </td>
                 <td class="numero" [class.aranceles__sin]="practica.arancel === null">
                   {{ pesos(practica.arancel) }}
                 </td>
@@ -183,15 +138,15 @@
                       type="text"
                       inputmode="decimal"
                       autocomplete="off"
-                      [value]="escrito(practica).arancel"
-                      (input)="editar(practica.id, { arancel: $any($event.target).value })"
+                      [value]="escrito(practica)"
+                      (input)="editar(practica.id, $any($event.target).value)"
                     />
                   </div>
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="aranceles__sin">Ninguna práctica coincide.</td>
+                <td colspan="4" class="aranceles__sin">Ninguna práctica coincide.</td>
               </tr>
             }
           </tbody>

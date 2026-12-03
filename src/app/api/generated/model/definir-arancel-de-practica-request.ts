@@ -22,7 +22,7 @@ export interface DefinirArancelDePracticaRequest {
      */
     expectedVersion?: number;
     /**
-     * Servicio al que pertenece la practica. Obligatorio la primera vez; omitido despues, no cambia
+     * Servicio al que pertenece la practica. Opcional; omitido, no cambia
      */
     servicioId?: number;
 }

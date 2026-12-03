@@ -67,13 +67,13 @@ export interface CoberturaPracticaResponse {
      */
     reglaAplicada?: string;
     /**
-     * Servicio al que pertenece
+     * Servicio al que pertenece. Nulo si el arancel se cargo sin servicio
      */
-    servicioId?: number;
+    servicioId?: number | null;
     /**
      * Nombre del servicio
      */
-    servicioNombre?: string;
+    servicioNombre?: string | null;
 }
 export enum CoberturaPracticaResponseOrigenEnum {
     PARTICULAR = 'PARTICULAR',

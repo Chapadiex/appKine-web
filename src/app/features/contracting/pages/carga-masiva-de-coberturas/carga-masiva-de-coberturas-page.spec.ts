@@ -30,8 +30,6 @@ const SESION = {
   practicaId: 1,
   codigo: 'KIN-01',
   nombre: 'Sesión',
-  servicioId: 7,
-  servicioNombre: 'Kinesiología',
   arancel: 20000,
 };
 const HIDRO = { ...SESION, practicaId: 3, codigo: 'KIN-03', nombre: 'Hidrokinesia' };
@@ -104,7 +102,6 @@ describe('CargaMasivaDeCoberturasPage', () => {
     const primero = httpMock.expectOne(esAlta);
     expect(primero.request.body).toEqual(
       expect.objectContaining({
-        servicioId: 7,
         practicaId: 1,
         planId: 210,
         tipo: 'MONTO',

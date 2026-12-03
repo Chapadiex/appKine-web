@@ -68,7 +68,6 @@ import {
   CoberturasApi,
   PracticaDelCatalogo,
   SedeDeCoberturas,
-  ServicioDeCoberturas,
 } from '../../services/coberturas-api';
 
 type TipoDeCobertura = ReglaCoberturaResponseTipoEnum;
@@ -361,7 +360,6 @@ export class CoberturasPage {
   protected readonly formularioRegla = this.formBuilder.nonNullable.group({
     planId: [''],
     consultorioId: [''],
-    servicioId: [''],
     practicaId: [''],
     tipo: [Tipo.PORCENTAJE as TipoDeCobertura],
     valor: [''],
@@ -369,26 +367,8 @@ export class CoberturasPage {
     vigenciaHasta: [''],
   });
   protected readonly tipoElegido = signal<TipoDeCobertura>(Tipo.PORCENTAJE);
-  protected readonly servicioElegido = signal('');
   protected readonly conValor = computed(
     () => this.tipoElegido() === Tipo.PORCENTAJE || this.tipoElegido() === Tipo.MONTO,
-  );
-
-  /** Los servicios salen de las prácticas con arancel: un servicio sin ninguna no tiene a qué cubrir. */
-  protected readonly servicios = computed(() => {
-    const vistos = new Map<number, string>();
-    for (const practica of this.practicas()) {
-      if (practica.servicioId !== undefined && !vistos.has(practica.servicioId)) {
-        vistos.set(
-          practica.servicioId,
-          practica.servicioNombre ?? `Servicio ${practica.servicioId}`,
-        );
-      }
-    }
-    return [...vistos].map(([id, nombre]) => ({ id, nombre }));
-  });
-  protected readonly practicasDelServicio = computed(() =>
-    this.practicas().filter((p) => String(p.servicioId) === this.servicioElegido()),
   );
 
   protected readonly simulacion = signal<SimulacionDeReglaResponse | null>(null);
@@ -398,7 +378,6 @@ export class CoberturasPage {
   protected readonly formularioArancel = this.formBuilder.nonNullable.group({
     arancel: [''],
     practicaId: [''],
-    servicioId: [''],
   });
   /**
    * Las prácticas se cargan en Actividades y prácticas → Prácticas (vienen precargadas) y ésta es la
@@ -411,27 +390,6 @@ export class CoberturasPage {
       .filter((p) => !conArancel.has(p.id))
       .map((p) => ({ valor: String(p.id), etiqueta: p.nombre, claves: p.codigo }));
     return opciones.length > 0 ? [{ etiqueta: 'Prácticas sin arancel', opciones }] : [];
-  });
-  /** Servicios para la primera vez que una práctica recibe arancel; se piden al necesitarlos. */
-  protected readonly todosLosServicios = signal<readonly ServicioDeCoberturas[] | null>(null);
-  protected readonly opcionesDeServicio = computed<readonly GrupoDeSelector[]>(() => {
-    const usados = this.servicios();
-    const idsUsados = new Set(usados.map((s) => s.id));
-    const grupos: GrupoDeSelector[] = [];
-    if (usados.length > 0) {
-      grupos.push({
-        etiqueta: 'Los que ya usás',
-        opciones: usados.map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
-      });
-    }
-    const resto = (this.todosLosServicios() ?? []).filter((s) => !idsUsados.has(s.id));
-    if (resto.length > 0) {
-      grupos.push({
-        etiqueta: 'Todos los servicios',
-        opciones: resto.map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
-      });
-    }
-    return grupos;
   });
   protected readonly errorArancel = signal<string | null>(null);
 
@@ -470,10 +428,6 @@ export class CoberturasPage {
     this.formularioRegla.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const valores = this.formularioRegla.getRawValue();
       this.tipoElegido.set(valores.tipo);
-      if (valores.servicioId !== this.servicioElegido()) {
-        this.servicioElegido.set(valores.servicioId);
-        this.formularioRegla.controls.practicaId.setValue('', { emitEvent: false });
-      }
       this.pedirSimulacion();
     });
   }
@@ -493,7 +447,6 @@ export class CoberturasPage {
     this.cargarSedes();
     this.cargarPracticas();
     this.practicasDelCatalogo.set(null);
-    this.todosLosServicios.set(null);
   }
 
   protected cargarFinanciadores(): void {
@@ -658,13 +611,10 @@ export class CoberturasPage {
       return;
     }
     this.cerrarPanel();
-    const servicio = String(regla?.servicioId ?? this.servicios()[0]?.id ?? '');
-    this.servicioElegido.set(servicio);
     this.formularioRegla.reset(
       {
         planId: regla?.planId ? String(regla.planId) : '',
         consultorioId: regla?.consultorioId ? String(regla.consultorioId) : '',
-        servicioId: servicio,
         practicaId: regla?.practicaId ? String(regla.practicaId) : '',
         tipo: regla?.tipo ?? Tipo.PORCENTAJE,
         valor:
@@ -687,9 +637,6 @@ export class CoberturasPage {
   /** Arma el pedido, o devuelve el mensaje de lo que falta. */
   private armarRegla(): ReglaCoberturaRequest | string {
     const v = this.formularioRegla.getRawValue();
-    if (v.servicioId === '') {
-      return 'Elegí el servicio al que se aplica la regla.';
-    }
     if (v.vigenciaDesde === '') {
       return 'Falta la fecha "Vigente desde".';
     }
@@ -697,10 +644,13 @@ export class CoberturasPage {
       return '"Vigente hasta" no puede ser anterior a "Vigente desde".';
     }
     const cuerpo: ReglaCoberturaRequest = {
-      servicioId: Number(v.servicioId),
       tipo: ReglaCoberturaRequestTipoEnum[v.tipo],
       vigenciaDesde: v.vigenciaDesde,
     };
+    const anterior = this.panel();
+    if (anterior?.tipo === 'regla' && anterior.regla?.servicioId) {
+      cuerpo.servicioId = anterior.regla.servicioId;
+    }
     if (v.planId !== '') {
       cuerpo.planId = Number(v.planId);
     }
@@ -803,11 +753,7 @@ export class CoberturasPage {
     this.formularioArancel.reset({
       arancel: primera ? '' : (practica.arancel ?? 0).toFixed(2),
       practicaId: '',
-      servicioId: primera ? String(this.servicios()[0]?.id ?? '') : '',
     });
-    if (primera && this.todosLosServicios() === null) {
-      this.api.servicios().subscribe((lista) => this.todosLosServicios.set(lista));
-    }
     this.panel.set({ tipo: 'arancel', practica });
     const foco = practica.practicaId === undefined ? '#arancel-practica' : '#arancel-importe';
     afterNextRender(() => this.enfocar(foco), { injector: this.injector });
@@ -831,20 +777,12 @@ export class CoberturasPage {
       this.enfocar('#arancel-importe');
       return;
     }
-    const primera = panel.practica.arancel === undefined;
-    const servicioId = Number(this.formularioArancel.getRawValue().servicioId);
-    if (primera && !(servicioId > 0)) {
-      this.errorArancel.set(null);
-      this.errorAccion.set('Elegí el servicio al que pertenece la práctica.');
-      return;
-    }
     this.errorArancel.set(null);
     this.empezarEnvio();
     this.api
       .definirArancel(practicaId, {
         arancel: importe,
         expectedVersion: panel.practica.arancelVersion,
-        servicioId: primera ? servicioId : undefined,
       })
       .subscribe({
         next: () => {

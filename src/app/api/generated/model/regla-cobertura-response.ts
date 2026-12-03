@@ -38,7 +38,7 @@ export interface ReglaCoberturaResponse {
      */
     planNombre?: string | null;
     /**
-     * Practica puntual. Nulo = todas las del servicio
+     * Practica puntual. Nulo = todas
      */
     practicaId?: number | null;
     /**
@@ -46,13 +46,13 @@ export interface ReglaCoberturaResponse {
      */
     practicaNombre?: string | null;
     /**
-     * Servicio al que se aplica
+     * Servicio al que se limita. Nulo = cualquier practica
      */
-    servicioId?: number;
+    servicioId?: number | null;
     /**
      * Nombre del servicio
      */
-    servicioNombre?: string;
+    servicioNombre?: string | null;
     /**
      * Tipo de cobertura
      */
