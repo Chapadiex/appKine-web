@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { contextGuard } from '../../core/guards/context.guard';
 import { permissionGuard } from '../../core/guards/permission.guard';
-import { PERMISO_CONVENIO_READ } from '../../core/models/permisos';
+import { PERMISO_CONVENIO_MANAGE, PERMISO_CONVENIO_READ } from '../../core/models/permisos';
 
 /**
  * Rutas de la feature `contracting` (M15 y M16, etapas AKINE-03.03 y AKINE-03.05).
@@ -76,6 +76,17 @@ export const routes: Routes = [
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
     title: 'AKINE - Aranceles y coseguro',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
+    // Carga masiva (02/12/2026): una obra social, sus planes y varias prácticas de una vez.
+    path: 'coberturas/carga-masiva',
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_MANAGE)],
+    loadComponent: () =>
+      import('./pages/carga-masiva-de-coberturas/carga-masiva-de-coberturas-page').then(
+        (m) => m.CargaMasivaDeCoberturasPage,
+      ),
+    title: 'AKINE - Carga masiva de coberturas',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {

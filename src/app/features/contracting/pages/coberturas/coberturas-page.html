@@ -25,6 +25,14 @@
       <app-icono nombre="agregar" />
       Agregar obra social
     </a>
+    <a
+      class="boton boton--secundario"
+      routerLink="/contratacion/coberturas/carga-masiva"
+      [queryParams]="financiador() ? { financiador: financiador()!.id } : {}"
+    >
+      <app-icono nombre="agregar" />
+      Carga masiva
+    </a>
     <button
       type="button"
       class="boton"

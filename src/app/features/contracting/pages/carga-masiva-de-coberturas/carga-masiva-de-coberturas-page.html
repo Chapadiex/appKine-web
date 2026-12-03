@@ -1,0 +1,319 @@
+<app-cabecera-de-pagina titulo="Carga masiva de coberturas">
+  <app-ayuda titulo="Sobre la carga masiva">
+    <p>
+      Elegí una obra social, todos sus planes o uno, las prácticas y cuánto paga en cada plan. Se
+      crea una regla por cada práctica y plan.
+    </p>
+    <p>
+      Si una práctica ya tiene regla para ese plan, se saltea y te avisamos al final: para
+      cambiarla, cerrala en <b>Aranceles y coseguro</b> y cargá la nueva.
+    </p>
+  </app-ayuda>
+  <a cabeceraAcciones class="boton boton--secundario" routerLink="/contratacion/coberturas">
+    Volver a Aranceles y coseguro
+  </a>
+</app-cabecera-de-pagina>
+
+<form
+  class="carga-masiva"
+  aria-label="Carga masiva de coberturas"
+  (submit)="$event.preventDefault(); cargar()"
+>
+  <!-- 1. Obra social y alcance -->
+  <section class="tarjeta carga-masiva__paso" aria-labelledby="paso-obra-social">
+    <h2 id="paso-obra-social" class="carga-masiva__titulo">
+      <span class="carga-masiva__numero" aria-hidden="true">1</span> Obra social y planes
+    </h2>
+    @switch (financiadores().tipo) {
+      @case ('cargando') {
+        <p class="estado estado--cargando">Cargando las obras sociales&hellip;</p>
+      }
+      @case ('error') {
+        <app-alerta tipo="error" titulo="No pudimos leer las obras sociales" />
+      }
+      @case ('listo') {
+        <div class="carga-masiva__fila">
+          <div class="campo carga-masiva__obra-social">
+            <label for="carga-obra-social">Obra social</label>
+            <app-selector-con-buscador
+              idCampo="carga-obra-social"
+              placeholder="Buscá por obra social o plan"
+              [formControl]="obraSocial"
+              [grupos]="opcionesDeObraSocial()"
+              (elegido)="elegirObraSocial($event)"
+            />
+          </div>
+          @if (financiador(); as fin) {
+            <div class="carga-masiva__alcance" role="group" aria-labelledby="carga-alcance">
+              <span id="carga-alcance" class="carga-masiva__rotulo">Para</span>
+              @if (planes().length > 0) {
+                <div class="carga-masiva__chips">
+                  <button
+                    type="button"
+                    class="chip-plan"
+                    [attr.aria-pressed]="planElegido() === null"
+                    (click)="elegirAlcance(null)"
+                  >
+                    Todos los planes ({{ planes().length }})
+                  </button>
+                  @for (plan of planes(); track plan.id) {
+                    <button
+                      type="button"
+                      class="chip-plan"
+                      [attr.aria-pressed]="planElegido() === plan.id"
+                      (click)="elegirAlcance(plan.id ?? null)"
+                    >
+                      {{ plan.nombre }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="carga-masiva__nota">
+                  {{ fin.nombre }} no tiene planes: la regla vale para toda la obra social.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </section>
+
+  @if (financiador()) {
+    <div class="carga-masiva__columnas">
+      <!-- 2. Prácticas -->
+      <section class="tarjeta carga-masiva__paso" aria-labelledby="paso-practicas">
+        <h2 id="paso-practicas" class="carga-masiva__titulo">
+          <span class="carga-masiva__numero" aria-hidden="true">2</span> Prácticas
+          <small class="carga-masiva__conteo" aria-live="polite">
+            {{ elegidas().size }} de {{ practicas().length }} elegidas
+          </small>
+        </h2>
+        @switch (estadoPracticas().tipo) {
+          @case ('cargando') {
+            <p class="estado estado--cargando">Cargando las prácticas&hellip;</p>
+          }
+          @case ('error') {
+            <app-alerta tipo="error" titulo="No pudimos leer las prácticas" />
+          }
+          @case ('listo') {
+            @if (practicas().length === 0) {
+              <p class="carga-masiva__nota">
+                Todavía no hay prácticas con arancel. Cargalas en
+                <a routerLink="/contratacion/coberturas">Aranceles y coseguro</a>.
+              </p>
+            } @else {
+              <div class="carga-masiva__herramientas">
+                <div class="campo carga-masiva__buscar">
+                  <label for="carga-buscar" class="visualmente-oculto">Buscar práctica</label>
+                  <input
+                    id="carga-buscar"
+                    type="search"
+                    placeholder="Buscar por nombre, código o servicio"
+                    [value]="busqueda()"
+                    (input)="busqueda.set($any($event.target).value)"
+                  />
+                </div>
+                <label class="carga-masiva__todas">
+                  <input
+                    type="checkbox"
+                    [checked]="todasVisiblesElegidas()"
+                    [indeterminate]="algunaVisibleElegida() && !todasVisiblesElegidas()"
+                    [disabled]="visibles().length === 0"
+                    (change)="alternarVisibles()"
+                  />
+                  {{ busqueda().trim() === '' ? 'Elegir todas' : 'Elegir las encontradas' }}
+                </label>
+              </div>
+              <div class="tabla-scroll carga-masiva__lista">
+                <table class="tabla">
+                  <caption class="visualmente-oculto">
+                    Prácticas para elegir
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col"><span class="visualmente-oculto">Elegida</span></th>
+                      <th scope="col">Práctica</th>
+                      <th scope="col">Servicio</th>
+                      <th scope="col" class="numero">Arancel</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (practica of visibles(); track practica.practicaId) {
+                      <tr
+                        class="carga-masiva__practica"
+                        [class.carga-masiva__practica--elegida]="
+                          elegidas().has(practica.practicaId!)
+                        "
+                        (click)="$any($event.target).tagName !== 'INPUT' && alternar(practica)"
+                      >
+                        <td>
+                          <input
+                            type="checkbox"
+                            [id]="'practica-' + practica.practicaId"
+                            [checked]="elegidas().has(practica.practicaId!)"
+                            (change)="alternar(practica)"
+                          />
+                        </td>
+                        <td>
+                          <label [for]="'practica-' + practica.practicaId">
+                            {{ practica.nombre }}
+                          </label>
+                          <small class="carga-masiva__codigo">{{ practica.codigo }}</small>
+                        </td>
+                        <td>{{ practica.servicioNombre }}</td>
+                        <td class="numero">{{ pesos(practica.arancel) }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="4" class="carga-masiva__nota">
+                          Ninguna práctica coincide con «{{ busqueda() }}».
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        }
+      </section>
+
+      <!-- 3. Cuánto paga en cada plan -->
+      <section class="tarjeta carga-masiva__paso" aria-labelledby="paso-cobertura">
+        <h2 id="paso-cobertura" class="carga-masiva__titulo">
+          <span class="carga-masiva__numero" aria-hidden="true">3</span> Cuánto paga la obra social
+        </h2>
+        <div class="tabla-scroll">
+          <table class="tabla carga-masiva__grilla">
+            <caption class="visualmente-oculto">
+              Cobertura por plan
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of filas(); track fila.planId; let i = $index) {
+                <tr>
+                  <th scope="row">{{ fila.nombre }}</th>
+                  <td>
+                    <label class="visualmente-oculto" [for]="'tipo-' + i">
+                      Tipo de cobertura de {{ fila.nombre }}
+                    </label>
+                    <select
+                      [id]="'tipo-' + i"
+                      (change)="cambiarFila(i, { tipo: $any($event.target).value })"
+                    >
+                      @for (tipo of tipos; track tipo.valor) {
+                        <option [value]="tipo.valor" [selected]="tipo.valor === fila.tipo">
+                          {{ tipo.etiqueta }}
+                        </option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    @if (conValor(fila.tipo)) {
+                      <div class="carga-masiva__valor">
+                        @if (fila.tipo === 'MONTO') {
+                          <span aria-hidden="true">$</span>
+                        }
+                        <label class="visualmente-oculto" [for]="'valor-' + i">
+                          {{ fila.tipo === 'MONTO' ? 'Monto en pesos' : 'Porcentaje' }} de
+                          {{ fila.nombre }}
+                        </label>
+                        <input
+                          [id]="'valor-' + i"
+                          type="text"
+                          inputmode="decimal"
+                          autocomplete="off"
+                          [value]="fila.valor"
+                          (input)="cambiarFila(i, { valor: $any($event.target).value })"
+                        />
+                        @if (fila.tipo === 'PORCENTAJE') {
+                          <span aria-hidden="true">%</span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="carga-masiva__nota">
+                        {{ fila.tipo === 'TOTAL' ? 'Paga todo el arancel' : 'No se atiende' }}
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (filas().length > 1) {
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="copiarATodos()"
+          >
+            Copiar el primero a todos
+          </button>
+        }
+
+        <div class="campo carga-masiva__desde">
+          <label for="carga-desde">Vigente desde</label>
+          <input
+            id="carga-desde"
+            type="date"
+            [value]="desde()"
+            (input)="desde.set($any($event.target).value)"
+          />
+        </div>
+
+        @if (error(); as mensaje) {
+          <app-alerta tipo="error" [titulo]="mensaje" />
+        }
+
+        @if (resultado(); as r) {
+          <app-alerta
+            [tipo]="r.errores.length > 0 ? 'advertencia' : r.creadas === 0 ? 'info' : 'exito'"
+            [titulo]="tituloDelResultado(r)"
+          >
+            @if (r.salteadas.length > 0) {
+              <p>
+                {{
+                  r.salteadas.length === 1 ? 'Se salteó 1' : 'Se saltearon ' + r.salteadas.length
+                }}
+                porque ya tenían regla:
+              </p>
+              <ul class="carga-masiva__lista-resultado">
+                @for (nombre of r.salteadas; track nombre) {
+                  <li>{{ nombre }}</li>
+                }
+              </ul>
+            }
+            @if (r.errores.length > 0) {
+              <p>No se pudieron cargar:</p>
+              <ul class="carga-masiva__lista-resultado">
+                @for (detalle of r.errores; track detalle) {
+                  <li>{{ detalle }}</li>
+                }
+              </ul>
+            }
+          </app-alerta>
+        }
+
+        <div class="carga-masiva__acciones" *akinePermiso="permisoManage">
+          <button type="submit" class="boton" [disabled]="enviando() || cantidad() === 0">
+            <app-icono nombre="agregar" />
+            @if (enviando()) {
+              Cargando&hellip;
+            } @else if (cantidad() === 1) {
+              Cargar 1 regla
+            } @else {
+              Cargar {{ cantidad() }} reglas
+            }
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</form>

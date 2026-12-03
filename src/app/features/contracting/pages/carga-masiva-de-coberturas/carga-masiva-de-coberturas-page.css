@@ -1,0 +1,219 @@
+/*
+ * Carga masiva de coberturas (02/12/2026): arriba la obra social y sus planes; abajo, a la
+ * izquierda las prácticas para elegir y a la derecha la grilla de cuánto paga cada plan.
+ */
+
+:host {
+  display: block;
+}
+
+.carga-masiva {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-4);
+}
+
+.carga-masiva > * {
+  grid-column: auto;
+}
+
+.carga-masiva__paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+  margin-bottom: 0;
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.carga-masiva__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-3);
+  margin: 0;
+  font-size: var(--tipo-md);
+}
+
+.carga-masiva__numero {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-sm);
+}
+
+.carga-masiva__conteo {
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-normal);
+}
+
+.carga-masiva__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--esp-4) var(--esp-8);
+}
+
+.carga-masiva__obra-social {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+  margin: 0;
+}
+
+.carga-masiva__alcance {
+  display: flex;
+  flex: 2 1 20rem;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.carga-masiva__rotulo {
+  font-weight: var(--peso-medio);
+}
+
+.carga-masiva__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.chip-plan {
+  min-height: 2rem;
+  padding: 0 var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.chip-plan:hover {
+  background: var(--color-hover);
+}
+
+.chip-plan[aria-pressed='true'] {
+  border-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.carga-masiva__nota {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.carga-masiva__columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--esp-4);
+}
+
+@container (max-width: 60rem) {
+  .carga-masiva__columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 60rem) {
+  .carga-masiva__columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.carga-masiva__herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+}
+
+.carga-masiva__buscar {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.carga-masiva__todas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+.carga-masiva__lista {
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.carga-masiva__lista thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-superficie);
+}
+
+.carga-masiva__practica {
+  cursor: pointer;
+}
+
+.carga-masiva__practica label {
+  cursor: pointer;
+}
+
+.carga-masiva__practica--elegida > td {
+  background: var(--color-seleccion);
+}
+
+.carga-masiva__codigo {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.carga-masiva__grilla select {
+  min-width: 9rem;
+}
+
+.carga-masiva__valor {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.carga-masiva__valor input {
+  width: 7rem;
+  text-align: right;
+}
+
+.carga-masiva__desde {
+  max-width: 12rem;
+  margin: 0;
+}
+
+.carga-masiva__lista-resultado {
+  max-height: 10rem;
+  margin: 0;
+  padding-left: var(--esp-5);
+  overflow-y: auto;
+}
+
+.carga-masiva__acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.carga-masiva__grilla th[scope='row'] {
+  white-space: nowrap;
+}
