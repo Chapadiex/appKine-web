@@ -166,6 +166,12 @@
   color: var(--color-texto-suave);
 }
 
+/* El arancel ya cargado se distingue de "Sin arancel": en negrita y con el color de enlace (AA en los dos temas). */
+.aranceles__cargado {
+  color: var(--color-enlace);
+  font-weight: var(--peso-semi);
+}
+
 .aranceles__errores {
   max-height: 10rem;
   margin: 0;
@@ -187,20 +193,23 @@
   padding: var(--esp-5) var(--esp-6);
 }
 
+/* Obra social y plan en una sola fila (04/12/2026); las fichas se desplazan de costado si no entran. */
 .aranceles__fila-cobertura {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-end;
   gap: var(--esp-4) var(--esp-6);
 }
 
 .aranceles__obra-social {
-  flex: 0 1 24rem;
+  flex: 0 0 18rem;
   margin: 0;
 }
 
 /* Como un campo: el rótulo "Plan" arriba y las fichas debajo, a la altura del control. */
 .aranceles__planes {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
@@ -208,7 +217,9 @@
 
 .aranceles__chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
   align-items: center;
   gap: var(--esp-3);
   min-height: var(--alto-control);
@@ -252,4 +263,14 @@
   background: var(--color-seleccion);
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-fuerte);
+}
+
+@media (max-width: 767px) {
+  .aranceles__fila-cobertura {
+    flex-wrap: wrap;
+  }
+
+  .aranceles__obra-social {
+    flex: 1 1 100%;
+  }
 }

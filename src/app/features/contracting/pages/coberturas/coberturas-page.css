@@ -289,8 +289,9 @@ tr.fila--atenuada td {
 }
 
 /* Sin el "!" ni la "i" delante (04/12/2026): el color y el texto alcanzan en esta columna. */
-.coberturas__regla::before {
-  content: none;
+.marca-estado.coberturas__regla::before {
+  content: none !important;
+  margin: 0;
 }
 
 .coberturas__regla {

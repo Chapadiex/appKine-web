@@ -238,7 +238,9 @@
                     </td>
                   }
                   <td class="numero" [class.aranceles__sin]="actual(practica) === null">
-                    {{ textoActual(practica) }}
+                    <span [class.aranceles__cargado]="actual(practica) !== null">{{
+                      textoActual(practica)
+                    }}</span>
                     @if (financiador() && practica.regla?.limiteSesionesMensual; as tope) {
                       <small class="aranceles__codigo">Hasta {{ tope }} por mes</small>
                     }
