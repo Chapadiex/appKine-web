@@ -103,22 +103,5 @@ test.describe('Financiadores y planes contra el backend real', () => {
       requiereCredencial: false,
       vigenciaDesde: desde,
     });
-
-    // --- Los precios del plan: se abren desde su fila y valen para todas las sedes -------------
-    const preparacion = respuestaDe(page, 'POST', /\/planes\/\d+\/convenio$/);
-    await filaDelPlan.getByRole('button', { name: 'Precios', exact: true }).click();
-    const preparado = await preparacion;
-    expect(preparado.status(), await preparado.text()).toBe(200);
-    expect(await preparado.json()).toMatchObject({
-      financiadorId,
-      planId: guardado!.id,
-      consultorioId: null,
-      moneda: 'ARS',
-      requiereAutorizacion: true,
-    });
-    await expect(page).toHaveURL(/\/contratacion\/convenios\/\d+\/aranceles$/);
-    await expect(
-      page.getByRole('heading', { name: new RegExp(`^Precios de .*${plan}`), level: 1 }),
-    ).toBeVisible();
   });
 });

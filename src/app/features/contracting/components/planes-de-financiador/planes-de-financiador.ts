@@ -12,13 +12,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
 
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
 import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
 import { UpdatePlanCoberturaRequest } from '../../../../api/generated/model/update-plan-cobertura-request';
-import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
@@ -40,7 +38,6 @@ import { importeEnPalabras } from '../../models/etiquetas-de-contracting';
 import { SituacionDeVigencia, situacionDeVigencia } from '../../models/vigencia-de-contracting';
 import { tipoDeAlertaContracting } from '../../pages/feedback-de-contracting';
 import { ContractingApi } from '../../services/contracting-api';
-import { ConveniosApi } from '../../services/convenios-api';
 import { CamposDelPlan } from '../campos-del-plan/campos-del-plan';
 import { CargaDePlanes, MONEDA_DEL_COPAGO } from '../carga-de-planes/carga-de-planes';
 
@@ -51,7 +48,7 @@ type TipoAccion = 'editar' | 'baja';
  * Los planes de un financiador, dentro de su fila desplegada en Obras sociales (02/12/2026).
  *
  * <p>Reemplaza a la pantalla aparte de Planes: la tabla de planes, "Agregar planes" (varios a la
- * vez, con `app-carga-de-planes`), y por plan Precios, Editar y Dar de baja en paneles laterales.
+ * vez, con `app-carga-de-planes`), y por plan Editar y Dar de baja en paneles laterales.
  *
  * <p><b>Cerrar la vigencia no es dar de baja.</b> Cerrar la vigencia es ponerle fecha de fin desde
  * Editar (el PUT): el plan queda activo y consultable. Dar de baja (el DELETE) exige motivo y no
@@ -79,8 +76,6 @@ export class PlanesDeFinanciador {
   readonly financiador = input.required<FinanciadorResponse>();
 
   private readonly api = inject(ContractingApi);
-  private readonly convenios = inject(ConveniosApi);
-  private readonly router = inject(Router);
   private readonly avisos = inject(AvisosStore);
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly formBuilder = inject(FormBuilder);
@@ -98,9 +93,6 @@ export class PlanesDeFinanciador {
   });
 
   protected readonly financiadorInactivo = computed(() => this.financiador().estado === 'INACTIVO');
-
-  /** Plan cuyos precios se están abriendo, para deshabilitar su botón mientras tanto. */
-  protected readonly abriendoPrecios = signal<number | null>(null);
 
   protected readonly altaAbierta = signal(false);
   protected readonly panel = signal<{ readonly id: number; readonly tipo: TipoAccion } | null>(
@@ -229,52 +221,6 @@ export class PlanesDeFinanciador {
   }
 
   /**
-   * Abre los precios del plan: lo que paga la obra social por cada práctica, en todas las sedes.
-   * Si el plan todavía no tiene convenio, lo prepara (exige convenio:manage).
-   */
-  protected abrirPrecios(plan: PlanCoberturaResponse): void {
-    const planId = plan.id;
-    const financiadorId = this.financiador().id;
-    if (planId === undefined || financiadorId === undefined || this.abriendoPrecios() !== null) {
-      return;
-    }
-    this.abriendoPrecios.set(planId);
-    const abrir = (convenioId: number | undefined) => {
-      this.abriendoPrecios.set(null);
-      if (convenioId !== undefined) {
-        this.router
-          .navigate(['/contratacion/convenios', convenioId, 'aranceles'])
-          .catch(() => undefined);
-      }
-    };
-    const fallar = (error: unknown) => {
-      this.abriendoPrecios.set(null);
-      if (error instanceof AkineHttpError && error.status === 403) {
-        this.avisos.info('Este plan todavía no tiene precios cargados', {
-          descripcion: 'Los carga quien administra las obras sociales del centro.',
-        });
-        return;
-      }
-      this.avisos.error('No pudimos abrir los precios del plan', {
-        descripcion: 'Probá de nuevo en un momento.',
-      });
-    };
-    this.convenios.convenioDelPlan(financiadorId, planId).subscribe({
-      next: (convenio) => abrir(convenio.id),
-      error: (error: unknown) => {
-        if (error instanceof AkineHttpError && error.status === 404) {
-          this.convenios.asegurarConvenioDelPlan(financiadorId, planId).subscribe({
-            next: (convenio) => abrir(convenio.id),
-            error: fallar,
-          });
-          return;
-        }
-        fallar(error);
-      },
-    });
-  }
-
-  /**
    * Da de alta los planes de la tabla, de a uno y en orden. Cada plan creado sale de la tabla:
    * si uno falla, los anteriores ya quedaron y no se mandan de nuevo al reintentar.
    */
@@ -314,7 +260,7 @@ export class PlanesDeFinanciador {
           this.avisos.exito(planes.length === 1 ? 'Plan dado de alta' : 'Planes dados de alta', {
             descripcion:
               (planes.length === 1 ? `${planes[0].nombre}.` : `${planes.length} planes.`) +
-              ' Los precios por práctica se cargan desde Precios.',
+              ' Lo que paga por cada práctica se carga en Aranceles y coseguro.',
           });
           this.cargar();
         },

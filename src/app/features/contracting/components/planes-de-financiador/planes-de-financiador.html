@@ -101,28 +101,18 @@
                 }
               </td>
               <td class="tabla__acciones">
+                <!-- Sin "Precios" (04/12/2026): lo que paga la obra social se carga en un solo
+                     lugar, Aranceles y coseguro. -->
                 @if (plan.estado === 'ACTIVO') {
-                  <!-- "Precios" es lo que paga la obra social por práctica, en todas las sedes. -->
-                  <app-acciones-de-fila [de]="plan.nombre ?? ''">
+                  <app-acciones-de-fila *akinePermiso="permisoManage" [de]="plan.nombre ?? ''">
+                    <button type="button" (click)="abrirPanel(plan, 'editar')">Editar</button>
                     <button
-                      principal
                       type="button"
-                      class="boton boton--secundario boton--chico"
-                      [disabled]="abriendoPrecios() === plan.id"
-                      (click)="abrirPrecios(plan)"
+                      class="accion--peligro"
+                      (click)="abrirPanel(plan, 'baja')"
                     >
-                      Precios
+                      Dar de baja
                     </button>
-                    <ng-container *akinePermiso="permisoManage">
-                      <button type="button" (click)="abrirPanel(plan, 'editar')">Editar</button>
-                      <button
-                        type="button"
-                        class="accion--peligro"
-                        (click)="abrirPanel(plan, 'baja')"
-                      >
-                        Dar de baja
-                      </button>
-                    </ng-container>
                   </app-acciones-de-fila>
                 }
               </td>
