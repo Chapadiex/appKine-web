@@ -80,3 +80,26 @@
 .lista-comprobante li {
   margin-bottom: var(--esp-3);
 }
+
+/* Lote de presentación (04/12/2026): el aviso de documentos va en la fila de Filtros, entre el
+   botón y el conteo. */
+:host ::ng-deep .filtros-barra__fila > .lote-aviso-documento {
+  order: 1;
+  flex: 1 1 20rem;
+  align-self: center;
+}
+
+:host ::ng-deep .filtros-barra__fila:has(> .lote-aviso-documento) > .filtros-barra__resultados {
+  order: 2;
+  margin-left: 0;
+}
+
+:host ::ng-deep .lote-aviso-documento .alerta {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-4);
+  align-items: center;
+}
+
+:host ::ng-deep .lote-aviso-documento .alerta p {
+  margin: 0;
+}

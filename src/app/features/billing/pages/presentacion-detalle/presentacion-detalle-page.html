@@ -142,6 +142,20 @@
           limpiable
           (limpiar)="filtrarItems('')"
         >
+          @if (sinDocumento(); as cuantas) {
+            <div filtro-frecuente class="lote-aviso-documento">
+              <app-alerta tipo="info">
+                <p>
+                  @if (cuantas === 1) {
+                    1 prestación va sin documento de la obra social.
+                  } @else {
+                    {{ cuantas }} prestaciones van sin documento de la obra social.
+                  }
+                  Podés presentar igual.
+                </p>
+              </app-alerta>
+            </div>
+          }
           <div class="campo">
             <label for="filtro-estado-item">Mostrar</label>
             <select
@@ -170,18 +184,6 @@
           </button>
         </app-estado-vacio>
       } @else {
-        @if (sinDocumento(); as cuantas) {
-          <app-alerta tipo="info">
-            <p>
-              @if (cuantas === 1) {
-                1 prestación va sin documento de la obra social.
-              } @else {
-                {{ cuantas }} prestaciones van sin documento de la obra social.
-              }
-              Podés presentar igual.
-            </p>
-          </app-alerta>
-        }
         <div
           class="tabla-scroll"
           tabindex="0"
