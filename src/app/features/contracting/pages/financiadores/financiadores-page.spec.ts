@@ -135,7 +135,6 @@ describe('FinanciadoresPage', () => {
     enviar(fixture, '.panel-lateral form');
     // Segundo paso: cada plan se agrega a la tabla; el repetido no entra.
     escribir(fixture, '#alta-plan-nuevo-nombre', 'Plan 210');
-    escribir(fixture, '#alta-plan-nuevo-copago', '1500');
     abrir(fixture, 'Agregar');
     escribir(fixture, '#alta-plan-nuevo-nombre', 'plan 210');
     abrir(fixture, 'Agregar');
@@ -159,10 +158,10 @@ describe('FinanciadoresPage', () => {
       expect.objectContaining({
         codigo: 'PLAN_210',
         nombre: 'Plan 210',
-        copago: 1500,
-        moneda: 'ARS',
       }),
     );
+    // Sin copago desde el 04/12/2026: el alta no lo manda.
+    expect(primero.request.body).not.toHaveProperty('copago');
     primero.flush({ id: 5 });
     const segundo = httpMock.expectOne(esPlan);
     expect(segundo.request.body).toEqual(

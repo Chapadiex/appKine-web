@@ -444,7 +444,7 @@
   display: grid;
   grid-template-columns: auto auto 10rem minmax(0, 1fr) 9rem;
   grid-template-areas:
-    'nombre nombre nombre nombre copago'
+    'nombre nombre nombre nombre nombre'
     'aut cred desde . agregar';
   align-items: end;
   column-gap: var(--esp-4);
@@ -454,10 +454,6 @@
 
 .fila-de-carga__nombre {
   grid-area: nombre;
-}
-
-.fila-de-carga__copago {
-  grid-area: copago;
 }
 
 .fila-de-carga__desde {
@@ -502,7 +498,6 @@
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:
       'nombre nombre nombre'
-      'copago copago copago'
       'aut cred .'
       'desde desde agregar';
   }

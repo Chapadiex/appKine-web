@@ -9,8 +9,6 @@ interface CamposEditables {
   descripcion: FormControl<string>;
   vigenciaDesde: FormControl<string>;
   vigenciaHasta: FormControl<string>;
-  copago: FormControl<string>;
-  moneda: FormControl<string>;
   requiereAutorizacion: FormControl<boolean>;
   requiereCredencial: FormControl<boolean>;
 }
@@ -19,7 +17,7 @@ interface CamposEditables {
 export type FormularioDeEdicionDePlan = FormGroup<CamposEditables>;
 
 /**
- * Los campos de un plan, en secciones con ícono (02/12/2026): datos, vigencia, copago y requisitos
+ * Los campos de un plan, en secciones con ícono (02/12/2026): datos, vigencia y requisitos
  * como casillas. Es la edición de un plan; el alta de varios planes va por `app-carga-de-planes`.
  *
  * <p>Trae su propia grilla de 12 (`.grilla-campos`): un host con `display: contents` no cuenta
@@ -72,7 +70,7 @@ export type FormularioDeEdicionDePlan = FormGroup<CamposEditables>;
       </div>
 
       <h3 class="formulario__seccion seccion-alta">
-        <app-icono nombre="calendario" />Vigencia y copago
+        <app-icono nombre="calendario" />Vigencia
         <span class="seccion-alta__nota">· el fin es inclusivo</span>
       </h3>
 
@@ -97,18 +95,6 @@ export type FormularioDeEdicionDePlan = FormGroup<CamposEditables>;
           type="date"
           [formControl]="g.controls.vigenciaHasta"
           title="Inclusivo: ese día el plan todavía se ofrece. Vacío, sin fin previsto."
-        />
-      </div>
-
-      <div class="campo campo--2">
-        <label [for]="p + '-copago'">Copago en pesos (opcional)</label>
-        <input
-          [id]="p + '-copago'"
-          type="number"
-          min="0"
-          step="0.01"
-          [formControl]="g.controls.copago"
-          title="Vacío es sin copago declarado, que no es cero."
         />
       </div>
 

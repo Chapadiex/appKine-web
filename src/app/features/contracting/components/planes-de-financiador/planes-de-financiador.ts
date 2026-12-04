@@ -27,19 +27,17 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
-import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import {
   CausaContracting,
   hayQueRecargar,
   traducirErrorContracting,
 } from '../../models/contracting-errors';
-import { importeEnPalabras } from '../../models/etiquetas-de-contracting';
 import { SituacionDeVigencia, situacionDeVigencia } from '../../models/vigencia-de-contracting';
 import { tipoDeAlertaContracting } from '../../pages/feedback-de-contracting';
 import { ContractingApi } from '../../services/contracting-api';
 import { CamposDelPlan } from '../campos-del-plan/campos-del-plan';
-import { CargaDePlanes, MONEDA_DEL_COPAGO } from '../carga-de-planes/carga-de-planes';
+import { CargaDePlanes } from '../carga-de-planes/carga-de-planes';
 
 /** Operación abierta sobre un plan. Una a la vez. */
 type TipoAccion = 'editar' | 'baja';
@@ -82,7 +80,6 @@ export class PlanesDeFinanciador {
   private readonly injector = inject(Injector);
 
   protected readonly permisoManage = PERMISO_CONVENIO_MANAGE;
-  protected readonly importeEnPalabras = importeEnPalabras;
 
   protected readonly estado = signal<EstadoDeListado<readonly PlanCoberturaResponse[]>>({
     tipo: 'cargando',
@@ -123,8 +120,6 @@ export class PlanesDeFinanciador {
     descripcion: [''],
     vigenciaDesde: [''],
     vigenciaHasta: [''],
-    copago: [''],
-    moneda: [''],
     requiereAutorizacion: [false],
     requiereCredencial: [false],
   });
@@ -202,8 +197,6 @@ export class PlanesDeFinanciador {
         descripcion: plan.descripcion ?? '',
         vigenciaDesde: plan.vigenciaDesde ?? '',
         vigenciaHasta: plan.vigenciaHasta ?? '',
-        copago: comoTexto(plan.copago),
-        moneda: plan.moneda || MONEDA_DEL_COPAGO,
         requiereAutorizacion: plan.requiereAutorizacion ?? false,
         requiereCredencial: plan.requiereCredencial ?? false,
       });
@@ -368,15 +361,6 @@ export class PlanesDeFinanciador {
     if (valores.vigenciaHasta !== '' && valores.vigenciaHasta !== (original.vigenciaHasta ?? '')) {
       cambios.vigenciaHasta = valores.vigenciaHasta;
     }
-    // Copago y moneda viajan juntos, también al editar.
-    const copago = numeroDeclarado(valores.copago);
-    const moneda = valores.moneda.trim().toUpperCase();
-    const cambioElCopago = comoTexto(copago) !== comoTexto(original.copago);
-    const cambioLaMoneda = moneda !== (original.moneda ?? '');
-    if ((cambioElCopago || cambioLaMoneda) && copago !== null && moneda !== '') {
-      cambios.copago = copago;
-      cambios.moneda = moneda;
-    }
     if (valores.requiereAutorizacion !== (original.requiereAutorizacion ?? false)) {
       cambios.requiereAutorizacion = valores.requiereAutorizacion;
     }
@@ -418,11 +402,6 @@ export class PlanesDeFinanciador {
     this.errorAccion.set(null);
     this.causaAccion.set(null);
   }
-}
-
-/** Un número del backend como texto para un `input`, o `''` si no vino. */
-function comoTexto(valor: number | undefined | null): string {
-  return valor === undefined || valor === null ? '' : String(valor);
 }
 
 /** "2026-01-31" → "31/01/2026"; vacío si no vino. */

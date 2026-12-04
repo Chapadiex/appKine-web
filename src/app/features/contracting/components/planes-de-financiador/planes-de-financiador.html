@@ -42,14 +42,13 @@
           Planes de
           {{
             financiador().nombre
-          }}, con su código, vigencia, copago, requisitos, situación y acciones.
+          }}, con su código, vigencia, requisitos, situación y acciones.
         </caption>
         <thead>
           <tr>
             <th scope="col">Plan</th>
             <th scope="col">Código</th>
             <th scope="col">Vigencia</th>
-            <th scope="col" class="importe">Copago</th>
             <th scope="col">Requisitos</th>
             <th scope="col">Situación</th>
             <th scope="col" class="tabla__acciones">
@@ -83,7 +82,6 @@
               </th>
               <td>{{ plan.codigo }}</td>
               <td>{{ vigenciaCorta(plan) }}</td>
-              <td class="importe">{{ importeEnPalabras(plan.copago, plan.moneda) }}</td>
               <td>{{ requisitosDe(plan) }}</td>
               <td>
                 <span

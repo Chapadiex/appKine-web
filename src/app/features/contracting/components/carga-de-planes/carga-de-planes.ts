@@ -12,10 +12,6 @@ import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CreatePlanCoberturaRequest } from '../../../../api/generated/model/create-plan-cobertura-request';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
-
-/** Moneda del copago: los centros cobran en pesos, así que no se pregunta (02/12/2026). */
-export const MONEDA_DEL_COPAGO = 'ARS';
 
 /**
  * Código a partir de un nombre: mayúsculas, sin tildes, guion bajo en lugar de espacios y signos,
@@ -35,7 +31,6 @@ export function codigoDesde(nombre: string): string {
 interface PlanACargar {
   readonly nombre: string;
   readonly codigo: string;
-  readonly copago: number | null;
   readonly requiereAutorizacion: boolean;
   readonly requiereCredencial: boolean;
 }
@@ -48,7 +43,7 @@ export interface PlanOcupado {
 
 /**
  * Carga de varios planes de una vez (02/12/2026): una fecha "vigentes desde" para todos, una fila
- * de carga (nombre, copago en pesos, requisitos como casillas) que se agrega con "Agregar" o con
+ * de carga (nombre y requisitos como casillas) que se agrega con "Agregar" o con
  * Enter, y una mini tabla con lo agregado. El código de cada plan sale de su nombre.
  *
  * <p>La usan el segundo paso del alta de una obra social y el alta de planes de la pantalla
@@ -63,7 +58,7 @@ export interface PlanOcupado {
   styleUrl: '../../contracting.css',
   template: `
     <div class="grilla-campos alta-compacta">
-      <!-- Dos renglones: nombre y copago; requisitos, vigencia y Agregar. Enter en el nombre o el copago agrega el plan a la tabla, sin mandar nada. -->
+      <!-- Dos renglones: el nombre; requisitos, vigencia y Agregar. Enter en el nombre agrega el plan a la tabla, sin mandar nada. Sin copago desde el 04/12/2026. -->
       <div class="fila-de-carga">
         <div class="campo fila-de-carga__nombre">
           <label for="alta-plan-nuevo-nombre">Nombre del plan</label>
@@ -87,19 +82,6 @@ export interface PlanOcupado {
               }}
             </p>
           }
-        </div>
-
-        <div class="campo fila-de-carga__copago">
-          <label for="alta-plan-nuevo-copago">Copago en pesos</label>
-          <input
-            id="alta-plan-nuevo-copago"
-            type="number"
-            min="0"
-            step="0.01"
-            [formControl]="nuevo.controls.copago"
-            title="Vacío es sin copago declarado, que no es cero."
-            (keydown.enter)="$event.preventDefault(); agregar()"
-          />
         </div>
 
         <label class="requisito" for="alta-plan-nuevo-autorizacion">
@@ -153,7 +135,6 @@ export interface PlanOcupado {
             <tr>
               <th scope="col">Plan</th>
               <th scope="col">Código</th>
-              <th scope="col" class="tabla-planes-a-cargar__numero">Copago</th>
               <th scope="col">Requisitos</th>
               <th scope="col"><span class="visualmente-oculto">Quitar</span></th>
             </tr>
@@ -163,9 +144,6 @@ export interface PlanOcupado {
               <tr>
                 <th scope="row">{{ plan.nombre }}</th>
                 <td>{{ plan.codigo }}</td>
-                <td class="tabla-planes-a-cargar__numero">
-                  {{ plan.copago === null ? '—' : '$ ' + plan.copago }}
-                </td>
                 <td>{{ requisitosDe(plan) }}</td>
                 <td class="tabla__acciones">
                   <button
@@ -203,7 +181,6 @@ export class CargaDePlanes {
   readonly desde = new FormControl(inject(DiaDeLaSede).hoy(), { nonNullable: true });
   protected readonly nuevo = this.formBuilder.nonNullable.group({
     nombre: [''],
-    copago: [''],
     requiereAutorizacion: [false],
     requiereCredencial: [false],
   });
@@ -241,7 +218,6 @@ export class CargaDePlanes {
       {
         nombre,
         codigo,
-        copago: numeroDeclarado(valores.copago),
         requiereAutorizacion: valores.requiereAutorizacion,
         requiereCredencial: valores.requiereCredencial,
       },
@@ -270,7 +246,6 @@ export class CargaDePlanes {
       vigenciaDesde: desde,
       requiereAutorizacion: plan.requiereAutorizacion,
       requiereCredencial: plan.requiereCredencial,
-      ...(plan.copago === null ? {} : { copago: plan.copago, moneda: MONEDA_DEL_COPAGO }),
     }));
   }
 

@@ -4,31 +4,25 @@ import { fechaLocal, sumarDias } from './support/sembrado';
 
 /**
  * E2E de financiadores y planes (M16, AKINE-03.02) contra el backend REAL, todo por pantalla: alta
- * de una obra social, busqueda en el listado, alta de un plan con copago y autorizacion previa, y la
- * apertura de los precios del plan, que valen para todas las sedes (contrato 0.187.0).
+ * de una obra social, busqueda en el listado y alta de un plan con autorizacion previa. Lo que
+ * paga la obra social se carga en Aranceles y coseguro, no en el plan (04/12/2026).
  *
  * <p>Los demas specs siembran financiador y plan por la API (`crearFinanciador`); este es el que
- * recorre las dos pantallas. Lo que se afirma se relee del servidor: el copago viaja con su moneda
- * y las dos marcas del plan quedan guardadas.
+ * recorre las dos pantallas. Lo que se afirma se relee del servidor: las dos marcas del plan
+ * quedan guardadas.
  */
 
 interface PlanGuardado {
   readonly id: number;
   readonly codigo: string;
   readonly nombre: string;
-  readonly copago?: number;
-  readonly moneda?: string;
   readonly requiereAutorizacion?: boolean;
   readonly requiereCredencial?: boolean;
   readonly vigenciaDesde?: string;
 }
 
 test.describe('Financiadores y planes contra el backend real', () => {
-  test('alta de una obra social, su plan con copago y sus precios, por pantalla', async ({
-    page,
-    api,
-    centro,
-  }) => {
+  test('alta de una obra social y su plan, por pantalla', async ({ page, api, centro }) => {
     const sufijo = nonce();
     const nombre = `Obra Social Pantalla ${sufijo}`;
     // El código lo arma la pantalla con el nombre corto (02/12/2026).
@@ -70,15 +64,14 @@ test.describe('Financiadores y planes contra el backend real', () => {
     const planesDeLaFila = page.locator(`#planes-de-${financiadorId}`);
     await expect(planesDeLaFila).toContainText('Todavía no tiene planes');
 
-    // --- Alta del plan, con copago y autorizacion previa ------------------------------------
+    // --- Alta del plan, con autorizacion previa ---------------------------------------------
     await planesDeLaFila.getByRole('button', { name: 'Agregar planes' }).click();
-    // Alta de varios planes (02/12/2026): el código sale del nombre y el copago va en pesos.
+    // Alta de varios planes (02/12/2026): el código sale del nombre.
     const formularioDelPlan = page.getByRole('dialog', { name: 'Nuevos planes' });
     const plan = `Plan 310 ${sufijo}`;
     const desde = sumarDias(fechaLocal(centro.timezone), -1);
     await formularioDelPlan.getByLabel('Vigentes desde', { exact: true }).fill(desde);
     await formularioDelPlan.getByLabel('Nombre del plan', { exact: true }).fill(plan);
-    await formularioDelPlan.getByLabel('Copago en pesos', { exact: true }).fill('1500');
     await formularioDelPlan.getByLabel('Autorización', { exact: true }).check();
     await formularioDelPlan.getByRole('button', { name: 'Agregar', exact: true }).click();
     const altaDelPlan = respuestaDe(page, 'POST', /\/financiadores\/\d+\/planes$/);
@@ -97,8 +90,6 @@ test.describe('Financiadores y planes contra el backend real', () => {
       (p) => p.nombre === plan,
     );
     expect(guardado).toMatchObject({
-      copago: 1500,
-      moneda: 'ARS',
       requiereAutorizacion: true,
       requiereCredencial: false,
       vigenciaDesde: desde,
