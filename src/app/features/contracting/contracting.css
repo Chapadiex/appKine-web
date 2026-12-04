@@ -580,7 +580,7 @@
 }
 
 .fila-planes > td {
-  padding: 0 var(--esp-5) var(--esp-5) var(--esp-9);
+  padding: var(--esp-3) var(--esp-5) var(--esp-5);
   background: var(--color-superficie-sutil);
 }
 
@@ -590,7 +590,6 @@
 }
 
 .tabla-planes-desplegados {
-  margin-top: var(--esp-3);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-md);
   background: var(--color-superficie);
@@ -606,7 +605,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-4);
-  padding-top: var(--esp-4);
+  padding-bottom: var(--esp-3);
 }
 
 .planes-desplegados__titulo {

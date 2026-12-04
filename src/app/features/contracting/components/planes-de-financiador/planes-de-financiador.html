@@ -13,24 +13,28 @@
   }
 
   @case ('listo') {
-    <div class="planes-desplegados__cabecera">
-      <span class="planes-desplegados__titulo">
-        {{ planes().length === 0 ? 'Todavía no tiene planes' : 'Planes' }}
-      </span>
-      @if (financiadorInactivo()) {
-        <span class="planes-desplegados__nota">Dado de baja: no admite planes nuevos.</span>
-      } @else {
-        <button
-          type="button"
-          class="boton boton--secundario boton--chico"
-          *akinePermiso="permisoManage"
-          (click)="abrirAlta()"
-        >
-          <app-icono nombre="agregar" />
-          Agregar planes
-        </button>
-      }
-    </div>
+    <!-- Sin título "Planes" (04/12/2026): con planes, Agregar planes va en la cabecera de la tabla;
+         la franja de arriba queda sólo para el vacío y para la obra social dada de baja. -->
+    @if (planes().length === 0 || financiadorInactivo()) {
+      <div class="planes-desplegados__cabecera">
+        @if (planes().length === 0) {
+          <span class="planes-desplegados__titulo">Todavía no tiene planes</span>
+        }
+        @if (financiadorInactivo()) {
+          <span class="planes-desplegados__nota">Dado de baja: no admite planes nuevos.</span>
+        } @else {
+          <button
+            type="button"
+            class="boton boton--chico"
+            *akinePermiso="permisoManage"
+            (click)="abrirAlta()"
+          >
+            <app-icono nombre="agregar" />
+            Agregar planes
+          </button>
+        }
+      </div>
+    }
 
     @if (planes().length > 0) {
       <table class="tabla tabla-planes-desplegados">
@@ -48,7 +52,20 @@
             <th scope="col" class="importe">Copago</th>
             <th scope="col">Requisitos</th>
             <th scope="col">Situación</th>
-            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+            <th scope="col" class="tabla__acciones">
+              <span class="visualmente-oculto">Acciones</span>
+              @if (!financiadorInactivo()) {
+                <button
+                  type="button"
+                  class="boton boton--chico"
+                  *akinePermiso="permisoManage"
+                  (click)="abrirAlta()"
+                >
+                  <app-icono nombre="agregar" />
+                  Agregar planes
+                </button>
+              }
+            </th>
           </tr>
         </thead>
         <tbody>
