@@ -249,6 +249,7 @@ test.describe('Presentaciones a financiadores contra el backend real', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('N.º');
     await expect(dato(page, 'Presentado')).toContainText('9.600,00');
 
+    await page.getByRole('tab', { name: 'Pagos registrados' }).click();
     // Cerrar con saldo pendiente lo rechaza el servidor: falta explicar 9.600.
     const rechazo = respuestaDe(page, 'POST', /\/conciliacion$/);
     await page.getByRole('button', { name: 'Marcar como pagada' }).click();

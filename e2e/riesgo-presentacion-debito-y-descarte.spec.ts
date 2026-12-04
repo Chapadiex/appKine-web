@@ -255,6 +255,7 @@ test.describe('Debito, quitar y descartar en presentaciones contra el backend re
     );
 
     // Factura, pago por lo aceptado, conciliar.
+    await page.getByRole('tab', { name: 'Pagos registrados' }).click();
     await page.getByLabel('Número de factura').fill(`0001-${randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: 'Registrar la factura' }).click();
     await expect(
@@ -354,6 +355,7 @@ test.describe('Debito, quitar y descartar en presentaciones contra el backend re
     await expect(filaDelLote(page, parcial)).toHaveCount(1);
     await page.getByLabel('Mostrar').selectOption({ label: 'Todas las prestaciones' });
 
+    await page.getByRole('tab', { name: 'Pagos registrados' }).click();
     await page.getByLabel('Número de factura').fill(`0001-${randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: 'Registrar la factura' }).click();
     await expect(
@@ -375,6 +377,7 @@ test.describe('Debito, quitar y descartar en presentaciones contra el backend re
       page.getByText(/las debitadas en parte, por lo presentado menos lo/),
     ).toBeVisible();
     await expect(dato(page, 'Estado')).toHaveText('Pagada');
+    await page.getByRole('tab', { name: 'Prestaciones del lote' }).click();
     await expect(filaDelLote(page, parcial)).toContainText('Aceptada en parte');
     await expect(filaDelLote(page, parcial)).toContainText(
       'Se cobro lo presentado menos lo debitado',

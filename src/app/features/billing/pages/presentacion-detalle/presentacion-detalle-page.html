@@ -113,398 +113,197 @@
     </div>
   </dl>
 
-  <!-- ============================ Prestaciones del lote ============================ -->
+  <!-- Tres pestañas (04/12/2026): las prestaciones, el resumen por paciente y los pagos. -->
+  <app-pestanas-internas
+    class="lote-pestanas"
+    etiqueta="Lote de presentación"
+    [pestanas]="pestanas()"
+    [(activa)]="pestana"
+  />
 
-  <section class="tarjeta" aria-labelledby="titulo-items">
-    <h2 id="titulo-items">Prestaciones del lote</h2>
+  <div
+    id="panel-prestaciones"
+    role="tabpanel"
+    aria-labelledby="pestana-prestaciones"
+    class="lote-panel"
+    [hidden]="pestana() !== 'prestaciones'"
+  >
+    <!-- ============================ Prestaciones del lote ============================ -->
 
-    @if (items().length > 0) {
-      <!-- Regla de filtros (plan §3.4): sin busqueda por texto, el "Mostrar" va detras del embudo. -->
-      <app-filtros
-        [activos]="filtrosAvanzadosActivos()"
-        [resultados]="tablaItems.total()"
-        [unidad]="['prestación', 'prestaciones']"
-        limpiable
-        (limpiar)="filtrarItems('')"
-      >
-        <div class="campo">
-          <label for="filtro-estado-item">Mostrar</label>
-          <select
-            id="filtro-estado-item"
-            [value]="filtroDeItem()"
-            (change)="filtrarItems($any($event.target).value)"
-          >
-            <option value="">Todas las prestaciones</option>
-            @for (estado of estadosDeItem; track estado) {
-              <option [value]="estado">{{ estadoDeItem(estado) }}</option>
-            }
-          </select>
-        </div>
-      </app-filtros>
-    }
+    <section class="tarjeta" aria-labelledby="titulo-items">
+      <h2 id="titulo-items">Prestaciones del lote</h2>
 
-    @if (items().length === 0) {
-      <app-estado-vacio
-        titulo="El lote no tiene prestaciones todavía"
-        [texto]="esBorrador() ? 'Agregalas desde la bandeja de abajo.' : null"
-      />
-    } @else if (itemsVisibles().length === 0) {
-      <app-estado-vacio titulo="Ninguna prestación del lote está en ese estado.">
-        <button type="button" class="boton boton--secundario" (click)="filtrarItems('')">
-          Limpiar filtros
-        </button>
-      </app-estado-vacio>
-    } @else {
-      @if (sinDocumento(); as cuantas) {
-        <app-alerta tipo="info">
-          <p>
-            @if (cuantas === 1) {
-              1 prestación va sin documento de la obra social.
-            } @else {
-              {{ cuantas }} prestaciones van sin documento de la obra social.
-            }
-            Podés presentar igual.
-          </p>
-        </app-alerta>
+      @if (items().length > 0) {
+        <!-- Regla de filtros (plan §3.4): sin busqueda por texto, el "Mostrar" va detras del embudo. -->
+        <app-filtros
+          [activos]="filtrosAvanzadosActivos()"
+          [resultados]="tablaItems.total()"
+          [unidad]="['prestación', 'prestaciones']"
+          limpiable
+          (limpiar)="filtrarItems('')"
+        >
+          <div class="campo">
+            <label for="filtro-estado-item">Mostrar</label>
+            <select
+              id="filtro-estado-item"
+              [value]="filtroDeItem()"
+              (change)="filtrarItems($any($event.target).value)"
+            >
+              <option value="">Todas las prestaciones</option>
+              @for (estado of estadosDeItem; track estado) {
+                <option [value]="estado">{{ estadoDeItem(estado) }}</option>
+              }
+            </select>
+          </div>
+        </app-filtros>
       }
-      <div
-        class="tabla-scroll"
-        tabindex="0"
-        role="region"
-        aria-label="Tabla de prestaciones del lote"
-      >
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tablaItems" columna="paciente">Paciente</th>
-              <th scope="col" appOrdenable [tabla]="tablaItems" columna="prestacion">Prestación</th>
-              <th scope="col" appOrdenable [tabla]="tablaItems" columna="fecha">Fecha</th>
-              <th scope="col" class="importe" appOrdenable [tabla]="tablaItems" columna="importe">
-                Importe
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaItems" columna="estado">Estado</th>
-              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of tablaItems.visibles(); track item.id) {
-              <tr [class.fila--seleccionada]="itemEnDebito()?.id === item.id">
-                <th scope="row" class="celda-ancha">
-                  <span class="celda-principal">{{
-                    item.pacienteNombre ?? 'Persona #' + item.personaId
-                  }}</span>
-                  @if (item.pacienteDocumento) {
-                    <span class="celda-secundaria">{{ item.pacienteDocumento }}</span>
-                  }
-                  @if (item.numeroAfiliado || item.planNombre) {
-                    <span class="celda-secundaria">
-                      @if (item.numeroAfiliado) {
-                        Afiliado {{ item.numeroAfiliado }}
-                      }
-                      @if (item.numeroAfiliado && item.planNombre) {
-                        ·
-                      }
-                      {{ item.planNombre }}
-                    </span>
-                  }
-                </th>
-                <td>
-                  <span class="celda-principal">{{ item.practicaNombre ?? item.concepto }}</span>
-                  @if (item.practicaCodigo) {
-                    <span class="celda-secundaria">Código {{ item.practicaCodigo }}</span>
-                  }
-                  @if (item.autorizacionNumero) {
-                    <span class="celda-secundaria">Autorización {{ item.autorizacionNumero }}</span>
-                  }
-                  @if (item.id !== undefined && hallazgosPorItem().get(item.id); as observaciones) {
-                    <ul class="ayuda">
-                      @for (o of observaciones; track $index) {
-                        <li><b>Observada:</b> {{ o }}</li>
-                      }
-                    </ul>
-                  }
-                  @if (item.id !== undefined && avisosPorItem().get(item.id); as avisosDelItem) {
-                    <ul class="ayuda">
-                      @for (a of avisosDelItem; track $index) {
-                        <li><b>Aviso:</b> {{ a }}</li>
-                      }
-                    </ul>
-                  }
-                  @if (item.documentoOficial === false) {
-                    <!-- 0.202.0: avisa, no bloquea. Con texto e icono, no solo con color. -->
-                    <span class="marca-estado marca-estado--suspendida">
-                      <app-icono nombre="documento" />Sin documento<span class="visualmente-oculto">
-                        de la obra social</span
-                      >
-                    </span>
-                  }
-                  @if (item.motivoDebito) {
-                    <p class="ayuda ayuda--fija">Débito: {{ item.motivoDebito }}</p>
-                  }
-                </td>
-                <td class="celda-fecha">{{ fecha(item.fechaPrestacion) }}</td>
-                <td class="importe">
-                  {{ importe(item.importePresentado) }}
-                  @if (item.importeDebitado) {
-                    <br /><span class="ayuda">Debitado {{ importe(item.importeDebitado) }}</span>
-                  }
-                  @if (item.importePagado) {
-                    <br /><span class="ayuda">Pagado {{ importe(item.importePagado) }}</span>
-                  }
-                </td>
-                <td>
-                  <span [class]="claseDeEstadoDeItem(item.estado)">{{
-                    estadoDeItem(item.estado)
-                  }}</span>
-                  @if (detalleDeEstadoDeItem(item.estado); as detalle) {
-                    <p class="ayuda ayuda--fija">{{ detalle }}</p>
-                  }
-                </td>
-                <td class="tabla__acciones">
-                  <!-- Una sola accion por fila: quitar en borrador, debitar con el lote presentado. -->
-                  @if (esBorrador()) {
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [disabled]="operando() !== null"
-                      (click)="quitar(item)"
-                    >
-                      Quitar
-                    </button>
-                  }
-                  @if (enCurso() && esDebitable(item)) {
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [disabled]="operando() !== null"
-                      (click)="abrirDebito(item)"
-                    >
-                      Registrar débito
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tablaItems" etiqueta="Páginas de prestaciones" />
-    }
-  </section>
 
-  @if (resumenPorPaciente().length > 0) {
-    <section class="tarjeta" aria-labelledby="titulo-resumen-pacientes">
-      <h2 id="titulo-resumen-pacientes">Resumen por paciente</h2>
-      <div
-        class="tabla-scroll"
-        tabindex="0"
-        role="region"
-        aria-label="Resumen de la liquidación por paciente"
-      >
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Paciente</th>
-              <th scope="col">Sesiones</th>
-              <th scope="col">Fechas</th>
-              <th scope="col" class="importe">Importe</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (fila of resumenPorPaciente(); track fila.personaId) {
-              <tr>
-                <th scope="row" class="celda-ancha">
-                  <span class="celda-principal">{{ fila.nombre }}</span>
-                  @if (fila.documento) {
-                    <span class="celda-secundaria">{{ fila.documento }}</span>
-                  }
-                  @if (fila.afiliado || fila.plan) {
-                    <span class="celda-secundaria"
-                      >{{ fila.afiliado ? 'Afiliado ' + fila.afiliado : '' }}
-                      {{ fila.afiliado && fila.plan ? '·' : '' }} {{ fila.plan ?? '' }}</span
-                    >
-                  }
-                </th>
-                <td>{{ fila.fechas.length }}</td>
-                <td>
-                  @for (f of fila.fechas; track $index) {
-                    {{ fecha(f) }}{{ $last ? '' : ', ' }}
-                  }
-                </td>
-                <td class="importe">{{ importe(fila.importe) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-  }
-
-  <!-- ============================ Borrador: revision y acciones ======================= -->
-
-  @if (esBorrador()) {
-    <section class="tarjeta tarjeta--destacada" aria-labelledby="titulo-revision">
-      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-        <h2 id="titulo-revision">Revisión antes de presentar</h2>
-        <app-ayuda titulo="Revisión antes de presentar">
-          <p>
-            La orden y la autorización que el convenio exigía el día de la prestación son
-            obligatorias para presentar; la credencial vencida o sin número de afiliado es solo un
-            aviso.
-          </p>
-        </app-ayuda>
-      </div>
-      @if (validacion(); as resultado) {
-        @if (hallazgos().length === 0) {
-          <p class="estado estado--ok">
-            Ninguna prestación tiene observaciones.
-            @if (!resultado.confirmable) {
-              Igual el lote todavía no se puede confirmar (por ejemplo, porque está vacío).
-            }
-          </p>
-        } @else {
-          <p class="estado estado--error">
-            {{ hallazgos().length }} observación(es) que impiden confirmar: corregilas en la ficha
-            del paciente o quitá esas prestaciones del lote.
-          </p>
-          <ul>
-            @for (reparo of hallazgos(); track $index) {
-              <li>
-                Prestación de la deuda #{{ reparo.obligacionId }}:
-                {{ hallazgoEnPalabras(reparo.hallazgo) }}
-              </li>
-            }
-          </ul>
-        }
-      }
-      @if (avisos().length > 0) {
-        <p class="estado estado--vacio">
-          {{ avisos().length }} aviso(s): no impiden confirmar, pero el financiador puede debitar
-          esas prestaciones.
-        </p>
-        <ul>
-          @for (aviso of avisos(); track $index) {
-            <li>
-              Prestación de la deuda #{{ aviso.obligacionId }}:
-              {{ hallazgoEnPalabras(aviso.hallazgo) }}
-            </li>
-          }
-        </ul>
-      }
-      @if (falloEn('confirmar'); as fallo) {
-        <ng-container
-          [ngTemplateOutlet]="alertaDeOperacion"
-          [ngTemplateOutletContext]="{ $implicit: fallo, titulo: 'No pudimos presentar el lote' }"
+      @if (items().length === 0) {
+        <app-estado-vacio
+          titulo="El lote no tiene prestaciones todavía"
+          [texto]="esBorrador() ? 'Agregalas desde la bandeja de abajo.' : null"
         />
-      }
-      <!-- Jerarquia: presentar es la principal; revisar, secundaria; descartar, destructiva y aparte. -->
-      <div class="acciones">
-        <button
-          type="button"
-          class="boton"
-          [disabled]="operando() !== null || !confirmable()"
-          (click)="confirmar()"
-        >
-          Confirmar y presentar
-        </button>
-        <button type="button" class="boton boton--secundario" (click)="revisar()">
-          Volver a revisar
-        </button>
-        <button
-          type="button"
-          class="boton boton--peligro acciones__aparte"
-          [disabled]="operando() !== null"
-          (click)="abrirAnulacion()"
-        >
-          Descartar el borrador
-        </button>
-      </div>
-    </section>
-
-    <section class="tarjeta" aria-labelledby="titulo-elegibles">
-      <h2 id="titulo-elegibles">Prestaciones elegibles</h2>
-      <p class="ayuda ayuda--fija">
-        Deudas a cargo de {{ p.financiadorNombre }} devengadas en el período del lote y que no están
-        en otro lote vivo.
-      </p>
-      @if (elegibles().length === 0) {
-        <app-estado-vacio titulo="No hay prestaciones para agregar en este período" />
+      } @else if (itemsVisibles().length === 0) {
+        <app-estado-vacio titulo="Ninguna prestación del lote está en ese estado.">
+          <button type="button" class="boton boton--secundario" (click)="filtrarItems('')">
+            Limpiar filtros
+          </button>
+        </app-estado-vacio>
       } @else {
+        @if (sinDocumento(); as cuantas) {
+          <app-alerta tipo="info">
+            <p>
+              @if (cuantas === 1) {
+                1 prestación va sin documento de la obra social.
+              } @else {
+                {{ cuantas }} prestaciones van sin documento de la obra social.
+              }
+              Podés presentar igual.
+            </p>
+          </app-alerta>
+        }
         <div
           class="tabla-scroll"
           tabindex="0"
           role="region"
-          aria-label="Tabla de prestaciones elegibles"
+          aria-label="Tabla de prestaciones del lote"
         >
           <table class="tabla">
             <thead>
               <tr>
-                <th scope="col" appOrdenable [tabla]="tablaElegibles" columna="prestacion">
+                <th scope="col" appOrdenable [tabla]="tablaItems" columna="paciente">Paciente</th>
+                <th scope="col" appOrdenable [tabla]="tablaItems" columna="prestacion">
                   Prestación
                 </th>
-                <th scope="col" appOrdenable [tabla]="tablaElegibles" columna="devengada">
-                  Devengada
+                <th scope="col" appOrdenable [tabla]="tablaItems" columna="fecha">Fecha</th>
+                <th scope="col" class="importe" appOrdenable [tabla]="tablaItems" columna="importe">
+                  Importe
                 </th>
-                <th
-                  scope="col"
-                  class="tabla__col--secundaria"
-                  appOrdenable
-                  [tabla]="tablaElegibles"
-                  columna="paciente"
-                >
-                  Paciente
-                </th>
-                <th
-                  scope="col"
-                  class="importe"
-                  appOrdenable
-                  [tabla]="tablaElegibles"
-                  columna="saldo"
-                >
-                  Saldo
-                </th>
+                <th scope="col" appOrdenable [tabla]="tablaItems" columna="estado">Estado</th>
                 <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
-              @for (obligacion of tablaElegibles.visibles(); track obligacion.id) {
-                <tr>
+              @for (item of tablaItems.visibles(); track item.id) {
+                <tr [class.fila--seleccionada]="itemEnDebito()?.id === item.id">
+                  <th scope="row" class="celda-ancha">
+                    <span class="celda-principal">{{
+                      item.pacienteNombre ?? 'Persona #' + item.personaId
+                    }}</span>
+                    @if (item.pacienteDocumento) {
+                      <span class="celda-secundaria">{{ item.pacienteDocumento }}</span>
+                    }
+                    @if (item.numeroAfiliado || item.planNombre) {
+                      <span class="celda-secundaria">
+                        @if (item.numeroAfiliado) {
+                          Afiliado {{ item.numeroAfiliado }}
+                        }
+                        @if (item.numeroAfiliado && item.planNombre) {
+                          ·
+                        }
+                        {{ item.planNombre }}
+                      </span>
+                    }
+                  </th>
                   <td>
-                    {{ obligacion.snapshotNombre }}
-                    @if (obligacion.convenio?.convenioNombre) {
-                      <span class="ayuda">({{ obligacion.convenio?.convenioNombre }})</span>
+                    <span class="celda-principal">{{ item.practicaNombre ?? item.concepto }}</span>
+                    @if (item.practicaCodigo) {
+                      <span class="celda-secundaria">Código {{ item.practicaCodigo }}</span>
                     }
-                    @if (requisitos(obligacion); as texto) {
-                      <p class="ayuda ayuda--fija">{{ texto }}</p>
+                    @if (item.autorizacionNumero) {
+                      <span class="celda-secundaria"
+                        >Autorización {{ item.autorizacionNumero }}</span
+                      >
                     }
-                    @if (esSaldoDeDebitoParcial(obligacion)) {
-                      <p class="ayuda">
-                        Ya se cobró en parte: vuelve por el saldo que dejó un débito parcial.
-                      </p>
+                    @if (
+                      item.id !== undefined && hallazgosPorItem().get(item.id);
+                      as observaciones
+                    ) {
+                      <ul class="ayuda">
+                        @for (o of observaciones; track $index) {
+                          <li><b>Observada:</b> {{ o }}</li>
+                        }
+                      </ul>
+                    }
+                    @if (item.id !== undefined && avisosPorItem().get(item.id); as avisosDelItem) {
+                      <ul class="ayuda">
+                        @for (a of avisosDelItem; track $index) {
+                          <li><b>Aviso:</b> {{ a }}</li>
+                        }
+                      </ul>
+                    }
+                    @if (item.documentoOficial === false) {
+                      <!-- 0.202.0: avisa, no bloquea. Con texto e icono, no solo con color. -->
+                      <span class="marca-estado marca-estado--suspendida">
+                        <app-icono nombre="documento" />Sin documento<span
+                          class="visualmente-oculto"
+                        >
+                          de la obra social</span
+                        >
+                      </span>
+                    }
+                    @if (item.motivoDebito) {
+                      <p class="ayuda ayuda--fija">Débito: {{ item.motivoDebito }}</p>
                     }
                   </td>
-                  <td class="celda-fecha">{{ instante(obligacion.devengadaEn) }}</td>
-                  <td class="tabla__col--secundaria">Persona #{{ obligacion.personaId }}</td>
-                  <td class="importe">{{ importe(obligacion.saldo) }}</td>
+                  <td class="celda-fecha">{{ fecha(item.fechaPrestacion) }}</td>
+                  <td class="importe">
+                    {{ importe(item.importePresentado) }}
+                    @if (item.importeDebitado) {
+                      <br /><span class="ayuda">Debitado {{ importe(item.importeDebitado) }}</span>
+                    }
+                    @if (item.importePagado) {
+                      <br /><span class="ayuda">Pagado {{ importe(item.importePagado) }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span [class]="claseDeEstadoDeItem(item.estado)">{{
+                      estadoDeItem(item.estado)
+                    }}</span>
+                    @if (detalleDeEstadoDeItem(item.estado); as detalle) {
+                      <p class="ayuda ayuda--fija">{{ detalle }}</p>
+                    }
+                  </td>
                   <td class="tabla__acciones">
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [disabled]="operando() !== null"
-                      (click)="agregar(obligacion)"
-                    >
-                      Agregar<span class="visualmente-oculto"> la deuda {{ obligacion.id }}</span>
-                    </button>
-                    @if (esSaldoDeDebitoParcial(obligacion)) {
+                    <!-- Una sola accion por fila: quitar en borrador, debitar con el lote presentado. -->
+                    @if (esBorrador()) {
                       <button
                         type="button"
-                        class="boton-texto"
+                        class="boton boton--secundario boton--chico"
                         [disabled]="operando() !== null"
-                        (click)="deudaEnBaja.set(obligacion)"
+                        (click)="quitar(item)"
                       >
-                        Dar de baja<span class="visualmente-oculto">
-                          el saldo de la deuda {{ obligacion.id }}</span
-                        >
+                        Quitar
+                      </button>
+                    }
+                    @if (enCurso() && esDebitable(item)) {
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        [disabled]="operando() !== null"
+                        (click)="abrirDebito(item)"
+                      >
+                        Registrar débito
                       </button>
                     }
                   </td>
@@ -513,299 +312,556 @@
             </tbody>
           </table>
         </div>
-        <app-pie-de-tabla [tabla]="tablaElegibles" etiqueta="Páginas de prestaciones elegibles" />
+        <app-pie-de-tabla [tabla]="tablaItems" etiqueta="Páginas de prestaciones" />
       }
     </section>
-  }
 
-  <!-- ============================ Lote presentado ============================ -->
+    <!-- ============================ Borrador: revision y acciones ======================= -->
 
-  @if (enCurso()) {
-    <!-- Factura, pago y cierre lado a lado en escritorio: son tres operaciones cortas. -->
-    <div class="grilla-de-tarjetas">
-      @if (admiteFactura()) {
-        <section class="tarjeta" aria-labelledby="titulo-factura">
-          <h2 id="titulo-factura">Factura del lote (opcional)</h2>
-          <form [formGroup]="factura" (ngSubmit)="registrarFactura()" novalidate>
-            @if (falloEn('factura'); as fallo) {
-              <ng-container
-                [ngTemplateOutlet]="alertaDeOperacion"
-                [ngTemplateOutletContext]="{
-                  $implicit: fallo,
-                  titulo: 'No pudimos registrar la factura',
-                }"
-              />
-            }
-            <div class="campo campo--3">
-              <label for="factura-numero">Número de factura</label>
-              <input
-                id="factura-numero"
-                type="text"
-                formControlName="numero"
-                [attr.aria-invalid]="
-                  factura.controls.numero.touched && factura.controls.numero.invalid ? 'true' : null
-                "
-                [attr.aria-describedby]="
-                  factura.controls.numero.touched && factura.controls.numero.invalid
-                    ? 'factura-numero-error'
-                    : null
-                "
-              />
-              @if (factura.controls.numero.touched && factura.controls.numero.invalid) {
-                <p class="campo__error" id="factura-numero-error" role="alert">
-                  El número es obligatorio.
-                </p>
-              }
-            </div>
-            <div class="campo">
-              <label for="factura-fecha">Fecha</label>
-              <input id="factura-fecha" type="date" formControlName="fecha" />
-            </div>
-            <div class="acciones">
-              <button type="submit" class="boton" [disabled]="operando() !== null">
-                Registrar la factura
-              </button>
-            </div>
-          </form>
-        </section>
-      }
-
-      <section class="tarjeta" aria-labelledby="titulo-pago">
+    @if (esBorrador()) {
+      <section class="tarjeta tarjeta--destacada" aria-labelledby="titulo-revision">
         <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-          <h2 id="titulo-pago">Pago del financiador</h2>
-          <app-ayuda titulo="Pago del financiador">
+          <h2 id="titulo-revision">Revisión antes de presentar</h2>
+          <app-ayuda titulo="Revisión antes de presentar">
             <p>
-              Un pago en efectivo entra a la caja del día y necesita una jornada abierta.
-              Transferencia o tarjeta no tocan el arqueo. Un pago mayor que el saldo se rechaza.
+              La orden y la autorización que el convenio exigía el día de la prestación son
+              obligatorias para presentar; la credencial vencida o sin número de afiliado es solo un
+              aviso.
             </p>
           </app-ayuda>
         </div>
-        <form [formGroup]="pago" (ngSubmit)="registrarPago()" novalidate>
-          @if (falloEn('pago'); as fallo) {
-            <ng-container
-              [ngTemplateOutlet]="alertaDeOperacion"
-              [ngTemplateOutletContext]="{
-                $implicit: fallo,
-                titulo: 'No pudimos registrar el pago',
-              }"
-            />
-          }
-          <div class="campo">
-            <label for="pago-importe">Importe</label>
-            <div class="campo-importe">
-              <span class="campo-importe__signo" aria-hidden="true">$</span>
-              <input
-                appImporte
-                id="pago-importe"
-                type="number"
-                min="0.01"
-                step="0.01"
-                formControlName="importe"
-                [attr.aria-invalid]="
-                  pago.controls.importe.touched && pago.controls.importe.invalid ? 'true' : null
-                "
-                [attr.aria-describedby]="
-                  pago.controls.importe.touched && pago.controls.importe.invalid
-                    ? 'pago-importe-error'
-                    : null
-                "
-              />
-            </div>
-            @if (pago.controls.importe.touched && pago.controls.importe.invalid) {
-              <p class="campo__error" id="pago-importe-error" role="alert">
-                El importe tiene que ser mayor que cero.
-              </p>
-            }
-          </div>
-          <div class="campo">
-            <label for="pago-medio">Medio</label>
-            <select id="pago-medio" formControlName="medio">
-              @for (m of medios; track m) {
-                <option [value]="m">{{ medioEnPalabras(m) }}</option>
+        @if (validacion(); as resultado) {
+          @if (hallazgos().length === 0) {
+            <p class="estado estado--ok">
+              Ninguna prestación tiene observaciones.
+              @if (!resultado.confirmable) {
+                Igual el lote todavía no se puede confirmar (por ejemplo, porque está vacío).
               }
-            </select>
-          </div>
-          <div class="campo">
-            <label for="pago-fecha">Fecha del pago</label>
-            <input id="pago-fecha" type="date" formControlName="fechaPago" />
-          </div>
-          <div class="campo campo--3">
-            <label for="pago-referencia"
-              >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
-            >
-            <input id="pago-referencia" type="text" formControlName="referencia" />
-          </div>
-          <p class="ayuda ayuda--fija">
-            {{ destinoDelPago(pago.controls.medio.value) }}
-            ¿La transferencia paga más de una liquidación?
-            <a [routerLink]="['/presentaciones/obras-sociales', p.financiadorId]"
-              >Registrala desde el estado de cuenta</a
-            >.
+            </p>
+          } @else {
+            <p class="estado estado--error">
+              {{ hallazgos().length }} observación(es) que impiden confirmar: corregilas en la ficha
+              del paciente o quitá esas prestaciones del lote.
+            </p>
+            <ul>
+              @for (reparo of hallazgos(); track $index) {
+                <li>
+                  Prestación de la deuda #{{ reparo.obligacionId }}:
+                  {{ hallazgoEnPalabras(reparo.hallazgo) }}
+                </li>
+              }
+            </ul>
+          }
+        }
+        @if (avisos().length > 0) {
+          <p class="estado estado--vacio">
+            {{ avisos().length }} aviso(s): no impiden confirmar, pero el financiador puede debitar
+            esas prestaciones.
           </p>
-          <div class="acciones">
-            <button type="submit" class="boton" [disabled]="operando() !== null">
-              Registrar el pago
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section class="tarjeta" aria-labelledby="titulo-ajuste">
-        <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-          <h2 id="titulo-ajuste">Retención o descuento</h2>
-          <app-ayuda titulo="Retención o descuento">
-            <p>
-              Para cuando la obra social paga menos sin desconocer ninguna prestación: retuvo
-              impuestos o descontó gastos. Baja el saldo y esa plata no se vuelve a presentar.
-            </p>
-            <p>Si no reconoce una prestación, eso es un débito y se carga en su renglón.</p>
-          </app-ayuda>
-        </div>
-        <form [formGroup]="ajuste" (ngSubmit)="registrarAjuste()" novalidate>
-          @if (falloEn('ajuste'); as fallo) {
-            <ng-container
-              [ngTemplateOutlet]="alertaDeOperacion"
-              [ngTemplateOutletContext]="{
-                $implicit: fallo,
-                titulo: 'No pudimos registrar la retención o el descuento',
-              }"
-            />
-          }
-          <div class="campo">
-            <label for="ajuste-tipo">Tipo</label>
-            <select id="ajuste-tipo" formControlName="tipo">
-              @for (t of tiposDeAjuste; track t) {
-                <option [value]="t">{{ tipoDeAjuste(t) }}</option>
-              }
-            </select>
-          </div>
-          <div class="campo">
-            <label for="ajuste-importe">Importe</label>
-            <div class="campo-importe">
-              <span class="campo-importe__signo" aria-hidden="true">$</span>
-              <input
-                appImporte
-                id="ajuste-importe"
-                type="number"
-                min="0.01"
-                step="0.01"
-                formControlName="importe"
-                [attr.aria-invalid]="
-                  ajuste.controls.importe.touched && ajuste.controls.importe.invalid ? 'true' : null
-                "
-                [attr.aria-describedby]="
-                  ajuste.controls.importe.touched && ajuste.controls.importe.invalid
-                    ? 'ajuste-importe-error'
-                    : null
-                "
-              />
-            </div>
-            @if (ajuste.controls.importe.touched && ajuste.controls.importe.invalid) {
-              <p class="campo__error" id="ajuste-importe-error" role="alert">
-                El importe tiene que ser mayor que cero.
-              </p>
+          <ul>
+            @for (aviso of avisos(); track $index) {
+              <li>
+                Prestación de la deuda #{{ aviso.obligacionId }}:
+                {{ hallazgoEnPalabras(aviso.hallazgo) }}
+              </li>
             }
-          </div>
-          <div class="campo campo--3">
-            <label for="ajuste-motivo">Qué se retuvo o se descontó</label>
-            <input
-              id="ajuste-motivo"
-              type="text"
-              maxlength="280"
-              formControlName="motivo"
-              [attr.aria-invalid]="
-                ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid ? 'true' : null
-              "
-              [attr.aria-describedby]="
-                ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid
-                  ? 'ajuste-motivo-error'
-                  : null
-              "
-            />
-            @if (ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid) {
-              <p class="campo__error" id="ajuste-motivo-error" role="alert">
-                Escribí qué se retuvo o se descontó.
-              </p>
-            }
-          </div>
-          <div class="acciones">
-            <button type="submit" class="boton boton--secundario" [disabled]="operando() !== null">
-              Registrar
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section class="tarjeta" aria-labelledby="titulo-cierre">
-        <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-          <h2 id="titulo-cierre">Marcar como pagada</h2>
-          <app-ayuda titulo="Marcar como pagada">
-            <p>
-              Se marca como pagada cuando el saldo llega a cero: todo lo presentado quedó explicado
-              por débitos, retenciones o pagos. Si queda saldo, el servidor lo rechaza y dice cuánto
-              falta.
-            </p>
-          </app-ayuda>
-        </div>
-        @if (falloEn('conciliar'); as fallo) {
+          </ul>
+        }
+        @if (falloEn('confirmar'); as fallo) {
           <ng-container
             [ngTemplateOutlet]="alertaDeOperacion"
-            [ngTemplateOutletContext]="{
-              $implicit: fallo,
-              titulo: 'No pudimos marcar el lote como pagado',
-            }"
+            [ngTemplateOutletContext]="{ $implicit: fallo, titulo: 'No pudimos presentar el lote' }"
           />
         }
+        <!-- Jerarquia: presentar es la principal; revisar, secundaria; descartar, destructiva y aparte. -->
         <div class="acciones">
           <button
             type="button"
             class="boton"
-            [disabled]="operando() !== null"
-            (click)="conciliar()"
+            [disabled]="operando() !== null || !confirmable()"
+            (click)="confirmar()"
           >
-            Marcar como pagada
+            Confirmar y presentar
+          </button>
+          <button type="button" class="boton boton--secundario" (click)="revisar()">
+            Volver a revisar
+          </button>
+          <button
+            type="button"
+            class="boton boton--peligro acciones__aparte"
+            [disabled]="operando() !== null"
+            (click)="abrirAnulacion()"
+          >
+            Descartar el borrador
           </button>
         </div>
       </section>
-    </div>
-  }
 
-  @if (pagos().length > 0) {
-    <section class="tarjeta" aria-labelledby="titulo-pagos">
-      <h2 id="titulo-pagos">Pagos registrados</h2>
-      <ul class="lista-montos">
-        @for (registrado of pagos(); track registrado.id) {
-          <li>
-            <span>
-              {{ fecha(registrado.fechaPago) }} — {{ medioEnPalabras(registrado.medio) }}
-              @if (registrado.referencia) {
-                <span class="celda-secundaria">Comprobante {{ registrado.referencia }}</span>
-              }
-              <span class="celda-secundaria">{{ destinoDelPago(registrado.medio) }}</span>
-            </span>
-            <span class="importe">{{ importe(registrado.importe) }}</span>
-          </li>
+      <section class="tarjeta" aria-labelledby="titulo-elegibles">
+        <h2 id="titulo-elegibles">Prestaciones elegibles</h2>
+        <p class="ayuda ayuda--fija">
+          Deudas a cargo de {{ p.financiadorNombre }} devengadas en el período del lote y que no
+          están en otro lote vivo.
+        </p>
+        @if (elegibles().length === 0) {
+          <app-estado-vacio titulo="No hay prestaciones para agregar en este período" />
+        } @else {
+          <div
+            class="tabla-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Tabla de prestaciones elegibles"
+          >
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th scope="col" appOrdenable [tabla]="tablaElegibles" columna="prestacion">
+                    Prestación
+                  </th>
+                  <th scope="col" appOrdenable [tabla]="tablaElegibles" columna="devengada">
+                    Devengada
+                  </th>
+                  <th
+                    scope="col"
+                    class="tabla__col--secundaria"
+                    appOrdenable
+                    [tabla]="tablaElegibles"
+                    columna="paciente"
+                  >
+                    Paciente
+                  </th>
+                  <th
+                    scope="col"
+                    class="importe"
+                    appOrdenable
+                    [tabla]="tablaElegibles"
+                    columna="saldo"
+                  >
+                    Saldo
+                  </th>
+                  <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (obligacion of tablaElegibles.visibles(); track obligacion.id) {
+                  <tr>
+                    <td>
+                      {{ obligacion.snapshotNombre }}
+                      @if (obligacion.convenio?.convenioNombre) {
+                        <span class="ayuda">({{ obligacion.convenio?.convenioNombre }})</span>
+                      }
+                      @if (requisitos(obligacion); as texto) {
+                        <p class="ayuda ayuda--fija">{{ texto }}</p>
+                      }
+                      @if (esSaldoDeDebitoParcial(obligacion)) {
+                        <p class="ayuda">
+                          Ya se cobró en parte: vuelve por el saldo que dejó un débito parcial.
+                        </p>
+                      }
+                    </td>
+                    <td class="celda-fecha">{{ instante(obligacion.devengadaEn) }}</td>
+                    <td class="tabla__col--secundaria">Persona #{{ obligacion.personaId }}</td>
+                    <td class="importe">{{ importe(obligacion.saldo) }}</td>
+                    <td class="tabla__acciones">
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        [disabled]="operando() !== null"
+                        (click)="agregar(obligacion)"
+                      >
+                        Agregar<span class="visualmente-oculto"> la deuda {{ obligacion.id }}</span>
+                      </button>
+                      @if (esSaldoDeDebitoParcial(obligacion)) {
+                        <button
+                          type="button"
+                          class="boton-texto"
+                          [disabled]="operando() !== null"
+                          (click)="deudaEnBaja.set(obligacion)"
+                        >
+                          Dar de baja<span class="visualmente-oculto">
+                            el saldo de la deuda {{ obligacion.id }}</span
+                          >
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pie-de-tabla [tabla]="tablaElegibles" etiqueta="Páginas de prestaciones elegibles" />
         }
-      </ul>
-    </section>
-  }
-}
+      </section>
+    }
+  </div>
 
-@if (ajustes().length > 0) {
-  <section class="tarjeta" aria-labelledby="titulo-ajustes">
-    <h2 id="titulo-ajustes">Retenciones y descuentos</h2>
-    <ul class="lista-montos">
-      @for (registrado of ajustes(); track registrado.id) {
-        <li>
-          <span>
-            {{ tipoDeAjuste(registrado.tipo) }}
-            <span class="celda-secundaria">{{ registrado.motivo }}</span>
-          </span>
-          <span class="importe">{{ importe(registrado.importe) }}</span>
-        </li>
-      }
-    </ul>
-  </section>
+  <div
+    id="panel-resumen"
+    role="tabpanel"
+    aria-labelledby="pestana-resumen"
+    class="lote-panel"
+    [hidden]="pestana() !== 'resumen'"
+  >
+    @if (resumenPorPaciente().length > 0) {
+      <section class="tarjeta" aria-labelledby="titulo-resumen-pacientes">
+        <h2 id="titulo-resumen-pacientes">Resumen por paciente</h2>
+        <div
+          class="tabla-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Resumen de la liquidación por paciente"
+        >
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col">Paciente</th>
+                <th scope="col">Sesiones</th>
+                <th scope="col">Fechas</th>
+                <th scope="col" class="importe">Importe</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of resumenPorPaciente(); track fila.personaId) {
+                <tr>
+                  <th scope="row" class="celda-ancha">
+                    <span class="celda-principal">{{ fila.nombre }}</span>
+                    @if (fila.documento) {
+                      <span class="celda-secundaria">{{ fila.documento }}</span>
+                    }
+                    @if (fila.afiliado || fila.plan) {
+                      <span class="celda-secundaria"
+                        >{{ fila.afiliado ? 'Afiliado ' + fila.afiliado : '' }}
+                        {{ fila.afiliado && fila.plan ? '·' : '' }} {{ fila.plan ?? '' }}</span
+                      >
+                    }
+                  </th>
+                  <td>{{ fila.fechas.length }}</td>
+                  <td>
+                    @for (f of fila.fechas; track $index) {
+                      {{ fecha(f) }}{{ $last ? '' : ', ' }}
+                    }
+                  </td>
+                  <td class="importe">{{ importe(fila.importe) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    @if (resumenPorPaciente().length === 0) {
+      <p class="tarjeta ayuda">El lote todavía no tiene prestaciones.</p>
+    }
+  </div>
+
+  <div
+    id="panel-pagos"
+    role="tabpanel"
+    aria-labelledby="pestana-pagos"
+    class="lote-panel"
+    [hidden]="pestana() !== 'pagos'"
+  >
+    <!-- ============================ Lote presentado ============================ -->
+
+    @if (enCurso()) {
+      <!-- Factura, pago y cierre lado a lado en escritorio: son tres operaciones cortas. -->
+      <div class="grilla-de-tarjetas">
+        @if (admiteFactura()) {
+          <section class="tarjeta" aria-labelledby="titulo-factura">
+            <h2 id="titulo-factura">Factura del lote (opcional)</h2>
+            <form [formGroup]="factura" (ngSubmit)="registrarFactura()" novalidate>
+              @if (falloEn('factura'); as fallo) {
+                <ng-container
+                  [ngTemplateOutlet]="alertaDeOperacion"
+                  [ngTemplateOutletContext]="{
+                    $implicit: fallo,
+                    titulo: 'No pudimos registrar la factura',
+                  }"
+                />
+              }
+              <div class="campo campo--3">
+                <label for="factura-numero">Número de factura</label>
+                <input
+                  id="factura-numero"
+                  type="text"
+                  formControlName="numero"
+                  [attr.aria-invalid]="
+                    factura.controls.numero.touched && factura.controls.numero.invalid
+                      ? 'true'
+                      : null
+                  "
+                  [attr.aria-describedby]="
+                    factura.controls.numero.touched && factura.controls.numero.invalid
+                      ? 'factura-numero-error'
+                      : null
+                  "
+                />
+                @if (factura.controls.numero.touched && factura.controls.numero.invalid) {
+                  <p class="campo__error" id="factura-numero-error" role="alert">
+                    El número es obligatorio.
+                  </p>
+                }
+              </div>
+              <div class="campo">
+                <label for="factura-fecha">Fecha</label>
+                <input id="factura-fecha" type="date" formControlName="fecha" />
+              </div>
+              <div class="acciones">
+                <button type="submit" class="boton" [disabled]="operando() !== null">
+                  Registrar la factura
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+
+        <section class="tarjeta" aria-labelledby="titulo-pago">
+          <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+            <h2 id="titulo-pago">Pago del financiador</h2>
+            <app-ayuda titulo="Pago del financiador">
+              <p>
+                Un pago en efectivo entra a la caja del día y necesita una jornada abierta.
+                Transferencia o tarjeta no tocan el arqueo. Un pago mayor que el saldo se rechaza.
+              </p>
+            </app-ayuda>
+          </div>
+          <form [formGroup]="pago" (ngSubmit)="registrarPago()" novalidate>
+            @if (falloEn('pago'); as fallo) {
+              <ng-container
+                [ngTemplateOutlet]="alertaDeOperacion"
+                [ngTemplateOutletContext]="{
+                  $implicit: fallo,
+                  titulo: 'No pudimos registrar el pago',
+                }"
+              />
+            }
+            <div class="campo">
+              <label for="pago-importe">Importe</label>
+              <div class="campo-importe">
+                <span class="campo-importe__signo" aria-hidden="true">$</span>
+                <input
+                  appImporte
+                  id="pago-importe"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="importe"
+                  [attr.aria-invalid]="
+                    pago.controls.importe.touched && pago.controls.importe.invalid ? 'true' : null
+                  "
+                  [attr.aria-describedby]="
+                    pago.controls.importe.touched && pago.controls.importe.invalid
+                      ? 'pago-importe-error'
+                      : null
+                  "
+                />
+              </div>
+              @if (pago.controls.importe.touched && pago.controls.importe.invalid) {
+                <p class="campo__error" id="pago-importe-error" role="alert">
+                  El importe tiene que ser mayor que cero.
+                </p>
+              }
+            </div>
+            <div class="campo">
+              <label for="pago-medio">Medio</label>
+              <select id="pago-medio" formControlName="medio">
+                @for (m of medios; track m) {
+                  <option [value]="m">{{ medioEnPalabras(m) }}</option>
+                }
+              </select>
+            </div>
+            <div class="campo">
+              <label for="pago-fecha">Fecha del pago</label>
+              <input id="pago-fecha" type="date" formControlName="fechaPago" />
+            </div>
+            <div class="campo campo--3">
+              <label for="pago-referencia"
+                >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
+              >
+              <input id="pago-referencia" type="text" formControlName="referencia" />
+            </div>
+            <p class="ayuda ayuda--fija">
+              {{ destinoDelPago(pago.controls.medio.value) }}
+              ¿La transferencia paga más de una liquidación?
+              <a [routerLink]="['/presentaciones/obras-sociales', p.financiadorId]"
+                >Registrala desde el estado de cuenta</a
+              >.
+            </p>
+            <div class="acciones">
+              <button type="submit" class="boton" [disabled]="operando() !== null">
+                Registrar el pago
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-ajuste">
+          <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+            <h2 id="titulo-ajuste">Retención o descuento</h2>
+            <app-ayuda titulo="Retención o descuento">
+              <p>
+                Para cuando la obra social paga menos sin desconocer ninguna prestación: retuvo
+                impuestos o descontó gastos. Baja el saldo y esa plata no se vuelve a presentar.
+              </p>
+              <p>Si no reconoce una prestación, eso es un débito y se carga en su renglón.</p>
+            </app-ayuda>
+          </div>
+          <form [formGroup]="ajuste" (ngSubmit)="registrarAjuste()" novalidate>
+            @if (falloEn('ajuste'); as fallo) {
+              <ng-container
+                [ngTemplateOutlet]="alertaDeOperacion"
+                [ngTemplateOutletContext]="{
+                  $implicit: fallo,
+                  titulo: 'No pudimos registrar la retención o el descuento',
+                }"
+              />
+            }
+            <div class="campo">
+              <label for="ajuste-tipo">Tipo</label>
+              <select id="ajuste-tipo" formControlName="tipo">
+                @for (t of tiposDeAjuste; track t) {
+                  <option [value]="t">{{ tipoDeAjuste(t) }}</option>
+                }
+              </select>
+            </div>
+            <div class="campo">
+              <label for="ajuste-importe">Importe</label>
+              <div class="campo-importe">
+                <span class="campo-importe__signo" aria-hidden="true">$</span>
+                <input
+                  appImporte
+                  id="ajuste-importe"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="importe"
+                  [attr.aria-invalid]="
+                    ajuste.controls.importe.touched && ajuste.controls.importe.invalid
+                      ? 'true'
+                      : null
+                  "
+                  [attr.aria-describedby]="
+                    ajuste.controls.importe.touched && ajuste.controls.importe.invalid
+                      ? 'ajuste-importe-error'
+                      : null
+                  "
+                />
+              </div>
+              @if (ajuste.controls.importe.touched && ajuste.controls.importe.invalid) {
+                <p class="campo__error" id="ajuste-importe-error" role="alert">
+                  El importe tiene que ser mayor que cero.
+                </p>
+              }
+            </div>
+            <div class="campo campo--3">
+              <label for="ajuste-motivo">Qué se retuvo o se descontó</label>
+              <input
+                id="ajuste-motivo"
+                type="text"
+                maxlength="280"
+                formControlName="motivo"
+                [attr.aria-invalid]="
+                  ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid ? 'true' : null
+                "
+                [attr.aria-describedby]="
+                  ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid
+                    ? 'ajuste-motivo-error'
+                    : null
+                "
+              />
+              @if (ajuste.controls.motivo.touched && ajuste.controls.motivo.invalid) {
+                <p class="campo__error" id="ajuste-motivo-error" role="alert">
+                  Escribí qué se retuvo o se descontó.
+                </p>
+              }
+            </div>
+            <div class="acciones">
+              <button
+                type="submit"
+                class="boton boton--secundario"
+                [disabled]="operando() !== null"
+              >
+                Registrar
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="tarjeta" aria-labelledby="titulo-cierre">
+          <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+            <h2 id="titulo-cierre">Marcar como pagada</h2>
+            <app-ayuda titulo="Marcar como pagada">
+              <p>
+                Se marca como pagada cuando el saldo llega a cero: todo lo presentado quedó
+                explicado por débitos, retenciones o pagos. Si queda saldo, el servidor lo rechaza y
+                dice cuánto falta.
+              </p>
+            </app-ayuda>
+          </div>
+          @if (falloEn('conciliar'); as fallo) {
+            <ng-container
+              [ngTemplateOutlet]="alertaDeOperacion"
+              [ngTemplateOutletContext]="{
+                $implicit: fallo,
+                titulo: 'No pudimos marcar el lote como pagado',
+              }"
+            />
+          }
+          <div class="acciones">
+            <button
+              type="button"
+              class="boton"
+              [disabled]="operando() !== null"
+              (click)="conciliar()"
+            >
+              Marcar como pagada
+            </button>
+          </div>
+        </section>
+      </div>
+    }
+
+    @if (pagos().length > 0) {
+      <section class="tarjeta" aria-labelledby="titulo-pagos">
+        <h2 id="titulo-pagos">Pagos registrados</h2>
+        <ul class="lista-montos">
+          @for (registrado of pagos(); track registrado.id) {
+            <li>
+              <span>
+                {{ fecha(registrado.fechaPago) }} — {{ medioEnPalabras(registrado.medio) }}
+                @if (registrado.referencia) {
+                  <span class="celda-secundaria">Comprobante {{ registrado.referencia }}</span>
+                }
+                <span class="celda-secundaria">{{ destinoDelPago(registrado.medio) }}</span>
+              </span>
+              <span class="importe">{{ importe(registrado.importe) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (ajustes().length > 0) {
+      <section class="tarjeta" aria-labelledby="titulo-ajustes">
+        <h2 id="titulo-ajustes">Retenciones y descuentos</h2>
+        <ul class="lista-montos">
+          @for (registrado of ajustes(); track registrado.id) {
+            <li>
+              <span>
+                {{ tipoDeAjuste(registrado.tipo) }}
+                <span class="celda-secundaria">{{ registrado.motivo }}</span>
+              </span>
+              <span class="importe">{{ importe(registrado.importe) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (!enCurso() && pagos().length === 0 && ajustes().length === 0) {
+      <p class="tarjeta ayuda">
+        Todavía no hay pagos registrados. Se cargan cuando el lote está presentado.
+      </p>
+    }
+  </div>
 }
 
 @if (deudaEnBaja(); as deuda) {
