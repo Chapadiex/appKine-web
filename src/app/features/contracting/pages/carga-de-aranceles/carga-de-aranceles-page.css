@@ -191,12 +191,6 @@
   text-align: center;
 }
 
-.aranceles__titulo {
-  margin: 0;
-  font-size: var(--tipo-lg);
-  font-weight: var(--peso-semi);
-}
-
 .chip-plan {
   min-height: 2rem;
   padding: 0 var(--esp-4);
@@ -218,13 +212,4 @@
   background: var(--color-seleccion);
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-fuerte);
-}
-
-/* Título de la tabla con el contador a la derecha. */
-.aranceles__cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--esp-3) var(--esp-5);
 }

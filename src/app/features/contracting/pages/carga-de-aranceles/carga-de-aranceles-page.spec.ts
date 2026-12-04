@@ -169,7 +169,9 @@ describe('CargaDeArancelesPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const html = fixture.nativeElement as HTMLElement;
-    expect(html.textContent).toContain('Aranceles de GALENO · Azul 200');
+    expect(html.querySelector('form')?.getAttribute('aria-label')).toBe(
+      'Aranceles de GALENO · Azul 200',
+    );
     // Bobath no tiene precio particular: no se le puede cargar lo que paga la obra social.
     expect(html.querySelector('#arancel-2')).toBeNull();
     expect(html.textContent).toContain('Falta el precio particular');
