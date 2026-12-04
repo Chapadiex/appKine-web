@@ -563,15 +563,16 @@
   background: var(--color-superficie-sutil);
 }
 
-/* La fila abierta se marca entera, con una barra del acento que sigue por sus planes. */
+/* La fila abierta y sus planes van sobre un gris neutro con una barra gris al costado
+   (04/12/2026): el verde de selección competía con los estados y los botones. */
 .fila-desplegable--abierta > :is(th, td) {
-  background: var(--color-seleccion);
+  background: var(--color-superficie-sutil);
   border-bottom-color: transparent;
 }
 
 .fila-desplegable--abierta > :first-child,
 .fila-planes > td {
-  box-shadow: inset 3px 0 0 var(--color-acento);
+  box-shadow: inset 3px 0 0 var(--color-borde-control);
 }
 
 .fila-desplegable--abierta .fila-desplegable__boton {
@@ -580,7 +581,7 @@
 
 .fila-planes > td {
   padding: 0 var(--esp-5) var(--esp-5) var(--esp-9);
-  background: var(--color-seleccion);
+  background: var(--color-superficie-sutil);
 }
 
 .fila-planes .estado {
