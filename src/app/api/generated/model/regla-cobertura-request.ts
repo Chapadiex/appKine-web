@@ -22,10 +22,6 @@ export interface ReglaCoberturaRequest {
      */
     expectedVersion?: number;
     /**
-     * Sesiones por mes que cubre a cada paciente con ese plan: si la regla es de una practica cuenta solo esa practica, si no todas. Pasado el tope la sesion se cobra como particular. Omitido = sin tope. No se envia en NO_CUBRE
-     */
-    limiteSesionesMensual?: number;
-    /**
      * Plan puntual de la obra social. Omitido = todos los planes
      */
     planId?: number;

@@ -192,28 +192,6 @@
                     Arancel nuevo
                   }
                 </th>
-                @if (financiador()) {
-                  <!-- Tope de sesiones por mes (04/12/2026): pasado el tope, la sesión va particular. -->
-                  <th scope="col" class="numero aranceles__tope">
-                    @if (elegidas().size > 0) {
-                      <label for="aranceles-lote-tope" class="visualmente-oculto">
-                        Tope de sesiones por mes para las elegidas
-                      </label>
-                      <input
-                        id="aranceles-lote-tope"
-                        class="aranceles__tope-campo"
-                        type="text"
-                        inputmode="numeric"
-                        autocomplete="off"
-                        placeholder="Sesiones/mes"
-                        [value]="topeEnLote()"
-                        (input)="escribirTopeEnLote($any($event.target).value)"
-                      />
-                    } @else {
-                      Sesiones por mes
-                    }
-                  </th>
-                }
               </tr>
             </thead>
             <tbody>
@@ -285,29 +263,10 @@
                       </div>
                     }
                   </td>
-                  @if (financiador()) {
-                    <td class="numero">
-                      @if (!bloqueada(practica)) {
-                        <label class="visualmente-oculto" [for]="'tope-' + practica.id">
-                          Tope de sesiones por mes de {{ practica.nombre }}
-                        </label>
-                        <input
-                          [id]="'tope-' + practica.id"
-                          class="aranceles__tope-campo"
-                          type="text"
-                          inputmode="numeric"
-                          autocomplete="off"
-                          placeholder="Sin tope"
-                          [value]="topeDe(practica)"
-                          (input)="editarTope(practica.id, $any($event.target).value)"
-                        />
-                      }
-                    </td>
-                  }
                 </tr>
               } @empty {
                 <tr>
-                  <td [attr.colspan]="financiador() ? 6 : 4" class="aranceles__sin">
+                  <td [attr.colspan]="financiador() ? 5 : 4" class="aranceles__sin">
                     Ninguna práctica coincide.
                   </td>
                 </tr>

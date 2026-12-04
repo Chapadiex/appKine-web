@@ -88,23 +88,6 @@
   outline-offset: 1px;
 }
 
-.aranceles__tope {
-  width: 8rem;
-}
-
-.aranceles__tope-campo {
-  width: 6rem;
-  height: 2rem;
-  padding-inline: var(--esp-3);
-  border: var(--borde-fino) solid var(--color-borde-control);
-  border-radius: var(--radio-md);
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .aranceles__importe input:focus,
 .aranceles__importe input:focus-visible {
   outline: none;

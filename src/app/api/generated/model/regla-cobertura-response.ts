@@ -30,10 +30,6 @@ export interface ReglaCoberturaResponse {
      */
     id?: number;
     /**
-     * Sesiones por mes que cubre a cada paciente con ese plan. Nulo = sin tope
-     */
-    limiteSesionesMensual?: number | null;
-    /**
      * Plan puntual. Nulo = todos los planes
      */
     planId?: number | null;
