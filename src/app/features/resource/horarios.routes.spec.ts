@@ -4,7 +4,6 @@ import { Type } from '@angular/core';
 
 import { CambiosDeAgendaPage } from './pages/cambios/cambios-de-agenda-page';
 import { CalendarioSedePage } from './pages/calendario/calendario-sede-page';
-import { ExcepcionesPage } from './pages/excepciones/excepciones-page';
 import { HorarioEfectivoPage } from './pages/efectivo/horario-efectivo-page';
 import { HorarioSemanalPage } from './pages/horarios/horario-semanal-page';
 import { NotFound } from '../../shared/pages/not-found/not-found';
@@ -98,9 +97,9 @@ describe('Rutas de /horarios', () => {
 
   it('cada una de las cuatro resuelve a su pantalla', async () => {
     expect(await componenteDe(RUTA_HORARIOS)).toBe(HorarioSemanalPage);
-    expect(await componenteDe(RUTA_HORARIOS_EXCEPCIONES)).toBe(ExcepcionesPage);
-    // La direccion vieja de los cierres sigue llegando: hay enlaces guardados.
-    expect(await componenteDe('/horarios/excepciones')).toBe(ExcepcionesPage);
+    // Cierres y aperturas se saco (04/12/2026): sus dos direcciones llevan al calendario.
+    expect(await componenteDe(RUTA_HORARIOS_EXCEPCIONES)).toBe(CalendarioSedePage);
+    expect(await componenteDe('/horarios/excepciones')).toBe(CalendarioSedePage);
     expect(await componenteDe(RUTA_HORARIOS_CALENDARIO)).toBe(CalendarioSedePage);
     expect(await componenteDe(`${RUTA_HORARIOS_CALENDARIO}/feriados`)).toBe(CalendarioSedePage);
     expect(await componenteDe(RUTA_HORARIOS_EFECTIVO)).toBe(HorarioEfectivoPage);
@@ -121,7 +120,7 @@ describe('Rutas de /horarios', () => {
 
   /** Navega de verdad y devuelve el componente de la hoja activada. */
   async function componenteDe(url: string): Promise<Type<unknown> | null> {
-    const navego = await router.navigateByUrl(url);
+    const navego = await router.navigateByUrl(url, { onSameUrlNavigation: 'reload' });
     expect(navego).toBe(true);
 
     let nodo: ActivatedRouteSnapshot = router.routerState.snapshot.root;

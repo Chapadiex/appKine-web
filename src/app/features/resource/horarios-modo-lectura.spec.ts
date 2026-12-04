@@ -5,7 +5,6 @@ import { Type } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { CalendarioSedePage } from './pages/calendario/calendario-sede-page';
-import { ExcepcionesPage } from './pages/excepciones/excepciones-page';
 import { HorarioSemanalPage } from './pages/horarios/horario-semanal-page';
 import {
   PERMISO_AGENDA_EXCEPCIONES,
@@ -18,7 +17,6 @@ import {
   RUTA_PERMISOS_EFECTIVOS,
   rutaBloquesDisponibilidad,
   rutaCalendarioSede,
-  rutaExcepciones,
   rutaMemberships,
 } from '../../core/testing/rutas-api';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
@@ -30,7 +28,6 @@ const SEDE = 3;
 const PROFESIONAL = 42;
 
 const BLOQUES = rutaBloquesDisponibilidad(SEDE, PROFESIONAL);
-const EXCEPCIONES = rutaExcepciones(SEDE);
 const CALENDARIO = rutaCalendarioSede(SEDE);
 
 /** Solo lectura: el rol `PROFESIONAL` de la matriz de permisos. */
@@ -70,22 +67,6 @@ const LUNES_MANANA = {
   estado: 'ACTIVO',
   version: 1,
   turnosAfectados: 0,
-};
-
-const CIERRE_DE_SEDE = {
-  id: 500,
-  consultorioId: SEDE,
-  organizationId: ORG,
-  membershipId: null,
-  tipo: 'CIERRE',
-  motivo: 'BLOQUEO',
-  fechaDesde: '2026-09-01',
-  fechaHasta: '2026-09-03',
-  horaDesde: null,
-  horaHasta: null,
-  notes: 'Obra en el pasillo',
-  estado: 'ACTIVO',
-  version: 1,
 };
 
 const POLITICA = {
@@ -178,27 +159,6 @@ describe('Modo lectura de las pantallas de horarios', () => {
     expect(texto(fixture)).not.toContain('Modo lectura');
   });
 
-  it('los cierres y aperturas se listan enteros y sin acciones', async () => {
-    const fixture = await montarExcepciones(SOLO_LECTURA);
-    const contenido = texto(fixture);
-
-    // Un profesional necesita ver que su sede cierra: el cierre, su alcance y su motivo siguen.
-    expect(contenido).toContain('Obra en el pasillo');
-    expect(contenido).toContain('Toda la sede');
-
-    expect(boton(fixture, 'Cargar un cierre o una apertura')).toBeUndefined();
-    expect(boton(fixture, 'Dar de baja')).toBeUndefined();
-    expect(contenido).toContain('Modo lectura');
-  });
-
-  it('con consultorio:manage los cierres y aperturas si ofrecen las acciones', async () => {
-    const fixture = await montarExcepciones(GESTION);
-
-    expect(boton(fixture, 'Cargar un cierre o una apertura')).toBeDefined();
-    expect(boton(fixture, 'Dar de baja')).toBeDefined();
-    expect(texto(fixture)).not.toContain('Modo lectura');
-  });
-
   it('la politica de feriados se sigue viendo, pero la casilla queda deshabilitada', async () => {
     const fixture = await montarCalendario(SOLO_LECTURA);
     const contenido = texto(fixture);
@@ -282,25 +242,6 @@ describe('Modo lectura de las pantallas de horarios', () => {
 
     seleccionar(fixture, '#selector-profesional', String(PROFESIONAL));
     httpMock.expectOne(BLOQUES).flush([LUNES_MANANA]);
-    await estabilizar(fixture);
-
-    return fixture;
-  }
-
-  async function montarExcepciones(
-    permisosOtorgados: readonly string[],
-  ): Promise<ComponentFixture<ExcepcionesPage>> {
-    const fixture = crear(ExcepcionesPage, permisosOtorgados);
-
-    httpMock
-      .expectOne((peticion: HttpRequest<unknown>) => peticion.url === rutaMemberships(ORG))
-      .flush(PAGINA_DE_VINCULOS);
-    httpMock
-      .expectOne(
-        (peticion: HttpRequest<unknown>) =>
-          peticion.method === 'GET' && peticion.url === EXCEPCIONES,
-      )
-      .flush([CIERRE_DE_SEDE]);
     await estabilizar(fixture);
 
     return fixture;

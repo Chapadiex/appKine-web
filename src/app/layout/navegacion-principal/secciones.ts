@@ -294,7 +294,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         permisos: [PERMISO_COLABORADOR_READ],
       },
       {
-        // Cierres y aperturas es una pestaña del calendario desde el 08/11/2026.
+        // Cierres y aperturas se saco el 04/12/2026 (pedido del usuario).
         etiqueta: 'Calendario de la sede',
         ruta: `${RUTA_HORARIOS}/calendario`,
         permisos: [PERMISO_COLABORADOR_READ],

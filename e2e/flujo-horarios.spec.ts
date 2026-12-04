@@ -6,7 +6,6 @@ import {
   respuestaDe,
   test,
 } from './support/agenda-real';
-import { cerrarAvisos } from './support/avisos';
 import { agendaDe, crearPersona, rango, reservar, sumarDias } from './support/sembrado';
 import {
   diaIso,
@@ -101,27 +100,20 @@ test.describe('Horarios y disponibilidad contra el backend real', () => {
       dia(cerrado).slots[0].desde,
     );
 
-    // --- Cierre de la profesional por pantalla, con su impacto ---
-    await navegar(page, '/horarios/excepciones');
-    await page.getByRole('button', { name: 'Cargar un cierre o una apertura' }).click();
-    await page.getByLabel('Que se carga').selectOption('CIERRE');
-    await page.getByLabel('A quien alcanza').selectOption({ label: profesional.nombre });
-    await page.getByLabel('Primer día').fill(cerrado);
-    await page.getByLabel('Fin (exclusivo)').fill(sumarDias(cerrado, 1));
-    await expect(page.getByLabel('Día completo')).toBeChecked();
-
-    const impacto = respuestaDe(page, 'POST', /\/excepciones\/impacto-de-alta$/);
-    await page.getByRole('button', { name: 'Cargar la excepción' }).click();
-    expect((await impacto).status()).toBe(200);
-    await expect(page.getByText('Turnos afectados: 1.')).toBeVisible();
-
-    const alta = respuestaDe(page, 'POST', /\/excepciones$/);
-    await page.getByRole('button', { name: 'Cargar igual' }).click();
-    expect([200, 201]).toContain((await alta).status());
-    await expect(avisos.getByText('Cierre cargado')).toBeVisible();
-    // Dejo un turno afuera: el aviso de atencion queda hasta que lo cierren.
-    await expect(avisos.getByText('Turnos para revisar')).toBeVisible();
-    await cerrarAvisos(page);
+    // --- Cierre de la profesional, por API: la pantalla de cierres y aperturas se saco el
+    // 04/12/2026. Lo que se prueba es que la agenda lo refleje.
+    await api.exigir(
+      'POST',
+      `/api/v1/organizations/${centro.organizationId}/consultorios/${centro.consultorioId}/excepciones`,
+      {
+        membershipId: profesional.membershipId,
+        tipo: 'CIERRE',
+        motivo: 'LICENCIA',
+        fechaDesde: cerrado,
+        fechaHasta: sumarDias(cerrado, 1),
+        notes: 'Cierre sintetico del E2E de horarios',
+      },
+    );
 
     // --- El feriado en el calendario de la sede ---
     await navegar(page, '/horarios/calendario');

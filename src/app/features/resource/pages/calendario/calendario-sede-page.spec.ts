@@ -165,7 +165,7 @@ describe('CalendarioSedePage', () => {
     expect(antes).toContain('cierre explicito');
     expect(antes).toContain('también para los que ya pasaron');
     // Y ofrece la alternativa correcta para el caso frecuente: abrir UN feriado puntual.
-    expect(antes).toContain('carga una apertura de sede para ese día');
+    expect(antes).not.toContain('Cierres y aperturas');
     expect(antes).toContain('Hay un cambio sin guardar');
 
     // Nada salio a la red todavia: apagar la casilla no guarda.

@@ -1,3 +1,4 @@
+import { RUTA_HORARIOS_CAMBIOS } from '../../models/rutas-de-horarios';
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -203,9 +204,7 @@ describe('HorarioEfectivoPage', () => {
 
     expect(contenido).toContain('Cerrado por un cierre cargado.');
     expect(contenido).toContain('La excepción de cierre número 77 cubre el día entero.');
-    expect(contenido).toContain('Ver los cierres y las aperturas');
-    // Es la unica de las cuatro razones que se resuelve dando de baja algo.
-    expect(contenido).toContain('se deshace dandolo de baja');
+    expect(contenido).toContain('Ver los cambios de su agenda');
 
     // El salto lleva consigo de quien y de que dia se hablaba. Sin esto aterriza en la vista
     // por defecto -solo las de toda la sede, noventa dias desde hoy- donde un cierre de Ana no
@@ -213,10 +212,10 @@ describe('HorarioEfectivoPage', () => {
     // Dentro del dia, no en la barra de navegacion de arriba: ese enlace tambien apunta a
     // excepciones y es el que aparece primero en el documento.
     const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-      '.dia-efectivo a[href^="/horarios/calendario/cierres"]',
+      `.dia-efectivo a[href^="${RUTA_HORARIOS_CAMBIOS}"]`,
     );
     expect(enlace?.getAttribute('href')).toBe(
-      `/horarios/calendario/cierres?membershipId=${PROFESIONAL}&desde=2026-09-02&hasta=2026-09-03`,
+      `${RUTA_HORARIOS_CAMBIOS}?membershipId=${PROFESIONAL}&desde=2026-09-02&hasta=2026-09-03`,
     );
   });
 

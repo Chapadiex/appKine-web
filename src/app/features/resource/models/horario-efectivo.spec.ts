@@ -1,3 +1,4 @@
+import { RUTA_HORARIOS_CAMBIOS } from './rutas-de-horarios';
 import { FranjaResueltaResponseOrigenEnum } from '../../../api/generated/model/franja-resuelta-response';
 import {
   RAZON_VACIO_CIERRE,
@@ -48,7 +49,7 @@ describe('explicacionDeVacio', () => {
 
     expect(explicacion.titulo).toContain('cierre cargado');
     expect(explicacion.detalle).toContain('número 77');
-    expect(explicacion.enlace.ruta).toBe('/horarios/calendario/cierres');
+    expect(explicacion.enlace.ruta).toBe(RUTA_HORARIOS_CAMBIOS);
   });
 
   /**

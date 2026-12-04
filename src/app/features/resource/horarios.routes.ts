@@ -82,11 +82,9 @@ export const routes: Routes = [
   // calendario de sede y cambios— van ARRIBA de la ruta vacia y, sobre todo, arriba de cualquier
   // futura ruta parametrica: el dia que exista un `horarios/:membershipId` se comeria a todas sin
   // que nadie lo note.
-  hija(
-    SEGMENTO_EXCEPCIONES,
-    () => import('./pages/excepciones/excepciones-page').then((m) => m.ExcepcionesPage),
-    'AKINE - Cierres y aperturas',
-  ),
+  // Cierres y aperturas se saco el 04/12/2026 (pedido del usuario): su direccion lleva al
+  // calendario de la sede. Las excepciones ya cargadas siguen valiendo en el backend.
+  { path: SEGMENTO_EXCEPCIONES, redirectTo: SEGMENTO_CALENDARIO, pathMatch: 'full' },
   hija(
     SEGMENTO_EFECTIVO,
     () => import('./pages/efectivo/horario-efectivo-page').then((m) => m.HorarioEfectivoPage),
@@ -100,7 +98,7 @@ export const routes: Routes = [
   hija(SEGMENTO_CALENDARIO_FERIADOS, calendario, 'AKINE - Feriados de la sede', {
     pestana: 'feriados',
   }),
-  { path: SEGMENTO_EXCEPCIONES_VIEJO, redirectTo: SEGMENTO_EXCEPCIONES },
+  { path: SEGMENTO_EXCEPCIONES_VIEJO, redirectTo: SEGMENTO_CALENDARIO },
   hija(
     SEGMENTO_CAMBIOS,
     () => import('./pages/cambios/cambios-de-agenda-page').then((m) => m.CambiosDeAgendaPage),

@@ -323,61 +323,6 @@ test.describe('Clases y turnos de la misma persona entre sedes', () => {
     expect(new Date(leido.inicio).getTime()).toBe(new Date(instante(dia, '15:00')).getTime());
   });
 
-  test('la pantalla de excepciones de Norte nombra a Centro y sustituye solo con un click', async ({
-    page,
-  }) => {
-    const otroDia = fechaLocal(centro.timezone, 8);
-    await entrarEn(page, nombreDeNorte);
-    await navegar(page, '/horarios/excepciones');
-    await page.getByRole('button', { name: 'Cargar un cierre o una apertura' }).click();
-    await page.getByLabel('Que se carga').selectOption('APERTURA');
-    await page.getByLabel('Motivo').selectOption('AMPLIACION');
-    await page.getByLabel('A quien alcanza').selectOption(String(norte.profesional.membershipId));
-    await page.getByLabel('Primer día').fill(otroDia);
-    await page.getByLabel('Fin (exclusivo)').fill(sumarDias(otroDia, 1));
-    await page.getByLabel('Día completo').uncheck();
-    await page.getByLabel('Desde (HH:MM)').fill('16:00');
-    await page.getByLabel('Hasta (HH:MM, exclusiva)').fill('17:00');
-
-    const primera = page.waitForResponse(
-      (r) => /\/excepciones$/.test(r.url()) && r.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: 'Cargar la excepción' }).click();
-    expect((await primera).status()).toBe(409);
-
-    const alerta = page.getByRole('alert').filter({ hasText: 'No pudimos cargar la excepción' });
-    await expect(alerta).toContainText(nombreDeCentro);
-    await expect(alerta).not.toContainText('otra sede');
-    const sustituir = page.getByRole('button', {
-      name: `Cerrar esa franja en ${nombreDeCentro} y abrir acá`,
-    });
-    await expect(sustituir).toBeVisible();
-
-    const segunda = page.waitForResponse(
-      (r) => /\/excepciones$/.test(r.url()) && r.request().method() === 'POST',
-    );
-    await sustituir.click();
-    const respuesta = await segunda;
-    expect(respuesta.request().postDataJSON()).toEqual(
-      expect.objectContaining({ sustituirDisponibilidadSuperpuesta: true }),
-    );
-    expect(respuesta.status()).toBeLessThan(300);
-    const avisos = page.getByRole('region', { name: 'Notificaciones', exact: true });
-    await expect(avisos.getByText('Apertura cargada')).toBeVisible();
-
-    // En Centro quedo el cierre de esa franja, a nombre de la misma profesional.
-    const cierres = await api.exigir<{ tipo?: string; membershipId?: number }[]>(
-      'GET',
-      // Sin `membershipId` el listado trae solo las excepciones de la sede, no las de cada persona.
-      enCentro(
-        `/excepciones?desde=${otroDia}&hasta=${sumarDias(otroDia, 1)}&membershipId=${centro.profesional.membershipId}`,
-      ),
-    );
-    expect(cierres).toContainEqual(
-      expect.objectContaining({ tipo: 'CIERRE', membershipId: centro.profesional.membershipId }),
-    );
-  });
-
   /**
    * Con dos sedes el selector pregunta: se elige la sede por su nombre, anclado al principio porque
    * la opcion de Norte tambien nombra a la organizacion (que se llama como la sede del alta).
