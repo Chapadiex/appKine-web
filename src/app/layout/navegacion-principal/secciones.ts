@@ -27,7 +27,6 @@ import {
   PERMISO_REPORTE_READ,
   PERMISO_SESION_REGISTER,
   PERMISO_TENANT_UPDATE,
-  PERMISO_TURNO_READ,
 } from '../../core/models/permisos';
 import { RUTA_CLASES } from '../../features/activity/models/rutas-de-clases';
 import { RUTA_PRODUCTOS } from '../../features/activity/models/rutas-de-pases';
@@ -150,15 +149,9 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Atención',
     icono: 'operacion',
     secciones: [
+      // Buscar disponibilidad, Recepción del día, Series de turnos y Lista de espera salieron del
+      // menú el 04/12/2026: se abren desde los botones de la Agenda.
       { etiqueta: 'Agenda', ruta: '/agenda' },
-      { etiqueta: 'Buscar disponibilidad', ruta: '/agenda/disponibilidad' },
-      { etiqueta: 'Recepción del día', ruta: '/agenda/recepcion', permisos: [PERMISO_TURNO_READ] },
-      { etiqueta: 'Series de turnos', ruta: '/agenda/series', permisos: [PERMISO_TURNO_READ] },
-      {
-        etiqueta: 'Lista de espera',
-        ruta: '/agenda/lista-de-espera',
-        permisos: [PERMISO_TURNO_READ],
-      },
       {
         etiqueta: 'Atender sin turno',
         ruta: '/atencion/sin-turno',
