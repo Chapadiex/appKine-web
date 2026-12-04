@@ -15,7 +15,6 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import {
   GrupoDeSelector,
   SelectorConBuscador,
@@ -82,7 +81,6 @@ export interface ResultadoDeAranceles {
     PermisoDirective,
     ReactiveFormsModule,
     RouterLink,
-    Segmentado,
     SelectorConBuscador,
   ],
   templateUrl: './carga-de-aranceles-page.html',
@@ -100,7 +98,7 @@ export class CargaDeArancelesPage {
   ]);
 
   protected readonly permisoManage = PERMISO_CONVENIO_MANAGE;
-  protected readonly opcionesDeFiltro = [
+  protected readonly opcionesDeFiltro: readonly { valor: Filtro; etiqueta: string }[] = [
     { valor: 'todas', etiqueta: 'Todas' },
     { valor: 'sin', etiqueta: 'Sin arancel' },
     { valor: 'con', etiqueta: 'Con arancel' },

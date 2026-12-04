@@ -107,12 +107,18 @@
               (input)="busqueda.set($any($event.target).value)"
             />
           </div>
-          <app-segmentado
-            etiqueta="Mostrar"
-            [opciones]="opcionesDeFiltro"
-            [valor]="filtro()"
-            (valorChange)="filtro.set($any($event ?? 'todas'))"
-          />
+          <div class="aranceles__chips" role="group" aria-label="Mostrar">
+            @for (opcion of opcionesDeFiltro; track opcion.valor) {
+              <button
+                type="button"
+                class="chip-plan"
+                [attr.aria-pressed]="filtro() === opcion.valor"
+                (click)="filtro.set(opcion.valor)"
+              >
+                {{ opcion.etiqueta }}
+              </button>
+            }
+          </div>
           <small class="aranceles__conteo" aria-live="polite">
             {{ visibles().length }} de {{ practicas().length }} · {{ sinArancel() }} sin arancel
           </small>
