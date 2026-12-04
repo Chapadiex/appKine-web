@@ -192,14 +192,6 @@
             <app-icono nombre="agregar" />
             {{ financiador() ? 'Reglas en lote de ' + financiador()!.nombre : 'Reglas en lote' }}
           </a>
-          <button
-            type="button"
-            class="boton boton--secundario boton--chico"
-            (click)="abrirNuevoArancel()"
-          >
-            <app-icono nombre="agregar" />
-            Poner arancel
-          </button>
         </div>
       </div>
       <app-filtros
@@ -242,16 +234,16 @@
             @if (practicas().length === 0) {
               <app-estado-vacio
                 titulo="Todavía no hay prácticas con arancel"
-                texto="Las prácticas ya están cargadas en el catálogo clínico. Elegí una y ponele lo que vale."
+                texto="Las prácticas ya están cargadas en el catálogo clínico. Cargales lo que vale cada una."
               >
-                <button
+                <a
                   *akinePermiso="permisoManage"
-                  type="button"
                   class="boton"
-                  (click)="abrirNuevoArancel()"
+                  routerLink="/contratacion/coberturas/aranceles"
+                  [queryParams]="{ cobertura: 'particular' }"
                 >
-                  Poner arancel
-                </button>
+                  Cargar aranceles
+                </a>
               </app-estado-vacio>
             } @else if (tablaPracticas.total() === 0) {
               <app-estado-vacio
@@ -733,43 +725,17 @@
       </form>
     </app-panel-lateral>
   } @else {
-    <app-panel-lateral
-      [titulo]="abierto.practica.nombre ? 'Arancel de ' + abierto.practica.nombre : 'Poner arancel'"
-      (cerrar)="cerrarPanel()"
-    >
+    <app-panel-lateral [titulo]="'Arancel de ' + abierto.practica.nombre" (cerrar)="cerrarPanel()">
       <form [formGroup]="formularioArancel" (ngSubmit)="guardarArancel()" novalidate>
         @if (errorAccion(); as mensaje) {
           <app-alerta [tipo]="tipoDeAlerta()" titulo="No pudimos guardar el arancel">
             <p>{{ mensaje }}</p>
           </app-alerta>
         }
-        @if (abierto.practica.practicaId === undefined) {
-          <div class="campo campo--12">
-            <label for="arancel-practica">Práctica</label>
-            @if (practicasDelCatalogo() === null) {
-              <p class="estado estado--cargando">Cargando las prácticas&hellip;</p>
-            } @else {
-              <app-selector-con-buscador
-                idCampo="arancel-practica"
-                placeholder="Buscá por nombre o código"
-                describedby="arancel-practica-ayuda"
-                formControlName="practicaId"
-                [grupos]="opcionesDePractica()"
-              />
-            }
-            <small id="arancel-practica-ayuda" class="campo__ayuda">
-              Las prácticas se cargan en
-              <a *akinePermiso="permisoCatalogo; else sinEnlace" routerLink="/catalogo/practicas"
-                >Actividades y prácticas → Prácticas</a
-              ><ng-template #sinEnlace>Actividades y prácticas → Prácticas</ng-template>.
-            </small>
-          </div>
-        } @else {
-          <p class="ayuda ayuda--fija campo--12">
-            {{ abierto.practica.codigo }}. El arancel es el mismo en todas las sedes. Al cambiarlo,
-            los coseguros se recalculan solos.
-          </p>
-        }
+        <p class="ayuda ayuda--fija campo--12">
+          {{ abierto.practica.codigo }}. El arancel es el mismo en todas las sedes. Al cambiarlo,
+          los coseguros se recalculan solos.
+        </p>
         <div class="campo campo--6">
           <label for="arancel-importe">Arancel</label>
           <div class="campo-importe">

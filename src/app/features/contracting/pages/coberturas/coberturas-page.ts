@@ -31,7 +31,7 @@ import { SimulacionDeReglaResponse } from '../../../../api/generated/model/simul
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
-import { PERMISO_CATALOGO_READ, PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
+import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -64,11 +64,7 @@ import {
 } from '../../models/contracting-errors';
 import { etiquetaDeTipo } from '../../models/etiquetas-de-contracting';
 import { enPalabras } from '../../models/vigencia-de-contracting';
-import {
-  CoberturasApi,
-  PracticaDelCatalogo,
-  SedeDeCoberturas,
-} from '../../services/coberturas-api';
+import { CoberturasApi, SedeDeCoberturas } from '../../services/coberturas-api';
 
 type TipoDeCobertura = ReglaCoberturaResponseTipoEnum;
 const Tipo = ReglaCoberturaResponseTipoEnum;
@@ -200,7 +196,6 @@ export class CoberturasPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly permisoManage = PERMISO_CONVENIO_MANAGE;
-  protected readonly permisoCatalogo = PERMISO_CATALOGO_READ;
   protected readonly tipos = TIPOS;
   protected readonly pesos = pesos;
   protected readonly porcentaje = porcentaje;
@@ -375,21 +370,12 @@ export class CoberturasPage {
   protected readonly errorSimulacion = signal<string | null>(null);
   private readonly pedidoDeSimulacion = new Subject<ReglaCoberturaRequest | null>();
 
+  /**
+   * El arancel de una práctica que ya lo tiene se cambia acá; el de una que todavía no tiene se
+   * carga en Cargar aranceles, con todo el catálogo (04/12/2026: sin "Poner arancel").
+   */
   protected readonly formularioArancel = this.formBuilder.nonNullable.group({
     arancel: [''],
-    practicaId: [''],
-  });
-  /**
-   * Las prácticas se cargan en Actividades y prácticas → Prácticas (vienen precargadas) y ésta es la
-   * pantalla de su precio: "Poner arancel" ofrece las que todavía no tienen (02/12/2026).
-   */
-  protected readonly practicasDelCatalogo = signal<readonly PracticaDelCatalogo[] | null>(null);
-  protected readonly opcionesDePractica = computed<readonly GrupoDeSelector[]>(() => {
-    const conArancel = new Set(this.practicas().map((p) => p.practicaId));
-    const opciones = (this.practicasDelCatalogo() ?? [])
-      .filter((p) => !conArancel.has(p.id))
-      .map((p) => ({ valor: String(p.id), etiqueta: p.nombre, claves: p.codigo }));
-    return opciones.length > 0 ? [{ etiqueta: 'Prácticas sin arancel', opciones }] : [];
   });
   protected readonly errorArancel = signal<string | null>(null);
 
@@ -446,7 +432,6 @@ export class CoberturasPage {
     this.cargarFinanciadores();
     this.cargarSedes();
     this.cargarPracticas();
-    this.practicasDelCatalogo.set(null);
   }
 
   protected cargarFinanciadores(): void {
@@ -736,27 +721,13 @@ export class CoberturasPage {
   // Arancel de la práctica
   // =======================================================================================
 
-  /** Arancel nuevo: se elige la práctica del catálogo clínico que todavía no tiene. */
-  protected abrirNuevoArancel(): void {
-    this.abrirArancel({});
-    if (this.practicasDelCatalogo() === null) {
-      this.api.practicasDelCatalogo().subscribe((lista) => {
-        this.practicasDelCatalogo.set(lista);
-        afterNextRender(() => this.enfocar('#arancel-practica'), { injector: this.injector });
-      });
-    }
-  }
-
   protected abrirArancel(practica: CoberturaPracticaResponse): void {
     this.cerrarPanel();
-    const primera = practica.arancel === undefined;
     this.formularioArancel.reset({
-      arancel: primera ? '' : (practica.arancel ?? 0).toFixed(2),
-      practicaId: '',
+      arancel: practica.arancel === undefined ? '' : practica.arancel.toFixed(2),
     });
     this.panel.set({ tipo: 'arancel', practica });
-    const foco = practica.practicaId === undefined ? '#arancel-practica' : '#arancel-importe';
-    afterNextRender(() => this.enfocar(foco), { injector: this.injector });
+    afterNextRender(() => this.enfocar('#arancel-importe'), { injector: this.injector });
   }
 
   protected guardarArancel(): void {
@@ -764,11 +735,8 @@ export class CoberturasPage {
     if (panel?.tipo !== 'arancel' || this.enviando()) {
       return;
     }
-    const practicaId =
-      panel.practica.practicaId ?? Number(this.formularioArancel.getRawValue().practicaId);
-    if (!(practicaId > 0)) {
-      this.errorAccion.set('Elegí la práctica.');
-      this.enfocar('#arancel-practica');
+    const practicaId = panel.practica.practicaId;
+    if (practicaId === undefined) {
       return;
     }
     const importe = numeroDeclarado(this.formularioArancel.getRawValue().arancel);
