@@ -174,16 +174,19 @@
   margin: 0;
 }
 
-/* Alineados con el campo: misma altura que el control de al lado. */
+/* Como un campo: el rótulo "Plan" arriba y las fichas debajo, a la altura del control. */
 .aranceles__planes {
-  min-height: var(--alto-control);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
 }
 
-.aranceles__planes {
+.aranceles__chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-3);
+  min-height: var(--alto-control);
 }
 
 .aranceles__rotulo-plan {

@@ -41,24 +41,26 @@
           @if (planes().length > 0) {
             <div class="aranceles__planes" role="group" aria-labelledby="aranceles-plan">
               <span id="aranceles-plan" class="aranceles__rotulo-plan">Plan</span>
-              <button
-                type="button"
-                class="chip-plan"
-                [attr.aria-pressed]="planId() === null"
-                (click)="elegirPlan(null)"
-              >
-                Todos
-              </button>
-              @for (plan of planes(); track plan.id) {
+              <div class="aranceles__chips">
                 <button
                   type="button"
                   class="chip-plan"
-                  [attr.aria-pressed]="planId() === plan.id"
-                  (click)="elegirPlan(plan.id ?? null)"
+                  [attr.aria-pressed]="planId() === null"
+                  (click)="elegirPlan(null)"
                 >
-                  {{ plan.nombre }}
+                  Todos
                 </button>
-              }
+                @for (plan of planes(); track plan.id) {
+                  <button
+                    type="button"
+                    class="chip-plan"
+                    [attr.aria-pressed]="planId() === plan.id"
+                    (click)="elegirPlan(plan.id ?? null)"
+                  >
+                    {{ plan.nombre }}
+                  </button>
+                }
+              </div>
             </div>
           } @else {
             <p class="aranceles__nota">Sin planes: vale para toda {{ fin.nombre }}.</p>
