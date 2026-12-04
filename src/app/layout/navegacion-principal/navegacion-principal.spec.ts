@@ -190,12 +190,12 @@ describe('NavegacionPrincipal', () => {
     fixture.detectChanges();
 
     // Sin catalogo:read, Servicios y catalogo queda con Actividades sola y va directo (02/12/2026);
-    // Espacios y horarios sigue con dos secciones sin permiso (espacios y habilitados).
-    expect(rotulos(fixture)).toEqual(['Atención', 'Espacios y horarios', 'Configuración']);
+    // Espacios y horarios, sin Espacios habilitados (04/12/2026), queda con Espacios y boxes sola.
+    expect(rotulos(fixture)).toEqual(['Atención', 'Configuración']);
     expect(enlaces(fixture)).toContain('Espacios y boxes');
     expect(enlaces(fixture)).not.toContain('Catálogo de servicios');
     expect(enlaces(fixture)).toContain('Actividades');
-    expect(enlaces(fixture)).toContain('Espacios habilitados');
+    expect(enlaces(fixture)).not.toContain('Espacios habilitados');
     expect(enlaces(fixture)).toContain('Agenda');
     expect(enlaces(fixture)).toContain('Buscar disponibilidad');
     expect(enlaces(fixture)).not.toContain('Pacientes');
@@ -213,12 +213,7 @@ describe('NavegacionPrincipal', () => {
       .flush({ permissions: [PERMISO_TURNO_READ, 'clase:read', 'inscripcion:read'] });
     fixture.detectChanges();
 
-    expect(rotulos(fixture)).toEqual([
-      'Atención',
-      'Actividades',
-      'Espacios y horarios',
-      'Configuración',
-    ]);
+    expect(rotulos(fixture)).toEqual(['Atención', 'Actividades', 'Configuración']);
   });
 
   /** Acordeon: llega desplegado el grupo de la pantalla actual, y solo ese. */

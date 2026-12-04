@@ -64,8 +64,6 @@ console.log('--- Alta ---');
 await mirar('alta-desktop', '/espacios/nuevo', 1280, 900);
 
 console.log('--- Disponibilidad ---');
-await mirar('disponibilidad-desktop', '/espacios/disponibilidad', 1280, 900);
-await mirar('disponibilidad-tablet', '/espacios/disponibilidad', 768, 1024);
 
 // Recorrido por teclado en tablet, que es donde la tabla desborda: se cuenta cuantos tabs
 // hacen falta para llegar a la region de la tabla y se verifica que se pueda desplazar con
@@ -99,6 +97,5 @@ const desplazo = await pagina.evaluate(async () => {
   return { antes, maximo: despues, hayDesborde: despues > 0 };
 });
 console.log(`Desplazamiento de la tabla: ${JSON.stringify(desplazo)}`);
-
 
 await navegador.close();

@@ -275,26 +275,6 @@
     ]
   },
   {
-    "ficha": "espacios-habilitados",
-    "nombre": "consultar-periodo",
-    "ruta": "/espacios/disponibilidad",
-    "recorte": "form.barra-consulta",
-    "marcas": [
-      {
-        "selector": "#ventana-desde",
-        "numero": 2
-      },
-      {
-        "selector": "#ventana-hasta",
-        "numero": 3
-      },
-      {
-        "selector": "form.barra-consulta button[type=submit]",
-        "numero": 4
-      }
-    ]
-  },
-  {
     "ficha": "horarios-de-profesionales",
     "nombre": "agregar-horario",
     "ruta": "/horarios",

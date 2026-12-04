@@ -2,7 +2,6 @@ import { ActivatedRouteSnapshot, Router, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 
-import { DisponibilidadPage } from './pages/disponibilidad/disponibilidad-page';
 import { EspaciosPage } from './pages/espacios/espacios-page';
 import { NotFound } from '../../shared/pages/not-found/not-found';
 import { PermissionsStore } from '../../core/services/permissions.store';
@@ -49,15 +48,20 @@ describe('Rutas de /espacios', () => {
 
   it('cada una de las tres resuelve a su pantalla; el alta vieja, al listado (es un panel)', async () => {
     expect(await componenteDe('/espacios/nuevo')).toBe(EspaciosPage);
-    expect(await componenteDe('/espacios/disponibilidad')).toBe(DisponibilidadPage);
     expect(await componenteDe('/espacios')).toBe(EspaciosPage);
   });
 
   it('ninguna de las tres cae en el comodin', async () => {
-    const urls = ['/espacios/nuevo', '/espacios/disponibilidad', '/espacios'];
+    const urls = ['/espacios/nuevo', '/espacios'];
     for (const url of urls) {
       expect(await componenteDe(url)).not.toBe(NotFound);
     }
+  });
+
+  // Espacios habilitados se saco el 04/12/2026: la ruta vieja lleva al listado. Va sola porque
+  // navegar a la misma URL en la que ya se esta no cuenta como navegacion.
+  it('la ruta vieja de espacios habilitados lleva al listado', async () => {
+    expect(await componenteDe('/espacios/disponibilidad')).toBe(EspaciosPage);
   });
 
   it('un segmento inventado bajo /espacios si cae en el comodin', async () => {
@@ -66,7 +70,7 @@ describe('Rutas de /espacios', () => {
 
   /** Navega de verdad y devuelve el componente de la hoja activada. */
   async function componenteDe(url: string): Promise<Type<unknown> | null> {
-    const navego = await router.navigateByUrl(url);
+    const navego = await router.navigateByUrl(url, { onSameUrlNavigation: 'reload' });
     expect(navego).toBe(true);
 
     let nodo: ActivatedRouteSnapshot = router.routerState.snapshot.root;
