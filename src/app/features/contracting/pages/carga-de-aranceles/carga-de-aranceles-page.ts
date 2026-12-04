@@ -275,7 +275,7 @@ export class CargaDeArancelesPage {
     });
   }
 
-  /** Particular u obra social; con obra social arranca en su primer plan, o en el pedido. */
+  /** Particular u obra social; con obra social arranca en todos los planes, o en el pedido. */
   protected elegirCobertura(valor: string, planPedido?: number | null): void {
     this.selectorDeCobertura.setValue(valor, { emitEvent: false });
     if (valor === PARTICULAR) {
@@ -291,7 +291,7 @@ export class CargaDeArancelesPage {
         this.estado.set({ tipo: 'inicial' });
         return;
       }
-      const plan = planPedido !== undefined ? planPedido : (fin.planes?.[0]?.id ?? null);
+      const plan = planPedido ?? null;
       this.cobertura.set({ tipo: 'obra-social', financiadorId: fin.id as number, planId: plan });
     }
     this.cargar();

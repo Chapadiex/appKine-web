@@ -162,9 +162,21 @@
   padding: var(--esp-5) var(--esp-6);
 }
 
+.aranceles__fila-cobertura {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-4) var(--esp-6);
+}
+
 .aranceles__obra-social {
-  max-width: 32rem;
+  flex: 0 1 24rem;
   margin: 0;
+}
+
+/* Alineados con el campo: misma altura que el control de al lado. */
+.aranceles__planes {
+  min-height: var(--alto-control);
 }
 
 .aranceles__planes {

@@ -26,45 +26,45 @@
       <app-alerta tipo="error" titulo="No pudimos leer las obras sociales" />
     }
     @case ('listo') {
-      <div class="campo aranceles__obra-social">
-        <label for="aranceles-cobertura">Obra social o prepaga</label>
-        <app-selector-con-buscador
-          idCampo="aranceles-cobertura"
-          placeholder="Elegí Particular o una obra social"
-          [formControl]="selectorDeCobertura"
-          [grupos]="opcionesDeCobertura()"
-          (elegido)="elegirCobertura($event)"
-        />
-      </div>
-      @if (financiador(); as fin) {
-        @if (planes().length > 0) {
-          <div class="aranceles__planes" role="group" aria-labelledby="aranceles-plan">
-            <span id="aranceles-plan" class="aranceles__rotulo-plan">Plan</span>
-            @for (plan of planes(); track plan.id) {
+      <div class="aranceles__fila-cobertura">
+        <div class="campo aranceles__obra-social">
+          <label for="aranceles-cobertura">Obra social o prepaga</label>
+          <app-selector-con-buscador
+            idCampo="aranceles-cobertura"
+            placeholder="Elegí Particular o una obra social"
+            [formControl]="selectorDeCobertura"
+            [grupos]="opcionesDeCobertura()"
+            (elegido)="elegirCobertura($event)"
+          />
+        </div>
+        @if (financiador(); as fin) {
+          @if (planes().length > 0) {
+            <div class="aranceles__planes" role="group" aria-labelledby="aranceles-plan">
+              <span id="aranceles-plan" class="aranceles__rotulo-plan">Plan</span>
               <button
                 type="button"
                 class="chip-plan"
-                [attr.aria-pressed]="planId() === plan.id"
-                (click)="elegirPlan(plan.id ?? null)"
+                [attr.aria-pressed]="planId() === null"
+                (click)="elegirPlan(null)"
               >
-                {{ plan.nombre }}
+                Todos
               </button>
-            }
-            <button
-              type="button"
-              class="chip-plan"
-              [attr.aria-pressed]="planId() === null"
-              (click)="elegirPlan(null)"
-            >
-              Todos los planes
-            </button>
-          </div>
-        } @else {
-          <p class="aranceles__nota">
-            {{ fin.nombre }} no tiene planes: vale para toda la obra social.
-          </p>
+              @for (plan of planes(); track plan.id) {
+                <button
+                  type="button"
+                  class="chip-plan"
+                  [attr.aria-pressed]="planId() === plan.id"
+                  (click)="elegirPlan(plan.id ?? null)"
+                >
+                  {{ plan.nombre }}
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="aranceles__nota">Sin planes: vale para toda {{ fin.nombre }}.</p>
+          }
         }
-      }
+      </div>
     }
   }
 </section>
