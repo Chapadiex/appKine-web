@@ -24,7 +24,8 @@
 }
 
 .aranceles__buscar {
-  flex: 1 1 18rem;
+  /* Del mismo ancho que el selector de obra social (04/12/2026). */
+  flex: 0 1 18rem;
   margin: 0;
 }
 
@@ -166,10 +167,19 @@
   color: var(--color-texto-suave);
 }
 
-/* El arancel ya cargado se distingue de "Sin arancel": en negrita y con el color de enlace (AA en los dos temas). */
+/* El arancel ya cargado se distingue de "Sin arancel": pastilla verde en negrita y una franja
+   verde al costado de la fila (04/12/2026). */
 .aranceles__cargado {
-  color: var(--color-enlace);
-  font-weight: var(--peso-semi);
+  display: inline-block;
+  padding: 2px var(--esp-2);
+  border-radius: var(--radio-pastilla, 999px);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-weight: var(--peso-fuerte);
+}
+
+.aranceles__fila--cargada > td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-exito);
 }
 
 .aranceles__errores {

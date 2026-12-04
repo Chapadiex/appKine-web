@@ -323,3 +323,9 @@ tr.fila--atenuada td {
   flex-wrap: wrap;
   gap: var(--esp-3);
 }
+
+/* El buscador de prácticas, del mismo ancho que el de obra social (04/12/2026). */
+.coberturas__panel ::ng-deep .filtros-barra__principal {
+  flex: 0 1 28rem;
+  max-width: 28rem;
+}

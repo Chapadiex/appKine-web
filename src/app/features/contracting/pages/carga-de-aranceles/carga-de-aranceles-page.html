@@ -218,7 +218,10 @@
             </thead>
             <tbody>
               @for (practica of visibles(); track practica.id) {
-                <tr [class.aranceles__fila--elegida]="elegidas().has(practica.id)">
+                <tr
+                  [class.aranceles__fila--elegida]="elegidas().has(practica.id)"
+                  [class.aranceles__fila--cargada]="actual(practica) !== null"
+                >
                   <td>
                     <input
                       type="checkbox"
