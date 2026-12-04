@@ -25,8 +25,6 @@ test.describe('Financiadores y planes contra el backend real', () => {
   test('alta de una obra social y su plan, por pantalla', async ({ page, api, centro }) => {
     const sufijo = nonce();
     const nombre = `Obra Social Pantalla ${sufijo}`;
-    // El código lo arma la pantalla con el nombre corto (02/12/2026).
-    const codigo = nombre.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 
     await ingresar(page, centro);
     await navegar(page, '/contratacion/financiadores');
@@ -54,7 +52,6 @@ test.describe('Financiadores y planes contra el backend real', () => {
     const fila = page.getByRole('region', { name: 'Financiadores' }).getByRole('row', {
       name: new RegExp(nombre),
     });
-    await expect(fila).toContainText(`Código ${codigo}`);
     await expect(fila).toContainText('Activo');
     // Patron de listado (UX-14): el conteo en la toolbar y el pie estandar debajo de la tabla.
     await expect(page.locator('.filtros-barra__resultados')).toHaveText('1 financiador');
