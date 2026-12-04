@@ -58,7 +58,7 @@ export interface PlanOcupado {
   styleUrl: '../../contracting.css',
   template: `
     <div class="grilla-campos alta-compacta">
-      <!-- Dos renglones: el nombre; requisitos, vigencia y Agregar. Enter en el nombre agrega el plan a la tabla, sin mandar nada. Sin copago desde el 04/12/2026. -->
+      <!-- Dos renglones: el nombre; requisitos, desde, hasta y Agregar. Enter en el nombre agrega el plan a la tabla, sin mandar nada. Sin copago desde el 04/12/2026. -->
       <div class="fila-de-carga">
         <div class="campo fila-de-carga__nombre">
           <label for="alta-plan-nuevo-nombre">Nombre del plan</label>
@@ -109,6 +109,25 @@ export interface PlanOcupado {
             [formControl]="desde"
             title="Una sola fecha para todos los planes de la tabla."
           />
+        </div>
+
+        <div class="campo fila-de-carga__hasta">
+          <label for="alta-planes-hasta">Hasta (opcional)</label>
+          <input
+            id="alta-planes-hasta"
+            type="date"
+            [formControl]="hasta"
+            [min]="desde.value"
+            [attr.aria-invalid]="hastaAntes() ? 'true' : null"
+            [attr.aria-describedby]="hastaAntes() ? 'alta-planes-hasta-error' : null"
+            title="Último día en que el plan se ofrece, inclusive. Vacío: sin fin."
+            (input)="hastaAntes.set(false)"
+          />
+          @if (hastaAntes()) {
+            <p class="campo__error" id="alta-planes-hasta-error" role="alert">
+              No puede ser antes de "Desde".
+            </p>
+          }
         </div>
 
         <button
@@ -179,6 +198,10 @@ export class CargaDePlanes {
 
   /** Una sola vigencia para todos, desde hoy: el caso normal es que empiecen juntos y ya. */
   readonly desde = new FormControl(inject(DiaDeLaSede).hoy(), { nonNullable: true });
+  /** Fin opcional, el mismo para todos; vacío por defecto: sin fin previsto. */
+  readonly hasta = new FormControl('', { nonNullable: true });
+  /** La fecha "hasta" quedó antes de "desde" al intentar dar de alta. */
+  protected readonly hastaAntes = signal(false);
   protected readonly nuevo = this.formBuilder.nonNullable.group({
     nombre: [''],
     requiereAutorizacion: [false],
@@ -240,10 +263,18 @@ export class CargaDePlanes {
       this.host.nativeElement.querySelector<HTMLElement>('#alta-planes-desde')?.focus();
       return null;
     }
+    const hasta = this.hasta.value;
+    // Mismo formato YYYY-MM-DD: comparar los textos alcanza. "Hasta" igual a "desde" vale un día.
+    if (this.planes().length > 0 && hasta !== '' && hasta < desde) {
+      this.hastaAntes.set(true);
+      this.host.nativeElement.querySelector<HTMLElement>('#alta-planes-hasta')?.focus();
+      return null;
+    }
     return this.planes().map((plan) => ({
       codigo: plan.codigo,
       nombre: plan.nombre,
       vigenciaDesde: desde,
+      ...(hasta === '' ? {} : { vigenciaHasta: hasta }),
       requiereAutorizacion: plan.requiereAutorizacion,
       requiereCredencial: plan.requiereCredencial,
     }));
