@@ -205,12 +205,12 @@
                         type="text"
                         inputmode="numeric"
                         autocomplete="off"
-                        placeholder="Tope/mes"
+                        placeholder="Sesiones/mes"
                         [value]="topeEnLote()"
                         (input)="escribirTopeEnLote($any($event.target).value)"
                       />
                     } @else {
-                      Tope por mes
+                      Sesiones por mes
                     }
                   </th>
                 }
@@ -244,9 +244,6 @@
                     <span [class.aranceles__cargado]="actual(practica) !== null">{{
                       textoActual(practica)
                     }}</span>
-                    @if (financiador() && practica.regla?.limiteSesionesMensual; as tope) {
-                      <small class="aranceles__codigo">Hasta {{ tope }} por mes</small>
-                    }
                     @if (financiador() && actual(practica) === null && practica.paga) {
                       <small class="aranceles__codigo">Hoy paga {{ pesos(practica.paga) }}</small>
                     }

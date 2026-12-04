@@ -258,7 +258,6 @@ describe('CargaDeArancelesPage', () => {
     fixture.detectChanges();
     const html = fixture.nativeElement as HTMLElement;
     expect(html.textContent).toContain('60 %');
-    expect(html.textContent).toContain('Hasta 10 por mes');
     expect(html.querySelector<HTMLInputElement>('#tope-1')?.value).toBe('10');
 
     // Sesión: sólo cambia el tope. Maitland: 50 % con tope de 8.
