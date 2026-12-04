@@ -165,20 +165,30 @@
       id="panel-practicas"
       aria-labelledby="pestana-practicas"
     >
-      <div class="coberturas__encabezado">
-        <h3 class="coberturas__subtitulo">Cuánto paga cada práctica</h3>
-        <!-- Las cargas en lote viven con la tabla que cambian (03/12/2026). Desde el 04/12/2026 un
-             solo rótulo dice para qué cobertura cargan las dos, y los botones no cambian de nombre. -->
-        <div
-          class="coberturas__cargas"
-          role="group"
-          aria-labelledby="cargas-para"
-          *akinePermiso="permisoManage"
-        >
-          <span id="cargas-para" class="coberturas__cargas-para">
-            Cargar en lote para
-            <span class="coberturas__destino">{{ destinoDeCarga() }}</span>
-          </span>
+      <!-- Una sola fila (04/12/2026): el buscador, cuántas prácticas hay y las dos cargas en lote,
+           que abren con la obra social y el plan elegidos arriba. -->
+      <app-filtros sinAvanzados>
+        <div class="campo" filtro-principal>
+          <label class="visualmente-oculto" for="buscar-practica">Buscar práctica</label>
+          <div class="campo-busqueda">
+            <app-icono class="campo-busqueda__icono" nombre="buscar" />
+            <input
+              id="buscar-practica"
+              type="search"
+              autocomplete="off"
+              placeholder="Buscar por práctica o código"
+              [value]="busquedaPracticas()"
+              (input)="busquedaPracticas.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+        @if (estadoPracticas().tipo === 'listo') {
+          <p class="filtros-barra__resultados" filtro-frecuente aria-live="polite">
+            {{ tablaPracticas.total() }}
+            {{ tablaPracticas.total() === 1 ? 'práctica' : 'prácticas' }}
+          </p>
+        }
+        <div class="coberturas__cargas" filtro-frecuente *akinePermiso="permisoManage">
           <a
             class="boton boton--secundario boton--chico"
             routerLink="/contratacion/coberturas/aranceles"
@@ -201,26 +211,6 @@
             <app-icono nombre="agregar" />
             Reglas en lote
           </a>
-        </div>
-      </div>
-      <app-filtros
-        sinAvanzados
-        [resultados]="estadoPracticas().tipo === 'listo' ? tablaPracticas.total() : null"
-        [unidad]="['práctica', 'prácticas']"
-      >
-        <div class="campo" filtro-principal>
-          <label class="visualmente-oculto" for="buscar-practica">Buscar práctica</label>
-          <div class="campo-busqueda">
-            <app-icono class="campo-busqueda__icono" nombre="buscar" />
-            <input
-              id="buscar-practica"
-              type="search"
-              autocomplete="off"
-              placeholder="Buscar por práctica o código"
-              [value]="busquedaPracticas()"
-              (input)="busquedaPracticas.set($any($event.target).value)"
-            />
-          </div>
         </div>
       </app-filtros>
 
