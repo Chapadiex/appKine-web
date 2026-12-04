@@ -372,6 +372,14 @@ export class CargaDeArancelesPage {
       }
       return nuevo;
     });
+    this.olvidarLoteSiNoQuedanElegidas();
+  }
+
+  /** Sin elegidas la fila de lote se cierra; al volver a elegir arranca vacía. */
+  private olvidarLoteSiNoQuedanElegidas(): void {
+    if (this.elegidas().size === 0) {
+      this.arancelEnLote.set('');
+    }
   }
 
   protected alternarVisibles(): void {
@@ -387,19 +395,19 @@ export class CargaDeArancelesPage {
       }
       return nuevo;
     });
+    this.olvidarLoteSiNoQuedanElegidas();
   }
 
-  /** Escribe el mismo arancel en cada práctica elegida. */
-  protected aplicarALasElegidas(): void {
-    const arancel = this.arancelEnLote().trim();
-    if (arancel === '') {
-      return;
-    }
-    for (const id of this.elegidas()) {
-      this.editar(id, arancel);
-    }
-    this.elegidas.set(new Set());
-    this.arancelEnLote.set('');
+  /** Lo que se escribe en la fila de lote va al mismo tiempo a cada práctica elegida. */
+  protected escribirEnLote(arancel: string): void {
+    this.arancelEnLote.set(arancel);
+    this.ediciones.update((actual) => {
+      const nuevo = new Map(actual);
+      for (const id of this.elegidas()) {
+        nuevo.set(id, arancel);
+      }
+      return nuevo;
+    });
   }
 
   protected guardar(): void {

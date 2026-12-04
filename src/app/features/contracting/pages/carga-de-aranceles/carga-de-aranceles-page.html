@@ -128,49 +128,6 @@
           </div>
         </div>
 
-        <div class="aranceles__lote" role="group" aria-labelledby="aranceles-lote-rotulo">
-          <label class="aranceles__todas">
-            <input
-              type="checkbox"
-              [checked]="todasVisiblesElegidas()"
-              [indeterminate]="algunaVisibleElegida() && !todasVisiblesElegidas()"
-              [disabled]="visibles().length === 0"
-              (change)="alternarVisibles()"
-            />
-            {{
-              busqueda().trim() === '' && filtro() === 'todas'
-                ? 'Elegir todas'
-                : 'Elegir las que se ven'
-            }}
-          </label>
-          <span id="aranceles-lote-rotulo" class="aranceles__rotulo">
-            Para las {{ elegidas().size }} elegidas:
-          </span>
-          <div class="aranceles__importe">
-            <span aria-hidden="true">$</span>
-            <label for="aranceles-lote-importe" class="visualmente-oculto">
-              Arancel para las elegidas
-            </label>
-            <input
-              id="aranceles-lote-importe"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="Arancel"
-              [value]="arancelEnLote()"
-              (input)="arancelEnLote.set($any($event.target).value)"
-            />
-          </div>
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="elegidas().size === 0 || arancelEnLote().trim() === ''"
-            (click)="aplicarALasElegidas()"
-          >
-            Aplicar
-          </button>
-        </div>
-
         <div class="tabla-scroll aranceles__lista">
           <table class="tabla">
             <caption class="visualmente-oculto">
@@ -178,8 +135,21 @@
             </caption>
             <thead>
               <tr>
+                <!-- Elegir todas en la cabecera de su columna, y el arancel en lote en la columna
+                     del arancel (04/12/2026): cada cosa donde se usa, sin una franja aparte. -->
                 <th scope="col" class="aranceles__elegir">
-                  <span class="visualmente-oculto">Elegida</span>
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="
+                      busqueda().trim() === '' && filtro() === 'todas'
+                        ? 'Elegir todas'
+                        : 'Elegir las que se ven'
+                    "
+                    [checked]="todasVisiblesElegidas()"
+                    [indeterminate]="algunaVisibleElegida() && !todasVisiblesElegidas()"
+                    [disabled]="visibles().length === 0"
+                    (change)="alternarVisibles()"
+                  />
                 </th>
                 <th scope="col">Práctica</th>
                 @if (financiador()) {
@@ -188,6 +158,28 @@
                 <th scope="col" class="numero">Arancel actual</th>
                 <th scope="col" class="numero">Arancel nuevo</th>
               </tr>
+              @if (elegidas().size > 0) {
+                <tr class="aranceles__fila-lote">
+                  <td [attr.colspan]="financiador() ? 4 : 3"></td>
+                  <td class="numero">
+                    <div class="aranceles__importe">
+                      <span aria-hidden="true">$</span>
+                      <label for="aranceles-lote-importe" class="visualmente-oculto">
+                        Mismo arancel para las elegidas
+                      </label>
+                      <input
+                        id="aranceles-lote-importe"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder="Elegidas"
+                        [value]="arancelEnLote()"
+                        (input)="escribirEnLote($any($event.target).value)"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              }
             </thead>
             <tbody>
               @for (practica of visibles(); track practica.id) {

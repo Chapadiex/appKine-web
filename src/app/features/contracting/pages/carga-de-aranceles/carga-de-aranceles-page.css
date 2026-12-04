@@ -1,6 +1,6 @@
 /*
- * Carga de aranceles en lote (02/12/2026): buscador y filtro arriba, una franja para aplicar el
- * mismo arancel a las elegidas y la tabla de todas las prácticas con su arancel nuevo.
+ * Carga de aranceles en lote (02/12/2026): buscador y filtro arriba y la tabla de todas las
+ * prácticas con su arancel nuevo. Elegir todas y el arancel en lote viven en la cabecera.
  */
 
 :host {
@@ -16,8 +16,7 @@
   padding: var(--esp-5) var(--esp-6);
 }
 
-.aranceles__barra,
-.aranceles__lote {
+.aranceles__barra {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -30,26 +29,6 @@
 }
 
 .aranceles__conteo {
-  margin-left: auto;
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.aranceles__lote {
-  padding: var(--esp-3) var(--esp-4);
-  border-radius: var(--radio-md);
-  background: var(--color-fondo);
-}
-
-.aranceles__todas {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-  font-weight: var(--peso-medio);
-  cursor: pointer;
-}
-
-.aranceles__rotulo {
   margin-left: auto;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
@@ -112,11 +91,17 @@
   width: 2.5rem;
 }
 
-.aranceles__lista thead th {
+/* La cabecera entera queda fija, con la fila de lote cuando hay elegidas. */
+.aranceles__lista thead {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--color-superficie);
+}
+
+/* Fila de lote: mismo tinte que las filas elegidas, el campo alineado con los de cada renglón. */
+.aranceles__fila-lote > td {
+  background: var(--color-seleccion);
 }
 
 .aranceles__lista select {

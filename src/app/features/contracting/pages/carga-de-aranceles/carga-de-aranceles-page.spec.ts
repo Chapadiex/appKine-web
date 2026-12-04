@@ -109,9 +109,10 @@ describe('CargaDeArancelesPage', () => {
     marcar(html, '#elegir-2');
     marcar(html, '#elegir-3');
     fixture.detectChanges();
+    // Lo escrito en la fila de lote va solo a las elegidas.
     escribir(html, '#aranceles-lote-importe', '9000');
     fixture.detectChanges();
-    pulsar(html, 'Aplicar');
+    expect(html.querySelector<HTMLInputElement>('#arancel-2')?.value).toBe('9000');
     escribir(html, '#arancel-1', '21000');
     fixture.detectChanges();
     expect(html.querySelector<HTMLInputElement>('#arancel-3')?.value).toBe('9000');
@@ -236,10 +237,4 @@ function escribir(html: HTMLElement, selector: string, valor: string): void {
   const campo = html.querySelector<HTMLInputElement>(selector)!;
   campo.value = valor;
   campo.dispatchEvent(new Event('input'));
-}
-
-function pulsar(html: HTMLElement, etiqueta: string): void {
-  [...html.querySelectorAll('button')]
-    .find((b) => (b.textContent ?? '').trim() === etiqueta)
-    ?.click();
 }
