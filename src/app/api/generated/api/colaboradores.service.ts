@@ -27,6 +27,8 @@ import { CreatedMembershipResponse } from '../model/created-membership-response'
 // @ts-ignore
 import { DesvinculacionImpactoResponse } from '../model/desvinculacion-impacto-response';
 // @ts-ignore
+import { GuardarPlantillaDeRol } from '../model/guardar-plantilla-de-rol';
+// @ts-ignore
 import { MembershipGrantResponse } from '../model/membership-grant-response';
 // @ts-ignore
 import { MembershipPageResponse } from '../model/membership-page-response';
@@ -36,6 +38,8 @@ import { MembershipReasonRequest } from '../model/membership-reason-request';
 import { MembershipResponse } from '../model/membership-response';
 // @ts-ignore
 import { PermisosOtorgablesResponse } from '../model/permisos-otorgables-response';
+// @ts-ignore
+import { PlantillaDeRol } from '../model/plantilla-de-rol';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 
@@ -50,10 +54,13 @@ import {
     CreateDirectMembershipRequestParams,
     GetDesvinculacionImpactoRequestParams,
     GetMembershipRequestParams,
+    GetPlantillaDeRolRequestParams,
+    GuardarPlantillaDeRolRequestParams,
     ListMembershipGrantsRequestParams,
     ListMembershipsRequestParams,
     ListPermisosOtorgablesDelRolRequestParams,
     ReactivateMembershipRequestParams,
+    RestablecerPlantillaDeRolRequestParams,
     RevokeMembershipRequestParams,
     RevokeMembershipGrantRequestParams,
     SuspendMembershipRequestParams
@@ -435,6 +442,152 @@ export class ColaboradoresService extends BaseService implements ColaboradoresSe
     }
 
     /**
+     * Permisos que tiene un rol en el centro
+     * Requiere tenant:update (solo el ORG_ADMIN). Solo ADMINISTRATIVO (secretaria) y PROFESIONAL tienen plantilla; otro rol es 400. Devuelve los permisos configurables del rol, agrupados por pantalla, con lo que tiene hoy y lo que tiene por defecto. Un centro que nunca la cambio responde la plantilla por defecto con version 0.
+     * @endpoint get /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getPlantillaDeRol(requestParameters: GetPlantillaDeRolRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PlantillaDeRol>;
+    public getPlantillaDeRol(requestParameters: GetPlantillaDeRolRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PlantillaDeRol>>;
+    public getPlantillaDeRol(requestParameters: GetPlantillaDeRolRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PlantillaDeRol>>;
+    public getPlantillaDeRol(requestParameters: GetPlantillaDeRolRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling getPlantillaDeRol.');
+        }
+        const roleCode = requestParameters?.roleCode;
+        if (roleCode === null || roleCode === undefined) {
+            throw new Error('Required parameter roleCode was null or undefined when calling getPlantillaDeRol.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/roles/${this.configuration.encodeParam({name: "roleCode", value: roleCode, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/plantilla`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PlantillaDeRol>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Elegir los permisos de un rol en el centro
+     * Requiere tenant:update (solo el ORG_ADMIN). Reemplaza la seleccion entera: los permisos configurables que no vienen quedan desmarcados. Vale desde el proximo pedido de cada persona con ese rol; los permisos adicionales otorgados a una persona siguen valiendo.  400 validation-error si un permiso no se configura para el rol o falta el que necesita (la propiedad problemas los lista). La version enviada se compara antes de mutar; si quedo vieja, 409 concurrent-modification.
+     * @endpoint put /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public guardarPlantillaDeRol(requestParameters: GuardarPlantillaDeRolRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PlantillaDeRol>;
+    public guardarPlantillaDeRol(requestParameters: GuardarPlantillaDeRolRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PlantillaDeRol>>;
+    public guardarPlantillaDeRol(requestParameters: GuardarPlantillaDeRolRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PlantillaDeRol>>;
+    public guardarPlantillaDeRol(requestParameters: GuardarPlantillaDeRolRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling guardarPlantillaDeRol.');
+        }
+        const roleCode = requestParameters?.roleCode;
+        if (roleCode === null || roleCode === undefined) {
+            throw new Error('Required parameter roleCode was null or undefined when calling guardarPlantillaDeRol.');
+        }
+        const guardarPlantillaDeRol = requestParameters?.guardarPlantillaDeRol;
+        if (guardarPlantillaDeRol === null || guardarPlantillaDeRol === undefined) {
+            throw new Error('Required parameter guardarPlantillaDeRol was null or undefined when calling guardarPlantillaDeRol.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/roles/${this.configuration.encodeParam({name: "roleCode", value: roleCode, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/plantilla`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PlantillaDeRol>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: guardarPlantillaDeRol,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Permisos adicionales vigentes de un colaborador
      * Requiere colaborador:read. Devuelve solo los vigentes: los dados de baja quedan en la fila para la auditoria, no para esta pantalla.  Es lo que alimenta la lista desde la que se revoca un permiso adicional. Sin este endpoint el cliente no tendria de donde sacar los codigos a dar de baja.
      * @endpoint get /api/v1/organizations/{orgId}/memberships/{membershipId}/grants
@@ -741,6 +894,72 @@ export class ColaboradoresService extends BaseService implements ColaboradoresSe
             {
                 context: localVarHttpContext,
                 body: membershipReasonRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Volver a la plantilla por defecto de un rol
+     * Requiere tenant:update (solo el ORG_ADMIN). Borra lo que el centro cambio y responde la plantilla por defecto. Sin efecto si nunca se cambio. Queda en la auditoria con la lista anterior.
+     * @endpoint delete /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public restablecerPlantillaDeRol(requestParameters: RestablecerPlantillaDeRolRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PlantillaDeRol>;
+    public restablecerPlantillaDeRol(requestParameters: RestablecerPlantillaDeRolRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PlantillaDeRol>>;
+    public restablecerPlantillaDeRol(requestParameters: RestablecerPlantillaDeRolRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PlantillaDeRol>>;
+    public restablecerPlantillaDeRol(requestParameters: RestablecerPlantillaDeRolRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling restablecerPlantillaDeRol.');
+        }
+        const roleCode = requestParameters?.roleCode;
+        if (roleCode === null || roleCode === undefined) {
+            throw new Error('Required parameter roleCode was null or undefined when calling restablecerPlantillaDeRol.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/roles/${this.configuration.encodeParam({name: "roleCode", value: roleCode, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/plantilla`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PlantillaDeRol>('delete', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

@@ -484,6 +484,7 @@ model/grant-support-access-request.ts
 model/grupo-del-manual-response.ts
 model/guardar-borrador.ts
 model/guardar-evaluacion.ts
+model/guardar-plantilla-de-rol.ts
 model/habilitaciones-response.ts
 model/historia-clinica-response.ts
 model/historial-de-agenda-page.ts
@@ -606,6 +607,7 @@ model/pedido-de-cambio-de-plan-request.ts
 model/pedido-de-cambio-de-plan-response.ts
 model/pedido-reciente-response.ts
 model/perfil-de-invitacion.ts
+model/permiso-de-plantilla.ts
 model/permisos-otorgables-response.ts
 model/persona-page-response.ts
 model/persona-response.ts
@@ -620,6 +622,7 @@ model/plan-limit-response.ts
 model/plan-response.ts
 model/plan-tratamiento-version.ts
 model/plan-tratamiento.ts
+model/plantilla-de-rol.ts
 model/platform-organization-page-response.ts
 model/platform-organization-response.ts
 model/platform-role-response.ts

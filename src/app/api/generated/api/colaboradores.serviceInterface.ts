@@ -16,11 +16,13 @@ import { ChangeMembershipRequest } from '../model/models';
 import { CreateMembershipRequest } from '../model/models';
 import { CreatedMembershipResponse } from '../model/models';
 import { DesvinculacionImpactoResponse } from '../model/models';
+import { GuardarPlantillaDeRol } from '../model/models';
 import { MembershipGrantResponse } from '../model/models';
 import { MembershipPageResponse } from '../model/models';
 import { MembershipReasonRequest } from '../model/models';
 import { MembershipResponse } from '../model/models';
 import { PermisosOtorgablesResponse } from '../model/models';
+import { PlantillaDeRol } from '../model/models';
 import { ProblemDetail } from '../model/models';
 
 
@@ -53,6 +55,17 @@ export interface GetMembershipRequestParams {
     membershipId: number;
 }
 
+export interface GetPlantillaDeRolRequestParams {
+    orgId: number;
+    roleCode: string;
+}
+
+export interface GuardarPlantillaDeRolRequestParams {
+    orgId: number;
+    roleCode: string;
+    guardarPlantillaDeRol: GuardarPlantillaDeRol;
+}
+
 export interface ListMembershipGrantsRequestParams {
     orgId: number;
     membershipId: number;
@@ -75,6 +88,11 @@ export interface ReactivateMembershipRequestParams {
     orgId: number;
     membershipId: number;
     membershipReasonRequest: MembershipReasonRequest;
+}
+
+export interface RestablecerPlantillaDeRolRequestParams {
+    orgId: number;
+    roleCode: string;
 }
 
 export interface RevokeMembershipRequestParams {
@@ -142,6 +160,22 @@ export interface ColaboradoresServiceInterface {
     getMembership(requestParameters: GetMembershipRequestParams, extraHttpRequestParams?: any): Observable<MembershipResponse>;
 
     /**
+     * Permisos que tiene un rol en el centro
+     * Requiere tenant:update (solo el ORG_ADMIN). Solo ADMINISTRATIVO (secretaria) y PROFESIONAL tienen plantilla; otro rol es 400. Devuelve los permisos configurables del rol, agrupados por pantalla, con lo que tiene hoy y lo que tiene por defecto. Un centro que nunca la cambio responde la plantilla por defecto con version 0.
+     * @endpoint get /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+* @param requestParameters
+     */
+    getPlantillaDeRol(requestParameters: GetPlantillaDeRolRequestParams, extraHttpRequestParams?: any): Observable<PlantillaDeRol>;
+
+    /**
+     * Elegir los permisos de un rol en el centro
+     * Requiere tenant:update (solo el ORG_ADMIN). Reemplaza la seleccion entera: los permisos configurables que no vienen quedan desmarcados. Vale desde el proximo pedido de cada persona con ese rol; los permisos adicionales otorgados a una persona siguen valiendo.  400 validation-error si un permiso no se configura para el rol o falta el que necesita (la propiedad problemas los lista). La version enviada se compara antes de mutar; si quedo vieja, 409 concurrent-modification.
+     * @endpoint put /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+* @param requestParameters
+     */
+    guardarPlantillaDeRol(requestParameters: GuardarPlantillaDeRolRequestParams, extraHttpRequestParams?: any): Observable<PlantillaDeRol>;
+
+    /**
      * Permisos adicionales vigentes de un colaborador
      * Requiere colaborador:read. Devuelve solo los vigentes: los dados de baja quedan en la fila para la auditoria, no para esta pantalla.  Es lo que alimenta la lista desde la que se revoca un permiso adicional. Sin este endpoint el cliente no tendria de donde sacar los codigos a dar de baja.
      * @endpoint get /api/v1/organizations/{orgId}/memberships/{membershipId}/grants
@@ -172,6 +206,14 @@ export interface ColaboradoresServiceInterface {
 * @param requestParameters
      */
     reactivateMembership(requestParameters: ReactivateMembershipRequestParams, extraHttpRequestParams?: any): Observable<MembershipResponse>;
+
+    /**
+     * Volver a la plantilla por defecto de un rol
+     * Requiere tenant:update (solo el ORG_ADMIN). Borra lo que el centro cambio y responde la plantilla por defecto. Sin efecto si nunca se cambio. Queda en la auditoria con la lista anterior.
+     * @endpoint delete /api/v1/organizations/{orgId}/roles/{roleCode}/plantilla
+* @param requestParameters
+     */
+    restablecerPlantillaDeRol(requestParameters: RestablecerPlantillaDeRolRequestParams, extraHttpRequestParams?: any): Observable<PlantillaDeRol>;
 
     /**
      * Revocar el vinculo de un colaborador
