@@ -288,6 +288,11 @@ tr.fila--atenuada td {
   font-size: var(--tipo-xs);
 }
 
+/* Sin el "!" ni la "i" delante (04/12/2026): el color y el texto alcanzan en esta columna. */
+.coberturas__regla::before {
+  content: none;
+}
+
 .coberturas__regla {
   display: inline-block;
   max-width: 16rem;

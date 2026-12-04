@@ -86,14 +86,6 @@ const GENERAL = {
   vigente: true,
   version: 0,
 };
-const VENCIDA = {
-  ...GENERAL,
-  id: 5,
-  valor: 70,
-  vigenciaDesde: '2025-01-01',
-  vigenciaHasta: '2025-12-31',
-  vigente: false,
-};
 
 describe('CoberturasPage', () => {
   let httpMock: HttpTestingController;
@@ -156,25 +148,7 @@ describe('CoberturasPage', () => {
     expect(fila?.querySelector('.vigencia')?.getAttribute('aria-label')).toContain('Vigente.');
   });
 
-  it('la pestaña Reglas resalta lo puntual y marca en rojo la no vigente', async () => {
-    const fixture = await montar();
-    await elegirOsde(fixture, [GENERAL, VENCIDA]);
-    const html = fixture.nativeElement as HTMLElement;
-
-    html.querySelector<HTMLButtonElement>('#pestana-reglas')?.click();
-    fixture.detectChanges();
-    const filas = html.querySelectorAll('#panel-reglas tbody tr');
-
-    expect(filas.length).toBe(2);
-    expect(filas[0].textContent).toContain('Todas las de Kinesiología y rehabilitación');
-    expect(filas[0].textContent).toContain('80 %');
-    expect(filas[1].classList).toContain('fila--atenuada');
-    expect(filas[1].querySelector('.vigencia--no')?.getAttribute('aria-label')).toContain(
-      'No vigente',
-    );
-  });
-
-  it('una regla nueva muestra la vista previa del backend y al guardar pasa a Reglas', async () => {
+  it('una regla nueva muestra la vista previa del backend y al guardar recarga la tabla', async () => {
     const fixture = await montar();
     await elegirOsde(fixture);
     const html = fixture.nativeElement as HTMLElement;
@@ -212,7 +186,6 @@ describe('CoberturasPage', () => {
     fixture.detectChanges();
 
     expect(exito).toHaveBeenCalledWith('Regla cargada', expect.anything());
-    expect(html.querySelector('#panel-reglas')).not.toBeNull();
   });
 
   it('una regla igual con vigencia superpuesta se informa dentro del formulario', async () => {
@@ -361,37 +334,6 @@ describe('CoberturasPage', () => {
     pedido.flush([SESION]);
     fixture.detectChanges();
     expect(html.querySelector('#coberturas-titulo')?.textContent).toContain('Particular');
-  });
-
-  it('editar una regla de monto fijo la precarga y manda la versión leída', async () => {
-    const monto = {
-      ...GENERAL,
-      id: 2,
-      planId: 210,
-      planNombre: '210',
-      practicaId: 3,
-      practicaNombre: 'Hidrokinesia',
-      tipo: 'MONTO',
-      valor: 15000,
-      version: 4,
-    };
-    const fixture = await montar();
-    await elegirOsde(fixture, [GENERAL, monto]);
-    const html = fixture.nativeElement as HTMLElement;
-
-    html.querySelector<HTMLButtonElement>('#pestana-reglas')?.click();
-    fixture.detectChanges();
-    html.querySelectorAll<HTMLButtonElement>('#panel-reglas tbody tr button')[1]?.click();
-    fixture.detectChanges();
-    expect(html.querySelector<HTMLInputElement>('#regla-valor')?.value).toBe('15000.00');
-    expect(html.querySelector<HTMLSelectElement>('#regla-plan')?.value).toBe('210');
-
-    html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
-    const edicion = httpMock.expectOne((r) => r.method === 'PUT' && r.url === `${reglasDe(31)}/2`);
-    expect(edicion.request.body).toEqual(
-      expect.objectContaining({ tipo: 'MONTO', valor: 15000, planId: 210, expectedVersion: 4 }),
-    );
-    httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
   });
 
   it('cubre todo y no se atiende no piden valor', async () => {

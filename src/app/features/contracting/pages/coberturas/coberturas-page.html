@@ -151,424 +151,208 @@
       </div>
     }
   </div>
-  <app-pestanas-internas
-    etiqueta="Coberturas"
-    [pestanas]="pestanas()"
-    [activa]="pestana()"
-    (activaChange)="pestana.set($any($event))"
-  />
-
-  @if (pestana() === 'practicas') {
-    <div
-      class="tarjeta coberturas__panel"
-      role="tabpanel"
-      id="panel-practicas"
-      aria-labelledby="pestana-practicas"
-    >
-      <!-- Una sola fila (04/12/2026): el buscador, cuántas prácticas hay y las dos cargas en lote,
+  <!-- Sin pestaña Reglas (04/12/2026): lo que paga cada obra social se carga en Cargar aranceles. -->
+  <div class="tarjeta coberturas__panel">
+    <!-- Una sola fila (04/12/2026): el buscador, cuántas prácticas hay y las dos cargas en lote,
            que abren con la obra social y el plan elegidos arriba. -->
-      <app-filtros sinAvanzados>
-        <div class="campo" filtro-principal>
-          <label class="visualmente-oculto" for="buscar-practica">Buscar práctica</label>
-          <div class="campo-busqueda">
-            <app-icono class="campo-busqueda__icono" nombre="buscar" />
-            <input
-              id="buscar-practica"
-              type="search"
-              autocomplete="off"
-              placeholder="Buscar por práctica o código"
-              [value]="busquedaPracticas()"
-              (input)="busquedaPracticas.set($any($event.target).value)"
-            />
-          </div>
+    <app-filtros sinAvanzados>
+      <div class="campo" filtro-principal>
+        <label class="visualmente-oculto" for="buscar-practica">Buscar práctica</label>
+        <div class="campo-busqueda">
+          <app-icono class="campo-busqueda__icono" nombre="buscar" />
+          <input
+            id="buscar-practica"
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar por práctica o código"
+            [value]="busquedaPracticas()"
+            (input)="busquedaPracticas.set($any($event.target).value)"
+          />
         </div>
-        @if (estadoPracticas().tipo === 'listo') {
-          <p class="filtros-barra__resultados" filtro-frecuente aria-live="polite">
-            {{ tablaPracticas.total() }}
-            {{ tablaPracticas.total() === 1 ? 'práctica' : 'prácticas' }}
-          </p>
-        }
-        <div class="coberturas__cargas" filtro-frecuente *akinePermiso="permisoManage">
-          <a
-            class="boton boton--secundario boton--chico"
-            routerLink="/contratacion/coberturas/aranceles"
-            [queryParams]="
-              financiador()
-                ? { financiador: financiador()!.id, plan: planId() ?? undefined }
-                : { cobertura: 'particular' }
-            "
-          >
-            <app-icono nombre="economia" />
-            Cargar aranceles
-          </a>
-          <a
-            class="boton boton--secundario boton--chico"
-            routerLink="/contratacion/coberturas/carga-masiva"
-            [queryParams]="
-              financiador() ? { financiador: financiador()!.id, plan: planId() ?? undefined } : {}
-            "
-          >
-            <app-icono nombre="agregar" />
-            Reglas en lote
-          </a>
-        </div>
-      </app-filtros>
-
-      <div aria-live="polite">
-        @switch (estadoPracticas().tipo) {
-          @case ('cargando') {
-            <p class="estado estado--cargando">Calculando los coseguros&hellip;</p>
-          }
-          @case ('error') {
-            <app-alerta tipo="error" titulo="No pudimos calcular los coseguros">
-              <p>{{ $any(estadoPracticas()).mensaje }}</p>
-              <p class="alerta__acciones">
-                <button type="button" class="boton boton--secundario" (click)="cargarPracticas()">
-                  Reintentar
-                </button>
-              </p>
-            </app-alerta>
-          }
-          @case ('listo') {
-            @if (practicas().length === 0) {
-              <app-estado-vacio
-                titulo="Todavía no hay prácticas con arancel"
-                texto="Las prácticas ya están cargadas en el catálogo clínico. Cargales lo que vale cada una."
-              >
-                <a
-                  *akinePermiso="permisoManage"
-                  class="boton"
-                  routerLink="/contratacion/coberturas/aranceles"
-                  [queryParams]="{ cobertura: 'particular' }"
-                >
-                  Cargar aranceles
-                </a>
-              </app-estado-vacio>
-            } @else if (tablaPracticas.total() === 0) {
-              <app-estado-vacio
-                titulo="No encontramos prácticas"
-                texto="Ninguna práctica coincide con la búsqueda."
-              >
-                <button
-                  type="button"
-                  class="boton boton--secundario"
-                  (click)="busquedaPracticas.set('')"
-                >
-                  Limpiar la búsqueda
-                </button>
-              </app-estado-vacio>
-            } @else {
-              <div
-                class="tabla-scroll"
-                tabindex="0"
-                role="region"
-                aria-label="Prácticas y coseguro"
-              >
-                <table class="tabla">
-                  <caption class="visualmente-oculto">
-                    Cada práctica con su arancel, lo que paga la obra social en porcentaje y en
-                    pesos, el coseguro, la regla aplicada con su vigencia.
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" appOrdenable [tabla]="tablaPracticas" columna="practica">
-                        Práctica
-                      </th>
-                      <th
-                        scope="col"
-                        class="importe"
-                        appOrdenable
-                        [tabla]="tablaPracticas"
-                        columna="arancel"
-                      >
-                        Arancel
-                      </th>
-                      <th
-                        scope="col"
-                        class="importe"
-                        appOrdenable
-                        [tabla]="tablaPracticas"
-                        columna="porcentaje"
-                      >
-                        Cubre
-                      </th>
-                      <th
-                        scope="col"
-                        class="importe"
-                        appOrdenable
-                        [tabla]="tablaPracticas"
-                        columna="paga"
-                      >
-                        Paga la OS
-                      </th>
-                      <th
-                        scope="col"
-                        class="importe"
-                        appOrdenable
-                        [tabla]="tablaPracticas"
-                        columna="coseguro"
-                      >
-                        Coseguro
-                      </th>
-                      <th scope="col">Regla</th>
-                      <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (practica of tablaPracticas.visibles(); track practica.practicaId) {
-                      <tr>
-                        <td>
-                          <span class="coberturas__practica">{{ practica.nombre }}</span>
-                          <span class="coberturas__detalle">
-                            {{ practica.codigo }}
-                          </span>
-                        </td>
-                        <td class="importe">{{ pesos(practica.arancel) }}</td>
-                        <td class="importe coberturas__os">
-                          {{ porcentaje(practica.porcentajeFinanciador) }}
-                        </td>
-                        <td class="importe coberturas__os">
-                          {{ pesos(practica.pagaFinanciador) }}
-                        </td>
-                        <td class="importe coberturas__coseguro">
-                          {{ pesos(practica.coseguro) }}
-                        </td>
-                        <td>
-                          <span
-                            class="marca-estado coberturas__regla"
-                            [attr.title]="practica.reglaAplicada"
-                            [class.marca-estado--info]="conCobertura(practica)"
-                            [class.marca-estado--suspendida]="!conCobertura(practica)"
-                          >
-                            {{ practica.reglaAplicada }}
-                          </span>
-                          <!-- La vigencia de la regla, junto a la regla: una columna menos (02/12/2026). -->
-                          @if (vigenciaDePractica(practica); as vigencia) {
-                            <span
-                              class="vigencia"
-                              [class.vigencia--no]="!vigencia.vigente"
-                              tabindex="0"
-                              role="img"
-                              [attr.aria-label]="
-                                (vigencia.vigente ? 'Vigente. ' : 'No vigente. ') + vigencia.texto
-                              "
-                              [attr.data-texto]="vigencia.texto"
-                            >
-                              <app-icono nombre="calendario" />
-                            </span>
-                          }
-                        </td>
-                        <td class="coberturas__accion">
-                          <button
-                            *akinePermiso="permisoManage"
-                            type="button"
-                            class="boton boton--secundario boton--chico"
-                            [attr.aria-label]="'Editar el arancel de ' + practica.nombre"
-                            (click)="abrirArancel(practica)"
-                          >
-                            Editar
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              <app-pie-de-tabla [tabla]="tablaPracticas" etiqueta="Páginas de prácticas" />
-            }
-          }
-        }
       </div>
-    </div>
-  } @else {
-    <div
-      class="tarjeta coberturas__panel"
-      role="tabpanel"
-      id="panel-reglas"
-      aria-labelledby="pestana-reglas"
-    >
-      <h3 class="coberturas__subtitulo">
-        {{ financiador() ? 'Reglas de ' + financiador()?.nombre : 'Reglas' }}
-      </h3>
-      <p class="ayuda ayuda--fija">
-        Cada fila dice cuánto paga la obra social. La primera es la regla base; las demás sólo se
-        cargan cuando un plan, una práctica o una sede paga distinto.
-      </p>
-
-      @if (financiador() === null) {
-        <app-estado-vacio
-          titulo="Atención particular"
-          texto="No se usa ninguna regla: el paciente paga el arancel completo. Elegí una obra social para ver sus reglas."
-        />
-      } @else {
-        <app-filtros
-          sinAvanzados
-          [resultados]="estadoReglas().tipo === 'listo' ? tablaReglas.total() : null"
-          [unidad]="['regla', 'reglas']"
+      @if (estadoPracticas().tipo === 'listo') {
+        <p class="filtros-barra__resultados" filtro-frecuente aria-live="polite">
+          {{ tablaPracticas.total() }}
+          {{ tablaPracticas.total() === 1 ? 'práctica' : 'prácticas' }}
+        </p>
+      }
+      <div class="coberturas__cargas" filtro-frecuente *akinePermiso="permisoManage">
+        <a
+          class="boton boton--secundario boton--chico"
+          routerLink="/contratacion/coberturas/aranceles"
+          [queryParams]="
+            financiador()
+              ? { financiador: financiador()!.id, plan: planId() ?? undefined }
+              : { cobertura: 'particular' }
+          "
         >
-          <div class="campo" filtro-principal>
-            <label class="visualmente-oculto" for="buscar-regla">Buscar regla</label>
-            <div class="campo-busqueda">
-              <app-icono class="campo-busqueda__icono" nombre="buscar" />
-              <input
-                id="buscar-regla"
-                type="search"
-                autocomplete="off"
-                placeholder="Buscar por plan, práctica o sede"
-                [value]="busquedaReglas()"
-                (input)="busquedaReglas.set($any($event.target).value)"
-              />
-            </div>
-          </div>
-        </app-filtros>
+          <app-icono nombre="economia" />
+          Cargar aranceles
+        </a>
+      </div>
+    </app-filtros>
 
-        <div aria-live="polite">
-          @switch (estadoReglas().tipo) {
-            @case ('cargando') {
-              <p class="estado estado--cargando">Cargando las reglas&hellip;</p>
-            }
-            @case ('error') {
-              <app-alerta tipo="error" titulo="No pudimos leer las reglas">
-                <p>{{ $any(estadoReglas()).mensaje }}</p>
-                <p class="alerta__acciones">
-                  <button type="button" class="boton boton--secundario" (click)="cargarReglas()">
-                    Reintentar
-                  </button>
-                </p>
-              </app-alerta>
-            }
-            @case ('listo') {
-              @if (reglas().length === 0) {
-                <app-estado-vacio
-                  [titulo]="financiador()?.nombre + ' todavía no tiene reglas cargadas'"
-                  texto="Todo se cobra como particular. Cargá una regla general con Nueva regla."
-                >
-                  <button
-                    *akinePermiso="permisoManage"
-                    type="button"
-                    class="boton boton--secundario"
-                    (click)="abrirRegla(null)"
-                  >
-                    Cargar la regla general
-                  </button>
-                </app-estado-vacio>
-              } @else if (tablaReglas.total() === 0) {
-                <app-estado-vacio
-                  titulo="No encontramos reglas"
-                  texto="Ninguna regla coincide con la búsqueda."
-                >
-                  <button
-                    type="button"
-                    class="boton boton--secundario"
-                    (click)="busquedaReglas.set('')"
-                  >
-                    Limpiar la búsqueda
-                  </button>
-                </app-estado-vacio>
-              } @else {
-                <div
-                  class="tabla-scroll"
-                  tabindex="0"
-                  role="region"
-                  aria-label="Reglas de cobertura"
-                >
-                  <table class="tabla">
-                    <caption class="visualmente-oculto">
-                      Reglas de la obra social: a qué plan, práctica y sede se aplican, cuánto paga
-                      y su vigencia. Las no vigentes van al final.
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col" appOrdenable [tabla]="tablaReglas" columna="plan">Plan</th>
-                        <th scope="col" appOrdenable [tabla]="tablaReglas" columna="practica">
-                          Práctica
-                        </th>
-                        <th scope="col" appOrdenable [tabla]="tablaReglas" columna="sede">Sede</th>
-                        <th scope="col" class="importe">Cubre</th>
-                        <th scope="col" class="importe">Paga la OS</th>
-                        <th scope="col" appOrdenable [tabla]="tablaReglas" columna="vigencia">
-                          Vigencia
-                        </th>
-                        <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (regla of tablaReglas.visibles(); track regla.id) {
-                        <tr [class.fila--atenuada]="!regla.vigente">
-                          <td
-                            [class.coberturas__puntual]="regla.planId"
-                            [class.coberturas__todos]="!regla.planId"
+    <div aria-live="polite">
+      @switch (estadoPracticas().tipo) {
+        @case ('cargando') {
+          <p class="estado estado--cargando">Calculando los coseguros&hellip;</p>
+        }
+        @case ('error') {
+          <app-alerta tipo="error" titulo="No pudimos calcular los coseguros">
+            <p>{{ $any(estadoPracticas()).mensaje }}</p>
+            <p class="alerta__acciones">
+              <button type="button" class="boton boton--secundario" (click)="cargarPracticas()">
+                Reintentar
+              </button>
+            </p>
+          </app-alerta>
+        }
+        @case ('listo') {
+          @if (practicas().length === 0) {
+            <app-estado-vacio
+              titulo="Todavía no hay prácticas con arancel"
+              texto="Las prácticas ya están cargadas en el catálogo clínico. Cargales lo que vale cada una."
+            >
+              <a
+                *akinePermiso="permisoManage"
+                class="boton"
+                routerLink="/contratacion/coberturas/aranceles"
+                [queryParams]="{ cobertura: 'particular' }"
+              >
+                Cargar aranceles
+              </a>
+            </app-estado-vacio>
+          } @else if (tablaPracticas.total() === 0) {
+            <app-estado-vacio
+              titulo="No encontramos prácticas"
+              texto="Ninguna práctica coincide con la búsqueda."
+            >
+              <button
+                type="button"
+                class="boton boton--secundario"
+                (click)="busquedaPracticas.set('')"
+              >
+                Limpiar la búsqueda
+              </button>
+            </app-estado-vacio>
+          } @else {
+            <div class="tabla-scroll" tabindex="0" role="region" aria-label="Prácticas y coseguro">
+              <table class="tabla">
+                <caption class="visualmente-oculto">
+                  Cada práctica con su arancel, lo que paga la obra social en porcentaje y en pesos,
+                  el coseguro, la regla aplicada con su vigencia.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" appOrdenable [tabla]="tablaPracticas" columna="practica">
+                      Práctica
+                    </th>
+                    <th
+                      scope="col"
+                      class="importe"
+                      appOrdenable
+                      [tabla]="tablaPracticas"
+                      columna="arancel"
+                    >
+                      Arancel
+                    </th>
+                    <th
+                      scope="col"
+                      class="importe"
+                      appOrdenable
+                      [tabla]="tablaPracticas"
+                      columna="porcentaje"
+                    >
+                      Cubre
+                    </th>
+                    <th
+                      scope="col"
+                      class="importe"
+                      appOrdenable
+                      [tabla]="tablaPracticas"
+                      columna="paga"
+                    >
+                      Paga la OS
+                    </th>
+                    <th
+                      scope="col"
+                      class="importe"
+                      appOrdenable
+                      [tabla]="tablaPracticas"
+                      columna="coseguro"
+                    >
+                      Coseguro
+                    </th>
+                    <th scope="col">Regla</th>
+                    <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (practica of tablaPracticas.visibles(); track practica.practicaId) {
+                    <tr>
+                      <td>
+                        <span class="coberturas__practica">{{ practica.nombre }}</span>
+                        <span class="coberturas__detalle">
+                          {{ practica.codigo }}
+                        </span>
+                      </td>
+                      <td class="importe">{{ pesos(practica.arancel) }}</td>
+                      <td class="importe coberturas__os">
+                        {{ porcentaje(practica.porcentajeFinanciador) }}
+                      </td>
+                      <td class="importe coberturas__os">
+                        {{ pesos(practica.pagaFinanciador) }}
+                      </td>
+                      <td class="importe coberturas__coseguro">
+                        {{ pesos(practica.coseguro) }}
+                      </td>
+                      <td>
+                        <span
+                          class="marca-estado coberturas__regla"
+                          [attr.title]="practica.reglaAplicada"
+                          [class.marca-estado--info]="conCobertura(practica)"
+                          [class.marca-estado--suspendida]="!conCobertura(practica)"
+                        >
+                          {{ practica.reglaAplicada }}
+                        </span>
+                        <!-- La vigencia de la regla, junto a la regla: una columna menos (02/12/2026). -->
+                        @if (vigenciaDePractica(practica); as vigencia) {
+                          <span
+                            class="vigencia"
+                            [class.vigencia--no]="!vigencia.vigente"
+                            tabindex="0"
+                            role="img"
+                            [attr.aria-label]="
+                              (vigencia.vigente ? 'Vigente. ' : 'No vigente. ') + vigencia.texto
+                            "
+                            [attr.data-texto]="vigencia.texto"
                           >
-                            {{ regla.planNombre ?? 'Todos' }}
-                          </td>
-                          <td
-                            [class.coberturas__puntual]="regla.practicaId"
-                            [class.coberturas__todos]="!regla.practicaId"
-                          >
-                            {{
-                              regla.practicaNombre ??
-                                (regla.servicioNombre
-                                  ? 'Todas las de ' + regla.servicioNombre
-                                  : 'Todas')
-                            }}
-                          </td>
-                          <td
-                            [class.coberturas__puntual]="regla.consultorioId"
-                            [class.coberturas__todos]="!regla.consultorioId"
-                          >
-                            {{ regla.consultorioNombre ?? 'Todas' }}
-                          </td>
-                          <td
-                            class="importe"
-                            [class.coberturas__coseguro]="regla.tipo === 'NO_CUBRE'"
-                            [class.coberturas__os]="regla.tipo !== 'NO_CUBRE'"
-                          >
-                            {{ porcentajeDeLaRegla(regla) }}
-                          </td>
-                          <td class="importe coberturas__os">
-                            {{ regla.tipo === 'MONTO' ? pesos(regla.valor) : '—' }}
-                          </td>
-                          <td>
-                            @let vigencia = vigenciaDeRegla(regla);
-                            <span
-                              class="vigencia"
-                              [class.vigencia--no]="!vigencia.vigente"
-                              tabindex="0"
-                              role="img"
-                              [attr.aria-label]="
-                                (vigencia.vigente ? 'Vigente. ' : 'No vigente. ') + vigencia.texto
-                              "
-                              [attr.data-texto]="vigencia.texto"
-                            >
-                              <app-icono nombre="calendario" />
-                            </span>
-                          </td>
-                          <td class="coberturas__accion">
-                            <button
-                              *akinePermiso="permisoManage"
-                              type="button"
-                              class="boton boton--secundario boton--chico"
-                              [attr.aria-label]="
-                                'Editar la regla de ' + (regla.planNombre ?? 'todos los planes')
-                              "
-                              (click)="abrirRegla(regla)"
-                            >
-                              Editar
-                            </button>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-                <app-pie-de-tabla [tabla]="tablaReglas" etiqueta="Páginas de reglas" />
-              }
-            }
+                            <app-icono nombre="calendario" />
+                          </span>
+                        }
+                      </td>
+                      <td class="coberturas__accion">
+                        <button
+                          *akinePermiso="permisoManage"
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [attr.aria-label]="'Editar el arancel de ' + practica.nombre"
+                          (click)="abrirArancel(practica)"
+                        >
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-pie-de-tabla [tabla]="tablaPracticas" etiqueta="Páginas de prácticas" />
           }
-        </div>
+        }
       }
     </div>
-  }
+  </div>
 </section>
 
 @if (panel(); as abierto) {

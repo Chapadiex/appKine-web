@@ -40,10 +40,6 @@ import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import {
-  PestanaInterna,
-  PestanasInternas,
-} from '../../../../shared/components/pestanas-internas/pestanas-internas';
-import {
   GrupoDeSelector,
   SelectorConBuscador,
 } from '../../../../shared/components/selector-con-buscador/selector-con-buscador';
@@ -68,7 +64,6 @@ import { CoberturasApi, SedeDeCoberturas } from '../../services/coberturas-api';
 
 type TipoDeCobertura = ReglaCoberturaResponseTipoEnum;
 const Tipo = ReglaCoberturaResponseTipoEnum;
-type Pestana = 'practicas' | 'reglas';
 
 /** A quién se le cobra: sin obra social, o una obra social con un plan. */
 type Eleccion =
@@ -176,7 +171,6 @@ export function porcentajeDeLaRegla(regla: ReglaCoberturaResponse): string {
     Importe,
     PanelLateral,
     PermisoDirective,
-    PestanasInternas,
     PieDeTabla,
     ReactiveFormsModule,
     SelectorConBuscador,
@@ -270,20 +264,6 @@ export class CoberturasPage {
   protected readonly opcionesDeSede = computed(() =>
     this.sedes().map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
   );
-
-  // ---------------------------------------------------------------------------------------
-  // Pestañas
-  // ---------------------------------------------------------------------------------------
-
-  protected readonly pestana = signal<Pestana>('practicas');
-  protected readonly pestanas = computed<readonly PestanaInterna[]>(() => [
-    { id: 'practicas', etiqueta: `Prácticas y coseguro (${this.practicas().length})` },
-    {
-      id: 'reglas',
-      etiqueta: `Reglas (${this.reglas().length})`,
-      conDatos: this.reglas().length > 0,
-    },
-  ]);
 
   protected readonly estadoPracticas = signal<
     EstadoDeListado<readonly CoberturaPracticaResponse[]>
@@ -426,7 +406,6 @@ export class CoberturasPage {
     this.cerrarPanel();
     this.eleccion.set({ tipo: 'particular' });
     this.obraSocial.setValue(PARTICULAR);
-    this.pestana.set('practicas');
     this.estadoReglas.set({ tipo: 'inicial' });
     this.sedeId.set(this.tenantContext.consultorioId());
     this.cargarFinanciadores();
@@ -706,9 +685,8 @@ export class CoberturasPage {
       next: () => {
         this.cerrarPanel();
         this.avisos.exito(existente ? 'Regla guardada' : 'Regla cargada', {
-          descripcion: 'Los coseguros de la pestaña Prácticas ya la toman en cuenta.',
+          descripcion: 'Los coseguros de la tabla ya la toman en cuenta.',
         });
-        this.pestana.set('reglas');
         this.cargarReglas();
         this.cargarPracticas();
         this.cargarFinanciadores();
