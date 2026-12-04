@@ -36,6 +36,7 @@ import { NombreDeIcono } from '../../shared/components/icono/icono';
 import { FuncionIa } from '../../core/services/funciones-ia.store';
 import { ServicioContratable } from '../../core/services/contratacion.store';
 import { ContadorDePlataforma } from '../../core/services/contadores-de-plataforma.store';
+import { ContadorDelCentro } from '../../core/services/contadores-del-centro.store';
 
 /** Una entrada de la navegacion principal. */
 export interface Seccion {
@@ -74,7 +75,7 @@ export interface Seccion {
    * Numero que la barra muestra en una insignia junto al enlace (consola de plataforma, 19/11/2026).
    * Lo resuelve `ContadoresDePlataformaStore`; con cero o sin dato no se dibuja.
    */
-  readonly contador?: ContadorDePlataforma;
+  readonly contador?: ContadorDePlataforma | ContadorDelCentro;
 }
 
 /** Un grupo de secciones con su rotulo. Un grupo sin secciones visibles no se dibuja. */
@@ -313,7 +314,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         ruta: '/organizacion',
         tambien: ['/atencion/politica-de-enmienda'],
       },
-      { etiqueta: 'Sedes', ruta: '/organizacion/sedes' },
+      { etiqueta: 'Sedes', ruta: '/organizacion/sedes', contador: 'sedes' },
       {
         etiqueta: 'Colaboradores',
         ruta: '/organizacion/colaboradores',

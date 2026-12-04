@@ -34,6 +34,7 @@ import { PreferenciasStore } from '../../core/services/preferencias.store';
 import { PrimerosPasosStore } from '../../core/guards/primeros-pasos.guard';
 import { PERMISO_ASISTENTE_USE } from '../../core/models/permisos';
 import { SessionService } from '../../core/services/session.service';
+import { ContadoresDelCentroStore } from '../../core/services/contadores-del-centro.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
 
 /**
@@ -75,6 +76,7 @@ export class NavegacionPrincipal {
   private readonly contratacion = inject(ContratacionStore);
   private readonly rolDePlataforma = inject(PlatformRoleStore);
   private readonly contadores = inject(ContadoresDePlataformaStore);
+  private readonly contadoresDelCentro = inject(ContadoresDelCentroStore);
   private readonly router = inject(Router);
 
   /** En tablet, si el panel esta desplegado. En escritorio no tiene efecto. */
@@ -188,6 +190,19 @@ export class NavegacionPrincipal {
         enPlataforma ? this.contadores.refrescar() : this.contadores.asegurarCargados(),
       );
     });
+
+    // Insignias de Sedes y Colaboradores (04/12/2026): se piden al entrar a un centro y se releen
+    // en cada pantalla de `/organizacion`, donde se da de alta o de baja una sede o un vinculo.
+    effect(() => {
+      if (this.modoPlataforma() || this.tenant.organizationId() === null) {
+        return;
+      }
+      const enOrganizacion = this.url().split(/[?#]/)[0]?.startsWith('/organizacion') === true;
+      const vacio = !this.contadoresDelCentro.cargados();
+      if (enOrganizacion || vacio) {
+        untracked(() => this.contadoresDelCentro.refrescar());
+      }
+    });
   }
 
   /** El numero de la insignia de una seccion, o `null` si no lleva o no hay nada que contar. */
@@ -195,12 +210,21 @@ export class NavegacionPrincipal {
     if (seccion.contador === undefined) {
       return null;
     }
-    const valor = this.contadores.valor(seccion.contador);
+    const valor =
+      seccion.contador === 'sedes' || seccion.contador === 'colaboradores'
+        ? this.contadoresDelCentro.valor(seccion.contador)
+        : this.contadores.valor(seccion.contador);
     return valor !== null && valor > 0 ? valor : null;
   }
 
   /** Lo que la insignia le dice a un lector de pantalla: "12 activos", "3 pendientes". */
   protected textoDelContador(seccion: Seccion, valor: number): string {
+    if (seccion.contador === 'sedes') {
+      return `${valor} ${valor === 1 ? 'sede activa' : 'sedes activas'}`;
+    }
+    if (seccion.contador === 'colaboradores') {
+      return `${valor} ${valor === 1 ? 'colaborador activo' : 'colaboradores activos'}`;
+    }
     return seccion.contador === 'centros-activos'
       ? `${valor} ${valor === 1 ? 'activo' : 'activos'}`
       : `${valor} ${valor === 1 ? 'pendiente' : 'pendientes'}`;

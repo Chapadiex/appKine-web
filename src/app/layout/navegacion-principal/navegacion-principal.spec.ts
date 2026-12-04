@@ -10,6 +10,7 @@ import {
   ContadorDePlataforma,
   ContadoresDePlataformaStore,
 } from '../../core/services/contadores-de-plataforma.store';
+import { ContadoresDelCentroStore } from '../../core/services/contadores-del-centro.store';
 import { MarcaStore } from '../../core/services/marca.store';
 import { EstadoSesion, SessionService } from '../../core/services/session.service';
 import { NavegacionPrincipal } from './navegacion-principal';
@@ -67,6 +68,15 @@ describe('NavegacionPrincipal', () => {
         { provide: MarcaStore, useValue: { logoUrl: signal<string | null>(null) } },
         { provide: FuncionesIaStore, useValue: { activa: () => true } },
         { provide: ContratacionStore, useValue: { tiene: () => true } },
+        {
+          provide: ContadoresDelCentroStore,
+          useValue: {
+            valor: () => null,
+            sedes: () => null,
+            cargados: () => true,
+            refrescar: () => undefined,
+          },
+        },
         {
           provide: ContadoresDePlataformaStore,
           useValue: {
