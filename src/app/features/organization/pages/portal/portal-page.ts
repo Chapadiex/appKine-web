@@ -6,17 +6,11 @@ import { PortalDelPacienteConfiguracionService } from '../../../../api/generated
 import { ConfiguracionDelPortalResponse } from '../../../../api/generated/model/configuracion-del-portal-response';
 import { InvitacionEnBloqueResponse } from '../../../../api/generated/model/invitacion-en-bloque-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
-import {
-  ETIQUETA_PESTANAS_DE_ORGANIZACION,
-  pestanasDeOrganizacion,
-} from '../../../../core/models/pestanas-de-organizacion';
 import { AvisosStore } from '../../../../core/services/avisos.store';
-import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 
 interface Formulario {
   habilitado: boolean;
@@ -34,7 +28,7 @@ interface Formulario {
  */
 @Component({
   selector: 'app-portal-page',
-  imports: [CabeceraDePagina, Pestanas, Ayuda, Alerta, FormsModule],
+  imports: [CabeceraDePagina, Ayuda, Alerta, FormsModule],
   templateUrl: './portal-page.html',
   styleUrls: ['../../organization.css', './portal-page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,9 +37,6 @@ export class PortalPage implements OnDestroy {
   private readonly api = inject(PortalDelPacienteConfiguracionService);
   private readonly tenant = inject(TenantContextStore);
   private readonly avisos = inject(AvisosStore);
-
-  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(inject(PermissionsStore));
-  protected readonly etiquetaDePestanasDeOrganizacion = ETIQUETA_PESTANAS_DE_ORGANIZACION;
 
   protected readonly config = signal<ConfiguracionDelPortalResponse | null>(null);
   protected readonly form = signal<Formulario | null>(null);

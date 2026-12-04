@@ -13,6 +13,7 @@ import {
 import {
   PERMISO_BIBLIOTECA_CONSULTAR,
   PERMISO_ASISTENTE_USE,
+  PERMISO_AUDITORIA_READ,
   PERMISO_BIBLIOTECA_MANAGE,
   PERMISO_CAJA_OPERATE,
   PERMISO_CATALOGO_READ,
@@ -305,7 +306,8 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Configuración',
     icono: 'configuracion',
     secciones: [
-      // Suscripcion, auditoria y politica de enmienda son pestañas de Organizacion (08/11/2026).
+      // Organizacion queda con datos, marca, recepcion y politica de enmienda en pestañas; el resto
+      // son entradas propias (04/12/2026, pedido del usuario).
       {
         etiqueta: 'Organización',
         ruta: '/organizacion',
@@ -316,6 +318,22 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         etiqueta: 'Colaboradores',
         ruta: '/organizacion/colaboradores',
         permisos: [PERMISO_COLABORADOR_READ],
+      },
+      { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
+      {
+        etiqueta: 'Inteligencia artificial',
+        ruta: '/organizacion/inteligencia-artificial',
+        permisos: [PERMISO_TENANT_UPDATE],
+      },
+      {
+        etiqueta: 'Portal del paciente',
+        ruta: '/organizacion/portal',
+        permisos: [PERMISO_TENANT_UPDATE],
+      },
+      {
+        etiqueta: 'Auditoría',
+        ruta: '/organizacion/auditoria',
+        permisos: [PERMISO_AUDITORIA_READ],
       },
     ],
   },

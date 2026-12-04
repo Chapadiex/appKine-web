@@ -16,19 +16,13 @@ import { FuncionesIaResponse } from '../../../../api/generated/model/funciones-i
 import { PruebaDelMotorResponse } from '../../../../api/generated/model/prueba-del-motor-response';
 import { TextoConsentimientoIaResponse } from '../../../../api/generated/model/texto-consentimiento-ia-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
-import {
-  ETIQUETA_PESTANAS_DE_ORGANIZACION,
-  pestanasDeOrganizacion,
-} from '../../../../core/models/pestanas-de-organizacion';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { FuncionIa, FuncionesIaStore } from '../../../../core/services/funciones-ia.store';
-import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
@@ -119,7 +113,6 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
   selector: 'app-inteligencia-artificial-page',
   imports: [
     CabeceraDePagina,
-    Pestanas,
     Ayuda,
     Alerta,
     Icono,
@@ -132,9 +125,6 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InteligenciaArtificialPage {
-  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(inject(PermissionsStore));
-  protected readonly etiquetaDePestanasDeOrganizacion = ETIQUETA_PESTANAS_DE_ORGANIZACION;
-
   private readonly api = inject(InteligenciaArtificialDelCentroService);
   private readonly tenant = inject(TenantContextStore);
   private readonly store = inject(FuncionesIaStore);

@@ -21,11 +21,6 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
-import {
-  ETIQUETA_PESTANAS_DE_ORGANIZACION,
-  pestanasDeOrganizacion,
-} from '../../../../core/models/pestanas-de-organizacion';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { PERMISO_TENANT_UPDATE } from '../../../../core/models/permisos';
 import { PedidoDeCambioDePlan } from '../../components/pedido-de-cambio-de-plan/pedido-de-cambio-de-plan';
@@ -96,7 +91,6 @@ const HECHOS_A_REVISAR = 20;
   selector: 'app-subscription-page',
   imports: [
     CabeceraDePagina,
-    Pestanas,
     Ayuda,
     DatePipe,
     NgTemplateOutlet,
@@ -110,14 +104,11 @@ const HECHOS_A_REVISAR = 20;
   styleUrl: '../../organization.css',
 })
 export class SubscriptionPage {
-  /** Datos del centro, suscripcion, auditoria y politica de enmienda, como hermanas (08/11/2026). */
   private readonly permisos = inject(PermissionsStore);
-  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(this.permisos);
 
   /** El pedido de cambio de plan lo hace quien administra el centro (25/11/2026). */
   protected readonly puedePedirCambio = computed(() => this.permisos.tiene(PERMISO_TENANT_UPDATE));
   protected readonly orgId = computed(() => this.tenantContext.organizationId());
-  protected readonly etiquetaDePestanasDeOrganizacion = ETIQUETA_PESTANAS_DE_ORGANIZACION;
 
   private readonly suscripciones = inject(SuscripcionesService);
   /** Dias de prueba y vencimiento (18/11/2026). */

@@ -2,35 +2,26 @@ import { Signal, computed } from '@angular/core';
 
 import { Pestana } from '../../shared/components/pestanas/pestanas';
 import { PermissionsStore } from '../services/permissions.store';
-import {
-  PERMISO_AUDITORIA_READ,
-  PERMISO_CONSULTORIO_MANAGE,
-  PERMISO_TENANT_UPDATE,
-} from './permisos';
+import { PERMISO_CONSULTORIO_MANAGE, PERMISO_TENANT_UPDATE } from './permisos';
 
 /** `aria-label` de las pestanas de la organizacion. */
 export const ETIQUETA_PESTANAS_DE_ORGANIZACION = 'Secciones de la organización';
 
 const DATOS: Pestana = { etiqueta: 'Datos del centro', ruta: '/organizacion', exacta: true };
-const SUSCRIPCION: Pestana = { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' };
 /** Colores, logo y datos de contacto del centro: solo quien puede editar la organizacion. */
 const MARCA: Pestana = { etiqueta: 'Marca', ruta: '/organizacion/marca' };
-/** Funciones de IA del centro y estado del motor: solo quien puede editar la organizacion. */
-const IA: Pestana = {
-  etiqueta: 'Inteligencia artificial',
-  ruta: '/organizacion/inteligencia-artificial',
-};
 /** Si la recepcion cobra antes de atender: solo quien puede editar la organizacion. */
 const RECEPCION: Pestana = { etiqueta: 'Recepción', ruta: '/organizacion/recepcion' };
-const PORTAL: Pestana = { etiqueta: 'Portal del paciente', ruta: '/organizacion/portal' };
-const AUDITORIA: Pestana = { etiqueta: 'Auditoría', ruta: '/organizacion/auditoria' };
 const ENMIENDA: Pestana = {
   etiqueta: 'Política de enmienda',
   ruta: '/atencion/politica-de-enmienda',
 };
 
 /**
- * Las pantallas de la organizacion como pestañas hermanas (08/11/2026): los datos del centro, la
+ * Suscripcion, inteligencia artificial, portal del paciente y auditoria salieron de las pestañas y
+ * son entradas propias de Configuración (04/12/2026, pedido del usuario).
+ *
+ * <p>Las pantallas de la organizacion como pestañas hermanas (08/11/2026): los datos del centro, la
  * suscripcion, la auditoria y la politica de enmienda dejan de ser entradas sueltas de la barra
  * lateral. Vive en `core/` porque la politica de enmienda es de `clinical` y las otras tres de
  * `organization`, y ADR-0004 no deja que una feature importe de otra.
@@ -41,9 +32,7 @@ const ENMIENDA: Pestana = {
 export function pestanasDeOrganizacion(permisos: PermissionsStore): Signal<readonly Pestana[]> {
   return computed(() => [
     DATOS,
-    SUSCRIPCION,
-    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, IA, RECEPCION, PORTAL] : []),
-    ...(permisos.tiene(PERMISO_AUDITORIA_READ) ? [AUDITORIA] : []),
+    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, RECEPCION] : []),
     ...(permisos.tiene(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
   ]);
 }
