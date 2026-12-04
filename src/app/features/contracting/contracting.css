@@ -666,10 +666,10 @@
   stroke-width: 3;
 }
 
-/* Cabecera de la tabla de planes con un tinte del acento (04/12/2026): el gris de la fila
-   abierta la tapaba y no se veía dónde empieza la tabla. */
+/* Cabecera de la tabla de planes con el acento al 16 % sobre la superficie (04/12/2026): el gris
+   de la fila abierta la tapaba y no se veía dónde empieza la tabla. Sigue a la marca del centro. */
 .tabla-planes-desplegados thead th {
-  background: var(--color-acento-claro);
+  background: color-mix(in srgb, var(--color-acento) 16%, var(--color-superficie));
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-semi);
 }
