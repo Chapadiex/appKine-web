@@ -167,9 +167,18 @@
     >
       <div class="coberturas__encabezado">
         <h3 class="coberturas__subtitulo">Cuánto paga cada práctica</h3>
-        <!-- Las cargas en lote viven con la tabla que cambian (03/12/2026): las reglas se abren con
-             la obra social y el plan elegidos arriba. -->
-        <div class="coberturas__cargas" *akinePermiso="permisoManage">
+        <!-- Las cargas en lote viven con la tabla que cambian (03/12/2026). Desde el 04/12/2026 un
+             solo rótulo dice para qué cobertura cargan las dos, y los botones no cambian de nombre. -->
+        <div
+          class="coberturas__cargas"
+          role="group"
+          aria-labelledby="cargas-para"
+          *akinePermiso="permisoManage"
+        >
+          <span id="cargas-para" class="coberturas__cargas-para">
+            Cargar en lote para
+            <span class="coberturas__destino">{{ destinoDeCarga() }}</span>
+          </span>
           <a
             class="boton boton--secundario boton--chico"
             routerLink="/contratacion/coberturas/aranceles"
@@ -190,7 +199,7 @@
             "
           >
             <app-icono nombre="agregar" />
-            {{ financiador() ? 'Reglas en lote de ' + financiador()!.nombre : 'Reglas en lote' }}
+            Reglas en lote
           </a>
         </div>
       </div>

@@ -320,10 +320,36 @@ tr.fila--atenuada td {
   margin-bottom: var(--esp-4);
 }
 
+/* Las dos cargas en lote en un recuadro, con la cobertura elegida al frente: queda claro que
+   las dos cargan para esa misma cobertura (04/12/2026). */
 .coberturas__cargas {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.coberturas__cargas-para {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-right: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.coberturas__destino {
+  padding: var(--esp-1) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-acento);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-acento) 12%, var(--color-superficie));
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
 }
 
 .coberturas__encabezado .coberturas__subtitulo {

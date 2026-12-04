@@ -258,6 +258,17 @@ export class CoberturasPage {
     return actual.tipo === 'obra-social' ? actual.planId : null;
   });
 
+  /** Para qué cobertura cargan Cargar aranceles y Reglas en lote: lo que está elegido arriba. */
+  protected readonly destinoDeCarga = computed(() => {
+    const fin = this.financiador();
+    if (fin === null) {
+      return 'Particular';
+    }
+    const planId = this.planId();
+    const plan = planId === null ? null : fin.planes?.find((p) => p.id === planId);
+    return `${fin.nombre} · ${plan?.nombre ?? 'todos los planes'}`;
+  });
+
   // ---------------------------------------------------------------------------------------
   // Sede
   // ---------------------------------------------------------------------------------------
