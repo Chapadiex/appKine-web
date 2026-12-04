@@ -1,4 +1,12 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  WritableSignal,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, concatMap, forkJoin, from, map, of, toArray } from 'rxjs';
@@ -58,6 +66,9 @@ export interface PracticaConArancel {
 
 type Filtro = 'todas' | 'sin' | 'con';
 
+/** Con obra social, el arancel nuevo es un monto en pesos o un porcentaje del precio particular. */
+export type TipoDeArancel = 'MONTO' | 'PORCENTAJE';
+
 /** Lo que pasó al guardar. */
 export interface ResultadoDeAranceles {
   readonly guardados: number;
@@ -67,9 +78,10 @@ export interface ResultadoDeAranceles {
 /**
  * Carga de aranceles en lote (02/12/2026). Primero la cobertura (03/12/2026):
  * - **Particular**: el arancel es el precio propio de la práctica (`definirArancel`).
- * - **Obra social y plan**: el arancel es lo que paga esa obra social por la práctica. Se guarda
- *   como regla de monto fijo de esa práctica y plan; si ya hay una, se actualiza. El coseguro es
- *   el precio particular menos ese monto, así que sin precio particular no se puede cargar.
+ * - **Obra social y plan**: el arancel es lo que paga esa obra social por la práctica, en pesos o
+ *   como porcentaje del precio particular, con un tope de sesiones por mes opcional (04/12/2026).
+ *   Se guarda como regla de esa práctica y plan; si ya hay una, se actualiza. El coseguro es el
+ *   precio particular menos lo que paga, así que sin precio particular no se puede cargar.
  */
 @Component({
   selector: 'app-carga-de-aranceles-page',
@@ -173,10 +185,16 @@ export class CargaDeArancelesPage {
   protected readonly filtro = signal<Filtro>('todas');
   /** El arancel escrito en cada renglón, por práctica. */
   protected readonly ediciones = signal<ReadonlyMap<number, string>>(new Map());
+  /** $ o % elegido en cada renglón; sin entrada, el de su regla (o $). */
+  protected readonly tipos = signal<ReadonlyMap<number, TipoDeArancel>>(new Map());
+  /** El tope escrito en cada renglón; sin entrada, el de su regla. Vacío = sin tope. */
+  protected readonly topes = signal<ReadonlyMap<number, string>>(new Map());
   protected readonly elegidas = signal<ReadonlySet<number>>(new Set());
 
-  /** El arancel que se aplica a las elegidas. */
+  /** El arancel, su tipo y el tope que se aplican a las elegidas. */
   protected readonly arancelEnLote = signal('');
+  protected readonly tipoEnLote = signal<TipoDeArancel>('MONTO');
+  protected readonly topeEnLote = signal('');
 
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -190,6 +208,25 @@ export class CargaDeArancelesPage {
   /** El arancel que esta pantalla edita: el precio particular, o lo que paga la obra social. */
   protected actual(p: PracticaConArancel): number | null {
     return this.financiador() === null ? p.arancel : (p.regla?.valor ?? null);
+  }
+
+  /** El $ o % del renglón: lo elegido, o el de su regla. */
+  protected tipoDe(p: PracticaConArancel): TipoDeArancel {
+    return this.tipos().get(p.id) ?? tipoDeRegla(p.regla);
+  }
+
+  /** El tope del renglón como texto: lo escrito, o el de su regla. */
+  protected topeDe(p: PracticaConArancel): string {
+    return this.topes().get(p.id) ?? topeDeRegla(p.regla);
+  }
+
+  /** "$ 5.000,00", "60 %" o "Sin arancel". */
+  protected textoActual(p: PracticaConArancel): string {
+    const valor = this.actual(p);
+    if (valor !== null && this.financiador() && p.regla?.tipo === 'PORCENTAJE') {
+      return `${formatearImporte(valor).replace(/,00$/, '')} %`;
+    }
+    return this.pesos(valor);
   }
 
   /** Con obra social, una práctica sin precio particular no admite arancel. */
@@ -221,14 +258,21 @@ export class CargaDeArancelesPage {
     this.elegibles().some((p) => this.elegidas().has(p.id)),
   );
 
-  /** Los renglones con un arancel nuevo o distinto del que tienen. */
+  /** Los renglones con un arancel, un tipo o un tope distinto del que tienen. */
   protected readonly cambios = computed(() =>
     this.practicas().filter((p) => {
-      const escrito = this.ediciones().get(p.id) ?? '';
-      if (escrito.trim() === '' || this.bloqueada(p)) {
+      if (this.bloqueada(p)) {
         return false;
       }
-      return numeroDeclarado(escrito) !== this.actual(p);
+      const escrito = (this.ediciones().get(p.id) ?? '').trim();
+      const valorNuevo = escrito !== '' && numeroDeclarado(escrito) !== this.actual(p);
+      if (this.financiador() === null) {
+        return valorNuevo;
+      }
+      const tipoNuevo = this.tipos().has(p.id) && this.tipoDe(p) !== tipoDeRegla(p.regla);
+      const topeNuevo = this.topes().has(p.id) && this.topeDe(p).trim() !== topeDeRegla(p.regla);
+      // Cambiar sólo el tipo, sin un valor escrito ni regla, no tiene qué guardar.
+      return valorNuevo || ((tipoNuevo || topeNuevo) && (escrito !== '' || p.regla !== null));
     }),
   );
 
@@ -316,6 +360,8 @@ export class CargaDeArancelesPage {
   protected cargar(): void {
     const c = this.cobertura();
     this.ediciones.set(new Map());
+    this.tipos.set(new Map());
+    this.topes.set(new Map());
     this.elegidas.set(new Set());
     this.error.set(null);
     if (c.tipo === 'ninguna') {
@@ -382,7 +428,40 @@ export class CargaDeArancelesPage {
   private olvidarLoteSiNoQuedanElegidas(): void {
     if (this.elegidas().size === 0) {
       this.arancelEnLote.set('');
+      this.tipoEnLote.set('MONTO');
+      this.topeEnLote.set('');
     }
+  }
+
+  protected alternarTipo(p: PracticaConArancel): void {
+    const nuevo = this.tipoDe(p) === 'MONTO' ? 'PORCENTAJE' : 'MONTO';
+    this.tipos.update((actual) => new Map(actual).set(p.id, nuevo));
+  }
+
+  protected editarTope(id: number, tope: string): void {
+    this.topes.update((actual) => new Map(actual).set(id, tope));
+  }
+
+  /** El $ o % de la cabecera va a todas las elegidas. */
+  protected alternarTipoEnLote(): void {
+    const nuevo = this.tipoEnLote() === 'MONTO' ? 'PORCENTAJE' : 'MONTO';
+    this.tipoEnLote.set(nuevo);
+    this.aLasElegidas(this.tipos, nuevo);
+  }
+
+  protected escribirTopeEnLote(tope: string): void {
+    this.topeEnLote.set(tope);
+    this.aLasElegidas(this.topes, tope);
+  }
+
+  private aLasElegidas<T>(destino: WritableSignal<ReadonlyMap<number, T>>, valor: T): void {
+    destino.update((actual) => {
+      const nuevo = new Map(actual);
+      for (const id of this.elegidas()) {
+        nuevo.set(id, valor);
+      }
+      return nuevo;
+    });
   }
 
   protected alternarVisibles(): void {
@@ -404,13 +483,11 @@ export class CargaDeArancelesPage {
   /** Lo que se escribe en la fila de lote va al mismo tiempo a cada práctica elegida. */
   protected escribirEnLote(arancel: string): void {
     this.arancelEnLote.set(arancel);
-    this.ediciones.update((actual) => {
-      const nuevo = new Map(actual);
-      for (const id of this.elegidas()) {
-        nuevo.set(id, arancel);
-      }
-      return nuevo;
-    });
+    this.aLasElegidas(this.ediciones, arancel);
+    // El tipo de la cabecera viaja con el valor: "60" en % es 60 % en todas las elegidas.
+    if (this.financiador() !== null) {
+      this.aLasElegidas(this.tipos, this.tipoEnLote());
+    }
   }
 
   protected guardar(): void {
@@ -419,15 +496,25 @@ export class CargaDeArancelesPage {
     }
     const conObraSocial = this.financiador() !== null;
     for (const p of this.cambios()) {
-      const valor = numeroDeclarado(this.escrito(p));
+      const valor = this.valorAGuardar(p);
       if (valor === null || valor < 0) {
         this.error.set(`${p.nombre}: el arancel tiene que ser un número, 0 o más.`);
         return;
       }
-      if (conObraSocial && p.arancel !== null && valor > p.arancel) {
+      const porcentaje = conObraSocial && this.tipoDe(p) === 'PORCENTAJE';
+      if (porcentaje && valor > 100) {
+        this.error.set(`${p.nombre}: el porcentaje va de 0 a 100.`);
+        return;
+      }
+      if (conObraSocial && !porcentaje && p.arancel !== null && valor > p.arancel) {
         this.error.set(
           `${p.nombre}: la obra social no puede pagar más que el precio particular (${this.pesos(p.arancel)}).`,
         );
+        return;
+      }
+      const tope = this.topeDe(p).trim();
+      if (conObraSocial && tope !== '' && !(Number.isInteger(Number(tope)) && Number(tope) > 0)) {
+        this.error.set(`${p.nombre}: el tope es una cantidad de sesiones por mes, 1 o más.`);
         return;
       }
     }
@@ -437,7 +524,7 @@ export class CargaDeArancelesPage {
     from(this.cambios())
       .pipe(
         concatMap((p) =>
-          this.guardarUno(p, numeroDeclarado(this.escrito(p)) as number).pipe(
+          this.guardarUno(p, this.valorAGuardar(p) as number).pipe(
             map(() => null),
             catchError((error: unknown) =>
               of(
@@ -456,17 +543,28 @@ export class CargaDeArancelesPage {
       });
   }
 
-  /** Particular: el precio de la práctica. Obra social: la regla de monto fijo, nueva o la suya. */
+  /** Lo escrito; sin escribir (sólo cambió el tipo o el tope), el valor de su regla. */
+  private valorAGuardar(p: PracticaConArancel): number | null {
+    const escrito = this.escrito(p).trim();
+    return escrito === '' ? (p.regla?.valor ?? null) : numeroDeclarado(escrito);
+  }
+
+  /** Particular: el precio de la práctica. Obra social: la regla de la práctica, nueva o la suya. */
   private guardarUno(p: PracticaConArancel, valor: number): Observable<unknown> {
     const c = this.cobertura();
     if (c.tipo !== 'obra-social') {
       return this.api.definirArancel(p.id, { arancel: valor, expectedVersion: p.version });
     }
+    const tope = this.topeDe(p).trim();
     const cuerpo = {
       planId: c.planId ?? undefined,
       practicaId: p.id,
-      tipo: ReglaCoberturaRequestTipoEnum.MONTO,
+      tipo:
+        this.tipoDe(p) === 'PORCENTAJE'
+          ? ReglaCoberturaRequestTipoEnum.PORCENTAJE
+          : ReglaCoberturaRequestTipoEnum.MONTO,
       valor,
+      limiteSesionesMensual: tope === '' ? undefined : Number(tope),
     };
     if (p.regla?.id !== undefined) {
       return this.api.editarRegla(c.financiadorId, p.regla.id, {
@@ -498,12 +596,20 @@ export function reglasPropias(
       r.practicaId != null &&
       (r.planId ?? null) === planId &&
       (r.consultorioId ?? null) === null &&
-      r.tipo === 'MONTO'
+      (r.tipo === 'MONTO' || r.tipo === 'PORCENTAJE')
     ) {
       propias.set(r.practicaId, r);
     }
   }
   return propias;
+}
+
+function tipoDeRegla(regla: ReglaCoberturaResponse | null): TipoDeArancel {
+  return regla?.tipo === 'PORCENTAJE' ? 'PORCENTAJE' : 'MONTO';
+}
+
+function topeDeRegla(regla: ReglaCoberturaResponse | null): string {
+  return regla?.limiteSesionesMensual == null ? '' : String(regla.limiteSesionesMensual);
 }
 
 /** El catálogo entero, con su precio particular y lo que paga la obra social. Por nombre. */

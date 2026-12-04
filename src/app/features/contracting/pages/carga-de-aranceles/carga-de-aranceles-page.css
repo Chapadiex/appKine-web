@@ -64,6 +64,46 @@
   text-align: right;
 }
 
+/* $ o % (04/12/2026): el símbolo es el botón que cambia la unidad, adentro del mismo recuadro. */
+.aranceles__unidad {
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 var(--esp-2);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto-fuerte);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.aranceles__unidad:hover {
+  border-color: var(--color-acento);
+}
+
+.aranceles__unidad:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
+}
+
+.aranceles__tope {
+  width: 8rem;
+}
+
+.aranceles__tope-campo {
+  width: 6rem;
+  height: 2rem;
+  padding-inline: var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .aranceles__importe input:focus,
 .aranceles__importe input:focus-visible {
   outline: none;

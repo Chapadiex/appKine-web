@@ -157,7 +157,22 @@
                 <th scope="col" class="numero">
                   @if (elegidas().size > 0) {
                     <div class="aranceles__importe">
-                      <span aria-hidden="true">$</span>
+                      @if (financiador()) {
+                        <button
+                          type="button"
+                          class="aranceles__unidad"
+                          [attr.aria-label]="
+                            tipoEnLote() === 'MONTO'
+                              ? 'En pesos para las elegidas. Cambiar a porcentaje'
+                              : 'En porcentaje para las elegidas. Cambiar a pesos'
+                          "
+                          (click)="alternarTipoEnLote()"
+                        >
+                          {{ tipoEnLote() === 'MONTO' ? '$' : '%' }}
+                        </button>
+                      } @else {
+                        <span aria-hidden="true">$</span>
+                      }
                       <label for="aranceles-lote-importe" class="visualmente-oculto">
                         Arancel nuevo para las elegidas
                       </label>
@@ -177,6 +192,28 @@
                     Arancel nuevo
                   }
                 </th>
+                @if (financiador()) {
+                  <!-- Tope de sesiones por mes (04/12/2026): pasado el tope, la sesión va particular. -->
+                  <th scope="col" class="numero aranceles__tope">
+                    @if (elegidas().size > 0) {
+                      <label for="aranceles-lote-tope" class="visualmente-oculto">
+                        Tope de sesiones por mes para las elegidas
+                      </label>
+                      <input
+                        id="aranceles-lote-tope"
+                        class="aranceles__tope-campo"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="Tope/mes"
+                        [value]="topeEnLote()"
+                        (input)="escribirTopeEnLote($any($event.target).value)"
+                      />
+                    } @else {
+                      Tope por mes
+                    }
+                  </th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -201,8 +238,11 @@
                     </td>
                   }
                   <td class="numero" [class.aranceles__sin]="actual(practica) === null">
-                    {{ pesos(actual(practica)) }}
-                    @if (financiador() && actual(practica) === null && practica.paga !== null) {
+                    {{ textoActual(practica) }}
+                    @if (financiador() && practica.regla?.limiteSesionesMensual; as tope) {
+                      <small class="aranceles__codigo">Hasta {{ tope }} por mes</small>
+                    }
+                    @if (financiador() && actual(practica) === null && practica.paga) {
                       <small class="aranceles__codigo">Hoy paga {{ pesos(practica.paga) }}</small>
                     }
                   </td>
@@ -211,7 +251,24 @@
                       <small class="aranceles__sin">Falta el precio particular</small>
                     } @else {
                       <div class="aranceles__importe">
-                        <span aria-hidden="true">$</span>
+                        @if (financiador()) {
+                          <button
+                            type="button"
+                            class="aranceles__unidad"
+                            [attr.aria-label]="
+                              (tipoDe(practica) === 'MONTO' ? 'En pesos' : 'En porcentaje') +
+                              ' para ' +
+                              practica.nombre +
+                              '. Cambiar a ' +
+                              (tipoDe(practica) === 'MONTO' ? 'porcentaje' : 'pesos')
+                            "
+                            (click)="alternarTipo(practica)"
+                          >
+                            {{ tipoDe(practica) === 'MONTO' ? '$' : '%' }}
+                          </button>
+                        } @else {
+                          <span aria-hidden="true">$</span>
+                        }
                         <label class="visualmente-oculto" [for]="'arancel-' + practica.id">
                           Arancel nuevo de {{ practica.nombre }}
                         </label>
@@ -226,10 +283,29 @@
                       </div>
                     }
                   </td>
+                  @if (financiador()) {
+                    <td class="numero">
+                      @if (!bloqueada(practica)) {
+                        <label class="visualmente-oculto" [for]="'tope-' + practica.id">
+                          Tope de sesiones por mes de {{ practica.nombre }}
+                        </label>
+                        <input
+                          [id]="'tope-' + practica.id"
+                          class="aranceles__tope-campo"
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          placeholder="Sin tope"
+                          [value]="topeDe(practica)"
+                          (input)="editarTope(practica.id, $any($event.target).value)"
+                        />
+                      }
+                    </td>
+                  }
                 </tr>
               } @empty {
                 <tr>
-                  <td [attr.colspan]="financiador() ? 5 : 4" class="aranceles__sin">
+                  <td [attr.colspan]="financiador() ? 6 : 4" class="aranceles__sin">
                     Ninguna práctica coincide.
                   </td>
                 </tr>

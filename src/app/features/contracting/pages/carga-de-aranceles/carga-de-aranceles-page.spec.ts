@@ -229,6 +229,69 @@ describe('CargaDeArancelesPage', () => {
     fixture.detectChanges();
     expect(html.textContent).toContain('no puede pagar más que el precio particular');
   });
+
+  it('obra social: en porcentaje y con tope; cambiar sólo el tope edita la regla', async () => {
+    conRuta({ financiador: '52', plan: '86' });
+    const fixture = entrar();
+    const regla = {
+      id: 900,
+      financiadorId: 52,
+      planId: 86,
+      practicaId: 1,
+      consultorioId: null,
+      tipo: 'PORCENTAJE',
+      valor: 60,
+      limiteSesionesMensual: 10,
+      version: 2,
+      vigenciaDesde: '2026-11-01',
+      vigente: true,
+    };
+    httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+    httpMock
+      .expectOne((r) => r.url === '/api/v1/coberturas/practicas' && !r.params.has('financiadorId'))
+      .flush([CON_ARANCEL, MAITLAND_CON_PRECIO]);
+    httpMock
+      .expectOne((r) => r.url === '/api/v1/coberturas/practicas' && r.params.has('financiadorId'))
+      .flush([]);
+    httpMock.expectOne('/api/v1/financiadores/52/reglas-de-cobertura').flush([regla]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('60 %');
+    expect(html.textContent).toContain('Hasta 10 por mes');
+    expect(html.querySelector<HTMLInputElement>('#tope-1')?.value).toBe('10');
+
+    // Sesión: sólo cambia el tope. Maitland: 50 % con tope de 8.
+    escribir(html, '#tope-1', '12');
+    html
+      .querySelectorAll<HTMLButtonElement>('.aranceles__unidad')
+      .forEach((b) => b.getAttribute('aria-label')?.includes('Maitland') && b.click());
+    escribir(html, '#arancel-3', '50');
+    escribir(html, '#tope-3', '8');
+    fixture.detectChanges();
+    html.querySelector('form')?.dispatchEvent(new Event('submit'));
+
+    const nueva = httpMock.expectOne((r) => r.method === 'POST');
+    expect(nueva.request.body).toEqual(
+      expect.objectContaining({
+        practicaId: 3,
+        tipo: 'PORCENTAJE',
+        valor: 50,
+        limiteSesionesMensual: 8,
+      }),
+    );
+    nueva.flush({});
+    const editada = httpMock.expectOne((r) => r.method === 'PUT');
+    expect(editada.request.body).toEqual(
+      expect.objectContaining({
+        practicaId: 1,
+        tipo: 'PORCENTAJE',
+        valor: 60,
+        limiteSesionesMensual: 12,
+        expectedVersion: 2,
+      }),
+    );
+  });
 });
 
 function marcar(html: HTMLElement, selector: string): void {
