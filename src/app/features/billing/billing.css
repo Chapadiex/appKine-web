@@ -103,3 +103,13 @@
 :host ::ng-deep .lote-aviso-documento .alerta p {
   margin: 0;
 }
+
+/* Titulo, filtros, aviso y conteo en una sola fila (04/12/2026). */
+.lote-items__cabecera > app-filtros {
+  flex: 1 1 32rem;
+  margin-bottom: 0;
+}
+
+:host ::ng-deep .lote-items__cabecera .filtros-barra__fila {
+  align-items: center;
+}

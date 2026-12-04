@@ -131,46 +131,48 @@
     <!-- ============================ Prestaciones del lote ============================ -->
 
     <section class="tarjeta" aria-labelledby="titulo-items">
-      <h2 id="titulo-items">Prestaciones del lote</h2>
-
-      @if (items().length > 0) {
-        <!-- Regla de filtros (plan §3.4): sin busqueda por texto, el "Mostrar" va detras del embudo. -->
-        <app-filtros
-          [activos]="filtrosAvanzadosActivos()"
-          [resultados]="tablaItems.total()"
-          [unidad]="['prestación', 'prestaciones']"
-          limpiable
-          (limpiar)="filtrarItems('')"
-        >
-          @if (sinDocumento(); as cuantas) {
-            <div filtro-frecuente class="lote-aviso-documento">
-              <app-alerta tipo="info">
-                <p>
-                  @if (cuantas === 1) {
-                    1 prestación va sin documento de la obra social.
-                  } @else {
-                    {{ cuantas }} prestaciones van sin documento de la obra social.
-                  }
-                  Podés presentar igual.
-                </p>
-              </app-alerta>
+      <!-- Titulo, filtros, aviso y conteo en una sola fila (04/12/2026). -->
+      <div class="tarjeta__cabecera lote-items__cabecera">
+        <h2 id="titulo-items">Prestaciones del lote</h2>
+        @if (items().length > 0) {
+          <!-- Regla de filtros (plan §3.4): sin busqueda por texto, el "Mostrar" va detras del embudo. -->
+          <app-filtros
+            [activos]="filtrosAvanzadosActivos()"
+            [resultados]="tablaItems.total()"
+            [unidad]="['prestación', 'prestaciones']"
+            limpiable
+            (limpiar)="filtrarItems('')"
+          >
+            @if (sinDocumento(); as cuantas) {
+              <div filtro-frecuente class="lote-aviso-documento">
+                <app-alerta tipo="info">
+                  <p>
+                    @if (cuantas === 1) {
+                      1 prestación va sin documento de la obra social.
+                    } @else {
+                      {{ cuantas }} prestaciones van sin documento de la obra social.
+                    }
+                    Podés presentar igual.
+                  </p>
+                </app-alerta>
+              </div>
+            }
+            <div class="campo">
+              <label for="filtro-estado-item">Mostrar</label>
+              <select
+                id="filtro-estado-item"
+                [value]="filtroDeItem()"
+                (change)="filtrarItems($any($event.target).value)"
+              >
+                <option value="">Todas las prestaciones</option>
+                @for (estado of estadosDeItem; track estado) {
+                  <option [value]="estado">{{ estadoDeItem(estado) }}</option>
+                }
+              </select>
             </div>
-          }
-          <div class="campo">
-            <label for="filtro-estado-item">Mostrar</label>
-            <select
-              id="filtro-estado-item"
-              [value]="filtroDeItem()"
-              (change)="filtrarItems($any($event.target).value)"
-            >
-              <option value="">Todas las prestaciones</option>
-              @for (estado of estadosDeItem; track estado) {
-                <option [value]="estado">{{ estadoDeItem(estado) }}</option>
-              }
-            </select>
-          </div>
-        </app-filtros>
-      }
+          </app-filtros>
+        }
+      </div>
 
       @if (items().length === 0) {
         <app-estado-vacio
