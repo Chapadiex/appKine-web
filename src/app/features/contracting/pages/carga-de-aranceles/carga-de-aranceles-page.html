@@ -81,7 +81,14 @@
     [attr.aria-label]="'Aranceles de ' + nombreDeCobertura()"
     (submit)="$event.preventDefault(); guardar()"
   >
-    <h2 class="aranceles__titulo">Aranceles de {{ nombreDeCobertura() }}</h2>
+    <div class="aranceles__cabecera">
+      <h2 class="aranceles__titulo">Aranceles de {{ nombreDeCobertura() }}</h2>
+      @if (estado().tipo === 'listo') {
+        <small class="aranceles__conteo" aria-live="polite">
+          {{ visibles().length }} de {{ practicas().length }} · {{ sinArancel() }} sin arancel
+        </small>
+      }
+    </div>
     @switch (estado().tipo) {
       @case ('cargando') {
         <p class="estado estado--cargando">Cargando las prácticas&hellip;</p>
@@ -119,9 +126,6 @@
               </button>
             }
           </div>
-          <small class="aranceles__conteo" aria-live="polite">
-            {{ visibles().length }} de {{ practicas().length }} · {{ sinArancel() }} sin arancel
-          </small>
         </div>
 
         <div class="aranceles__lote" role="group" aria-labelledby="aranceles-lote-rotulo">
