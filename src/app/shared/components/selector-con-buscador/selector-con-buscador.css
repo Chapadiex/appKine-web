@@ -38,6 +38,31 @@
   color: var(--color-enlace);
 }
 
+/* La opcion de referencia: barra y tinte de acento, y su nota en pastilla (color + texto). */
+.selector-con-buscador__opcion--destacada {
+  box-shadow: inset 3px 0 0 var(--color-acento);
+  color: var(--color-acento);
+  font-weight: var(--peso-medio, 600);
+}
+
+.selector-con-buscador__opcion--destacada:not(:hover, .buscador-con-alta__opcion--activa) {
+  background: var(--color-acento-claro);
+}
+
+.selector-con-buscador__nota {
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid currentColor;
+  border-radius: 999px;
+  font-size: var(--tipo-xs, 0.75rem);
+  font-weight: var(--peso-medio, 600);
+  line-height: 1.4;
+}
+
+/* Con el tilde de elegida, la nota queda pegada al texto y el tilde al final. */
+.selector-con-buscador__opcion--elegida .selector-con-buscador__nota {
+  margin-left: var(--esp-2);
+}
+
 .selector-con-buscador__vacio {
   padding: var(--esp-4) var(--esp-5);
   color: var(--color-texto-suave);

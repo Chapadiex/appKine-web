@@ -124,7 +124,10 @@ export class CargaDeArancelesPage {
     return [
       {
         etiqueta: 'Sin obra social',
-        opciones: [{ valor: PARTICULAR, etiqueta: 'Particular (sin cobertura)' }],
+        // Particular es la base: lo que paga cada obra social se compara contra este precio.
+        opciones: [
+          { valor: PARTICULAR, etiqueta: 'Particular (sin cobertura)', destacada: 'Base' },
+        ],
       },
       { etiqueta: 'Obras sociales y prepagas', opciones: obras },
     ];
