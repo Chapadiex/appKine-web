@@ -20,6 +20,10 @@ import { PagoDeSuscripcion } from '../../components/pago-de-suscripcion/pago-de-
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import {
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { PERMISO_TENANT_UPDATE } from '../../../../core/models/permisos';
@@ -91,6 +95,7 @@ const HECHOS_A_REVISAR = 20;
   selector: 'app-subscription-page',
   imports: [
     CabeceraDePagina,
+    PestanasInternas,
     Ayuda,
     DatePipe,
     NgTemplateOutlet,
@@ -109,6 +114,16 @@ export class SubscriptionPage {
   /** El pedido de cambio de plan lo hace quien administra el centro (25/11/2026). */
   protected readonly puedePedirCambio = computed(() => this.permisos.tiene(PERMISO_TENANT_UPDATE));
   protected readonly orgId = computed(() => this.tenantContext.organizationId());
+
+  /** Las pestañas Plan y Pagos (04/12/2026): sólo con la sección de pagos, que pide permiso. */
+  protected readonly conPagos = computed(
+    () => this.estado().tipo === 'listo' && this.puedePedirCambio() && this.orgId() !== null,
+  );
+  protected readonly pestanas: readonly PestanaInterna[] = [
+    { id: 'plan', etiqueta: 'Plan' },
+    { id: 'pagos', etiqueta: 'Pagos y cambio de plan' },
+  ];
+  protected readonly pestana = signal('plan');
 
   private readonly suscripciones = inject(SuscripcionesService);
   /** Dias de prueba y vencimiento (18/11/2026). */
@@ -332,9 +347,13 @@ export class SubscriptionPage {
 
   /** Lleva a una seccion de la misma pantalla sin tocar la URL (el `<base href>` rompe los `#`). */
   protected irA(id: string): void {
-    const destino = document.getElementById(id);
-    destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    destino?.focus({ preventScroll: true });
+    // Pagos y cambio de plan viven en la otra pestaña: se abre y se va al título al dibujarse.
+    this.pestana.set('pagos');
+    setTimeout(() => {
+      const destino = document.getElementById(id);
+      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      destino?.focus({ preventScroll: true });
+    });
   }
 
   /** Uso sobre el tope, de 0 a 100, para la barra. 0 si el limite es ilimitado: no hay barra. */
