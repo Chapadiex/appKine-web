@@ -22,6 +22,8 @@ const IA: Pestana = {
 };
 /** Si la recepcion cobra antes de atender: solo quien puede editar la organizacion. */
 const RECEPCION: Pestana = { etiqueta: 'Recepción', ruta: '/organizacion/recepcion' };
+/** Que puede hacer la secretaria y el profesional en el centro: solo quien edita la organizacion. */
+const PERMISOS: Pestana = { etiqueta: 'Permisos por rol', ruta: '/organizacion/permisos' };
 const PORTAL: Pestana = { etiqueta: 'Portal del paciente', ruta: '/organizacion/portal' };
 const AUDITORIA: Pestana = { etiqueta: 'Auditoría', ruta: '/organizacion/auditoria' };
 const ENMIENDA: Pestana = {
@@ -42,7 +44,7 @@ export function pestanasDeOrganizacion(permisos: PermissionsStore): Signal<reado
   return computed(() => [
     DATOS,
     SUSCRIPCION,
-    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, IA, RECEPCION, PORTAL] : []),
+    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, IA, RECEPCION, PERMISOS, PORTAL] : []),
     ...(permisos.tiene(PERMISO_AUDITORIA_READ) ? [AUDITORIA] : []),
     ...(permisos.tiene(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
   ]);

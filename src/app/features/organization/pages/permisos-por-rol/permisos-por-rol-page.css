@@ -1,0 +1,123 @@
+/* Organización → Permisos por rol. Casillas agrupadas por pantalla, en tarjetas que se acomodan
+   en columnas según el ancho disponible. */
+
+.permisos-rol__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-block-end: var(--esp-4);
+}
+
+.permisos-rol__resumen {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.permisos-rol__grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--esp-4);
+  align-items: start;
+}
+
+.permisos-rol__grupo {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.permisos-rol__titulo {
+  float: left;
+  inline-size: 100%;
+  margin-block-end: var(--esp-2);
+  padding: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-md);
+  font-weight: var(--peso-semi);
+}
+
+.permisos-rol__lista {
+  clear: both;
+  display: grid;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.permisos-rol__permiso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  min-block-size: var(--alto-tocable);
+  padding: var(--esp-2);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+}
+
+.permisos-rol__permiso:hover {
+  background: var(--color-hover);
+}
+
+.permisos-rol__permiso input {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-block-start: 0.15rem;
+  accent-color: var(--color-acento);
+}
+
+.permisos-rol__texto {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.permisos-rol__nombre {
+  color: var(--color-texto);
+}
+
+.permisos-rol__ayuda {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  line-height: 1.4;
+}
+
+.permisos-rol__cambio {
+  margin-inline-start: var(--esp-1);
+  padding: 0 var(--esp-2);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-info-fondo);
+  color: var(--color-info-texto);
+  font-size: var(--tipo-xs);
+  white-space: nowrap;
+}
+
+.permisos-rol__pie {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-block-start: var(--esp-4);
+  padding-block: var(--esp-3);
+  border-block-start: var(--borde-fino) solid var(--color-borde-sutil);
+  background: var(--color-superficie);
+}
+
+.permisos-rol__separador {
+  flex: 1;
+}
+
+.permisos-rol__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0;
+}
