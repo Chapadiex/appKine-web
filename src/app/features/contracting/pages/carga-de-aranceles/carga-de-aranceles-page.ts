@@ -1,9 +1,14 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { catchError, concatMap, forkJoin, from, map, of, toArray } from 'rxjs';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable, catchError, concatMap, forkJoin, from, map, of, toArray } from 'rxjs';
 
+import { CoberturaFinanciadorResponse } from '../../../../api/generated/model/cobertura-financiador-response';
 import { CoberturaPracticaResponse } from '../../../../api/generated/model/cobertura-practica-response';
+import { ReglaCoberturaRequestTipoEnum } from '../../../../api/generated/model/regla-cobertura-request';
+import { ReglaCoberturaResponse } from '../../../../api/generated/model/regla-cobertura-response';
 import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
@@ -11,6 +16,10 @@ import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
+import {
+  GrupoDeSelector,
+  SelectorConBuscador,
+} from '../../../../shared/components/selector-con-buscador/selector-con-buscador';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { formatearImporte } from '../../../../shared/utils/importe-en-texto';
@@ -18,13 +27,34 @@ import { numeroDeclarado } from '../../../../shared/utils/numero-declarado';
 import { traducirErrorContracting } from '../../models/contracting-errors';
 import { CoberturasApi } from '../../services/coberturas-api';
 
-/** Una práctica del catálogo con su arancel actual, si tiene. */
+/** El valor del selector que representa "sin obra social". */
+export const PARTICULAR = 'particular';
+
+/**
+ * A quién se le cargan los aranceles. Sin elegir no se muestra la tabla: cada arancel es de una
+ * cobertura (03/12/2026).
+ */
+export type Cobertura =
+  | { readonly tipo: 'ninguna' }
+  | { readonly tipo: 'particular' }
+  | {
+      readonly tipo: 'obra-social';
+      readonly financiadorId: number;
+      readonly planId: number | null;
+    };
+
+/**
+ * Una práctica del catálogo. `arancel` es su precio particular. Con una obra social elegida,
+ * `paga` es lo que paga hoy en ese plan y `regla` la regla propia de esa práctica y plan, si hay.
+ */
 export interface PracticaConArancel {
   readonly id: number;
   readonly codigo: string;
   readonly nombre: string;
   readonly arancel: number | null;
   readonly version: number | undefined;
+  readonly paga: number | null;
+  readonly regla: ReglaCoberturaResponse | null;
 }
 
 type Filtro = 'todas' | 'sin' | 'con';
@@ -36,19 +66,33 @@ export interface ResultadoDeAranceles {
 }
 
 /**
- * Carga de aranceles en lote (02/12/2026): todas las prácticas del catálogo en una tabla, el
- * arancel de cada una a mano o el mismo para varias de una vez, y un solo "Guardar". El backend
- * guarda de a una práctica. Sin servicio: el arancel es de la práctica (V72).
+ * Carga de aranceles en lote (02/12/2026). Primero la cobertura (03/12/2026):
+ * - **Particular**: el arancel es el precio propio de la práctica (`definirArancel`).
+ * - **Obra social y plan**: el arancel es lo que paga esa obra social por la práctica. Se guarda
+ *   como regla de monto fijo de esa práctica y plan; si ya hay una, se actualiza. El coseguro es
+ *   el precio particular menos ese monto, así que sin precio particular no se puede cargar.
  */
 @Component({
   selector: 'app-carga-de-aranceles-page',
-  imports: [Alerta, Ayuda, CabeceraDePagina, Icono, PermisoDirective, RouterLink, Segmentado],
+  imports: [
+    Alerta,
+    Ayuda,
+    CabeceraDePagina,
+    Icono,
+    PermisoDirective,
+    ReactiveFormsModule,
+    RouterLink,
+    Segmentado,
+    SelectorConBuscador,
+  ],
   templateUrl: './carga-de-aranceles-page.html',
   styleUrl: './carga-de-aranceles-page.css',
 })
 export class CargaDeArancelesPage {
   private readonly api = inject(CoberturasApi);
   private readonly tenantContext = inject(TenantContextStore);
+  private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly ruta = inject(ActivatedRoute).snapshot.queryParamMap;
 
   private readonly migasDeLaBarra = publicarMigas(() => [
     { etiqueta: 'Aranceles y coseguro', ruta: '/contratacion/coberturas' },
@@ -62,8 +106,67 @@ export class CargaDeArancelesPage {
     { valor: 'con', etiqueta: 'Con arancel' },
   ];
 
+  // ---- Cobertura -------------------------------------------------------------------------
+
+  protected readonly financiadores = signal<
+    EstadoDeListado<readonly CoberturaFinanciadorResponse[]>
+  >({ tipo: 'cargando' });
+  protected readonly selectorDeCobertura = new FormControl('', { nonNullable: true });
+  protected readonly cobertura = signal<Cobertura>({ tipo: 'ninguna' });
+
+  protected readonly opcionesDeCobertura = computed<readonly GrupoDeSelector[]>(() => {
+    const estado = this.financiadores();
+    const obras = (estado.tipo === 'listo' ? estado.pagina : [])
+      .filter((f) => f.id !== undefined)
+      .map((f) => ({
+        valor: String(f.id),
+        etiqueta: f.nombre ?? '',
+        claves: (f.planes ?? []).map((p) => p.nombre ?? '').join(' '),
+      }));
+    return [
+      {
+        etiqueta: 'Sin obra social',
+        opciones: [{ valor: PARTICULAR, etiqueta: 'Particular (sin cobertura)' }],
+      },
+      { etiqueta: 'Obras sociales y prepagas', opciones: obras },
+    ];
+  });
+
+  protected readonly financiador = computed(() => {
+    const c = this.cobertura();
+    const estado = this.financiadores();
+    if (c.tipo !== 'obra-social' || estado.tipo !== 'listo') {
+      return null;
+    }
+    return estado.pagina.find((f) => f.id === c.financiadorId) ?? null;
+  });
+
+  protected readonly planes = computed(() =>
+    (this.financiador()?.planes ?? []).filter((p) => p.id !== undefined),
+  );
+
+  protected readonly planId = computed(() => {
+    const c = this.cobertura();
+    return c.tipo === 'obra-social' ? c.planId : null;
+  });
+
+  /** "GALENO · Azul 200", "GALENO · todos los planes" o "Particular". */
+  protected readonly nombreDeCobertura = computed(() => {
+    const fin = this.financiador();
+    if (fin === null) {
+      return 'Particular';
+    }
+    const plan = this.planes().find((p) => p.id === this.planId());
+    if (plan) {
+      return `${fin.nombre} · ${plan.nombre}`;
+    }
+    return this.planes().length > 0 ? `${fin.nombre} · todos los planes` : (fin.nombre ?? '');
+  });
+
+  // ---- Prácticas -------------------------------------------------------------------------
+
   protected readonly estado = signal<EstadoDeListado<readonly PracticaConArancel[]>>({
-    tipo: 'cargando',
+    tipo: 'inicial',
   });
   protected readonly busqueda = signal('');
   protected readonly filtro = signal<Filtro>('todas');
@@ -83,8 +186,18 @@ export class CargaDeArancelesPage {
     return estado.tipo === 'listo' ? estado.pagina : [];
   });
 
+  /** El arancel que esta pantalla edita: el precio particular, o lo que paga la obra social. */
+  protected actual(p: PracticaConArancel): number | null {
+    return this.financiador() === null ? p.arancel : (p.regla?.valor ?? null);
+  }
+
+  /** Con obra social, una práctica sin precio particular no admite arancel. */
+  protected bloqueada(p: PracticaConArancel): boolean {
+    return this.financiador() !== null && p.arancel === null;
+  }
+
   protected readonly sinArancel = computed(
-    () => this.practicas().filter((p) => p.arancel === null).length,
+    () => this.practicas().filter((p) => this.actual(p) === null).length,
   );
 
   protected readonly visibles = computed(() => {
@@ -92,52 +205,145 @@ export class CargaDeArancelesPage {
     const filtro = this.filtro();
     return this.practicas().filter(
       (p) =>
-        (filtro === 'todas' || (filtro === 'sin') === (p.arancel === null)) &&
+        (filtro === 'todas' || (filtro === 'sin') === (this.actual(p) === null)) &&
         (texto === '' ||
           [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto))),
     );
   });
 
+  private readonly elegibles = computed(() => this.visibles().filter((p) => !this.bloqueada(p)));
+
   protected readonly todasVisiblesElegidas = computed(
-    () => this.visibles().length > 0 && this.visibles().every((p) => this.elegidas().has(p.id)),
+    () => this.elegibles().length > 0 && this.elegibles().every((p) => this.elegidas().has(p.id)),
   );
   protected readonly algunaVisibleElegida = computed(() =>
-    this.visibles().some((p) => this.elegidas().has(p.id)),
+    this.elegibles().some((p) => this.elegidas().has(p.id)),
   );
 
   /** Los renglones con un arancel nuevo o distinto del que tienen. */
   protected readonly cambios = computed(() =>
     this.practicas().filter((p) => {
       const escrito = this.ediciones().get(p.id) ?? '';
-      if (escrito.trim() === '') {
+      if (escrito.trim() === '' || this.bloqueada(p)) {
         return false;
       }
-      return numeroDeclarado(escrito) !== p.arancel;
+      return numeroDeclarado(escrito) !== this.actual(p);
     }),
   );
 
   constructor() {
     effect(() => {
       this.tenantContext.contextEpoch();
-      untracked(() => this.cargar());
+      untracked(() => this.reiniciar());
     });
   }
 
+  private reiniciar(): void {
+    this.cobertura.set({ tipo: 'ninguna' });
+    this.selectorDeCobertura.setValue('', { emitEvent: false });
+    this.estado.set({ tipo: 'inicial' });
+    this.resultado.set(null);
+    this.error.set(null);
+    if (this.tenantContext.organizationId() === null) {
+      this.financiadores.set({ tipo: 'sin-contexto' });
+      return;
+    }
+    this.financiadores.set({ tipo: 'cargando' });
+    this.api.financiadores().subscribe({
+      next: (lista) => {
+        this.financiadores.set({ tipo: 'listo', pagina: lista });
+        // Llega elegida desde Aranceles y coseguro: ?cobertura=particular o ?financiador=&plan=.
+        if (this.ruta.get('cobertura') === PARTICULAR) {
+          this.elegirCobertura(PARTICULAR);
+          return;
+        }
+        const pedida = lista.find((f) => f.id === Number(this.ruta.get('financiador')));
+        if (pedida) {
+          const plan = Number(this.ruta.get('plan')) || null;
+          this.elegirCobertura(
+            String(pedida.id),
+            pedida.planes?.some((p) => p.id === plan) ? plan : null,
+          );
+        }
+      },
+      error: (error: unknown) =>
+        this.financiadores.set({
+          tipo: 'error',
+          mensaje: traducirErrorContracting(error, 'financiador').mensaje,
+          faltaContexto: false,
+        }),
+    });
+  }
+
+  /** Particular u obra social; con obra social arranca en su primer plan, o en el pedido. */
+  protected elegirCobertura(valor: string, planPedido?: number | null): void {
+    this.selectorDeCobertura.setValue(valor, { emitEvent: false });
+    if (valor === PARTICULAR) {
+      this.cobertura.set({ tipo: 'particular' });
+    } else {
+      const id = Number(valor) || null;
+      const fin =
+        this.financiadores().tipo === 'listo' && id !== null
+          ? (this.listaDeFinanciadores().find((f) => f.id === id) ?? null)
+          : null;
+      if (fin === null) {
+        this.cobertura.set({ tipo: 'ninguna' });
+        this.estado.set({ tipo: 'inicial' });
+        return;
+      }
+      const plan = planPedido !== undefined ? planPedido : (fin.planes?.[0]?.id ?? null);
+      this.cobertura.set({ tipo: 'obra-social', financiadorId: fin.id as number, planId: plan });
+    }
+    this.cargar();
+  }
+
+  /** `null`: todos los planes. */
+  protected elegirPlan(planId: number | null): void {
+    const c = this.cobertura();
+    if (c.tipo !== 'obra-social' || c.planId === planId) {
+      return;
+    }
+    this.cobertura.set({ ...c, planId });
+    this.cargar();
+  }
+
+  private listaDeFinanciadores(): readonly CoberturaFinanciadorResponse[] {
+    const estado = this.financiadores();
+    return estado.tipo === 'listo' ? estado.pagina : [];
+  }
+
   protected cargar(): void {
+    const c = this.cobertura();
     this.ediciones.set(new Map());
     this.elegidas.set(new Set());
     this.error.set(null);
-    if (this.tenantContext.organizationId() === null) {
-      this.estado.set({ tipo: 'sin-contexto' });
+    if (c.tipo === 'ninguna') {
+      this.estado.set({ tipo: 'inicial' });
       return;
     }
     this.estado.set({ tipo: 'cargando' });
+    const reglas: Observable<readonly ReglaCoberturaResponse[]> =
+      c.tipo === 'obra-social' ? this.api.reglas(c.financiadorId) : of([]);
     forkJoin({
       catalogo: this.api.practicasDelCatalogo(),
       conArancel: this.api.practicas({ financiadorId: null, planId: null, consultorioId: null }),
+      cubiertas:
+        c.tipo === 'obra-social'
+          ? this.api.practicas({
+              financiadorId: c.financiadorId,
+              planId: c.planId,
+              consultorioId: null,
+            })
+          : of([]),
+      reglas,
     }).subscribe({
-      next: ({ catalogo, conArancel }) => {
-        this.estado.set({ tipo: 'listo', pagina: unir(catalogo, conArancel) });
+      next: ({ catalogo, conArancel, cubiertas, reglas }) => {
+        const propias =
+          c.tipo === 'obra-social' ? reglasPropias(reglas, c.planId) : new Map<number, never>();
+        this.estado.set({
+          tipo: 'listo',
+          pagina: unir(catalogo, conArancel, cubiertas, propias),
+        });
       },
       error: (error: unknown) =>
         this.estado.set({
@@ -148,8 +354,8 @@ export class CargaDeArancelesPage {
     });
   }
 
-  protected pesos(valor: number | null): string {
-    return valor === null ? 'Sin arancel' : `$ ${formatearImporte(valor)}`;
+  protected pesos(valor: number | null, vacio = 'Sin arancel'): string {
+    return valor === null ? vacio : `$ ${formatearImporte(valor)}`;
   }
 
   protected escrito(practica: PracticaConArancel): string {
@@ -174,7 +380,7 @@ export class CargaDeArancelesPage {
     const marcar = !this.todasVisiblesElegidas();
     this.elegidas.update((actual) => {
       const nuevo = new Set(actual);
-      for (const p of this.visibles()) {
+      for (const p of this.elegibles()) {
         if (marcar) {
           nuevo.add(p.id);
         } else {
@@ -202,10 +408,17 @@ export class CargaDeArancelesPage {
     if (this.enviando() || this.cambios().length === 0) {
       return;
     }
+    const conObraSocial = this.financiador() !== null;
     for (const p of this.cambios()) {
       const valor = numeroDeclarado(this.escrito(p));
       if (valor === null || valor < 0) {
         this.error.set(`${p.nombre}: el arancel tiene que ser un número, 0 o más.`);
+        return;
+      }
+      if (conObraSocial && p.arancel !== null && valor > p.arancel) {
+        this.error.set(
+          `${p.nombre}: la obra social no puede pagar más que el precio particular (${this.pesos(p.arancel)}).`,
+        );
         return;
       }
     }
@@ -215,17 +428,14 @@ export class CargaDeArancelesPage {
     from(this.cambios())
       .pipe(
         concatMap((p) =>
-          this.api
-            .definirArancel(p.id, {
-              arancel: numeroDeclarado(this.escrito(p)) as number,
-              expectedVersion: p.version,
-            })
-            .pipe(
-              map(() => null),
-              catchError((error: unknown) =>
-                of(`${p.nombre}: ${traducirErrorContracting(error, 'practica').mensaje}`),
+          this.guardarUno(p, numeroDeclarado(this.escrito(p)) as number).pipe(
+            map(() => null),
+            catchError((error: unknown) =>
+              of(
+                `${p.nombre}: ${traducirErrorContracting(error, conObraSocial ? 'regla' : 'practica').mensaje}`,
               ),
             ),
+          ),
         ),
         toArray(),
       )
@@ -236,36 +446,91 @@ export class CargaDeArancelesPage {
         this.cargar();
       });
   }
+
+  /** Particular: el precio de la práctica. Obra social: la regla de monto fijo, nueva o la suya. */
+  private guardarUno(p: PracticaConArancel, valor: number): Observable<unknown> {
+    const c = this.cobertura();
+    if (c.tipo !== 'obra-social') {
+      return this.api.definirArancel(p.id, { arancel: valor, expectedVersion: p.version });
+    }
+    const cuerpo = {
+      planId: c.planId ?? undefined,
+      practicaId: p.id,
+      tipo: ReglaCoberturaRequestTipoEnum.MONTO,
+      valor,
+    };
+    if (p.regla?.id !== undefined) {
+      return this.api.editarRegla(c.financiadorId, p.regla.id, {
+        ...cuerpo,
+        vigenciaDesde: p.regla.vigenciaDesde ?? this.diaDeLaSede.hoy(),
+        vigenciaHasta: p.regla.vigenciaHasta ?? undefined,
+        expectedVersion: p.regla.version,
+      });
+    }
+    return this.api.crearRegla(c.financiadorId, {
+      ...cuerpo,
+      vigenciaDesde: this.diaDeLaSede.hoy(),
+    });
+  }
 }
 
-/** El catálogo entero, con el arancel de las que ya tienen. Ordenadas por nombre. */
+/**
+ * Las reglas vigentes propias de cada práctica en ese plan (`null`: las de toda la obra social),
+ * sin sede: son las que esta pantalla crea y edita.
+ */
+export function reglasPropias(
+  reglas: readonly ReglaCoberturaResponse[],
+  planId: number | null,
+): Map<number, ReglaCoberturaResponse> {
+  const propias = new Map<number, ReglaCoberturaResponse>();
+  for (const r of reglas) {
+    if (
+      r.vigente !== false &&
+      r.practicaId != null &&
+      (r.planId ?? null) === planId &&
+      (r.consultorioId ?? null) === null &&
+      r.tipo === 'MONTO'
+    ) {
+      propias.set(r.practicaId, r);
+    }
+  }
+  return propias;
+}
+
+/** El catálogo entero, con su precio particular y lo que paga la obra social. Por nombre. */
 export function unir(
   catalogo: readonly { id: number; codigo: string; nombre: string }[],
   conArancel: readonly CoberturaPracticaResponse[],
+  cubiertas: readonly CoberturaPracticaResponse[] = [],
+  propias: ReadonlyMap<number, ReglaCoberturaResponse> = new Map(),
 ): PracticaConArancel[] {
   const porId = new Map(
     conArancel.filter((p) => p.practicaId !== undefined).map((p) => [p.practicaId as number, p]),
   );
-  const filas = new Map<number, PracticaConArancel>();
-  for (const c of catalogo) {
-    const precio = porId.get(c.id);
-    filas.set(c.id, {
-      id: c.id,
-      codigo: c.codigo,
-      nombre: c.nombre,
+  const pagas = new Map(
+    cubiertas
+      .filter((p) => p.practicaId !== undefined)
+      .map((p) => [p.practicaId as number, p.pagaFinanciador ?? null]),
+  );
+  const fila = (id: number, codigo: string, nombre: string): PracticaConArancel => {
+    const precio = porId.get(id);
+    return {
+      id,
+      codigo,
+      nombre,
       arancel: precio?.arancel ?? null,
       version: precio?.arancelVersion,
-    });
+      paga: pagas.get(id) ?? null,
+      regla: propias.get(id) ?? null,
+    };
+  };
+  const filas = new Map<number, PracticaConArancel>();
+  for (const c of catalogo) {
+    filas.set(c.id, fila(c.id, c.codigo, c.nombre));
   }
   for (const [id, p] of porId) {
     if (!filas.has(id)) {
-      filas.set(id, {
-        id,
-        codigo: p.codigo ?? '',
-        nombre: p.nombre ?? '',
-        arancel: p.arancel ?? null,
-        version: p.arancelVersion,
-      });
+      filas.set(id, fila(id, p.codigo ?? '', p.nombre ?? ''));
     }
   }
   return [...filas.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));

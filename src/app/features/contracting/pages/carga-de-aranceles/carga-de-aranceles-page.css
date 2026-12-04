@@ -152,3 +152,70 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* Paso de la cobertura (03/12/2026): obra social arriba, planes en fichas debajo. */
+.aranceles__cobertura {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.aranceles__obra-social {
+  max-width: 32rem;
+  margin: 0;
+}
+
+.aranceles__planes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.aranceles__rotulo-plan {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.aranceles__nota {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.aranceles__vacio {
+  padding: var(--esp-7) var(--esp-6);
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.aranceles__titulo {
+  margin: 0;
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-semi);
+}
+
+.chip-plan {
+  min-height: 2rem;
+  padding: 0 var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.chip-plan:hover {
+  background: var(--color-hover);
+}
+
+.chip-plan[aria-pressed='true'] {
+  border-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}

@@ -173,6 +173,11 @@
           <a
             class="boton boton--secundario boton--chico"
             routerLink="/contratacion/coberturas/aranceles"
+            [queryParams]="
+              financiador()
+                ? { financiador: financiador()!.id, plan: planId() ?? undefined }
+                : { cobertura: 'particular' }
+            "
           >
             <app-icono nombre="economia" />
             Cargar aranceles
