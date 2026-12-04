@@ -156,30 +156,32 @@
                   <th scope="col" class="numero">Precio particular</th>
                 }
                 <th scope="col" class="numero">Arancel actual</th>
-                <th scope="col" class="numero">Arancel nuevo</th>
-              </tr>
-              @if (elegidas().size > 0) {
-                <tr class="aranceles__fila-lote">
-                  <td [attr.colspan]="financiador() ? 4 : 3"></td>
-                  <td class="numero">
+                <!-- Con alguna elegida, el título de la columna se vuelve el campo del arancel en lote
+                     (04/12/2026): lo escrito va al momento a las elegidas, sin fila ni botón aparte. -->
+                <th scope="col" class="numero">
+                  @if (elegidas().size > 0) {
                     <div class="aranceles__importe">
                       <span aria-hidden="true">$</span>
                       <label for="aranceles-lote-importe" class="visualmente-oculto">
-                        Mismo arancel para las elegidas
+                        Arancel nuevo para las elegidas
                       </label>
                       <input
                         id="aranceles-lote-importe"
                         type="text"
                         inputmode="decimal"
                         autocomplete="off"
-                        placeholder="Elegidas"
+                        [placeholder]="
+                          elegidas().size === 1 ? '1 elegida' : elegidas().size + ' elegidas'
+                        "
                         [value]="arancelEnLote()"
                         (input)="escribirEnLote($any($event.target).value)"
                       />
                     </div>
-                  </td>
-                </tr>
-              }
+                  } @else {
+                    Arancel nuevo
+                  }
+                </th>
+              </tr>
             </thead>
             <tbody>
               @for (practica of visibles(); track practica.id) {

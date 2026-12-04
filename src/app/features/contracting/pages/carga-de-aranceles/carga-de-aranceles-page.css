@@ -91,7 +91,7 @@
   width: 2.5rem;
 }
 
-/* La cabecera entera queda fija, con la fila de lote cuando hay elegidas. */
+/* La cabecera entera queda fija. */
 .aranceles__lista thead {
   position: sticky;
   top: 0;
@@ -99,9 +99,9 @@
   background: var(--color-superficie);
 }
 
-/* Fila de lote: mismo tinte que las filas elegidas, el campo alineado con los de cada renglón. */
-.aranceles__fila-lote > td {
-  background: var(--color-seleccion);
+/* La cabecera tiene la altura del campo de lote siempre: elegir una práctica no la hace saltar. */
+.aranceles__lista thead th {
+  height: calc(2rem + 2 * var(--esp-3));
 }
 
 .aranceles__lista select {
