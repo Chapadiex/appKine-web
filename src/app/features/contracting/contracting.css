@@ -558,16 +558,32 @@
   background: var(--color-superficie-sutil);
 }
 
-/* La fila abierta y sus planes van sobre un gris neutro con una barra gris al costado
-   (04/12/2026): el verde de selección competía con los estados y los botones. */
+/* La obra social abierta y sus planes, sobre gris neutro y con un contorno de 2 px en el acento
+   alrededor de todo el registro (04/12/2026): se ve de un vistazo cuál está abierta. Con sombras
+   y no con bordes, para no correr la tabla al abrir y cerrar. */
 .fila-desplegable--abierta > :is(th, td) {
   background: var(--color-superficie-sutil);
   border-bottom-color: transparent;
+  box-shadow: inset 0 2px 0 var(--color-acento);
 }
 
-.fila-desplegable--abierta > :first-child,
+.fila-desplegable--abierta > :first-child {
+  box-shadow:
+    inset 0 2px 0 var(--color-acento),
+    inset 2px 0 0 var(--color-acento);
+}
+
+.fila-desplegable--abierta > :last-child {
+  box-shadow:
+    inset 0 2px 0 var(--color-acento),
+    inset -2px 0 0 var(--color-acento);
+}
+
 .fila-planes > td {
-  box-shadow: inset 3px 0 0 var(--color-borde-control);
+  box-shadow:
+    inset 2px 0 0 var(--color-acento),
+    inset -2px 0 0 var(--color-acento),
+    inset 0 -2px 0 var(--color-acento);
 }
 
 .fila-desplegable--abierta .fila-desplegable__boton {
@@ -576,7 +592,7 @@
 
 .fila-planes > td {
   /* Sin relleno a la derecha: las acciones de cada plan quedan a plomo con las de la obra social. */
-  padding: var(--esp-3) 0 var(--esp-5) var(--esp-5);
+  padding: var(--esp-3) var(--esp-1) var(--esp-5) var(--esp-5);
   background: var(--color-superficie-sutil);
 }
 
@@ -611,4 +627,49 @@
 .planes-desplegados__nota {
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
+}
+
+/* Plan activo que hoy no se ofrece (todavía no empieza o ya venció): fila en rojo, con la barra
+   a la izquierda para que no dependa sólo del color (04/12/2026). */
+.tabla-planes-desplegados tr.fila-plan--fuera-de-fecha > * {
+  background: var(--color-peligro-fondo);
+}
+
+.tabla-planes-desplegados tr.fila-plan--fuera-de-fecha > :first-child {
+  box-shadow: inset 3px 0 0 var(--color-peligro);
+}
+
+/* Autorización y credencial como tilde (04/12/2026): tildado es que lo pide, vacío que no. */
+.tabla-planes-desplegados .celda-tilde {
+  width: 7.5rem;
+  text-align: center;
+}
+
+/* Mismo tono que la pastilla "Activo": círculo suave con el tilde marcado. */
+.tilde-redondo {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--borde-fino) solid var(--color-exito);
+  border-radius: 50%;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  vertical-align: middle;
+}
+
+.tilde-redondo app-icono {
+  font-size: 0.75rem;
+}
+
+.tilde-redondo ::ng-deep svg {
+  stroke-width: 3;
+}
+
+/* Cabecera de la tabla de planes con un tinte del acento (04/12/2026): el gris de la fila
+   abierta la tapaba y no se veía dónde empieza la tabla. */
+.tabla-planes-desplegados thead th {
+  background: var(--color-acento-claro);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
 }

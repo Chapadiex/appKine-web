@@ -42,14 +42,16 @@
           Planes de
           {{
             financiador().nombre
-          }}, con su código, vigencia, requisitos, situación y acciones.
+          }}, con su código, fechas, si piden autorización o credencial, situación y acciones.
         </caption>
         <thead>
           <tr>
             <th scope="col">Plan</th>
             <th scope="col">Código</th>
-            <th scope="col">Vigencia</th>
-            <th scope="col">Requisitos</th>
+            <th scope="col">Desde</th>
+            <th scope="col">Hasta</th>
+            <th scope="col" class="celda-tilde">Autorización</th>
+            <th scope="col" class="celda-tilde">Credencial</th>
             <th scope="col">Situación</th>
             <th scope="col" class="tabla__acciones">
               <span class="visualmente-oculto">Acciones</span>
@@ -72,6 +74,9 @@
             @let situacionDelPlan = situacion(plan);
             <tr
               [class.fila--revocada]="plan.estado === 'INACTIVO'"
+              [class.fila-plan--fuera-de-fecha]="
+                situacionDelPlan.clave !== 'vigente' && situacionDelPlan.clave !== 'dada-de-baja'
+              "
               [class.fila--seleccionada]="planEnPanel()?.id === plan.id"
             >
               <th scope="row">
@@ -81,18 +86,30 @@
                 }
               </th>
               <td>{{ plan.codigo }}</td>
-              <td>{{ vigenciaCorta(plan) }}</td>
-              <td>{{ requisitosDe(plan) }}</td>
+              <td>{{ fecha(plan.vigenciaDesde) }}</td>
+              <td>{{ fecha(plan.vigenciaHasta) }}</td>
+              <td class="celda-tilde">
+                @if (plan.requiereAutorizacion) {
+                  <span class="tilde-redondo"><app-icono nombre="tilde" /></span
+                  ><span class="visualmente-oculto">Sí</span>
+                } @else {
+                  <span class="visualmente-oculto">No</span>
+                }
+              </td>
+              <td class="celda-tilde">
+                @if (plan.requiereCredencial) {
+                  <span class="tilde-redondo"><app-icono nombre="tilde" /></span
+                  ><span class="visualmente-oculto">Sí</span>
+                } @else {
+                  <span class="visualmente-oculto">No</span>
+                }
+              </td>
               <td>
                 <span
                   class="marca-estado"
                   [class.marca-estado--activa]="situacionDelPlan.clave === 'vigente'"
-                  [class.marca-estado--revocada]="situacionDelPlan.clave === 'dada-de-baja'"
-                  [class.marca-estado--suspendida]="
-                    situacionDelPlan.clave !== 'vigente' &&
-                    situacionDelPlan.clave !== 'dada-de-baja'
-                  "
-                  >{{ situacionDelPlan.resumen }}</span
+                  [class.marca-estado--revocada]="situacionDelPlan.clave !== 'vigente'"
+                  >{{ textoDeSituacion(plan, situacionDelPlan) }}</span
                 >
                 @if (plan.estado === 'INACTIVO' && plan.deactivationReason) {
                   <span class="celda-secundaria">{{ plan.deactivationReason }}</span>
@@ -176,8 +193,8 @@
         }
 
         <p class="ayuda">
-          Se guarda <b>solo lo que cambies</b>. Una fecha en "hasta" <b>cierra la vigencia</b> y el
-          plan sigue activo; borrar esa fecha <b>no la saca</b>.
+          Se guarda <b>solo lo que cambies</b>. Con fecha "hasta", el plan se ofrece hasta ese día
+          inclusive y después queda marcado en rojo; borrar esa fecha <b>no la saca</b>.
         </p>
 
         <app-campos-del-plan
@@ -224,7 +241,7 @@
       >
         <p class="ayuda">
           Si querés que el plan deje de ofrecerse a partir de una fecha, la operación NO es esta: es
-          cerrar la vigencia desde Editar. Dar de baja es terminal y no hay reactivación. Las
+          ponerle fecha "hasta" desde Editar. Dar de baja es terminal y no hay reactivación. Las
           coberturas ya firmadas siguen resolviendo con su copia congelada.
         </p>
       </app-confirmacion-con-motivo>

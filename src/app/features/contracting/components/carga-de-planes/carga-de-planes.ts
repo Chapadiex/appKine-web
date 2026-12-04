@@ -102,7 +102,7 @@ export interface PlanOcupado {
         </label>
 
         <div class="campo fila-de-carga__desde">
-          <label for="alta-planes-desde">Vigentes desde</label>
+          <label for="alta-planes-desde">Desde</label>
           <input
             id="alta-planes-desde"
             type="date"

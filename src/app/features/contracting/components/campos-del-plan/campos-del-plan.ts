@@ -70,8 +70,8 @@ export type FormularioDeEdicionDePlan = FormGroup<CamposEditables>;
       </div>
 
       <h3 class="formulario__seccion seccion-alta">
-        <app-icono nombre="calendario" />Vigencia
-        <span class="seccion-alta__nota">· el fin es inclusivo</span>
+        <app-icono nombre="calendario" />Fechas
+        <span class="seccion-alta__nota">· el "hasta" es inclusivo</span>
       </h3>
 
       <div class="campo campo--2">

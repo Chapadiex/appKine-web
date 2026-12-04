@@ -159,22 +159,28 @@ export class PlanesDeFinanciador {
     return situacionDeVigencia(plan, this.diaDeLaSede.hoy(), 'plan');
   }
 
-  /** La vigencia en dd/mm/aaaa: "Desde 01/01/2026" o "01/01/2026 – 31/12/2026" (fin inclusivo). */
-  protected vigenciaCorta(plan: PlanCoberturaResponse): string {
-    const desde = fechaCorta(plan.vigenciaDesde);
-    const hasta = fechaCorta(plan.vigenciaHasta);
-    if (hasta === '') {
-      return desde === '' ? 'Sin fecha' : `Desde ${desde}`;
-    }
-    return desde === '' ? `Hasta ${hasta}` : `${desde} – ${hasta}`;
+  /** dd/mm/aaaa, o una raya si no hay fecha ("hasta" vacío: sin fin previsto). */
+  protected fecha(valor: string | null | undefined): string {
+    return fechaCorta(valor) || '—';
   }
 
-  protected requisitosDe(plan: PlanCoberturaResponse): string {
-    const requisitos = [
-      plan.requiereAutorizacion ? 'Autorización' : null,
-      plan.requiereCredencial ? 'Credencial' : null,
-    ].filter((texto) => texto !== null);
-    return requisitos.length === 0 ? 'Ninguno' : requisitos.join(' y ');
+  /**
+   * Situación sin la palabra "vigencia" (04/12/2026): Activo, Dado de baja, o por qué un plan
+   * activo no se ofrece hoy; en ese caso la fila va en rojo.
+   */
+  protected textoDeSituacion(plan: PlanCoberturaResponse, situacion: SituacionDeVigencia): string {
+    switch (situacion.clave) {
+      case 'vigente':
+        return 'Activo';
+      case 'dada-de-baja':
+        return 'Dado de baja';
+      case 'aun-no':
+        return `Empieza el ${fechaCorta(plan.vigenciaDesde)}`;
+      case 'ya-no':
+        return `Venció el ${fechaCorta(plan.vigenciaHasta)}`;
+      default:
+        return 'Fuera de fecha';
+    }
   }
 
   protected abrirAlta(): void {
@@ -289,11 +295,11 @@ export class PlanesDeFinanciador {
     this.api.editarPlan(financiadorId, panel.id, cambios).subscribe({
       next: () => {
         this.cerrarPanel();
-        // Cerrar la vigencia es la confusión clásica con la baja: el aviso lo aclara justo ahí.
+        // Poner fecha de fin se confunde con la baja: el aviso lo aclara justo ahí.
         this.avisos.exito('Cambios guardados', {
           descripcion:
             cambios.vigenciaHasta !== undefined
-              ? 'El plan sigue activo: cerrar la vigencia no es darlo de baja, y ese último día ' +
+              ? 'El plan sigue activo: la fecha "hasta" no lo da de baja, y ese último día ' +
                 'todavía se ofrece.'
               : nombre,
         });

@@ -49,12 +49,25 @@ describe('PlanesDeFinanciador', () => {
     httpMock.verify();
   });
 
-  it('lista los planes con la vigencia en dd/mm/aaaa y sus requisitos', async () => {
+  it('lista los planes con desde y hasta en dd/mm/aaaa y los requisitos tildados', async () => {
     const fixture = await montar();
-    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const html = fixture.nativeElement as HTMLElement;
+    const celdas = [...html.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim());
 
-    expect(texto).toContain('01/01/2026 – 31/12/2026');
-    expect(texto).toContain('Autorización');
+    expect(celdas).toContain('01/01/2026');
+    expect(celdas).toContain('31/12/2026');
+    // Pide autorización y no credencial: un tilde solo.
+    expect(html.querySelectorAll('tbody .tilde-redondo').length).toBe(1);
+    expect(html.textContent).toContain('Activo');
+    expect(html.textContent).not.toContain('vigente');
+  });
+
+  it('un plan activo que ya venció va en rojo y dice cuándo', async () => {
+    const fixture = await montar([{ ...VIGENTE, vigenciaHasta: '2026-01-31', vigente: false }]);
+    const fila = (fixture.nativeElement as HTMLElement).querySelector('tbody tr')!;
+
+    expect(fila.classList).toContain('fila-plan--fuera-de-fecha');
+    expect(fila.textContent).toContain('Venció el 31/01/2026');
   });
 
   it('agrega varios planes y los crea de a uno, sin repetir uno existente', async () => {
@@ -103,7 +116,9 @@ describe('PlanesDeFinanciador', () => {
     await fixture.whenStable();
   });
 
-  async function montar(): Promise<ComponentFixture<PlanesDeFinanciador>> {
+  async function montar(
+    planes: unknown[] = [VIGENTE],
+  ): Promise<ComponentFixture<PlanesDeFinanciador>> {
     TestBed.inject(TenantContextStore).select({
       organizationId: 1,
       organizationName: 'Centro Belgrano',
@@ -116,7 +131,7 @@ describe('PlanesDeFinanciador', () => {
     const fixture = TestBed.createComponent(PlanesDeFinanciador);
     fixture.componentRef.setInput('financiador', FINANCIADOR);
     fixture.detectChanges();
-    httpMock.expectOne(esListado).flush([VIGENTE]);
+    httpMock.expectOne(esListado).flush(planes);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
