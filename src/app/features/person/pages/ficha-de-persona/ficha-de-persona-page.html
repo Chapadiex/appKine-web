@@ -81,42 +81,58 @@
     </app-alerta>
   }
 
+  <!--
+    Cuatro tarjetas iguales (05/12/2026): ícono y tema arriba, el dato grande, su detalle en
+    renglones y el estado como marca; la acción al pie, separada por una línea.
+  -->
   <div class="ficha-resumen">
     <!-- Próximo turno. Sin `turno:read` la sección viene omitida y no se pinta. -->
     @if (!omitida(seccionTurnos) && !sinProximos()) {
       <section class="ficha-dato" aria-labelledby="titulo-dato-turno">
-        <h2 id="titulo-dato-turno"><app-icono nombre="calendario" />Próximo turno</h2>
-        @if (proximoTurno(); as fila) {
-          <p class="ficha-dato__valor">{{ cuandoEs(fila.turno?.inicio) }}</p>
-          <p class="ficha-dato__detalle">
-            {{ fila.turno?.ofertaNombre }}
+        <div class="ficha-dato__cabecera">
+          <span class="ficha-dato__icono"><app-icono nombre="calendario" /></span>
+          <h2 id="titulo-dato-turno">Próximo turno</h2>
+        </div>
+        <div class="ficha-dato__cuerpo">
+          @if (proximoTurno(); as fila) {
+            <p class="ficha-dato__valor">{{ cuandoEs(fila.turno?.inicio) }}</p>
+            <p class="ficha-dato__detalle">{{ fila.turno?.ofertaNombre }}</p>
             @if (fila.profesionalNombre) {
-              · {{ fila.profesionalNombre }}
+              <p class="ficha-dato__detalle">{{ fila.profesionalNombre }}</p>
             }
             @if (turnosRestantes() > 0) {
-              · y {{ turnosRestantes() }} más
+              <span class="marca-estado marca-estado--info ficha-dato__marca"
+                >y {{ turnosRestantes() }} más</span
+              >
             }
-          </p>
-          <button
-            type="button"
-            class="boton boton--secundario boton--chico ficha-dato__accion"
-            (click)="verTurno(fila.turno?.id)"
-          >
-            Ver el turno
-          </button>
+          } @else if (errorDeProximos()) {
+            <p class="ficha-dato__vacio">No pudimos leer los turnos.</p>
+          } @else if (proximos()) {
+            <p class="ficha-dato__vacio">Sin turnos próximos</p>
+          } @else {
+            <p class="ficha-dato__vacio">Cargando…</p>
+          }
+        </div>
+        @if (proximoTurno(); as fila) {
+          <div class="ficha-dato__pie">
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="verTurno(fila.turno?.id)"
+            >
+              Ver el turno
+            </button>
+          </div>
         } @else if (errorDeProximos()) {
-          <p class="ficha-dato__detalle">No pudimos leer los turnos.</p>
-          <button
-            type="button"
-            class="boton boton--secundario boton--chico ficha-dato__accion"
-            (click)="cargarProximos()"
-          >
-            Reintentar
-          </button>
-        } @else if (proximos()) {
-          <p class="ficha-dato__vacio">Sin turnos próximos</p>
-        } @else {
-          <p class="ficha-dato__vacio">Cargando…</p>
+          <div class="ficha-dato__pie">
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="cargarProximos()"
+            >
+              Reintentar
+            </button>
+          </div>
         }
       </section>
     }
@@ -124,60 +140,92 @@
     <!-- Saldo. Sin `cobro:register` la sección viene omitida y no se pinta. -->
     @if (seccion('economia'); as economia) {
       <section class="ficha-dato" aria-labelledby="titulo-dato-saldo">
-        <h2 id="titulo-dato-saldo"><app-icono nombre="economia" />Saldo</h2>
-        @if (deuda() > 0) {
-          <p class="ficha-dato__valor ficha-dato__valor--alerta">{{ deudaEnPalabras() }}</p>
-          <p class="ficha-dato__detalle">Saldo pendiente</p>
-        } @else {
-          <p class="ficha-dato__valor">{{ deudaEnPalabras() }}</p>
-          <p class="ficha-dato__detalle">Al día</p>
-        }
-        <a
-          class="boton boton--secundario boton--chico ficha-dato__accion"
-          [routerLink]="rutaCuentaCorriente()"
-          >Pagos y saldos</a
-        >
+        <div class="ficha-dato__cabecera">
+          <span class="ficha-dato__icono"><app-icono nombre="economia" /></span>
+          <h2 id="titulo-dato-saldo">Saldo</h2>
+        </div>
+        <div class="ficha-dato__cuerpo">
+          <p class="ficha-dato__valor" [class.ficha-dato__valor--alerta]="deuda() > 0">
+            {{ deudaEnPalabras() }}
+          </p>
+          @if (deuda() > 0) {
+            <span class="marca-estado marca-estado--revocada ficha-dato__marca"
+              >Saldo pendiente</span
+            >
+          } @else {
+            <span class="marca-estado marca-estado--activa ficha-dato__marca">Al día</span>
+          }
+        </div>
+        <div class="ficha-dato__pie">
+          <a class="boton boton--secundario boton--chico" [routerLink]="rutaCuentaCorriente()"
+            >Pagos y saldos</a
+          >
+        </div>
       </section>
     }
 
     <!-- Cobertura principal (B-5): el historial y el afiliado completo están en Coberturas. -->
     @if (seccion(seccionCoberturas); as coberturas) {
       <section class="ficha-dato" aria-labelledby="titulo-dato-cobertura">
-        <h2 id="titulo-dato-cobertura"><app-icono nombre="contratacion" />Cobertura</h2>
-        @if (coberturaPrincipal(); as cobertura) {
-          <p class="ficha-dato__valor">{{ cobertura.descripcion }}</p>
-          <p class="ficha-dato__detalle">
-            {{ cobertura.afiliado || cobertura.vigencia }}
-            @if (otrasCoberturas() > 0) {
-              · y {{ otrasCoberturas() }} más
+        <div class="ficha-dato__cabecera">
+          <span class="ficha-dato__icono"><app-icono nombre="contratacion" /></span>
+          <h2 id="titulo-dato-cobertura">Cobertura</h2>
+        </div>
+        <div class="ficha-dato__cuerpo">
+          @if (coberturaPrincipal(); as cobertura) {
+            <p class="ficha-dato__valor" [title]="cobertura.descripcion">
+              {{ cobertura.descripcion }}
+            </p>
+            @if (cobertura.afiliado) {
+              <p class="ficha-dato__detalle">{{ cobertura.afiliado }}</p>
             }
-          </p>
-        } @else {
-          <p class="ficha-dato__vacio">Particular, sin obra social</p>
-        }
-        <a
-          class="boton boton--secundario boton--chico ficha-dato__accion"
-          [routerLink]="rutaCoberturas()"
-          >Coberturas</a
-        >
+            @if (cobertura.vigencia) {
+              <p class="ficha-dato__detalle">{{ cobertura.vigencia }}</p>
+            }
+            @if (cobertura.credencialVencida) {
+              <span class="marca-estado marca-estado--revocada ficha-dato__marca"
+                >Credencial vencida</span
+              >
+            } @else if (otrasCoberturas() > 0) {
+              <span class="marca-estado marca-estado--info ficha-dato__marca"
+                >y {{ otrasCoberturas() }} más</span
+              >
+            }
+          } @else {
+            <p class="ficha-dato__valor">Particular</p>
+            <p class="ficha-dato__vacio">Particular, sin obra social</p>
+          }
+        </div>
+        <div class="ficha-dato__pie">
+          <a class="boton boton--secundario boton--chico" [routerLink]="rutaCoberturas()"
+            >Coberturas</a
+          >
+        </div>
       </section>
     }
 
     <!-- Documentación: el recuento y la entrada; el detalle vive en su pestaña. -->
     <section class="ficha-dato" aria-labelledby="titulo-dato-documentos">
-      <h2 id="titulo-dato-documentos"><app-icono nombre="documento" />Documentos</h2>
-      @if (totalDeAdjuntos() === 0) {
-        <p class="ficha-dato__vacio">Sin documentos</p>
-      } @else {
-        <p class="ficha-dato__valor">{{ totalDeAdjuntos() }}</p>
-        <p class="ficha-dato__detalle">{{ categoriasEnPalabras() }}</p>
-      }
-      <a
-        class="boton boton--secundario boton--chico ficha-dato__accion"
-        [routerLink]="rutaDocumentos()"
-      >
-        {{ totalDeAdjuntos() === 0 ? 'Cargar documentos' : 'Ver documentos' }}
-      </a>
+      <div class="ficha-dato__cabecera">
+        <span class="ficha-dato__icono"><app-icono nombre="documento" /></span>
+        <h2 id="titulo-dato-documentos">Documentos</h2>
+      </div>
+      <div class="ficha-dato__cuerpo">
+        @if (totalDeAdjuntos() === 0) {
+          <p class="ficha-dato__valor">0</p>
+          <p class="ficha-dato__vacio">Sin documentos</p>
+        } @else {
+          <p class="ficha-dato__valor">
+            {{ totalDeAdjuntos() }} {{ totalDeAdjuntos() === 1 ? 'archivo' : 'archivos' }}
+          </p>
+          <p class="ficha-dato__detalle">{{ categoriasEnPalabras() }}</p>
+        }
+      </div>
+      <div class="ficha-dato__pie">
+        <a class="boton boton--secundario boton--chico" [routerLink]="rutaDocumentos()">
+          {{ totalDeAdjuntos() === 0 ? 'Cargar documentos' : 'Ver documentos' }}
+        </a>
+      </div>
     </section>
   </div>
 
