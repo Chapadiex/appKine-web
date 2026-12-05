@@ -596,62 +596,7 @@
         }
       </div>
 
-      <details class="mas-opciones" open (toggle)="alAbrirCobertura($any($event.target).open)">
-        <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
-        @if (financiadores(); as lista) {
-          @if (lista.length === 0) {
-            <p class="ayuda ayuda--fija">
-              No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
-            </p>
-          } @else {
-            <div class="alta-cobertura">
-              <div class="campo">
-                <label for="alta-persona-financiador">Obra social o prepaga</label>
-                <select
-                  id="alta-persona-financiador"
-                  formControlName="financiadorId"
-                  (change)="alElegirFinanciador($any($event.target).value)"
-                >
-                  <option value="">Sin obra social (particular)</option>
-                  @for (f of lista; track f.id) {
-                    <option [value]="f.id">{{ f.nombre }}</option>
-                  }
-                </select>
-              </div>
-              @if (formularioAlta.controls.financiadorId.value !== '') {
-                <div class="campo">
-                  <label for="alta-persona-plan">Plan</label>
-                  <select
-                    id="alta-persona-plan"
-                    formControlName="planId"
-                    [attr.aria-invalid]="faltaPlanDelAlta() ? 'true' : null"
-                    [attr.aria-describedby]="faltaPlanDelAlta() ? 'alta-persona-plan-error' : null"
-                  >
-                    <option value="">Elegí el plan</option>
-                    @for (p of planesDelAlta(); track p.id) {
-                      <option [value]="p.id">{{ p.nombre }}</option>
-                    }
-                  </select>
-                  @if (faltaPlanDelAlta()) {
-                    <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
-                  }
-                </div>
-                <div class="campo">
-                  <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
-                  <input
-                    id="alta-persona-afiliado"
-                    formControlName="numeroAfiliado"
-                    autocomplete="off"
-                  />
-                </div>
-                <p class="ayuda ayuda--fija">Con obra social queda registrada como paciente.</p>
-              }
-            </div>
-          }
-        } @else {
-          <p class="estado estado--cargando">Leyendo las obras sociales…</p>
-        }
-      </details>
+      <ng-container *ngTemplateOutlet="bloqueCobertura" />
 
       <details class="mas-opciones">
         <summary>
@@ -691,6 +636,7 @@
     <app-panel-lateral
       [titulo]="'Editar a ' + nombreCompleto(persona)"
       [subtitulo]="perfilEnPalabras(persona)"
+      ancho="amplio"
       (cerrar)="cerrarPaneles()"
     >
       <form
@@ -770,7 +716,9 @@
           }
         </div>
 
-        <h3 class="formulario__seccion">Contacto</h3>
+        <h3 class="formulario__seccion">
+          Contacto <span class="campo__opcional">(opcional)</span>
+        </h3>
 
         <div class="campo campo--3">
           <label for="edicion-telefono-{{ persona.id }}"
@@ -794,12 +742,24 @@
           }
         </div>
 
-        <div class="campo">
-          <label for="edicion-notas-{{ persona.id }}"
-            ><app-icono nombre="contratacion" />Observaciones administrativas</label
-          >
-          <textarea id="edicion-notas-{{ persona.id }}" formControlName="notas" rows="3"></textarea>
-        </div>
+        <ng-container *ngTemplateOutlet="bloqueCobertura" />
+
+        <details class="mas-opciones" [open]="!!persona.notas">
+          <summary>
+            <app-icono nombre="contratacion" />Observaciones: cómo llega, quién la acompaña,
+            preferencias
+          </summary>
+          <div class="campo">
+            <label for="edicion-notas-{{ persona.id }}"
+              ><app-icono nombre="contratacion" />Observaciones administrativas</label
+            >
+            <textarea
+              id="edicion-notas-{{ persona.id }}"
+              formControlName="notas"
+              rows="3"
+            ></textarea>
+          </div>
+        </details>
 
         <div class="acciones">
           <button type="submit" class="boton" [disabled]="enviando()">
@@ -847,3 +807,90 @@
     </app-panel-lateral>
   }
 }
+
+<!-- Bloque de obra social, igual en el alta y en la edición (05/12/2026). -->
+<ng-template #bloqueCobertura>
+  <details class="mas-opciones" open [formGroup]="formularioCobertura">
+    <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
+    @if (personaEnPanel(); as persona) {
+      @if (coberturasActuales() === null) {
+        <p class="estado estado--cargando">Leyendo sus coberturas…</p>
+      } @else if ((coberturasActuales()?.length ?? 0) > 0) {
+        <ul class="alta-cobertura__actuales">
+          @for (c of coberturasActuales(); track c.id) {
+            <li>
+              <b>{{ c.financiadorNombre ?? 'Particular' }}</b>
+              @if (c.planNombre) {
+                · {{ c.planNombre }}
+              }
+              @if (c.numeroAfiliado) {
+                · afiliado {{ c.numeroAfiliado }}
+              }
+              @if (c.principal) {
+                <span class="marca-estado marca-estado--activa">Principal</span>
+              }
+            </li>
+          }
+        </ul>
+        <a class="enlace" [routerLink]="['/pacientes', persona.id, 'coberturas']"
+          >Cambiar sus coberturas</a
+        >
+      }
+    }
+    @if ((coberturasActuales()?.length ?? 0) > 0 && personaEnPanel()) {
+      <!-- Ya tiene cobertura: se cambia en su pantalla de coberturas. -->
+    } @else if (financiadores(); as lista) {
+      @if (lista.length === 0) {
+        <p class="ayuda ayuda--fija">
+          No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
+        </p>
+      } @else {
+        <div class="alta-cobertura">
+          <div class="campo">
+            <label for="alta-persona-financiador">Obra social o prepaga</label>
+            <select
+              id="alta-persona-financiador"
+              formControlName="financiadorId"
+              (change)="alElegirFinanciador($any($event.target).value)"
+            >
+              <option value="">Sin obra social (particular)</option>
+              @for (f of lista; track f.id) {
+                <option [value]="f.id">{{ f.nombre }}</option>
+              }
+            </select>
+          </div>
+          @if (formularioCobertura.controls.financiadorId.value !== '') {
+            <div class="campo">
+              <label for="alta-persona-plan">Plan</label>
+              <select
+                id="alta-persona-plan"
+                formControlName="planId"
+                [attr.aria-invalid]="faltaPlanDelAlta() ? 'true' : null"
+                [attr.aria-describedby]="faltaPlanDelAlta() ? 'alta-persona-plan-error' : null"
+              >
+                <option value="">Elegí el plan</option>
+                @for (p of planesDelAlta(); track p.id) {
+                  <option [value]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+              @if (faltaPlanDelAlta()) {
+                <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
+              }
+            </div>
+            <div class="campo">
+              <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
+              <input
+                id="alta-persona-afiliado"
+                formControlName="numeroAfiliado"
+                autocomplete="off"
+              />
+            </div>
+            <p class="ayuda ayuda--fija">Con obra social queda registrada como paciente.</p>
+          }
+        </div>
+      }
+    } @else {
+      <p class="estado estado--cargando">Leyendo las obras sociales…</p>
+    }
+  </details>
+</ng-template>

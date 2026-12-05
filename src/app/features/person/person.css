@@ -829,3 +829,11 @@
 .alta-cobertura > .ayuda {
   grid-column: 1 / -1;
 }
+
+.alta-cobertura__actuales {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-2);
+  padding: 0;
+  list-style: none;
+}

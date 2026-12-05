@@ -31,6 +31,7 @@ import {
 } from '../../../../core/models/permisos';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { PersonaPageResponse } from '../../../../api/generated/model/persona-page-response';
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
@@ -65,6 +66,7 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
+import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
 import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
 import { CreateCoberturaRequestTipoEnum } from '../../../../api/generated/model/create-cobertura-request';
 import { CoberturasApi } from '../../services/coberturas-api';
@@ -146,6 +148,7 @@ type FiltroHistoria = 'TODOS' | 'CON_HISTORIA' | 'SIN_HISTORIA';
     Paginacion,
     PanelLateral,
     RouterLink,
+    NgTemplateOutlet,
   ],
   templateUrl: './padron-de-personas-page.html',
   styleUrl: '../../person.css',
@@ -334,12 +337,22 @@ export class PadronDePersonasPage {
       email: ['', [Validators.email]],
       telefono: [''],
       notas: [''],
-      financiadorId: [''],
-      planId: [''],
-      numeroAfiliado: [''],
     },
     { validators: documentoCompleto },
   );
+
+  /**
+   * Obra social del alta y de la edición (05/12/2026): un grupo propio, compartido por los dos paneles
+   * (nunca están abiertos a la vez), así el bloque de la plantilla es uno solo.
+   */
+  protected readonly formularioCobertura = this.formBuilder.nonNullable.group({
+    financiadorId: [''],
+    planId: [''],
+    numeroAfiliado: [''],
+  });
+
+  /** Coberturas activas de la persona en edición; `null` mientras se leen. */
+  protected readonly coberturasActuales = signal<readonly CoberturaResponse[] | null>(null);
 
   protected readonly formularioEdicion = this.formBuilder.nonNullable.group(
     {
@@ -480,7 +493,7 @@ export class PadronDePersonasPage {
   protected abrirAlta(): void {
     this.cerrarPaneles();
     this.formularioAlta.reset();
-    this.planesDelAlta.set([]);
+    this.reiniciarCobertura();
     this.altaAbierta.set(true);
     // El bloque de obra social sale abierto (05/12/2026): se piden los financiadores al abrir el alta.
     this.alAbrirCobertura(true);
@@ -524,16 +537,15 @@ export class PadronDePersonasPage {
     this.enviando.set(true);
     this.limpiarAvisos();
 
-    const planId = valores.financiadorId === '' ? '' : valores.planId;
-    if (valores.financiadorId !== '' && planId === '') {
-      this.formularioAlta.controls.planId.markAsTouched();
+    const cobertura = this.coberturaElegida();
+    if (cobertura === 'falta-plan') {
       this.enviando.set(false);
       return;
     }
 
     this.api.crear(cuerpo).subscribe({
       next: (creada) => {
-        if (planId === '' || creada.id === undefined) {
+        if (cobertura === null || creada.id === undefined) {
           this.altaTerminada();
           this.avisos.exito('Persona registrada correctamente', {
             descripcion:
@@ -542,7 +554,7 @@ export class PadronDePersonasPage {
           });
           return;
         }
-        this.cargarCobertura(creada, Number(planId), valores.numeroAfiliado.trim());
+        this.cargarCobertura(creada, cobertura, true, 'alta');
       },
       error: (error: unknown) => this.fallo(error),
     });
@@ -553,16 +565,47 @@ export class PadronDePersonasPage {
    * agrega la cobertura, vigente desde hoy y principal. La persona ya quedó creada: si este paso
    * falla no se deshace, se avisa y la cobertura se carga desde su ficha.
    */
-  private cargarCobertura(creada: PersonaResponse, planId: number, afiliado: string): void {
-    const id = creada.id as number;
-    this.api
-      .activarPerfil(id, 'Alta con obra social o prepaga')
+  /** Plan y afiliado elegidos en el bloque de obra social, `null` si no eligió, o si falta el plan. */
+  private coberturaElegida(): { planId: number; afiliado: string } | null | 'falta-plan' {
+    const v = this.formularioCobertura.getRawValue();
+    if (v.financiadorId === '') {
+      return null;
+    }
+    if (v.planId === '') {
+      this.formularioCobertura.controls.planId.markAsTouched();
+      return 'falta-plan';
+    }
+    return { planId: Number(v.planId), afiliado: v.numeroAfiliado.trim() };
+  }
+
+  private reiniciarCobertura(): void {
+    this.formularioCobertura.reset();
+    this.planesDelAlta.set([]);
+    this.alAbrirCobertura(true);
+  }
+
+  /**
+   * La cobertura es del paciente: si la persona no lo es, primero se activa el perfil y después se
+   * agrega la cobertura, vigente desde hoy y principal. La persona ya quedó guardada: si este paso
+   * falla no se deshace, se avisa y la cobertura se carga desde su ficha.
+   */
+  private cargarCobertura(
+    persona: PersonaResponse,
+    elegida: { planId: number; afiliado: string },
+    activar: boolean,
+    origen: 'alta' | 'edicion',
+  ): void {
+    const id = persona.id as number;
+    const perfil = activar
+      ? this.api.activarPerfil(id, 'Alta con obra social o prepaga')
+      : of(persona);
+    perfil
       .pipe(
         switchMap(() =>
           this.coberturas.agregar(id, {
             tipo: CreateCoberturaRequestTipoEnum.FINANCIADA,
-            planId,
-            numeroAfiliado: afiliado === '' ? undefined : afiliado,
+            planId: elegida.planId,
+            numeroAfiliado: elegida.afiliado === '' ? undefined : elegida.afiliado,
             principal: true,
             vigenciaDesde: this.diaDeLaSede.hoy(),
           }),
@@ -571,15 +614,21 @@ export class PadronDePersonasPage {
       .subscribe({
         next: () => {
           this.altaTerminada();
-          this.avisos.exito('Paciente registrado con su obra social', {
-            descripcion: `${nombreCompleto(creada)} ya es paciente y tiene la cobertura cargada.`,
-          });
+          this.avisos.exito(
+            origen === 'alta' ? 'Paciente registrado con su obra social' : 'Cambios guardados',
+            { descripcion: `${nombreCompleto(persona)} es paciente y tiene la cobertura cargada.` },
+          );
         },
         error: () => {
           this.altaTerminada();
-          this.avisos.advertencia('La persona quedó registrada, pero no su obra social', {
-            descripcion: `Cargale la cobertura a ${nombreCompleto(creada)} desde su ficha, en Coberturas.`,
-          });
+          this.avisos.advertencia(
+            origen === 'alta'
+              ? 'La persona quedó registrada, pero no su obra social'
+              : 'Los datos se guardaron, pero no la obra social',
+            {
+              descripcion: `Cargale la cobertura a ${nombreCompleto(persona)} desde su ficha, en Coberturas.`,
+            },
+          );
         },
       });
   }
@@ -587,6 +636,7 @@ export class PadronDePersonasPage {
   private altaTerminada(): void {
     this.enviando.set(false);
     this.altaAbierta.set(false);
+    this.cerrarPaneles();
     this.cargar();
   }
 
@@ -606,7 +656,7 @@ export class PadronDePersonasPage {
   }
 
   protected alElegirFinanciador(valor: string): void {
-    this.formularioAlta.patchValue({ financiadorId: valor, planId: '' });
+    this.formularioCobertura.patchValue({ financiadorId: valor, planId: '' });
     this.planesDelAlta.set([]);
     if (valor === '') {
       return;
@@ -617,13 +667,13 @@ export class PadronDePersonasPage {
       .subscribe((planes) => {
         this.planesDelAlta.set(planes);
         if (planes.length === 1 && planes[0].id !== undefined) {
-          this.formularioAlta.patchValue({ planId: String(planes[0].id) });
+          this.formularioCobertura.patchValue({ planId: String(planes[0].id) });
         }
       });
   }
 
   protected faltaPlanDelAlta(): boolean {
-    const c = this.formularioAlta.controls;
+    const c = this.formularioCobertura.controls;
     return c.financiadorId.value !== '' && c.planId.value === '' && c.planId.touched;
   }
 
@@ -649,6 +699,14 @@ export class PadronDePersonasPage {
       telefono: persona.telefono ?? '',
       notas: persona.notas ?? '',
     });
+    this.reiniciarCobertura();
+    this.coberturasActuales.set(persona.esPaciente ? null : []);
+    if (persona.esPaciente) {
+      this.coberturas
+        .listar(id, 'ACTIVA', this.diaDeLaSede.hoy())
+        .pipe(catchError(() => of([] as CoberturaResponse[])))
+        .subscribe((lista) => this.coberturasActuales.set(lista));
+    }
     this.panel.set({ id, tipo: 'editar' });
   }
 
@@ -686,8 +744,18 @@ export class PadronDePersonasPage {
     this.enviando.set(true);
     this.limpiarAvisos();
 
+    const cobertura = (this.coberturasActuales()?.length ?? 0) > 0 ? null : this.coberturaElegida();
+    if (cobertura === 'falta-plan') {
+      this.enviando.set(false);
+      return;
+    }
+
     this.api.editar(original.id, cuerpo).subscribe({
       next: (actualizada) => {
+        if (cobertura !== null) {
+          this.cargarCobertura(actualizada, cobertura, !original.esPaciente, 'edicion');
+          return;
+        }
         this.enviando.set(false);
         this.cerrarPaneles();
         this.avisos.exito('Cambios guardados', { descripcion: nombreCompleto(actualizada) });
