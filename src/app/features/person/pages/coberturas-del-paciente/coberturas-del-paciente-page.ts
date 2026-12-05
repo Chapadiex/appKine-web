@@ -31,7 +31,6 @@ import {
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { esSinPermiso } from '../../../../core/interceptors/error.interceptor';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
@@ -109,7 +108,6 @@ type EstadoDeCoberturas =
     CabeceraDeFicha,
     Ayuda,
     ColumnaOrdenable,
-    Filtros,
     Icono,
     EstadoVacio,
     PieDeTabla,

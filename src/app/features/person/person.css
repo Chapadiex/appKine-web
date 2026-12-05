@@ -253,6 +253,25 @@
   white-space: nowrap;
 }
 
+/* Cabecera del listado de coberturas (05/12/2026): título y cuántas hay, sin filtros. */
+.coberturas-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  padding: var(--esp-5) var(--esp-6) var(--esp-4);
+}
+
+.coberturas-cabecera h2 {
+  margin: 0;
+  font-size: var(--tipo-md);
+}
+
+.coberturas-cabecera__total {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
 /*
  * Paneles laterales de la persona (refactor UX/UI del 28/10/2026). Las secciones de los formularios
  * usan el `h3.formulario__seccion` global (UX-14).

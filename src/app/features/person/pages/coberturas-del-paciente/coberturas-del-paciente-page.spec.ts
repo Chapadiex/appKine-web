@@ -119,31 +119,16 @@ describe('CoberturasDelPacientePage', () => {
     expect(vacio?.textContent).toContain('se atiende como particular');
   });
 
-  it('el historial sigue el patrón de UX-14: resultados en la barra, pie y vacío filtrado', async () => {
+  it('el listado no tiene filtros y dice cuántas coberturas hay en su cabecera', async () => {
     const fixture = await montar([OSDE]);
     const raiz = fixture.nativeElement as HTMLElement;
-    const historial = raiz.querySelector('section[aria-label="Historial de coberturas"]');
+    const listado = raiz.querySelector('section[aria-labelledby="titulo-coberturas-cargadas"]');
 
-    expect(historial?.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
+    expect(listado?.querySelector('.coberturas-cabecera__total')?.textContent?.trim()).toBe(
       '1 cobertura',
     );
-    expect(historial?.querySelector('app-paginacion')?.textContent).toContain('Mostrando 1–1 de 1');
-    expect(historial?.querySelector('caption')).toBeNull();
-
-    const filtro = raiz.querySelector('#coberturas-filtro') as HTMLSelectElement;
-    filtro.value = 'INACTIVA';
-    filtro.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    responderListado(httpMock.expectOne(esListado()), []);
-    await estabilizar(fixture);
-
-    const vacio = historial?.querySelector('app-estado-vacio');
-    expect(vacio?.textContent).toContain('No hay coberturas con este filtro');
-    (vacio?.querySelector('button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    responderListado(httpMock.expectOne(esListado()), [OSDE]);
-    await estabilizar(fixture);
-    expect(historial?.querySelector('tbody tr')?.textContent).toContain('OSDE');
+    expect(listado?.querySelector('app-filtros')).toBeNull();
+    expect(listado?.querySelector('app-paginacion')?.textContent).toContain('Mostrando 1–1 de 1');
   });
 
   it('la credencial vencida se informa y no da de baja nada', async () => {

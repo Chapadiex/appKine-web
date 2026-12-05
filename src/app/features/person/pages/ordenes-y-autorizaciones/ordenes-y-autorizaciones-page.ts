@@ -16,10 +16,8 @@ import { CoberturaResponse } from '../../../../api/generated/model/cobertura-res
 import { CoberturasApi } from '../../services/coberturas-api';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { ConsumoDeAutorizacion } from '../../components/consumo-de-autorizacion/consumo-de-autorizacion';
-import { SelectorDeAutorizacion } from '../../components/selector-de-autorizacion/selector-de-autorizacion';
 import { CreateAutorizacionRequest } from '../../../../api/generated/model/create-autorizacion-request';
 import { CreateOrdenRequest } from '../../../../api/generated/model/create-orden-request';
-import { ElegibilidadResponse } from '../../../../api/generated/model/elegibilidad-response';
 import { HistorialDeAutorizacionResponse } from '../../../../api/generated/model/historial-de-autorizacion-response';
 import { formatearInstante } from '../../../../shared/utils/instantes';
 import { OrdenResponse } from '../../../../api/generated/model/orden-response';
@@ -47,7 +45,6 @@ import {
   emisorEnPalabras,
   estadoDeAutorizacion,
   habilitaEnPalabras,
-  motivoDeElegibilidad,
   ordenInactiva,
   requisitoEnPalabras,
   saldoEnPalabras,
@@ -173,7 +170,6 @@ interface PanelAbierto {
     ConfirmacionConMotivo,
     PermisoDirective,
     ConsumoDeAutorizacion,
-    SelectorDeAutorizacion,
     AccionesDeFila,
     PanelLateral,
   ],
@@ -214,7 +210,6 @@ export class OrdenesYAutorizacionesPage {
   protected readonly consumosARevisar = consumosARevisarEnPalabras;
   protected readonly habilitaEnPalabras = habilitaEnPalabras;
   protected readonly requisitoEnPalabras = requisitoEnPalabras;
-  protected readonly motivoDeElegibilidad = motivoDeElegibilidad;
   protected readonly sesionesDeOrden = sesionesDeOrden;
   protected readonly tipoDeEvento = tipoDeEvento;
   protected readonly cambioDeEstado = cambioDeEstado;
@@ -282,9 +277,6 @@ export class OrdenesYAutorizacionesPage {
   protected readonly practicasSinPermiso = signal(false);
   protected readonly adjuntos = signal<readonly AdjuntoResponse[]>([]);
 
-  protected readonly elegibilidad = signal<ElegibilidadResponse | null>(null);
-  protected readonly consultandoElegibilidad = signal(false);
-
   protected readonly panel = signal<PanelAbierto | null>(null);
 
   /**
@@ -324,9 +316,6 @@ export class OrdenesYAutorizacionesPage {
   protected readonly enviando = signal(false);
   protected readonly errorAccion = signal<string | null>(null);
   protected readonly causaAccion = signal<CausaPersona | null>(null);
-
-  /** Rechazo de la consulta de elegibilidad: va arriba de su formulario, no en un panel. */
-  protected readonly errorDeElegibilidad = signal<string | null>(null);
 
   /**
    * El rechazo choca con algo que ya existe (numero en uso, otra aprobada de la misma practica) y
@@ -424,12 +413,6 @@ export class OrdenesYAutorizacionesPage {
 
   protected readonly formularioDocumento = this.formBuilder.nonNullable.group({
     adjuntoId: [''],
-  });
-
-  protected readonly formularioElegibilidad = this.formBuilder.nonNullable.group({
-    coberturaId: ['', [Validators.required]],
-    practicaId: ['', [Validators.required]],
-    fecha: [''],
   });
 
   /** Fila original del panel abierto. Da la version para el control optimista. */
@@ -964,42 +947,6 @@ export class OrdenesYAutorizacionesPage {
   }
 
   // -------------------------------------------------------------------------------------
-  // Elegibilidad
-  // -------------------------------------------------------------------------------------
-
-  protected consultarElegibilidad(): void {
-    const id = this.identificador();
-    if (id === null || this.formularioElegibilidad.invalid) {
-      this.formularioElegibilidad.markAllAsTouched();
-      return;
-    }
-
-    const valores = this.formularioElegibilidad.getRawValue();
-    this.consultandoElegibilidad.set(true);
-    this.limpiarAvisos();
-    this.errorDeElegibilidad.set(null);
-    this.elegibilidad.set(null);
-
-    this.api
-      .elegibilidad(
-        id,
-        Number(valores.coberturaId),
-        Number(valores.practicaId),
-        vacioEsUndefined(valores.fecha),
-      )
-      .subscribe({
-        next: (respuesta) => {
-          this.consultandoElegibilidad.set(false);
-          this.elegibilidad.set(respuesta);
-        },
-        error: (error: unknown) => {
-          this.consultandoElegibilidad.set(false);
-          this.errorDeElegibilidad.set(traducirErrorPersona(error).mensaje);
-        },
-      });
-  }
-
-  // -------------------------------------------------------------------------------------
   // Paneles y apoyo
   // -------------------------------------------------------------------------------------
 
@@ -1042,10 +989,6 @@ export class OrdenesYAutorizacionesPage {
 
   protected mostrarErrorDeAutorizacion(campo: string): boolean {
     return invalidoYTocado(this.formularioAutorizacion.get(campo));
-  }
-
-  protected mostrarErrorDeElegibilidad(campo: string): boolean {
-    return invalidoYTocado(this.formularioElegibilidad.get(campo));
   }
 
   /** Como se llama una orden en un selector: su numero, o quien la firmo y cuando. */
@@ -1117,7 +1060,6 @@ export class OrdenesYAutorizacionesPage {
     this.practicas.set([]);
     this.practicasSinPermiso.set(false);
     this.adjuntos.set([]);
-    this.elegibilidad.set(null);
   }
 }
 

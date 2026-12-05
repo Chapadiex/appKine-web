@@ -24,37 +24,19 @@
   </div>
 </app-cabecera-de-ficha>
 
-<section class="tarjeta tarjeta--listado" aria-label="Historial de coberturas">
+<section class="tarjeta tarjeta--listado" aria-labelledby="titulo-coberturas-cargadas">
   <!--
-    Patron de listados (UX-14). Sin busqueda por texto en el backend: "Filtros" va solo, con el
-    contador de resultados al lado.
+    Sin filtros (05/12/2026): un paciente tiene pocas coberturas y se ven todas, las terminadas
+    incluidas. Arriba, el título y cuántas hay.
   -->
-  <app-filtros
-    [activos]="filtrosAvanzadosActivos()"
-    [resultados]="cargando() || mensajeError() ? null : tabla.total()"
-    [unidad]="['cobertura', 'coberturas']"
-    limpiable
-    (limpiar)="cambiarFiltro('TODAS')"
-  >
-    <div class="campo">
-      <label for="coberturas-filtro">Mostrar</label>
-      <select
-        id="coberturas-filtro"
-        name="coberturas-filtro"
-        [value]="filtro()"
-        (change)="cambiarFiltro($any($event.target).value)"
-        aria-describedby="coberturas-filtro-ayuda"
+  <div class="coberturas-cabecera">
+    <h2 id="titulo-coberturas-cargadas">Coberturas cargadas</h2>
+    @if (!cargando() && !mensajeError()) {
+      <span class="coberturas-cabecera__total"
+        >{{ tabla.total() }} {{ tabla.total() === 1 ? 'cobertura' : 'coberturas' }}</span
       >
-        <option value="TODAS">Todas</option>
-        <option value="ACTIVA">Solo las que no están dadas de baja</option>
-        <option value="INACTIVA">Solo las dadas de baja</option>
-      </select>
-      <p class="ayuda" id="coberturas-filtro-ayuda">
-        El filtro es por <b>ciclo de vida</b>, no por vigencia: una cobertura activa con la vigencia
-        terminada es el caso normal de quien cambio de obra social, y se sigue mostrando.
-      </p>
-    </div>
-  </app-filtros>
+    }
+  </div>
 
   @if (cargando()) {
     <p class="estado estado--cargando">Cargando las coberturas...</p>
@@ -73,7 +55,7 @@
         }
       </p>
     </app-alerta>
-  } @else if (coberturas().length === 0 && filtrosAvanzadosActivos() === 0) {
+  } @else if (coberturas().length === 0) {
     <app-estado-vacio
       titulo="Este paciente no tiene ninguna cobertura cargada"
       texto="No es un error: sin cobertura financiada se atiende como particular, que siempre está disponible."
@@ -85,15 +67,6 @@
         *akinePermiso="permisoManage"
       >
         <app-icono nombre="agregar" /> Agregar la primera cobertura
-      </button>
-    </app-estado-vacio>
-  } @else if (coberturas().length === 0) {
-    <app-estado-vacio
-      titulo="No hay coberturas con este filtro"
-      texto="Probá mostrando todas las coberturas del paciente."
-    >
-      <button type="button" class="boton boton--secundario" (click)="cambiarFiltro('TODAS')">
-        Limpiar filtros
       </button>
     </app-estado-vacio>
   } @else {
