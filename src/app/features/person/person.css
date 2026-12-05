@@ -860,7 +860,7 @@
 
 .ficha-resumen {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--esp-4);
   margin-block: var(--esp-3);
 }
@@ -873,6 +873,23 @@
 
 @media (max-width: 30rem) {
   .ficha-resumen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ficha-abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--esp-4);
+  align-items: start;
+}
+
+.ficha-abajo ::ng-deep .tarjeta {
+  margin: 0;
+}
+
+@media (max-width: 64rem) {
+  .ficha-abajo {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -983,105 +1000,6 @@
   padding: var(--esp-3) var(--esp-5);
   border-top: 1px solid var(--color-borde);
   background: var(--color-superficie-sutil);
-}
-
-/* Pestaña Datos (05/12/2026): dos tarjetas con renglones etiqueta | valor. */
-.datos-persona {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--esp-5);
-  margin-bottom: var(--esp-6);
-}
-
-.datos-persona__ancho {
-  grid-column: 1 / -1;
-}
-
-.datos-persona > .tarjeta {
-  margin: 0;
-}
-
-.datos-persona__grupo > * + p,
-.datos-persona__grupo > .marca-estado {
-  margin-top: var(--esp-3);
-}
-
-.datos-persona__enlace {
-  color: var(--color-enlace);
-  font-weight: 600;
-}
-
-.datos-persona__vigencia {
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.datos-persona__grupo {
-  padding: var(--esp-5) var(--esp-6);
-}
-
-.datos-persona__grupo h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-  margin: 0 0 var(--esp-2);
-  font-size: var(--tipo-md);
-}
-
-.datos-persona__grupo h2 app-icono {
-  color: var(--color-acento);
-}
-
-.datos-persona__lista {
-  margin: 0;
-}
-
-.datos-persona__lista > div {
-  display: grid;
-  grid-template-columns: minmax(9rem, 40%) minmax(0, 1fr);
-  gap: var(--esp-4);
-  align-items: baseline;
-  padding: var(--esp-3) 0;
-  border-top: 1px solid var(--color-borde);
-}
-
-.datos-persona__lista > div:first-child {
-  border-top: 0;
-}
-
-.datos-persona__lista dt {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.datos-persona__lista dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.datos-persona__extra {
-  margin-left: var(--esp-2);
-  color: var(--color-texto-suave);
-  font-weight: 400;
-}
-
-.datos-persona__grupo .datos-persona__vacio {
-  color: var(--color-texto-suave);
-  font-weight: 400;
-}
-
-.datos-persona__grupo > p {
-  margin: 0;
-}
-
-@media (max-width: 48rem) {
-  .datos-persona {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .ficha-omitida {

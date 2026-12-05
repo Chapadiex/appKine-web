@@ -218,7 +218,10 @@
         </div>
       </section>
     }
+  </div>
 
+  <!-- Abajo, Documentos y el portal del paciente lado a lado (05/12/2026). -->
+  <div class="ficha-abajo">
     <!-- Documentación: el recuento y la entrada; el detalle vive en su pestaña. -->
     <section class="ficha-dato" aria-labelledby="titulo-dato-documentos">
       <div class="ficha-dato__cabecera">
@@ -242,14 +245,12 @@
         </a>
       </div>
     </section>
+    @if (ficha.esPaciente) {
+      <ng-container *akinePermiso="permisoManage">
+        <app-acceso-al-portal [personaId]="personaIdNumerico()" />
+      </ng-container>
+    }
   </div>
-
-  <!-- El portal del paciente, a todo el ancho debajo de las tarjetas (05/12/2026). -->
-  @if (ficha.esPaciente) {
-    <ng-container *akinePermiso="permisoManage">
-      <app-acceso-al-portal [personaId]="personaIdNumerico()" />
-    </ng-container>
-  }
 
   <!--
     Secciones OMITIDAS por permisos: una línea, no una tarjeta. La diferencia entre "no hay datos" y

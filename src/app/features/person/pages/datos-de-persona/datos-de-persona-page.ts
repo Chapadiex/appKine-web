@@ -42,7 +42,7 @@ import { PersonApi } from '../../services/person-api';
     RouterLink,
   ],
   templateUrl: './datos-de-persona-page.html',
-  styleUrl: '../../person.css',
+  styleUrls: ['../../person.css', './datos-de-persona-page.css'],
 })
 export class DatosDePersonaPage {
   private readonly api = inject(PersonApi);
