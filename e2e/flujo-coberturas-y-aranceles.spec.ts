@@ -17,9 +17,8 @@ import { ofertaConPractica } from './support/sembrado-pantallas-098';
  * esa practica. Por pantalla:
  * <ol>
  *   <li>la grilla de aranceles del convenio carga el arancel PROPIO de la oferta;</li>
- *   <li>el Paciente 360 muestra la cobertura vigente con el afiliado enmascarado;</li>
- *   <li>Coberturas del paciente, consultada por oferta, sugiere la cobertura con el arancel propio y
- *   el precio particular del dia;</li>
+ *   <li>el resumen del paciente muestra la cobertura vigente con el afiliado completo;</li>
+ *   <li>la pestaña Coberturas muestra lo cargado, sin las consultas de arriba (05/12/2026);</li>
  *   <li>Consultar un arancel da el propio con la oferta y el general sin ella.</li>
  * </ol>
  * Lo que se afirma es la resolucion del servidor (que arancel manda), no solo lo que la pantalla
@@ -29,12 +28,6 @@ const GENERAL = { total: 10000, financiador: 7000, coseguro: 3000 };
 // Contrato 0.185.0: el arancel guarda B; el coseguro es el precio del dia (PARTICULAR) menos B.
 const PROPIO = { financiador: 6000, coseguro: 2000 };
 const PARTICULAR = 8000;
-
-/** `$ 12.000,00` sin depender del espacio que pone `Intl` entre el signo y el numero. */
-function pesos(importe: number): RegExp {
-  const numero = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2 }).format(importe);
-  return new RegExp(numero.replace(/\./g, '\\.'));
-}
 
 test.describe('Coberturas y aranceles por oferta contra el backend real', () => {
   test('el arancel propio de la oferta manda en el 360, en coberturas y en la consulta', async ({
@@ -86,32 +79,18 @@ test.describe('Coberturas y aranceles por oferta contra el backend real', () => 
       page.getByRole('region', { name: 'Aranceles del convenio' }).getByRole('row'),
     ).toHaveCount(3);
 
-    // --- 2. Paciente 360: la cobertura vigente, con el afiliado enmascarado ------------------
+    // --- 2. Resumen del paciente: la cobertura en renglones, con el afiliado completo -------
+    // (05/12/2026) El mostrador necesita el número entero para validar con la obra social.
     await navegar(page, `/pacientes/${persona.id}`);
-    const coberturas = page.getByRole('region', { name: 'Coberturas', exact: true });
-    await expect(coberturas.getByText(`${financiador.nombre} — ${plan}`)).toBeVisible();
-    await expect(coberturas.getByText('Principal')).toBeVisible();
-    await expect(coberturas.getByText(/^Afiliado /)).toBeVisible();
-    await expect(coberturas.getByText(/AF-\d/)).toHaveCount(0);
+    const cobertura = page.getByRole('region', { name: 'Cobertura', exact: true });
+    await expect(cobertura.getByText(financiador.nombre, { exact: true })).toBeVisible();
+    await expect(cobertura.getByText(plan, { exact: true })).toBeVisible();
+    await expect(cobertura.getByText(/AF-\d/)).toBeVisible();
 
-    // --- 3. Coberturas del paciente, por oferta ----------------------------------------------
-    await coberturas.getByRole('link', { name: 'Ver coberturas del paciente' }).click();
+    // --- 3. La pestaña Coberturas: sólo lo cargado, sin consultas arriba ---------------------
+    await cobertura.getByRole('link', { name: 'Coberturas' }).click();
     await expect(page).toHaveURL(new RegExp(`/pacientes/${persona.id}/coberturas$`));
-    await page.getByRole('button', { name: 'Consultar por actividad' }).click();
-    const resolucion = page.waitForResponse(
-      (r) =>
-        new URL(r.url()).pathname.endsWith('/cobertura-aplicable') &&
-        new URL(r.url()).searchParams.get('ofertaId') === String(oferta.id),
-    );
-    await page.getByLabel('Actividad', { exact: true }).selectOption({ label: oferta.nombre });
-    expect((await resolucion).status()).toBe(200);
-    await expect(
-      page.getByText(`Sugerencia: atender con cobertura — ${financiador.nombre}`),
-    ).toBeVisible();
-    await expect(page.getByText(/Precio particular del día:/)).toContainText(pesos(PARTICULAR));
-    const aplica = page.locator('.lista-cobertura li').filter({ hasText: financiador.nombre });
-    await expect(aplica).toContainText(pesos(PROPIO.financiador));
-    await expect(aplica).toContainText(pesos(PROPIO.coseguro));
-    await expect(aplica).toContainText('Arancel propio de esta oferta en el convenio');
+    await expect(page.getByRole('heading', { name: 'Para atender hoy' })).toHaveCount(0);
+    await expect(page.getByRole('cell', { name: new RegExp(financiador.nombre) })).toBeVisible();
   });
 });

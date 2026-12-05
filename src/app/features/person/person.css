@@ -253,20 +253,6 @@
   white-space: nowrap;
 }
 
-/* Las dos consultas de coberturas (hoy y por oferta), lado a lado cuando entran. */
-.coberturas-resumen {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: var(--esp-6);
-  /* Las dos tarjetas del mismo alto (25/11/2026). */
-  align-items: stretch;
-  margin-bottom: var(--esp-6);
-}
-
-.coberturas-resumen > .tarjeta {
-  margin: 0;
-}
-
 /*
  * Paneles laterales de la persona (refactor UX/UI del 28/10/2026). Las secciones de los formularios
  * usan el `h3.formulario__seccion` global (UX-14).
