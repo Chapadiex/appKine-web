@@ -21,7 +21,7 @@
 .ia__funciones {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--esp-4);
+  gap: var(--esp-3);
 }
 
 @media (max-width: 47.99rem) {
@@ -42,8 +42,8 @@
     'control estado'
     'control textos';
   align-items: start;
-  gap: var(--esp-2) var(--esp-4);
-  padding: var(--esp-5);
+  gap: var(--esp-1) var(--esp-4);
+  padding: var(--esp-4);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-md);
 }
