@@ -37,9 +37,20 @@ describe('modeloDeCabeceraDePersona', () => {
       'Historia clínica',
       'Documentos',
       'Coberturas',
+      'Pagos',
+    ]);
+    // Coberturas agrupa sus órdenes y Pagos agrupa los pases (05/12/2026): sub-pestañas adentro.
+    expect(m.subpestanas).toEqual([]);
+    const enCoberturas = modeloDeCabeceraDePersona(
+      { personaId: '7', persona: PACIENTE, actual: 'autorizaciones' },
+      con(PERMISO_HC_READ, PERMISO_COBRO_REGISTER, PERMISO_PASE_READ),
+    );
+    expect(enCoberturas.subpestanas?.map((p) => p.etiqueta)).toEqual([
+      'Coberturas',
       'Órdenes y autorizaciones',
-      'Pagos y saldos',
-      'Pases',
+    ]);
+    expect(enCoberturas.pestanas.find((p) => p.etiqueta === 'Coberturas')?.tambien).toEqual([
+      '/pacientes/7/autorizaciones',
     ]);
     expect(m.titulo).toBe('Sintetica, Lucia');
     expect(m.datos).toEqual(['DNI 30111222']);

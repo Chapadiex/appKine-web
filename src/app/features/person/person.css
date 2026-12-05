@@ -872,8 +872,13 @@
 }
 
 .ficha-dato__valor {
+  display: -webkit-box;
   margin: 0;
-  font-size: var(--tipo-lg);
+  overflow: hidden;
+  font-size: var(--tipo-md);
+  line-height: 1.3;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   font-weight: 600;
   color: var(--color-texto);
 }
@@ -890,10 +895,13 @@
 }
 
 .ficha-dato__accion {
-  margin-top: auto;
-  padding-top: var(--esp-2);
   align-self: flex-start;
-  font-size: var(--tipo-sm);
+  margin-top: auto;
+}
+
+/* El botón queda al pie de la tarjeta, con aire respecto de lo de arriba. */
+.ficha-dato > :has(+ .ficha-dato__accion) {
+  margin-bottom: var(--esp-2);
 }
 
 .ficha-omitida {

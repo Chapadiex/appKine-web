@@ -135,19 +135,28 @@ export function modeloDeCabeceraDePersona(
   if (paciente && (actual === 'declarados' || tiene(PERMISO_HC_DECLARAR))) {
     pestanas.push({ etiqueta: 'Datos declarados', ruta: `${rutaFicha}/datos-declarados` });
   }
-  if (padron) {
-    pestanas.push(
-      { etiqueta: 'Documentos', ruta: `${rutaFicha}/documentos` },
-      { etiqueta: 'Coberturas', ruta: `${rutaFicha}/coberturas` },
-      { etiqueta: 'Órdenes y autorizaciones', ruta: `${rutaFicha}/autorizaciones` },
-    );
-  }
+  // Pestañas que agrupan pantallas hermanas (05/12/2026): Coberturas con sus órdenes y
+  // autorizaciones, y Pagos con los pases. Adentro, cada pantalla es una sub-pestaña.
+  const coberturas: Pestana[] = padron
+    ? [
+        { etiqueta: 'Coberturas', ruta: `${rutaFicha}/coberturas` },
+        { etiqueta: 'Órdenes y autorizaciones', ruta: `${rutaFicha}/autorizaciones` },
+      ]
+    : [];
+  const pagos: Pestana[] = [];
   if (actual === 'cuenta-corriente' || tiene(PERMISO_COBRO_REGISTER)) {
-    pestanas.push({ etiqueta: 'Pagos y saldos', ruta: `${rutaFicha}/cuenta-corriente` });
+    pagos.push({ etiqueta: 'Pagos y saldos', ruta: `${rutaFicha}/cuenta-corriente` });
   }
   if (actual === 'pases' || tiene(PERMISO_PASE_READ)) {
-    pestanas.push({ etiqueta: 'Pases', ruta: `${rutaFicha}/pases` });
+    pagos.push({ etiqueta: 'Pases', ruta: `${rutaFicha}/pases` });
   }
+  if (padron) {
+    pestanas.push({ etiqueta: 'Documentos', ruta: `${rutaFicha}/documentos` });
+  }
+  pestanas.push(...agrupar('Coberturas', coberturas), ...agrupar('Pagos', pagos));
+  const subpestanas = [coberturas, pagos].find((grupo) =>
+    grupo.some((p) => p.ruta.endsWith(`/${actual}`)),
+  );
 
   const documento = persona ? documentoDePersona(persona) : (datos.documentoAlternativo ?? null);
   const inactiva = persona?.estado === 'INACTIVO';
@@ -169,8 +178,20 @@ export function modeloDeCabeceraDePersona(
         ]
       : [],
     pestanas,
+    subpestanas: subpestanas ?? [],
     etiquetaPestanas: 'Secciones de la persona',
   };
+}
+
+/**
+ * Un grupo de pantallas como una sola pestaña: va a la primera y queda marcada en todas. Con una
+ * sola pantalla, la pestaña lleva su propio nombre.
+ */
+function agrupar(etiqueta: string, grupo: readonly Pestana[]): Pestana[] {
+  if (grupo.length <= 1) {
+    return [...grupo];
+  }
+  return [{ etiqueta, ruta: grupo[0].ruta, tambien: grupo.slice(1).map((p) => p.ruta) }];
 }
 
 /**

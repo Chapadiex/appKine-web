@@ -29,6 +29,9 @@ export interface ModeloDeCabeceraDeFicha {
 
   readonly pestanas: readonly Pestana[];
 
+  /** Pantallas de la pestaña actual cuando agrupa varias (05/12/2026). */
+  readonly subpestanas?: readonly Pestana[];
+
   readonly etiquetaPestanas: string;
 }
 

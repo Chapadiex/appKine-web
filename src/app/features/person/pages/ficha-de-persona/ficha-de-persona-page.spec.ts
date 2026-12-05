@@ -11,10 +11,7 @@ import { of } from 'rxjs';
 import { FichaDePersonaPage } from './ficha-de-persona-page';
 import { PrecargaDeFicha } from '../../services/precarga-de-ficha';
 import { ResumenDePersonaResponse } from '../../../../api/generated/model/resumen-de-persona-response';
-import {
-  PERMISO_PACIENTE_MANAGE,
-  PERMISO_TURNO_MANAGE,
-} from '../../../../core/models/permisos';
+import { PERMISO_PACIENTE_MANAGE, PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';

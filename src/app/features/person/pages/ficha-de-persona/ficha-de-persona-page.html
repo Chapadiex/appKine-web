@@ -93,26 +93,30 @@
             @if (fila.profesionalNombre) {
               · {{ fila.profesionalNombre }}
             }
+            @if (turnosRestantes() > 0) {
+              · y {{ turnosRestantes() }} más
+            }
           </p>
           <button
             type="button"
-            class="enlace ficha-dato__accion"
+            class="boton boton--secundario boton--chico ficha-dato__accion"
             (click)="verTurno(fila.turno?.id)"
           >
             Ver el turno
           </button>
         } @else if (errorDeProximos()) {
           <p class="ficha-dato__detalle">No pudimos leer los turnos.</p>
-          <button type="button" class="enlace ficha-dato__accion" (click)="cargarProximos()">
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico ficha-dato__accion"
+            (click)="cargarProximos()"
+          >
             Reintentar
           </button>
         } @else if (proximos()) {
           <p class="ficha-dato__vacio">Sin turnos próximos</p>
         } @else {
           <p class="ficha-dato__vacio">Cargando…</p>
-        }
-        @if (turnosRestantes() > 0) {
-          <p class="ficha-dato__detalle">Y {{ turnosRestantes() }} más.</p>
         }
       </section>
     }
@@ -128,7 +132,11 @@
           <p class="ficha-dato__valor">{{ deudaEnPalabras() }}</p>
           <p class="ficha-dato__detalle">Al día</p>
         }
-        <a class="enlace ficha-dato__accion" [routerLink]="rutaCuentaCorriente()">Pagos y saldos</a>
+        <a
+          class="boton boton--secundario boton--chico ficha-dato__accion"
+          [routerLink]="rutaCuentaCorriente()"
+          >Pagos y saldos</a
+        >
       </section>
     }
 
@@ -147,7 +155,11 @@
         } @else {
           <p class="ficha-dato__vacio">Particular, sin obra social</p>
         }
-        <a class="enlace ficha-dato__accion" [routerLink]="rutaCoberturas()">Coberturas</a>
+        <a
+          class="boton boton--secundario boton--chico ficha-dato__accion"
+          [routerLink]="rutaCoberturas()"
+          >Coberturas</a
+        >
       </section>
     }
 
@@ -160,7 +172,10 @@
         <p class="ficha-dato__valor">{{ totalDeAdjuntos() }}</p>
         <p class="ficha-dato__detalle">{{ categoriasEnPalabras() }}</p>
       }
-      <a class="enlace ficha-dato__accion" [routerLink]="rutaDocumentos()">
+      <a
+        class="boton boton--secundario boton--chico ficha-dato__accion"
+        [routerLink]="rutaDocumentos()"
+      >
         {{ totalDeAdjuntos() === 0 ? 'Cargar documentos' : 'Ver documentos' }}
       </a>
     </section>
