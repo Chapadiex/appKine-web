@@ -1,5 +1,5 @@
 import { PersonaResponse } from '../../api/generated/model/persona-response';
-import { migasDePersona, modeloDeCabeceraDePersona } from './cabecera-de-persona';
+import { edadDePersona, migasDePersona, modeloDeCabeceraDePersona } from './cabecera-de-persona';
 import {
   PERMISO_COBRO_REGISTER,
   PERMISO_HC_READ,
@@ -32,7 +32,8 @@ describe('modeloDeCabeceraDePersona', () => {
       con(PERMISO_HC_READ, PERMISO_COBRO_REGISTER, PERMISO_PASE_READ),
     );
     expect(etiquetas(m)).toEqual([
-      'Ficha',
+      'Resumen',
+      'Datos',
       'Historia clínica',
       'Documentos',
       'Coberturas',
@@ -42,7 +43,8 @@ describe('modeloDeCabeceraDePersona', () => {
     ]);
     expect(m.titulo).toBe('Sintetica, Lucia');
     expect(m.datos).toEqual(['DNI 30111222']);
-    expect(m.marcas.map((x) => x.texto)).toEqual(['Activa', 'Paciente']);
+    // Una sola marca: "Activa" es lo normal y no se dice.
+    expect(m.marcas.map((x) => x.texto)).toEqual(['Paciente']);
     // En la ficha el nombre es la pantalla actual de la ruta de navegacion.
     expect(migasDePersona({ personaId: '7', persona: PACIENTE, actual: 'ficha' }, con())).toEqual([
       { etiqueta: 'Pacientes', ruta: '/pacientes' },
@@ -85,7 +87,20 @@ describe('modeloDeCabeceraDePersona', () => {
       con(PERMISO_HC_READ),
     );
     expect(etiquetas(noPaciente)).not.toContain('Historia clínica');
-    expect(noPaciente.marcas[1].texto).toBe('Persona');
+    expect(noPaciente.marcas[0].texto).toBe('Persona');
+  });
+
+  it('la banda suma edad y teléfono cuando están cargados', () => {
+    const persona = {
+      ...PACIENTE,
+      fechaNacimiento: '1990-03-10',
+      telefono: '3515550000',
+    } as PersonaResponse;
+    const m = modeloDeCabeceraDePersona({ personaId: '7', persona, actual: 'ficha' }, con());
+    expect(m.datos[1]).toBe(edadDePersona(persona));
+    expect(m.datos[2]).toBe('3515550000');
+    expect(edadDePersona(persona, new Date(2026, 2, 9))).toBe('35 años');
+    expect(edadDePersona(persona, new Date(2026, 2, 10))).toBe('36 años');
   });
 
   it('fuera del padron y sin paciente:read no ofrece la ficha, ni migas, ni enlace en el nombre', () => {

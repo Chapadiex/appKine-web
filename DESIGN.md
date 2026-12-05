@@ -373,6 +373,23 @@ superficies diferenciadas, activo y seleccionado reconocibles, hover y foco visi
 delimitados. WCAG AA: texto 4,5:1, texto grande 3:1, indicadores de componente 3:1.
 `npm run a11y:contraste` mide los dos temas.
 
+### Fichas de una entidad: una pestaña por tema (05/12/2026)
+
+Rige para la ficha del paciente y para toda ficha de una entidad (sede, colaborador, financiador).
+
+- **Cabecera fija** en todas las pestañas: nombre, los datos de identificación en una línea (documento,
+  edad, teléfono), **una sola marca** de estado ("Activa" es lo normal y no se dice; la baja sí) y una
+  única acción primaria. Lo demás, en el menú "⋯".
+- **Una pestaña por tema.** Nunca se muestran todos los bloques a la vez.
+- **El Resumen** tiene una franja de pendientes arriba (lo que falta cargar o está vencido, cada cosa con
+  su acción) y **cuatro datos como máximo**. Cada dato lleva a su pestaña.
+- **Lo vacío no ocupa una tarjeta:** es una línea con su acción ("Sin documentos · Cargar documentos").
+  Nada de "0 / 0 / Sin movimientos".
+- **Lo omitido por permisos** es una línea que nombra el permiso, no una tarjeta.
+- **La lista** que lleva a las fichas sirve para encontrar: toda la fila abre la ficha (el nombre es el
+  enlace para el teclado), una columna de situación en una sola marca, filtros rápidos con su cantidad
+  y el resto de las acciones en el menú "⋯".
+
 ### Revisión obligatoria antes de dar una pantalla por terminada
 
 1. Alineación y distribución.

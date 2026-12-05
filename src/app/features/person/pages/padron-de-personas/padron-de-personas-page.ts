@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -30,7 +30,7 @@ import {
   PERMISO_TENANT_UPDATE,
 } from '../../../../core/models/permisos';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { PersonaPageResponse } from '../../../../api/generated/model/persona-page-response';
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
@@ -132,6 +132,9 @@ type TipoAccion = 'editar' | 'activar-perfil';
  */
 type FiltroHistoria = 'TODOS' | 'CON_HISTORIA' | 'SIN_HISTORIA';
 
+/** Los filtros rápidos del padrón (05/12/2026). */
+type FiltroRapido = 'TODAS' | 'PACIENTES' | 'CON_HC' | 'SIN_PERFIL';
+
 @Component({
   selector: 'app-padron-de-personas-page',
   imports: [
@@ -198,17 +201,25 @@ export class PadronDePersonasPage {
     return this.permisos.tiene(PERMISO_HC_READ) && this.permisos.tiene(PERMISO_HC_WRITE);
   }
   private readonly permisos = inject(PermissionsStore);
+  private readonly router = inject(Router);
+
+  /** Query param `editar`: abre la edicion de esa persona (lo liga `withComponentInputBinding`). */
+  readonly editar = input<string | undefined>(undefined);
 
   /** El enlace a la suscripción sólo sirve a quien puede cambiar el plan (`tenant:update`). */
   protected puedeCambiarElPlan(): boolean {
     return this.permisos.tiene(PERMISO_TENANT_UPDATE);
   }
 
-  /** Cuantas acciones tiene la fila para quien mira: con tres o mas va el menu "⋯". */
+  /** Cuantas acciones tiene el menu "⋯" de la fila para quien mira; sin ninguna, no aparece. */
   protected cantidadDeAcciones(persona: PersonaResponse): number {
     const puedeEditar = this.permisos.tiene(PERMISO_PACIENTE_MANAGE) && !personaInactiva(persona);
+    const historia =
+      (persona.tieneHistoriaClinica && this.puedeVerHistoria()) ||
+      (persona.esPaciente && !persona.tieneHistoriaClinica && this.puedeAbrirHistoria()) ||
+      (persona.esPaciente && this.puedeDeclarar() && !this.puedeVerHistoria());
     return (
-      1 + // Ver ficha
+      (historia ? 1 : 0) +
       (puedeEditar ? 1 : 0) +
       (puedeEditar && !persona.esPaciente ? 1 : 0) +
       (this.permisos.tiene(PERMISO_COBRO_REGISTER) ? 1 : 0) +
@@ -390,6 +401,30 @@ export class PadronDePersonasPage {
         this.cargar();
       });
     });
+    // "Completar" y "Editar datos" de la ficha llegan con ?editar=<id> (05/12/2026): se abre el
+    // panel de edicion de esa persona y el parametro se saca de la URL.
+    effect(() => {
+      const id = Number(this.editar());
+      if (!id) {
+        return;
+      }
+      untracked(() => {
+        // Si no se puede leer (otra organizacion, dada de baja) no se abre nada: el padron queda igual.
+        this.api
+          .ver(id)
+          .pipe(catchError(() => of(null)))
+          .subscribe((persona) => {
+            if (persona) {
+              this.abrirEdicion(persona);
+            }
+          });
+        this.router.navigate([], {
+          queryParams: { editar: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
+    });
   }
 
   // -------------------------------------------------------------------------------------
@@ -412,6 +447,58 @@ export class PadronDePersonasPage {
     this.filtroTipo.set(valor as TipoDePersona);
     this.pagina.set(0);
     this.cargar();
+  }
+
+  protected readonly filtrosRapidos: readonly { clave: FiltroRapido; etiqueta: string }[] = [
+    { clave: 'TODAS', etiqueta: 'Todas' },
+    { clave: 'PACIENTES', etiqueta: 'Pacientes' },
+    { clave: 'CON_HC', etiqueta: 'Con HC' },
+    { clave: 'SIN_PERFIL', etiqueta: 'No son pacientes' },
+  ];
+
+  /** El filtro rápido que coincide con los filtros elegidos, o `null` si es otra combinación. */
+  protected readonly filtroRapido = computed<FiltroRapido | null>(() => {
+    const tipo = this.filtroTipo();
+    const historia = this.filtroHistoria();
+    if (historia === 'CON_HISTORIA') {
+      return tipo === 'TODAS' ? 'CON_HC' : null;
+    }
+    if (historia !== 'TODOS') {
+      return null;
+    }
+    return tipo === 'TODAS' || tipo === 'PACIENTES' || tipo === 'SIN_PERFIL' ? tipo : null;
+  });
+
+  protected elegirRapido(clave: FiltroRapido): void {
+    this.filtroTipo.set(clave === 'PACIENTES' || clave === 'SIN_PERFIL' ? clave : 'TODAS');
+    this.filtroHistoria.set(clave === 'CON_HC' ? 'CON_HISTORIA' : 'TODOS');
+    this.pagina.set(0);
+    this.cargar();
+  }
+
+  /** Perfil, historia y baja en una sola marca para la columna "Situación". */
+  protected situacionDe(persona: PersonaResponse): { texto: string; tono: string } {
+    if (personaInactiva(persona)) {
+      return { texto: 'Dada de baja', tono: 'revocada' };
+    }
+    if (!persona.esPaciente) {
+      return { texto: 'No es paciente', tono: 'neutra' };
+    }
+    return persona.tieneHistoriaClinica
+      ? { texto: 'Paciente · con HC', tono: 'activa' }
+      : { texto: 'Paciente · sin HC', tono: 'neutra' };
+  }
+
+  /** Toda la fila abre la ficha, salvo que el clic haya sido en un enlace, botón o menú. */
+  protected abrirFicha(persona: PersonaResponse, evento: MouseEvent): void {
+    const destino = evento.target as HTMLElement | null;
+    if (
+      persona.id === undefined ||
+      destino?.closest('a, button, input, select, app-acciones-de-fila')
+    ) {
+      return;
+    }
+    this.router.navigate(['/pacientes', persona.id]);
   }
 
   protected elegirHistoria(valor: string): void {

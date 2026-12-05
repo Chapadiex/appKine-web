@@ -88,6 +88,16 @@ export const routes: Routes = [
     data: { [DATA_PRECARGA_DE_DATOS]: precargarFichaPerezosa },
   },
 
+  // Datos de la persona (05/12/2026): lo administrativo completo, la historia clinica en datos
+  // administrativos y el portal. Salieron del resumen de la ficha, que sólo dice lo que hay que mirar.
+  {
+    path: ':personaId/datos',
+    canActivate: [contextGuard, permissionGuard(PERMISO_PACIENTE_READ)],
+    loadComponent: () =>
+      import('./pages/datos-de-persona/datos-de-persona-page').then((m) => m.DatosDePersonaPage),
+    title: 'AKINE - Datos de la persona',
+  },
+
   // Documentacion administrativa (M25, AKINE-03.02).
   //
   // Pantalla propia y no una seccion de la ficha: subir, reclasificar y dar de baja documentos es

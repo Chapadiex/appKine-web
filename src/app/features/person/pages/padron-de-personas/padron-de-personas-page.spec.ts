@@ -120,9 +120,9 @@ describe('PadronDePersonasPage', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(filas.length).toBe(3);
-    // La columna Tipo lleva icono y rotulo; el texto accesible dice si tiene perfil de paciente.
-    expect((filas[0] as HTMLElement).textContent).toContain('sin perfil de paciente');
-    expect((filas[1] as HTMLElement).textContent).toContain('tiene perfil de paciente');
+    // La columna Situación junta perfil e historia en una sola marca (05/12/2026).
+    expect((filas[0] as HTMLElement).textContent).toContain('No es paciente');
+    expect((filas[1] as HTMLElement).textContent).toContain('Paciente · sin HC');
 
     // "Pendiente" empujaria al operador a activarle un perfil clinico para "terminar" la ficha.
     expect(texto).not.toContain('Pendiente');
@@ -751,7 +751,8 @@ describe('PadronDePersonasPage', () => {
     const enlaces = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a'),
     ) as HTMLAnchorElement[];
-    return enlaces.find((enlace) => enlace.textContent?.trim() === 'Ver ficha') ?? null;
+    // El nombre de la persona es el enlace a la ficha (05/12/2026); toda la fila la abre.
+    return enlaces.find((enlace) => enlace.classList.contains('padron-persona__nombre')) ?? null;
   }
 
   function botonPorTexto(

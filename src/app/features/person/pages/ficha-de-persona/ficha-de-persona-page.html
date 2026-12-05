@@ -22,27 +22,6 @@
   </app-alerta>
 } @else if (persona(); as ficha) {
   <app-cabecera-de-ficha [modelo]="cabecera()">
-    <app-ayuda cabeceraAyuda titulo="Esta ficha no muestra nada clínico">
-      <p>
-        Es administrativa a propósito. El acceso a la historia clínica exige justificarlo y queda
-        auditado: mostrarla al abrir una ficha de mostrador convertiría ese control en un trámite
-        vacío. Lo clínico se consulta desde el módulo clínico, con su permiso.
-      </p>
-    </app-ayuda>
-    <!--
-      El enlace no abre nada clinico: lleva a la pantalla de la historia, que es la que pide el
-      motivo si hace falta. Solo se ofrece a un paciente —una persona sin perfil no tiene historia—
-      y a quien tiene hc:read. El permiso es UX: el backend rechaza igual.
-    -->
-    @if (ficha.esPaciente) {
-      <a
-        class="boton boton--secundario"
-        [routerLink]="rutaHistoriaClinica()"
-        *akinePermiso="permisoHistoria"
-      >
-        Abrir la historia clínica
-      </a>
-    }
     <!--
       Bajas (refactor UX/UI del 28/10/2026): antes eran una seccion al pie de la ficha, con aspecto
       de pantalla de configuracion. Son lo ultimo que alguien viene a hacer, asi que van detras del
@@ -80,245 +59,122 @@
   }
 
   <!--
-    Identidad. Es lo que el mostrador necesita para confirmar que abrio la ficha correcta antes de
-    hacer cualquier otra cosa, asi que va primero, a todo el ancho y sin plegar.
+    Resumen (05/12/2026): sólo lo que hay que mirar. Arriba lo que falta o está vencido; abajo cuatro
+    datos, cada uno con su pestaña. Lo vacío es una línea con su acción, no una tarjeta en cero. Los
+    datos completos, la historia y el portal están en la pestaña "Datos".
   -->
-  <section class="tarjeta ficha-identidad" aria-labelledby="titulo-identidad">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-identidad"><app-icono nombre="perfil" />Datos administrativos</h2>
-      <app-ayuda titulo="Persona y paciente">
-        <p>{{ perfilEnPalabras(ficha) }}</p>
-      </app-ayuda>
-    </div>
-
-    <dl class="datos ficha-datos">
-      <div>
-        <dt><app-icono nombre="documento" />Documento</dt>
-        <dd>{{ documentoEnUnaLinea(ficha) }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="calendario" />Fecha de nacimiento</dt>
-        <dd>{{ fechaEnPalabras(ficha.fechaNacimiento) || 'Sin cargar' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="telefono" />Teléfono</dt>
-        <dd>{{ ficha.telefono || 'Sin cargar' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="correo" />Correo de contacto</dt>
-        <dd>{{ ficha.email || 'Sin cargar' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="exito" />Estado de la ficha</dt>
-        <dd>{{ personaInactiva(ficha) ? 'Dada de baja' : 'Activa' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="pacientes" />Perfil clínico</dt>
-        <dd>{{ ficha.esPaciente ? 'Paciente' : 'Persona' }}</dd>
-      </div>
-      @if (ficha.notas) {
-        <div class="ficha-datos__ancho">
-          <dt>Observaciones administrativas</dt>
-          <dd class="ficha-notas">{{ ficha.notas }}</dd>
-        </div>
-      }
-    </dl>
-  </section>
-
-  <!-- Resumen: tarjetas de un vistazo, cada una con su entrada a la pantalla hermana. -->
-  <div class="ficha-grilla">
-    <!-- Metadatos administrativos de la HC (matriz §32, ADMINISTRATIVO: Limitado). Sin contenido. -->
-    @if (ficha.esPaciente && ficha.id !== undefined) {
-      <div class="ficha-grilla__ancha">
-        <app-datos-administrativos-de-historia [personaId]="ficha.id" />
-      </div>
-    }
-
-    <!-- Secciones que aportaron los modulos que el usuario SI puede ver. -->
-    @for (seccion of secciones(); track seccion.seccion) {
-      <section class="tarjeta" aria-labelledby="titulo-seccion-{{ seccion.seccion }}">
-        <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-          <h2 id="titulo-seccion-{{ seccion.seccion }}">
-            <app-icono [nombre]="iconoDeSeccion(seccion.seccion)" />{{
-              nombreDeSeccion(seccion.seccion)
-            }}
-          </h2>
-          @if (seccion.seccion === seccionCoberturas) {
-            <app-ayuda titulo="Coberturas en la ficha">
-              <p>
-                El número de afiliado se muestra enmascarado; el completo está en Coberturas. Tener
-                una cobertura vigente no dice que aplique a una actividad concreta: eso se consulta
-                en Coberturas, eligiendo la actividad.
-              </p>
-            </app-ayuda>
-          }
-        </div>
-
-        @if (seccion.indicadores?.length) {
-          <dl class="datos ficha-cifras">
-            @for (indicador of seccion.indicadores; track indicador.clave) {
-              <div>
-                <dt>{{ etiquetaDeIndicador(indicador) }}</dt>
-                <dd>{{ valorDeIndicador(indicador) }}</dd>
-              </div>
+  @if (pendientes().length > 0) {
+    <app-alerta tipo="advertencia" titulo="Para completar">
+      <ul class="ficha-pendientes">
+        @for (pendiente of pendientes(); track pendiente.texto) {
+          <li>
+            {{ pendiente.texto }}
+            @if (pendiente.ruta) {
+              ·
+              <a class="enlace" [routerLink]="pendiente.ruta" [queryParams]="pendiente.query">{{
+                pendiente.accion
+              }}</a>
             }
-          </dl>
+          </li>
         }
+      </ul>
+    </app-alerta>
+  }
 
-        @if (seccion.seccion === seccionCoberturas) {
-          <!--
-            Coberturas vigentes hoy (B-5). El historial y el numero de afiliado completo viven en la
-            pantalla de coberturas: aca va lo que el mostrador necesita de un vistazo.
-          -->
-          @if (hitosDe(seccion).length === 0) {
-            <p class="estado ficha-nota">Sin coberturas vigentes: se atiende como particular.</p>
-          } @else {
-            <ul class="lista-cobertura">
-              @for (hito of hitosDe(seccion); track $index) {
-                @let cobertura = coberturaDelResumen(hito);
-                <li>
-                  <b>{{ cobertura.descripcion }}</b>
-                  @if (cobertura.principal) {
-                    <span class="etiqueta">Principal</span>
-                  }
-                  @if (cobertura.afiliado) {
-                    <p class="ayuda ayuda--fija">{{ cobertura.afiliado }}</p>
-                  }
-                  @if (cobertura.vigencia) {
-                    <p class="ayuda ayuda--fija">{{ cobertura.vigencia }}</p>
-                  }
-                  @if (cobertura.credencialVencida) {
-                    <p>
-                      <b>Credencial vencida.</b> No invalida la cobertura: pedí la credencial
-                      renovada antes de presentar la prestación.
-                    </p>
-                  } @else if (cobertura.credencial) {
-                    <p class="ayuda ayuda--fija">{{ cobertura.credencial }}</p>
-                  }
-                </li>
-              }
-            </ul>
-          }
-
-          <p class="ficha-enlace">
-            <a class="enlace" [routerLink]="rutaCoberturas()">Ver coberturas del paciente</a>
+  <div class="ficha-resumen">
+    <!-- Próximo turno. Sin `turno:read` la sección viene omitida y no se pinta. -->
+    @if (!omitida(seccionTurnos) && !sinProximos()) {
+      <section class="ficha-dato" aria-labelledby="titulo-dato-turno">
+        <h2 id="titulo-dato-turno"><app-icono nombre="calendario" />Próximo turno</h2>
+        @if (proximoTurno(); as fila) {
+          <p class="ficha-dato__valor">{{ cuandoEs(fila.turno?.inicio) }}</p>
+          <p class="ficha-dato__detalle">
+            {{ fila.turno?.ofertaNombre }}
+            @if (fila.profesionalNombre) {
+              · {{ fila.profesionalNombre }}
+            }
           </p>
-        } @else if (seccion.seccion === seccionTurnos) {
-          <!-- Turnos: la lista que sirve es la de proximos, con su "Ver"; los hitos la repetian. -->
-        } @else if (hitosDe(seccion).length === 0) {
-          <p class="estado estado--vacio ficha-nota">Sin movimientos registrados.</p>
+          <button
+            type="button"
+            class="enlace ficha-dato__accion"
+            (click)="verTurno(fila.turno?.id)"
+          >
+            Ver el turno
+          </button>
+        } @else if (errorDeProximos()) {
+          <p class="ficha-dato__detalle">No pudimos leer los turnos.</p>
+          <button type="button" class="enlace ficha-dato__accion" (click)="cargarProximos()">
+            Reintentar
+          </button>
+        } @else if (proximos()) {
+          <p class="ficha-dato__vacio">Sin turnos próximos</p>
         } @else {
-          <ul class="lista-hitos">
-            @for (hito of hitosDe(seccion); track $index) {
-              <li>{{ hitoEnPalabras(hito) }}</li>
-            }
-          </ul>
+          <p class="ficha-dato__vacio">Cargando…</p>
         }
-
-        @if (seccion.seccion === seccionTurnos) {
-          @if (proximos(); as lista) {
-            <h3 class="ficha-subtitulo">Próximos turnos</h3>
-            @if ((lista.turnos ?? []).length === 0) {
-              <p class="estado estado--vacio">Sin turnos próximos.</p>
-            } @else {
-              <ul class="lista-hitos" aria-label="Próximos turnos">
-                @for (fila of (lista.turnos ?? []).slice(0, 3); track fila.turno?.id) {
-                  <li class="proximo-turno">
-                    <span>
-                      <b>{{ cuandoEs(fila.turno?.inicio) }}</b>
-                      · {{ fila.turno?.ofertaNombre }}
-                      @if (fila.profesionalNombre) {
-                        · {{ fila.profesionalNombre }}
-                      }
-                    </span>
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      (click)="verTurno(fila.turno?.id)"
-                    >
-                      Ver<span class="visualmente-oculto">
-                        el turno del {{ cuandoEs(fila.turno?.inicio) }}</span
-                      >
-                    </button>
-                  </li>
-                }
-              </ul>
-              @if ((lista.turnos ?? []).length > 3) {
-                <p class="ayuda ayuda--fija">Y {{ (lista.turnos ?? []).length - 3 }} más.</p>
-              }
-            }
-          } @else if (errorDeProximos()) {
-            <h3 class="formulario__seccion">Próximos turnos</h3>
-            <p class="estado">No pudimos leer los próximos turnos.</p>
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              (click)="cargarProximos()"
-            >
-              Reintentar
-            </button>
-          }
+        @if (turnosRestantes() > 0) {
+          <p class="ficha-dato__detalle">Y {{ turnosRestantes() }} más.</p>
         }
       </section>
     }
 
-    <!--
-      Secciones OMITIDAS por permisos. Se muestran como secciones de primera clase, con el mismo
-      peso visual que las que si vinieron: la diferencia entre "no hay datos" y "no podes ver los
-      datos" es lo unico que el usuario no puede deducir solo.
-    -->
-    @for (omitida of omitidas(); track omitida.seccion) {
-      <section
-        class="tarjeta seccion-omitida"
-        aria-labelledby="titulo-omitida-{{ omitida.seccion }}"
-      >
-        <h2 id="titulo-omitida-{{ omitida.seccion }}">
-          {{ nombreDeSeccion(omitida.seccion) }} — sin permiso
-        </h2>
-        <p>{{ omisionEnPalabras(omitida) }}</p>
+    <!-- Saldo. Sin `cobro:register` la sección viene omitida y no se pinta. -->
+    @if (seccion('economia'); as economia) {
+      <section class="ficha-dato" aria-labelledby="titulo-dato-saldo">
+        <h2 id="titulo-dato-saldo"><app-icono nombre="economia" />Saldo</h2>
+        @if (deuda() > 0) {
+          <p class="ficha-dato__valor ficha-dato__valor--alerta">{{ deudaEnPalabras() }}</p>
+          <p class="ficha-dato__detalle">Saldo pendiente</p>
+        } @else {
+          <p class="ficha-dato__valor">{{ deudaEnPalabras() }}</p>
+          <p class="ficha-dato__detalle">Al día</p>
+        }
+        <a class="enlace ficha-dato__accion" [routerLink]="rutaCuentaCorriente()">Pagos y saldos</a>
       </section>
     }
 
-    <ng-container *akinePermiso="permisoManage">
-      <app-acceso-al-portal [personaId]="personaIdNumerico()" />
-    </ng-container>
-
-    <!-- Documentacion. El detalle vive en su propia pantalla; aca va el recuento y la entrada. -->
-    <section class="tarjeta" aria-labelledby="titulo-documentacion">
-      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-        <h2 id="titulo-documentacion">
-          <app-icono nombre="contratacion" />Documentación administrativa
-        </h2>
-        <app-ayuda titulo="Documentación administrativa">
-          <p>
-            Un documento adjunto <b>no reemplaza un dato cargado</b>: la foto de una credencial no
-            carga la cobertura, y el DNI escaneado no completa el documento de la ficha.
+    <!-- Cobertura principal (B-5): el historial y el afiliado completo están en Coberturas. -->
+    @if (seccion(seccionCoberturas); as coberturas) {
+      <section class="ficha-dato" aria-labelledby="titulo-dato-cobertura">
+        <h2 id="titulo-dato-cobertura"><app-icono nombre="contratacion" />Cobertura</h2>
+        @if (coberturaPrincipal(); as cobertura) {
+          <p class="ficha-dato__valor">{{ cobertura.descripcion }}</p>
+          <p class="ficha-dato__detalle">
+            {{ cobertura.afiliado || cobertura.vigencia }}
+            @if (otrasCoberturas() > 0) {
+              · y {{ otrasCoberturas() }} más
+            }
           </p>
-        </app-ayuda>
-      </div>
+        } @else {
+          <p class="ficha-dato__vacio">Particular, sin obra social</p>
+        }
+        <a class="enlace ficha-dato__accion" [routerLink]="rutaCoberturas()">Coberturas</a>
+      </section>
+    }
 
+    <!-- Documentación: el recuento y la entrada; el detalle vive en su pestaña. -->
+    <section class="ficha-dato" aria-labelledby="titulo-dato-documentos">
+      <h2 id="titulo-dato-documentos"><app-icono nombre="documento" />Documentos</h2>
       @if (totalDeAdjuntos() === 0) {
-        <p class="estado estado--vacio">Esta persona no tiene documentos cargados.</p>
+        <p class="ficha-dato__vacio">Sin documentos</p>
       } @else {
-        <dl class="datos ficha-cifras">
-          <div>
-            <dt>Documentos</dt>
-            <dd>{{ totalDeAdjuntos() }}</dd>
-          </div>
-          @for (conteo of adjuntosPorCategoria(); track conteo.categoria) {
-            <div>
-              <dt>{{ nombreDeCategoria(conteo.categoria) }}</dt>
-              <dd>{{ conteo.cantidad }}</dd>
-            </div>
-          }
-        </dl>
+        <p class="ficha-dato__valor">{{ totalDeAdjuntos() }}</p>
+        <p class="ficha-dato__detalle">{{ categoriasEnPalabras() }}</p>
       }
-
-      <p class="ficha-enlace">
-        <a class="enlace" [routerLink]="rutaDocumentos()">Ver y cargar documentos</a>
-      </p>
+      <a class="enlace ficha-dato__accion" [routerLink]="rutaDocumentos()">
+        {{ totalDeAdjuntos() === 0 ? 'Cargar documentos' : 'Ver documentos' }}
+      </a>
     </section>
   </div>
+
+  <!--
+    Secciones OMITIDAS por permisos: una línea, no una tarjeta. La diferencia entre "no hay datos" y
+    "no podés ver los datos" es lo único que el usuario no puede deducir solo.
+  -->
+  @for (omitida of omitidas(); track omitida.seccion) {
+    <p class="ayuda ayuda--fija ficha-omitida">
+      <b>{{ nombreDeSeccion(omitida.seccion) }}:</b> {{ omisionEnPalabras(omitida) }}
+    </p>
+  }
 
   @if (baja(); as tipo) {
     <app-panel-lateral

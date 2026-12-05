@@ -12,7 +12,6 @@ import { FichaDePersonaPage } from './ficha-de-persona-page';
 import { PrecargaDeFicha } from '../../services/precarga-de-ficha';
 import { ResumenDePersonaResponse } from '../../../../api/generated/model/resumen-de-persona-response';
 import {
-  PERMISO_HC_READ,
   PERMISO_PACIENTE_MANAGE,
   PERMISO_TURNO_MANAGE,
 } from '../../../../core/models/permisos';
@@ -171,36 +170,33 @@ describe('FichaDePersonaPage', () => {
 
   it('una sección omitida por permisos dice que falta permiso y nombra cual', async () => {
     const fixture = await montar(RESUMEN_COMPLETO);
-    const contenido = texto(fixture);
+    const omitida =
+      (fixture.nativeElement as HTMLElement).querySelector('.ficha-omitida')?.textContent ?? '';
 
-    expect(contenido).toContain('sin permiso');
-    expect(contenido).toContain('No tenés permiso para ver esta sección');
+    expect(omitida).toContain('Situación económica');
+    expect(omitida).toContain('No tenés permiso para ver esta sección');
     // El codigo del permiso es lo que hace accionable el aviso: sin el, quien administra el centro
     // tiene que adivinar que habilitar.
-    expect(contenido).toContain('cobro:register');
+    expect(omitida).toContain('cobro:register');
+    // Y la tarjeta de saldo no aparece: "al día" mentiría.
+    expect(texto(fixture)).not.toContain('Al día');
   });
 
-  it('una sección vacía dice que se consultó y no hay nada, y NO habla de permisos', async () => {
-    const fixture = await montar(RESUMEN_COMPLETO);
-    const vacia =
-      (fixture.nativeElement as HTMLElement).querySelector(
-        '[aria-labelledby="titulo-seccion-clases"]',
-      )?.textContent ?? '';
+  it('lo vacío es una línea con su acción, no una tarjeta en cero', async () => {
+    const fixture = await montar({
+      ...RESUMEN_COMPLETO,
+      adjuntosTotal: 0,
+      adjuntosPorCategoria: {},
+      secciones: [{ seccion: 'coberturas', indicadores: [], hitos: [] }],
+    });
+    const contenido = texto(fixture);
 
-    // La vacia dice que no hay movimientos, y nada de permisos: si hablara de permisos, la
-    // seccion vacia y la prohibida volverian a leerse igual.
-    expect(vacia).toContain('Sin movimientos registrados');
-    expect(vacia).not.toContain('permiso');
-  });
-
-  it('la sección omitida no se confunde con la vacía: aparecen las dos, cada una con su titulo', async () => {
-    const fixture = await montar(RESUMEN_COMPLETO);
-    const titulos = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h2')).map(
-      (h) => (h.textContent ?? '').trim(),
+    expect(contenido).toContain('Particular, sin obra social');
+    expect(contenido).toContain('Sin documentos');
+    expect(enlaceA(fixture, 'Cargar documentos')?.getAttribute('href')).toBe(
+      `/pacientes/${PERSONA}/documentos`,
     );
-
-    expect(titulos).toContain('Coberturas');
-    expect(titulos).toContain('Situación económica — sin permiso');
+    expect(contenido).not.toContain('Sin movimientos registrados');
   });
 
   it('en la primera carga toma el resumen que la ruta ya pidio, sin volver a la red', async () => {
@@ -224,85 +220,46 @@ describe('FichaDePersonaPage', () => {
 
     expect(tomar).toHaveBeenCalledWith(PERSONA);
     httpMock.expectNone(RESUMEN);
-    expect(texto(fixture)).toContain('Sin movimientos registrados');
+    expect(texto(fixture)).toContain('OSDE — 310');
   });
 
   // -------------------------------------------------------------------------------------
   // 2. Indicadores e hitos
   // -------------------------------------------------------------------------------------
 
-  it('muestra los indicadores con su etiqueta y su valor, y los hitos con su fecha', async () => {
+  it('lo que falta o está vencido va arriba, cada cosa con dónde resolverla', async () => {
     const fixture = await montar({
       ...RESUMEN_COMPLETO,
-      secciones: [
-        ...RESUMEN_COMPLETO.secciones!.filter((s) => s.seccion !== 'clases'),
-        {
-          seccion: 'clases',
-          indicadores: [],
-          hitos: [
-            {
-              seccion: 'clases',
-              tipo: 'ASISTENCIA',
-              ocurrioEn: '2026-09-10T15:00:00Z',
-              titulo: 'Clase de Pilates',
-              estado: 'PRESENTE',
-            },
-          ],
-        },
-      ],
+      persona: { ...PACIENTE, telefono: undefined },
     });
-    const raiz = fixture.nativeElement as HTMLElement;
-    const turnos =
-      raiz.querySelector('[aria-labelledby="titulo-seccion-turnos"]')?.textContent ?? '';
-    const clases =
-      raiz.querySelector('[aria-labelledby="titulo-seccion-clases"]')?.textContent ?? '';
+    const pendientes =
+      (fixture.nativeElement as HTMLElement).querySelector('.ficha-pendientes')?.textContent ?? '';
 
-    expect(turnos).toContain('Turnos futuros');
-    expect(turnos).toContain('3');
-    // Los hitos de turnos no se listan: los repite la lista de proximos turnos, con su "Ver".
-    expect(turnos).not.toContain('CONFIRMADO');
-    expect(clases).toContain('10/09/2026');
-    expect(clases).toContain('Clase de Pilates — PRESENTE');
+    expect(pendientes).toContain('Falta el teléfono');
+    expect(pendientes).toContain('Falta la fecha de nacimiento');
+    expect(pendientes).not.toContain('Falta el documento');
+    // La credencial vencida sale de la cobertura sin campos (estado CREDENCIAL_VENCIDA).
+    expect(pendientes).toContain('Credencial de la obra social vencida');
+    expect(enlaceA(fixture, 'Completar')?.getAttribute('href')).toBe(
+      `/pacientes?editar=${PERSONA}`,
+    );
   });
 
   // -------------------------------------------------------------------------------------
   // 2b. Coberturas vigentes (B-5)
   // -------------------------------------------------------------------------------------
 
-  it('la sección de coberturas muestra financiador, plan, afiliado enmascarado, vigencia y la credencial vencida', async () => {
+  it('la cobertura muestra la principal con su afiliado enmascarado y cuántas más hay', async () => {
     const fixture = await montar(RESUMEN_COMPLETO);
-    const raiz = fixture.nativeElement as HTMLElement;
-    const seccion = raiz.querySelector('[aria-labelledby="titulo-seccion-coberturas"]');
-    const contenido = seccion?.textContent ?? '';
+    const tarjeta = (fixture.nativeElement as HTMLElement).querySelector(
+      '[aria-labelledby="titulo-dato-cobertura"]',
+    );
+    const contenido = tarjeta?.textContent ?? '';
 
-    expect(contenido).toContain('Coberturas vigentes');
-    // Con campos: financiador y plan, afiliado enmascarado y vigencia salen de `cobertura`.
     expect(contenido).toContain('OSDE — 310');
-    expect(contenido).not.toContain('OSDE · 310');
     expect(contenido).toContain('Afiliado ···4567');
-    expect(contenido).toContain('Vigente desde el 01/03/2026 hasta el 31/12/2026 inclusive');
-    expect(contenido).toContain('Credencial vigente hasta el 28/02/2027');
-    expect(contenido).toContain('Principal');
-    // Sin campos se degrada al titulo con las fechas legibles, y la vigencia sale de `ocurrioEn`:
-    // medianoche UTC del 15 de enero es una fecha, no un instante, y no puede leerse como el 14.
-    expect(contenido).toContain('IOSFA · General · Afiliado ··· · sin vencimiento');
-    expect(contenido).toContain('Vigente desde el 15/01/2026');
-    expect(contenido).toContain('Credencial vencida');
-    expect(contenido).not.toContain('CREDENCIAL_VENCIDA');
-    expect(
-      seccion?.querySelector(`a[href="/pacientes/${PERSONA}/coberturas"]`)?.textContent,
-    ).toContain('Ver coberturas del paciente');
-  });
-
-  it('sin coberturas vigentes dice que se atiende como particular, no "sin movimientos"', async () => {
-    const fixture = await montar({
-      ...RESUMEN_COMPLETO,
-      secciones: [{ seccion: 'coberturas', indicadores: [], hitos: [] }],
-    });
-    const contenido = texto(fixture);
-
-    expect(contenido).toContain('Sin coberturas vigentes: se atiende como particular');
-    expect(contenido).not.toContain('Sin movimientos registrados');
+    expect(contenido).toContain('y 1 más');
+    expect(tarjeta?.querySelector(`a[href="/pacientes/${PERSONA}/coberturas"]`)).not.toBeNull();
   });
 
   it('un indicador de dinero se formatea con su moneda y no se suma con ningún otro', async () => {
@@ -323,28 +280,11 @@ describe('FichaDePersonaPage', () => {
 
     // 8500.5 se lee "8.500,50": una columna de plata se lee comparando, y "8500.5" no se compara.
     expect(texto(fixture)).toContain('8.500,50');
-  });
-
-  it('dice explicitamente que no muestra nada clínico', async () => {
-    const fixture = await montar(RESUMEN_COMPLETO);
-
-    // Sin el cartel, quien atiende busca la historia clinica aca y concluye que el sistema no la
-    // tiene.
-    expect(texto(fixture)).toContain('no muestra nada clínico');
-  });
-
-  it('con hc:read ofrece la historia clínica del paciente, sin mostrar nada de ella (D-e)', async () => {
-    const fixture = await montar(RESUMEN_COMPLETO, [PERMISO_PACIENTE_MANAGE, PERMISO_HC_READ]);
-
-    const enlace = enlaceA(fixture, 'Abrir la historia clínica');
-    expect(enlace?.getAttribute('href')).toBe(`/historia-clinica/personas/${PERSONA}`);
-  });
-
-  it('sin hc:read no ofrece la historia: el backend la negaria igual (D-e)', async () => {
-    const fixture = await montar(RESUMEN_COMPLETO);
-
-    expect(enlaceA(fixture, 'Abrir la historia clínica')).toBeNull();
-    expect(texto(fixture)).toContain('no muestra nada clínico');
+    // Con saldo pendiente se dice arriba y se ofrece cobrar.
+    expect(texto(fixture)).toContain('Saldo pendiente');
+    expect(enlaceA(fixture, 'Cobrar')?.getAttribute('href')).toBe(
+      `/pacientes/${PERSONA}/cuenta-corriente`,
+    );
   });
 
   // -------------------------------------------------------------------------------------
@@ -480,7 +420,9 @@ describe('FichaDePersonaPage', () => {
     });
     await estabilizar(fixture);
 
-    const fila = (fixture.nativeElement as HTMLElement).querySelector('.proximo-turno');
+    const fila = (fixture.nativeElement as HTMLElement).querySelector(
+      '[aria-labelledby="titulo-dato-turno"]',
+    );
     expect(fila?.textContent).toContain('Kinesiologia');
     expect(fila?.textContent).toContain('Lopez, Maria');
     // 12:00 UTC son las 09:00 en Cordoba, sea cual sea la zona del navegador.
@@ -497,7 +439,7 @@ describe('FichaDePersonaPage', () => {
     const fixture = await montar(RESUMEN_COMPLETO);
     httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('Sin turnos próximos.');
+    expect(texto(fixture)).toContain('Sin turnos próximos');
 
     TestBed.inject(FlujoDeTurnosStore).notificarCambio();
     fixture.detectChanges();
@@ -510,8 +452,9 @@ describe('FichaDePersonaPage', () => {
       );
     await estabilizar(fixture);
 
-    expect(texto(fixture)).not.toContain('Próximos turnos');
-    expect(texto(fixture)).not.toContain('No pudimos leer los próximos turnos');
+    // Sin permiso la tarjeta no aparece: ni "sin turnos" ni un error inventado.
+    expect(texto(fixture)).not.toContain('Próximo turno');
+    expect(texto(fixture)).not.toContain('No pudimos leer los turnos');
   });
 
   it('si falla la lectura de próximos no dice "sin turnos": lo dice y deja reintentar', async () => {
@@ -521,13 +464,13 @@ describe('FichaDePersonaPage', () => {
       .flush({ status: 500, detail: 'Falló' }, { status: 500, statusText: 'E' });
     await estabilizar(fixture);
 
-    expect(texto(fixture)).toContain('No pudimos leer los próximos turnos.');
-    expect(texto(fixture)).not.toContain('Sin turnos próximos.');
+    expect(texto(fixture)).toContain('No pudimos leer los turnos.');
+    expect(texto(fixture)).not.toContain('Sin turnos próximos');
 
     apretar(fixture, 'Reintentar');
     httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('Sin turnos próximos.');
+    expect(texto(fixture)).toContain('Sin turnos próximos');
   });
 
   it('lo que hace el flujo se ve en el lugar: relee resumen y próximos con la ficha a la vista', async () => {
@@ -538,11 +481,11 @@ describe('FichaDePersonaPage', () => {
     TestBed.inject(FlujoDeTurnosStore).notificarCambio();
     fixture.detectChanges();
     // La ficha sigue a la vista mientras llega la relectura: sin el "Cargando" de la entrada.
-    expect(texto(fixture)).toContain('Turnos futuros');
+    expect(texto(fixture)).toContain('OSDE — 310');
     httpMock.expectOne(RESUMEN).flush(RESUMEN_COMPLETO);
     httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('Turnos futuros');
+    expect(texto(fixture)).toContain('OSDE — 310');
   });
 
   // -------------------------------------------------------------------------------------

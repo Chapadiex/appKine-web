@@ -26,6 +26,7 @@ import {
 /** La pantalla del hub en la que esta el usuario. Esa pestana se ofrece siempre. */
 export type PantallaDePersona =
   | 'ficha'
+  | 'datos'
   | 'historia'
   | 'declarados'
   | 'documentos'
@@ -60,6 +61,7 @@ export interface DatosDeCabeceraDePersona {
 /** Las pantallas del padron: se llega con `paciente:read`, asi que en ellas se ofrece siempre. */
 const PANTALLAS_DEL_PADRON: readonly PantallaDePersona[] = [
   'ficha',
+  'datos',
   'documentos',
   'coberturas',
   'autorizaciones',
@@ -86,6 +88,19 @@ export function documentoDePersona(persona: PersonaResponse): string {
   return `${tipo} ${persona.numeroDocumento}`;
 }
 
+/** "34 años", o `null` sin fecha de nacimiento. Cuenta con el dia de hoy del navegador. */
+export function edadDePersona(persona: PersonaResponse, hoy = new Date()): string | null {
+  const [anio, mes, dia] = (persona.fechaNacimiento ?? '').split('-').map(Number);
+  if (!anio || !mes || !dia) {
+    return null;
+  }
+  let edad = hoy.getFullYear() - anio;
+  if (hoy.getMonth() + 1 < mes || (hoy.getMonth() + 1 === mes && hoy.getDate() < dia)) {
+    edad--;
+  }
+  return edad === 1 ? '1 año' : `${edad} años`;
+}
+
 /** Apellido y nombre, en el orden en que se busca a alguien en un mostrador. */
 export function nombreDePersona(persona: PersonaResponse): string {
   return `${persona.apellido}, ${persona.nombre}`;
@@ -104,7 +119,11 @@ export function modeloDeCabeceraDePersona(
 
   const pestanas: Pestana[] = [];
   if (padron) {
-    pestanas.push({ etiqueta: 'Ficha', ruta: rutaFicha, exacta: true });
+    // Resumen y Datos (05/12/2026): una pestaña por tema; el resumen sólo dice lo que hay que mirar.
+    pestanas.push(
+      { etiqueta: 'Resumen', ruta: rutaFicha, exacta: true },
+      { etiqueta: 'Datos', ruta: `${rutaFicha}/datos` },
+    );
   }
   if (paciente && (actual === 'historia' || tiene(PERMISO_HC_READ))) {
     pestanas.push({
@@ -135,11 +154,18 @@ export function modeloDeCabeceraDePersona(
   return {
     titulo: persona ? nombreDePersona(persona) : datos.nombreAlternativo || 'Ficha de la persona',
     rutaTitulo: padron ? rutaFicha : null,
-    datos: documento ? [documento] : [],
+    datos: [documento, persona ? edadDePersona(persona) : null, persona?.telefono ?? null].filter(
+      (dato): dato is string => !!dato,
+    ),
+    // Una sola marca (05/12/2026): "Activa" es lo normal y no se dice; la baja si.
     marcas: persona
       ? [
-          { texto: inactiva ? 'Dada de baja' : 'Activa', tono: inactiva ? 'revocada' : 'activa' },
-          { texto: persona.esPaciente ? 'Paciente' : 'Persona', tono: 'neutra' },
+          inactiva
+            ? { texto: 'Dada de baja', tono: 'revocada' }
+            : {
+                texto: persona.esPaciente ? 'Paciente' : 'Persona',
+                tono: persona.esPaciente ? 'activa' : 'neutra',
+              },
         ]
       : [],
     pestanas,

@@ -1,0 +1,61 @@
+<app-cabecera-de-ficha [modelo]="cabecera()">
+  @if (persona(); as ficha) {
+    @if (!personaInactiva(ficha)) {
+      <a
+        class="boton boton--secundario"
+        routerLink="/pacientes"
+        [queryParams]="{ editar: ficha.id }"
+        *akinePermiso="permisoManage"
+      >
+        Editar datos
+      </a>
+    }
+  }
+</app-cabecera-de-ficha>
+
+@if (error(); as mensaje) {
+  <app-alerta tipo="error" titulo="No pudimos leer los datos">
+    <p>{{ mensaje }}</p>
+    <p class="alerta__acciones">
+      <button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button>
+    </p>
+  </app-alerta>
+} @else if (persona(); as ficha) {
+  <section class="tarjeta ficha-identidad" aria-labelledby="titulo-datos-persona">
+    <h2 id="titulo-datos-persona"><app-icono nombre="perfil" />Datos administrativos</h2>
+    <dl class="datos ficha-datos">
+      <div>
+        <dt><app-icono nombre="documento" />Documento</dt>
+        <dd>{{ documentoEnUnaLinea(ficha) }}</dd>
+      </div>
+      <div>
+        <dt><app-icono nombre="calendario" />Fecha de nacimiento</dt>
+        <dd>{{ fecha(ficha.fechaNacimiento) || 'Sin cargar' }}</dd>
+      </div>
+      <div>
+        <dt><app-icono nombre="telefono" />Teléfono</dt>
+        <dd>{{ ficha.telefono || 'Sin cargar' }}</dd>
+      </div>
+      <div>
+        <dt><app-icono nombre="correo" />Correo de contacto</dt>
+        <dd>{{ ficha.email || 'Sin cargar' }}</dd>
+      </div>
+      <div class="ficha-datos__ancho">
+        <dt>Observaciones administrativas</dt>
+        <dd class="ficha-notas">{{ ficha.notas || 'Sin observaciones' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (ficha.esPaciente && ficha.id !== undefined) {
+    <div class="ficha-grilla__ancha">
+      <app-datos-administrativos-de-historia [personaId]="ficha.id" />
+    </div>
+  }
+
+  <ng-container *akinePermiso="permisoManage">
+    <app-acceso-al-portal [personaId]="personaIdNumerico()" />
+  </ng-container>
+} @else {
+  <p class="estado estado--cargando">Cargando los datos...</p>
+}

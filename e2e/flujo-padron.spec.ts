@@ -72,7 +72,11 @@ test.describe('Padron de personas contra el backend real', () => {
     await expect(fila.getByText('3515550199')).toBeVisible();
 
     // --- Baja de la ficha desde el 360 ---
-    await fila.getByRole('link', { name: 'Ver ficha' }).click();
+    // Toda la fila abre la ficha; el nombre es el enlace (05/12/2026).
+    await fila
+      .getByRole('link', { name: new RegExp(apellido) })
+      .first()
+      .click();
     await expect(page).toHaveURL(new RegExp(`/pacientes/${personaId}$`));
     // Las bajas van en el menu "⋯" de la cabecera de la ficha y se confirman en un panel lateral.
     await page.getByRole('button', { name: /^Más acciones de / }).click();

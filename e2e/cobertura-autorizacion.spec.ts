@@ -122,7 +122,7 @@ test.describe('Cobertura, orden y autorizacion de un paciente (B-6)', () => {
 
     const filaPersona = page.getByRole('row').filter({ hasText: apellido });
     await expect(filaPersona).toBeVisible();
-    const enlaceFicha = filaPersona.getByRole('link', { name: 'Ver ficha' });
+    const enlaceFicha = filaPersona.getByRole('link', { name: new RegExp(apellido) }).first();
     const personaId = /\/pacientes\/(\d+)/.exec(
       (await enlaceFicha.getAttribute('href')) ?? '',
     )?.[1];
