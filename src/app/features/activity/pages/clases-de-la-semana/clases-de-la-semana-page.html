@@ -199,7 +199,21 @@
         @switch (vistaActual()) {
           @case ('semana') {
             <!-- Siete dias en columnas; con poco ancho, apilados. Cada tarjeta abre la clase. -->
-            <div class="semana-clases">
+            <div class="semana-clases" [style.--horas]="franja().hasta - franja().desde">
+              <!-- Columna de horas de la grilla (04/12/2026); con los dias apilados no se ve. -->
+              <div class="horas-clases" aria-hidden="true">
+                <div class="dia-clases__cabecera horas-clases__cabecera">
+                  <span class="dia-clases__nombre">&nbsp;</span>
+                  <span class="dia-clases__cantidad">&nbsp;</span>
+                </div>
+                <div class="horas-clases__cuerpo">
+                  @for (hora of horasDeLaFranja(); track hora.etiqueta) {
+                    <span class="horas-clases__hora" [style.--arriba]="hora.posicion">{{
+                      hora.etiqueta
+                    }}</span>
+                  }
+                </div>
+              </div>
               @for (dia of dias(); track dia.fecha) {
                 <section
                   class="dia-clases"
@@ -222,12 +236,13 @@
                   } @else {
                     <ul class="dia-clases__lista">
                       @for (clase of dia.clases; track clase.id) {
-                        <li>
+                        <li class="dia-clases__item" [style]="ubicacion(clase)">
                           <a
                             class="clase-tarjeta"
                             [class]="'clase-tarjeta--tono-' + tono(clase)"
                             [class.clase-tarjeta--cancelada]="clase.estado === 'CANCELADA'"
                             [routerLink]="['/clases', clase.id]"
+                            [title]="detalle(clase)"
                           >
                             <span class="clase-tarjeta__nombre">{{ nombreSinDias(clase) }}</span>
                             <span class="clase-tarjeta__dato">
