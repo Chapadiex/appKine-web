@@ -70,6 +70,7 @@ import { CoberturaResponse } from '../../../../api/generated/model/cobertura-res
 import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
 import { CreateCoberturaRequestTipoEnum } from '../../../../api/generated/model/create-cobertura-request';
 import { CoberturasApi } from '../../services/coberturas-api';
+import { fechaEnPalabras } from '../../models/etiquetas-de-ficha';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'activar-perfil';
@@ -372,10 +373,52 @@ export class PadronDePersonasPage {
     financiadorId: [''],
     planId: [''],
     numeroAfiliado: [''],
+    vigenciaDesde: [''],
+    vigenciaHasta: [''],
   });
 
   /** Coberturas activas de la persona en edición; `null` mientras se leen. */
   protected readonly coberturasActuales = signal<readonly CoberturaResponse[] | null>(null);
+
+  /**
+   * La cobertura que se edita en el panel (05/12/2026): la principal, o la primera vigente. Afiliado
+   * y fechas se cambian acá; cambiar de obra social o de plan sigue en Coberturas.
+   */
+  protected readonly coberturaEditable = computed(() => {
+    const lista = this.coberturasActuales() ?? [];
+    return lista.find((c) => c.principal) ?? lista[0] ?? null;
+  });
+  protected readonly otrasCoberturasActuales = computed(() =>
+    (this.coberturasActuales() ?? []).filter((c) => c !== this.coberturaEditable()),
+  );
+  protected readonly formularioCoberturaActual = this.formBuilder.nonNullable.group({
+    numeroAfiliado: [''],
+    vigenciaDesde: [''],
+    vigenciaHasta: [''],
+  });
+
+  /** "Vigente desde el 15/08/2026, hasta el 31/12/2026" o "…, sin fecha de fin". */
+  protected vigenciaEnPalabras(c: CoberturaResponse): string {
+    const zona = this.diaDeLaSede.zona();
+    const desde = c.vigenciaDesde ? `desde el ${fechaEnPalabras(c.vigenciaDesde, zona)}` : '';
+    const hasta = c.vigenciaHasta
+      ? `hasta el ${fechaEnPalabras(c.vigenciaHasta, zona)}`
+      : 'sin fecha de fin';
+    return ['Vigente', desde, hasta]
+      .filter(Boolean)
+      .join(' ')
+      .replace(' hasta', ', hasta')
+      .replace(' sin', ', sin');
+  }
+
+  /** El fin no puede ser anterior al inicio; se avisa en el campo y no se envía. */
+  protected fechasInvertidas(grupo: 'nueva' | 'actual'): boolean {
+    const v =
+      grupo === 'nueva'
+        ? this.formularioCobertura.getRawValue()
+        : this.formularioCoberturaActual.getRawValue();
+    return v.vigenciaDesde !== '' && v.vigenciaHasta !== '' && v.vigenciaHasta < v.vigenciaDesde;
+  }
 
   protected readonly formularioEdicion = this.formBuilder.nonNullable.group(
     {
@@ -706,7 +749,8 @@ export class PadronDePersonasPage {
   }
 
   /** Plan y afiliado elegidos en el bloque de obra social, `null` si no eligió, o si falta el plan. */
-  private coberturaElegida(): { planId: number; afiliado: string } | null | 'falta-plan' {
+  private coberturaElegida():
+    { planId: number; afiliado: string; desde: string; hasta: string } | null | 'falta-plan' {
     const v = this.formularioCobertura.getRawValue();
     if (v.financiadorId === '') {
       return null;
@@ -715,11 +759,20 @@ export class PadronDePersonasPage {
       this.formularioCobertura.controls.planId.markAsTouched();
       return 'falta-plan';
     }
-    return { planId: Number(v.planId), afiliado: v.numeroAfiliado.trim() };
+    if (this.fechasInvertidas('nueva')) {
+      return 'falta-plan';
+    }
+    return {
+      planId: Number(v.planId),
+      afiliado: v.numeroAfiliado.trim(),
+      desde: v.vigenciaDesde || this.diaDeLaSede.hoy(),
+      hasta: v.vigenciaHasta,
+    };
   }
 
   private reiniciarCobertura(): void {
-    this.formularioCobertura.reset();
+    this.formularioCobertura.reset({ vigenciaDesde: this.diaDeLaSede.hoy() });
+    this.formularioCoberturaActual.reset();
     this.planesDelAlta.set([]);
     this.alAbrirCobertura(true);
   }
@@ -731,7 +784,7 @@ export class PadronDePersonasPage {
    */
   private cargarCobertura(
     persona: PersonaResponse,
-    elegida: { planId: number; afiliado: string },
+    elegida: { planId: number; afiliado: string; desde: string; hasta: string },
     activar: boolean,
     origen: 'alta' | 'edicion',
   ): void {
@@ -747,7 +800,8 @@ export class PadronDePersonasPage {
             planId: elegida.planId,
             numeroAfiliado: elegida.afiliado === '' ? undefined : elegida.afiliado,
             principal: true,
-            vigenciaDesde: this.diaDeLaSede.hoy(),
+            vigenciaDesde: elegida.desde,
+            vigenciaHasta: elegida.hasta === '' ? undefined : elegida.hasta,
           }),
         ),
       )
@@ -767,6 +821,32 @@ export class PadronDePersonasPage {
               : 'Los datos se guardaron, pero no la obra social',
             { descripcion: traducirErrorPersona(error).mensaje },
           );
+        },
+      });
+  }
+
+  /** Afiliado y fechas de la cobertura que ya tenía, después de guardar los datos de la persona. */
+  private guardarCoberturaActual(persona: PersonaResponse, cobertura: CoberturaResponse): void {
+    const v = this.formularioCoberturaActual.getRawValue();
+    this.coberturas
+      .editar(persona.id as number, cobertura.id as number, {
+        expectedVersion: cobertura.version ?? 0,
+        numeroAfiliado: v.numeroAfiliado.trim() || undefined,
+        vigenciaDesde: v.vigenciaDesde || undefined,
+        vigenciaHasta: v.vigenciaHasta || undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.altaTerminada();
+          this.avisos.exito('Cambios guardados', {
+            descripcion: `${nombreCompleto(persona)}: datos y obra social actualizados.`,
+          });
+        },
+        error: (error: unknown) => {
+          this.altaTerminada();
+          this.avisos.advertencia('Los datos se guardaron, pero no la obra social', {
+            descripcion: traducirErrorPersona(error).mensaje,
+          });
         },
       });
   }
@@ -843,7 +923,17 @@ export class PadronDePersonasPage {
       this.coberturas
         .listar(id, 'ACTIVA', this.diaDeLaSede.hoy())
         .pipe(catchError(() => of([] as CoberturaResponse[])))
-        .subscribe((lista) => this.coberturasActuales.set(lista));
+        .subscribe((lista) => {
+          this.coberturasActuales.set(lista);
+          const editable = this.coberturaEditable();
+          if (editable) {
+            this.formularioCoberturaActual.reset({
+              numeroAfiliado: editable.numeroAfiliado ?? '',
+              vigenciaDesde: editable.vigenciaDesde ?? '',
+              vigenciaHasta: editable.vigenciaHasta ?? '',
+            });
+          }
+        });
     }
     this.panel.set({ id, tipo: 'editar' });
   }
@@ -883,13 +973,18 @@ export class PadronDePersonasPage {
     this.limpiarAvisos();
 
     const cobertura = (this.coberturasActuales()?.length ?? 0) > 0 ? null : this.coberturaElegida();
-    if (cobertura === 'falta-plan') {
+    if (cobertura === 'falta-plan' || this.fechasInvertidas('actual')) {
       this.enviando.set(false);
       return;
     }
 
     this.api.editar(original.id, cuerpo).subscribe({
       next: (actualizada) => {
+        const editable = this.coberturaEditable();
+        if (editable?.id !== undefined && this.formularioCoberturaActual.dirty) {
+          this.guardarCoberturaActual(actualizada, editable);
+          return;
+        }
         if (cobertura !== null) {
           this.cargarCobertura(actualizada, cobertura, !original.esPaciente, 'edicion');
           return;

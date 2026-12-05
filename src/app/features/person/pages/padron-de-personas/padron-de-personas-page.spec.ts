@@ -466,6 +466,53 @@ describe('PadronDePersonasPage', () => {
     fixture.detectChanges();
   });
 
+  it('la edicion de un paciente cambia afiliado y fechas de su cobertura, sin fin antes del inicio', async () => {
+    const fixture = await montar();
+    (fixture.componentInstance as unknown as { abrirEdicion(p: unknown): void }).abrirEdicion(
+      PACIENTE,
+    );
+    fixture.detectChanges();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === `${PERSONAS}/11/coberturas`)
+      .flush([
+        {
+          id: 5,
+          financiadorNombre: 'OSDE',
+          planNombre: '310',
+          numeroAfiliado: '111',
+          vigenciaDesde: '2026-08-15',
+          principal: true,
+          version: 3,
+        },
+      ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    escribir(fixture, '#edicion-cobertura-hasta', '2026-01-01');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'No puede ser anterior a "Vigente desde"',
+    );
+    enviar(fixture);
+    httpMock.expectNone((r) => r.method === 'PATCH');
+
+    escribir(fixture, '#edicion-cobertura-hasta', '2026-12-31');
+    escribir(fixture, '#edicion-cobertura-afiliado', '222');
+    enviar(fixture);
+    httpMock
+      .expectOne((r) => r.method === 'PATCH' && r.url === `${PERSONAS}/11`)
+      .flush({ ...PACIENTE, version: 3 });
+    const cobertura = httpMock.expectOne((r) => r.url === `${PERSONAS}/11/coberturas/5`);
+    expect(cobertura.request.body).toEqual({
+      expectedVersion: 3,
+      numeroAfiliado: '222',
+      vigenciaDesde: '2026-08-15',
+      vigenciaHasta: '2026-12-31',
+    });
+    cobertura.flush({});
+    httpMock.match(esListado()).forEach((r) => r.flush(PAGINA));
+    await fixture.whenStable();
+  });
+
   it('sin contexto de trabajo ofrece elegirlo, no reintentar', async () => {
     tenantContext.select({
       organizationId: 1,

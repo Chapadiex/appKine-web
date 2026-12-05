@@ -734,25 +734,65 @@
     @if (personaEnPanel(); as persona) {
       @if (coberturasActuales() === null) {
         <p class="estado estado--cargando">Leyendo sus coberturas…</p>
-      } @else if ((coberturasActuales()?.length ?? 0) > 0) {
-        <ul class="alta-cobertura__actuales">
-          @for (c of coberturasActuales(); track c.id) {
-            <li>
-              <b>{{ c.financiadorNombre ?? 'Particular' }}</b>
-              @if (c.planNombre) {
-                · {{ c.planNombre }}
-              }
-              @if (c.numeroAfiliado) {
-                · afiliado {{ c.numeroAfiliado }}
-              }
-              @if (c.principal) {
-                <span class="marca-estado marca-estado--activa">Principal</span>
-              }
-            </li>
+      } @else if (coberturaEditable(); as editable) {
+        <!-- La que tiene se edita acá: afiliado y fechas (05/12/2026). -->
+        <p class="alta-cobertura__nombre">
+          <b>{{ editable.financiadorNombre ?? 'Particular' }}</b>
+          @if (editable.planNombre) {
+            · {{ editable.planNombre }}
           }
-        </ul>
+          @if (editable.principal) {
+            <span class="marca-estado marca-estado--activa">Principal</span>
+          }
+        </p>
+        <div class="alta-cobertura" [formGroup]="formularioCoberturaActual">
+          <div class="campo">
+            <label for="edicion-cobertura-afiliado">Número de afiliado</label>
+            <input
+              id="edicion-cobertura-afiliado"
+              formControlName="numeroAfiliado"
+              autocomplete="off"
+            />
+          </div>
+          <div class="campo">
+            <label for="edicion-cobertura-desde">Vigente desde</label>
+            <input id="edicion-cobertura-desde" type="date" formControlName="vigenciaDesde" />
+          </div>
+          <div class="campo">
+            <label for="edicion-cobertura-hasta">Vigente hasta (opcional)</label>
+            <input
+              id="edicion-cobertura-hasta"
+              type="date"
+              formControlName="vigenciaHasta"
+              [attr.aria-invalid]="fechasInvertidas('actual') ? 'true' : null"
+              aria-describedby="edicion-cobertura-hasta-ayuda"
+            />
+            @if (fechasInvertidas('actual')) {
+              <p class="campo__error" id="edicion-cobertura-hasta-ayuda">
+                No puede ser anterior a "Vigente desde".
+              </p>
+            } @else {
+              <p class="ayuda ayuda--fija" id="edicion-cobertura-hasta-ayuda">
+                Vacío: sin fecha de fin.
+              </p>
+            }
+          </div>
+        </div>
+        @if (otrasCoberturasActuales().length > 0) {
+          <ul class="alta-cobertura__actuales">
+            @for (c of otrasCoberturasActuales(); track c.id) {
+              <li>
+                <b>{{ c.financiadorNombre ?? 'Particular' }}</b>
+                @if (c.planNombre) {
+                  · {{ c.planNombre }}
+                }
+                <span class="alta-cobertura__vigencia">{{ vigenciaEnPalabras(c) }}</span>
+              </li>
+            }
+          </ul>
+        }
         <a class="enlace" [routerLink]="['/pacientes', persona.id, 'coberturas']"
-          >Cambiar sus coberturas</a
+          >Cambiar de obra social o de plan</a
         >
       }
     }
@@ -803,6 +843,29 @@
                 formControlName="numeroAfiliado"
                 autocomplete="off"
               />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-desde">Vigente desde</label>
+              <input id="alta-persona-desde" type="date" formControlName="vigenciaDesde" />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-hasta">Vigente hasta (opcional)</label>
+              <input
+                id="alta-persona-hasta"
+                type="date"
+                formControlName="vigenciaHasta"
+                [attr.aria-invalid]="fechasInvertidas('nueva') ? 'true' : null"
+                aria-describedby="alta-persona-hasta-ayuda"
+              />
+              @if (fechasInvertidas('nueva')) {
+                <p class="campo__error" id="alta-persona-hasta-ayuda">
+                  No puede ser anterior a "Vigente desde".
+                </p>
+              } @else {
+                <p class="ayuda ayuda--fija" id="alta-persona-hasta-ayuda">
+                  Vacío: sin fecha de fin.
+                </p>
+              }
             </div>
           }
         </div>
