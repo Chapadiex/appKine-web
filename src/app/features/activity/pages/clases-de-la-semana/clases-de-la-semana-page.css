@@ -676,9 +676,16 @@ button.mes-dia:focus-visible {
     transform: none;
   }
 
-  /* Una linea por hora, la misma en los siete dias. */
-  .semana-clases .dia-clases__lista,
   .semana-clases .dia-clases__vacio {
+    display: block;
+    margin: 0;
+  }
+
+  /*
+   * Una linea por hora, la misma en los siete dias. No va debajo de "Sin clases": axe no mide texto
+   * sobre un degradado y el contraste quedaria sin veredicto.
+   */
+  .semana-clases .dia-clases__lista {
     display: block;
     margin: 0;
     padding: 0;

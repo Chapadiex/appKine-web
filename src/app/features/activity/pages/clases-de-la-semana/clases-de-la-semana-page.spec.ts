@@ -111,6 +111,50 @@ describe('ClasesDeLaSemanaPage', () => {
     TIMEOUT_AXE,
   );
 
+  it('ubica cada clase en su hora, pone lado a lado las superpuestas y arma el globo', async () => {
+    otorgar(httpMock, PERMISO_CLASE_READ);
+    const fixture = montar();
+    // 18:00–19:00 y 18:30–19:30 de Cordoba el mismo dia: se pisan y van en dos carriles.
+    esperarClases().flush([
+      CLASE,
+      {
+        ...CLASE,
+        id: 71,
+        ofertaNombre: 'Yoga suave',
+        inicio: '2026-10-14T21:30:00Z',
+        fin: '2026-10-14T22:30:00Z',
+        ocupados: 2,
+        espacioNombre: undefined,
+      },
+    ]);
+    await asentar(fixture);
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    // Franja de la semana: de las 18 a las 20, dos horas rotuladas.
+    const horas = [...raiz.querySelectorAll('.horas-clases__hora')].map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(horas).toEqual(['18:00', '19:00']);
+    const items = [...raiz.querySelectorAll<HTMLElement>('.dia-clases__item')];
+    expect(items).toHaveLength(2);
+    expect(items[0]!.style.getPropertyValue('--arriba')).toBe('0');
+    expect(items[0]!.style.getPropertyValue('--alto')).toBe('0.5');
+    expect(items[0]!.style.getPropertyValue('--carriles')).toBe('2');
+    expect(items[1]!.style.getPropertyValue('--carril')).toBe('1');
+    expect(items[1]!.style.getPropertyValue('--arriba')).toBe('0.25');
+
+    const globo = items[0]!.querySelector('a.clase-tarjeta')!;
+    const texto = globo.getAttribute('title') ?? globo.getAttribute('data-globo') ?? '';
+    expect(texto).toContain('Pilates reformer');
+    expect(texto).toContain('18:00 a 19:00');
+    expect(texto).toContain('Profesional: Lic. Diaz');
+    expect(texto).toContain('Lugar: Sala grande');
+    expect(texto).toContain('8 de 8 lugares ocupados (completa)');
+    expect(texto).toContain('Estado: Programada');
+    const otro = items[1]!.querySelector('a.clase-tarjeta')!.getAttribute('title') ?? '';
+    expect(otro).not.toContain('Lugar:');
+  });
+
   it('navega de semana y toma la de la URL', async () => {
     otorgar(httpMock, PERMISO_CLASE_READ);
     const fixture = montar('2026-10-01');
