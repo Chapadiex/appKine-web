@@ -115,7 +115,7 @@ export class ProductosDePackPage {
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_ACTIVIDADES;
   /** Fuera del menu desde el 11/11/2026: se llega desde la oferta que cobra por pack. */
   private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Actividades de la sede', ruta: '/servicios/ofertas' },
+    { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
     { etiqueta: 'Productos de pack y abonos' },
   ]);
 

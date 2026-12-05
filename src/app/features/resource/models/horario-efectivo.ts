@@ -7,7 +7,7 @@ import { HORA_MEDIANOCHE } from '../../../shared/utils/horas-de-pared';
 import {
   RUTA_HORARIOS,
   RUTA_HORARIOS_CALENDARIO,
-  RUTA_HORARIOS_EXCEPCIONES,
+  RUTA_HORARIOS_CAMBIOS,
 } from './rutas-de-horarios';
 import { sumarDias } from './ventana-de-fechas';
 
@@ -115,7 +115,7 @@ export function explicacionDeVacio(
         titulo: nombreDelFeriado(dia),
         detalle:
           'La sede cierra los feriados de su calendario, así que el horario habitual no se ' +
-          'aplica. Si este feriado en particular se atiende, se carga una apertura para ese día.',
+          'aplica.',
         enlace: {
           ruta: RUTA_HORARIOS_CALENDARIO,
           texto: 'Ver los feriados de la sede',
@@ -127,14 +127,12 @@ export function explicacionDeVacio(
       return {
         titulo: 'Cerrado por un cierre cargado.',
         detalle:
-          detalleDelCierre(dia) +
-          ' Un cierre tapa el horario habitual mientras esta vigente; se deshace dandolo de baja.',
+          detalleDelCierre(dia) + ' Un cierre tapa el horario habitual mientras esta vigente.',
         enlace: {
-          ruta: RUTA_HORARIOS_EXCEPCIONES,
-          texto: 'Ver los cierres y las aperturas',
-          // El cierre puede ser de la sede o de esta persona, y el filtro por profesional trae
-          // las DOS poblaciones. Sin `membershipId` el destino muestra solo las de sede y el
-          // cierre que acaba de nombrarse por su numero no esta en la lista.
+          // Sin la pantalla de cierres y aperturas (04/12/2026), el cierre se mira en el
+          // historial de cambios de la agenda de esa persona.
+          ruta: RUTA_HORARIOS_CAMBIOS,
+          texto: 'Ver los cambios de su agenda',
           params: { ...delProfesional(membershipId), ...ventanaDelDia(dia.fecha) },
         },
       };

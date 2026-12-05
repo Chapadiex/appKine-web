@@ -30,12 +30,11 @@ export const ETIQUETA_PESTANAS_DEL_CALENDARIO = 'Secciones del calendario de la 
 
 /**
  * El calendario de la sede (08/11/2026): tres paneles de la misma pantalla —resumen y politica,
- * horario general, feriados— y los cierres y aperturas, que son otra pantalla. Todas cuelgan de
+ * horario general, feriados— (los cierres y aperturas se sacaron el 04/12/2026). Todas cuelgan de
  * `/horarios/calendario`, asi la barra lateral marca una sola entrada.
  */
 export const PESTANAS_DEL_CALENDARIO: readonly Pestana[] = [
   { etiqueta: 'Resumen y política', ruta: RUTAS_HORARIOS.calendario, exacta: true },
   { etiqueta: 'Horario general', ruta: RUTAS_HORARIOS.calendarioHorario },
   { etiqueta: 'Feriados', ruta: RUTAS_HORARIOS.calendarioFeriados },
-  { etiqueta: 'Cierres y aperturas', ruta: RUTAS_HORARIOS.excepciones },
 ];

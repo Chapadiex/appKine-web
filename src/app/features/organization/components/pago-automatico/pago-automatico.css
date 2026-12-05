@@ -32,3 +32,24 @@
   flex-wrap: wrap;
   gap: var(--esp-3);
 }
+
+/* Rotulo y valor en filas (la regla de organization.css no llega al componente). 02/12/2026. */
+.datos-en-filas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-6);
+  margin: var(--esp-4) 0 0;
+}
+
+.datos-en-filas dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.datos-en-filas dd {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

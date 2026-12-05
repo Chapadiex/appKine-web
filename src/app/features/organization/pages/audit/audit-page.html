@@ -13,213 +13,197 @@
       no se pueden combinar.
     </p>
   </app-ayuda>
-  <app-pestanas
-    [pestanas]="pestanasDeOrganizacion()"
-    [etiqueta]="etiquetaDePestanasDeOrganizacion"
-  />
+  <!--
+    El criterio, centrado en la cabecera como las pestañas de las demás pantallas (04/12/2026). Son
+    radios de verdad: teclado y lector de pantalla los tratan como tales.
+  -->
+  <fieldset cabeceraPestanas class="auditoria-criterio">
+    <legend class="visualmente-oculto">Buscar por</legend>
+    <p class="visualmente-oculto" id="auditoria-filtro-ayuda">
+      Se consulta por uno solo de los tres criterios. No se pueden combinar.
+    </p>
+    <div class="opcion-radio">
+      <input
+        id="auditoria-filtro-entidad"
+        type="radio"
+        name="auditoria-filtro"
+        [formControl]="formulario.controls.filtro"
+        value="entidad"
+        aria-describedby="auditoria-filtro-ayuda"
+        (change)="cambiarFiltro()"
+      />
+      <label for="auditoria-filtro-entidad">Historial de una entidad</label>
+    </div>
+    <div class="opcion-radio">
+      <input
+        id="auditoria-filtro-actor"
+        type="radio"
+        name="auditoria-filtro"
+        [formControl]="formulario.controls.filtro"
+        value="actor"
+        (change)="cambiarFiltro()"
+      />
+      <label for="auditoria-filtro-actor">Actividad de una persona</label>
+    </div>
+    <div class="opcion-radio">
+      <input
+        id="auditoria-filtro-ventana"
+        type="radio"
+        name="auditoria-filtro"
+        [formControl]="formulario.controls.filtro"
+        value="ventana"
+        (change)="cambiarFiltro()"
+      />
+      <label for="auditoria-filtro-ventana">Ventana temporal</label>
+    </div>
+  </fieldset>
 </app-cabecera-de-pagina>
 
 <!--
-  Consulta y resultados en una sola tarjeta (UX-14): el criterio arriba, la toolbar con "Refinar",
-  Buscar y el total pegada a la tabla.
+  Como las demás pantallas (04/12/2026): el criterio en la cabecera, la consulta en la barra gris
+  y los resultados en su tarjeta.
 -->
-<section class="tarjeta" aria-labelledby="titulo-consulta">
-  <form [formGroup]="formulario" (ngSubmit)="buscar()" novalidate>
-    <!-- Titulo y criterio en una sola linea (21/11/2026: pantalla mas compacta). -->
-    <div class="auditoria-cabecera">
-      <h2 id="titulo-consulta">Consulta</h2>
-      <!--
-      El criterio es una sola eleccion entre tres: un control segmentado, sin recuadro. La
-      explicacion vive en el "?" de la pantalla; aca queda solo para el lector de pantalla.
-    -->
-      <fieldset class="auditoria-criterio">
-        <legend class="visualmente-oculto">Buscar por</legend>
-        <span class="auditoria-criterio__rotulo" aria-hidden="true">Buscar por</span>
-        <p class="visualmente-oculto" id="auditoria-filtro-ayuda">
-          Se consulta por uno solo de los tres criterios. No se pueden combinar.
-        </p>
-
-        <div class="segmentos">
-          <div class="opcion-radio">
-            <input
-              id="auditoria-filtro-entidad"
-              type="radio"
-              formControlName="filtro"
-              value="entidad"
-              aria-describedby="auditoria-filtro-ayuda"
-              (change)="cambiarFiltro()"
-            />
-            <label for="auditoria-filtro-entidad">Historial de una entidad</label>
-          </div>
-
-          <div class="opcion-radio">
-            <input
-              id="auditoria-filtro-actor"
-              type="radio"
-              formControlName="filtro"
-              value="actor"
-              (change)="cambiarFiltro()"
-            />
-            <label for="auditoria-filtro-actor">Actividad de una persona</label>
-          </div>
-
-          <div class="opcion-radio">
-            <input
-              id="auditoria-filtro-ventana"
-              type="radio"
-              formControlName="filtro"
-              value="ventana"
-              (change)="cambiarFiltro()"
-            />
-            <label for="auditoria-filtro-ventana">Ventana temporal</label>
-          </div>
-        </div>
-      </fieldset>
-    </div>
-
-    <!--
+<form [formGroup]="formulario" (ngSubmit)="buscar()" novalidate>
+  <!--
       Solo se renderizan los campos del filtro elegido. No es un adorno: es lo que hace que
       la combinacion invalida (dos filtros a la vez) no se pueda construir desde la pantalla.
       Campos, refinar y Buscar comparten una fila.
     -->
-    <div class="auditoria-barra">
-      <div class="grilla-campos">
-        @switch (formulario.controls.filtro.value) {
-          @case ('entidad') {
-            <div class="campo campo--4">
-              <label for="auditoria-entityType">Tipo de entidad</label>
-              <input
-                id="auditoria-entityType"
-                type="text"
-                formControlName="entityType"
-                placeholder="Ej.: MEMBERSHIP"
-                aria-describedby="auditoria-entityType-ayuda"
-                [attr.aria-invalid]="mostrarError('entityType')"
-              />
-              <p class="visualmente-oculto" id="auditoria-entityType-ayuda">
-                Por ejemplo: MEMBERSHIP.
-              </p>
-              @if (mostrarError('entityType')) {
-                <p class="campo__error" id="auditoria-entityType-error">
-                  Indica el tipo de entidad.
-                </p>
-              }
-            </div>
-
-            <div class="campo">
-              <label for="auditoria-entityId">Número de la entidad</label>
-              <input
-                id="auditoria-entityId"
-                type="number"
-                min="1"
-                formControlName="entityId"
-                [attr.aria-invalid]="mostrarError('entityId')"
-                [attr.aria-describedby]="
-                  mostrarError('entityId') ? 'auditoria-entityId-error' : null
-                "
-              />
-              @if (mostrarError('entityId')) {
-                <p class="campo__error" id="auditoria-entityId-error">
-                  Indica el número de la entidad.
-                </p>
-              }
-            </div>
-          }
-
-          @case ('actor') {
-            <div class="campo campo--4">
-              <label for="auditoria-actorAccountId">Número de cuenta</label>
-              <input
-                id="auditoria-actorAccountId"
-                type="number"
-                min="1"
-                formControlName="actorAccountId"
-                placeholder="Figura en Colaboradores"
-                aria-describedby="auditoria-actorAccountId-ayuda"
-                [attr.aria-invalid]="mostrarError('actorAccountId')"
-              />
-              <p class="visualmente-oculto" id="auditoria-actorAccountId-ayuda">
-                Es el identificador de cuenta que aparece en el listado de colaboradores.
-              </p>
-              @if (mostrarError('actorAccountId')) {
-                <p class="campo__error" id="auditoria-actorAccountId-error">
-                  Indica la cuenta cuya actividad queres ver.
-                </p>
-              }
-            </div>
-          }
-
-          @case ('ventana') {
-            <div class="campo">
-              <label for="auditoria-desde">Desde</label>
-              <input
-                id="auditoria-desde"
-                type="date"
-                formControlName="desde"
-                [attr.aria-describedby]="
-                  errorVentana() !== null
-                    ? 'auditoria-ventana-ayuda auditoria-ventana-error'
-                    : 'auditoria-ventana-ayuda'
-                "
-                [attr.aria-invalid]="errorVentana() !== null"
-              />
-            </div>
-
-            <div class="campo">
-              <label for="auditoria-hasta">Hasta</label>
-              <input
-                id="auditoria-hasta"
-                type="date"
-                formControlName="hasta"
-                [attr.aria-describedby]="
-                  errorVentana() !== null
-                    ? 'auditoria-ventana-ayuda auditoria-ventana-error'
-                    : 'auditoria-ventana-ayuda'
-                "
-                [attr.aria-invalid]="errorVentana() !== null"
-              />
-            </div>
-
-            <p class="ayuda ayuda--fija grilla-campos__fila" id="auditoria-ventana-ayuda">
-              La ventana no puede superar los 90 días. El día final se incluye entero.
-            </p>
-
-            <div aria-live="polite" class="grilla-campos__fila">
-              @if (errorVentana(); as mensaje) {
-                <p class="campo__error" id="auditoria-ventana-error">{{ mensaje }}</p>
-              }
-            </div>
-          }
-        }
-      </div>
-
-      <app-filtros
-        sinAvanzados
-        [resultados]="estado().tipo === 'listo' ? totalEventos() : null"
-        [unidad]="['hecho', 'hechos']"
-      >
-        <div class="campo" filtro-principal>
-          <label class="visualmente-oculto" for="auditoria-q">Refinar (opcional)</label>
-          <div class="campo-busqueda">
-            <app-icono class="campo-busqueda__icono" nombre="buscar" />
+  <div class="auditoria-barra">
+    <div class="grilla-campos">
+      @switch (formulario.controls.filtro.value) {
+        @case ('entidad') {
+          <div class="campo campo--4">
+            <label for="auditoria-entityType">Tipo de entidad</label>
             <input
-              id="auditoria-q"
-              type="search"
-              autocomplete="off"
-              formControlName="q"
-              placeholder="Refinar por tipo de hecho o de entidad, o un número"
-              aria-describedby="auditoria-q-ayuda"
+              id="auditoria-entityType"
+              type="text"
+              formControlName="entityType"
+              placeholder="Ej.: MEMBERSHIP"
+              aria-describedby="auditoria-entityType-ayuda"
+              [attr.aria-invalid]="mostrarError('entityType')"
+            />
+            <p class="visualmente-oculto" id="auditoria-entityType-ayuda">
+              Por ejemplo: MEMBERSHIP.
+            </p>
+            @if (mostrarError('entityType')) {
+              <p class="campo__error" id="auditoria-entityType-error">Indica el tipo de entidad.</p>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="auditoria-entityId">Número de la entidad</label>
+            <input
+              id="auditoria-entityId"
+              type="number"
+              min="1"
+              formControlName="entityId"
+              [attr.aria-invalid]="mostrarError('entityId')"
+              [attr.aria-describedby]="mostrarError('entityId') ? 'auditoria-entityId-error' : null"
+            />
+            @if (mostrarError('entityId')) {
+              <p class="campo__error" id="auditoria-entityId-error">
+                Indica el número de la entidad.
+              </p>
+            }
+          </div>
+        }
+
+        @case ('actor') {
+          <div class="campo campo--4">
+            <label for="auditoria-actorAccountId">Número de cuenta</label>
+            <input
+              id="auditoria-actorAccountId"
+              type="number"
+              min="1"
+              formControlName="actorAccountId"
+              placeholder="Figura en Colaboradores"
+              aria-describedby="auditoria-actorAccountId-ayuda"
+              [attr.aria-invalid]="mostrarError('actorAccountId')"
+            />
+            <p class="visualmente-oculto" id="auditoria-actorAccountId-ayuda">
+              Es el identificador de cuenta que aparece en el listado de colaboradores.
+            </p>
+            @if (mostrarError('actorAccountId')) {
+              <p class="campo__error" id="auditoria-actorAccountId-error">
+                Indica la cuenta cuya actividad queres ver.
+              </p>
+            }
+          </div>
+        }
+
+        @case ('ventana') {
+          <div class="campo">
+            <label for="auditoria-desde">Desde</label>
+            <input
+              id="auditoria-desde"
+              type="date"
+              formControlName="desde"
+              [attr.aria-describedby]="
+                errorVentana() !== null
+                  ? 'auditoria-ventana-ayuda auditoria-ventana-error'
+                  : 'auditoria-ventana-ayuda'
+              "
+              [attr.aria-invalid]="errorVentana() !== null"
             />
           </div>
-          <p class="visualmente-oculto" id="auditoria-q-ayuda">
-            Parte del tipo de hecho o del tipo de entidad, o un número de entidad o de cuenta.
-          </p>
-        </div>
-        <button filtro-frecuente type="submit" class="boton">Buscar</button>
-      </app-filtros>
-    </div>
-  </form>
 
+          <div class="campo">
+            <label for="auditoria-hasta">Hasta</label>
+            <input
+              id="auditoria-hasta"
+              type="date"
+              formControlName="hasta"
+              [attr.aria-describedby]="
+                errorVentana() !== null
+                  ? 'auditoria-ventana-ayuda auditoria-ventana-error'
+                  : 'auditoria-ventana-ayuda'
+              "
+              [attr.aria-invalid]="errorVentana() !== null"
+            />
+          </div>
+
+          <p class="ayuda ayuda--fija grilla-campos__fila" id="auditoria-ventana-ayuda">
+            La ventana no puede superar los 90 días. El día final se incluye entero.
+          </p>
+
+          <div aria-live="polite" class="grilla-campos__fila">
+            @if (errorVentana(); as mensaje) {
+              <p class="campo__error" id="auditoria-ventana-error">{{ mensaje }}</p>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <app-filtros
+      sinAvanzados
+      [resultados]="estado().tipo === 'listo' ? totalEventos() : null"
+      [unidad]="['hecho', 'hechos']"
+    >
+      <div class="campo" filtro-principal>
+        <label class="visualmente-oculto" for="auditoria-q">Refinar (opcional)</label>
+        <div class="campo-busqueda">
+          <app-icono class="campo-busqueda__icono" nombre="buscar" />
+          <input
+            id="auditoria-q"
+            type="search"
+            autocomplete="off"
+            formControlName="q"
+            placeholder="Refinar por tipo de hecho o de entidad, o un número"
+            aria-describedby="auditoria-q-ayuda"
+          />
+        </div>
+        <p class="visualmente-oculto" id="auditoria-q-ayuda">
+          Parte del tipo de hecho o del tipo de entidad, o un número de entidad o de cuenta.
+        </p>
+      </div>
+      <button filtro-frecuente type="submit" class="boton">Buscar</button>
+    </app-filtros>
+  </div>
+</form>
+
+<section class="tarjeta auditoria-resultados" aria-label="Resultados de la auditoría">
   <div aria-live="polite">
     @switch (estado().tipo) {
       @case ('inicial') {

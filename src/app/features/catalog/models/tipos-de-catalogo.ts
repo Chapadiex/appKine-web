@@ -86,9 +86,12 @@ export function esGlobal(concepto: CatalogoConceptoResponse): boolean {
 /** `aria-label` de las pestanas del catalogo clinico. */
 export const ETIQUETA_PESTANAS_DE_CATALOGO = 'Tipo de catálogo';
 
-/** Una pestana por tipo: cada una es una ruta propia (`/catalogo/:tipo`). */
+/**
+ * Una pestana por tipo: cada una es una ruta propia (`/catalogo/:tipo`). Nomencladores y
+ * Especialidades no van (02/12/2026, pedido del usuario): sus rutas redirigen a Practicas.
+ */
 export const PESTANAS_DE_CATALOGO: readonly Pestana[] = [
-  ...TIPOS_DE_CATALOGO.map((tipo) => ({
+  ...TIPOS_DE_CATALOGO.filter((tipo) => tipo.slug === 'practicas').map((tipo) => ({
     etiqueta: tipo.plural,
     ruta: `/catalogo/${tipo.slug}`,
     exacta: true,

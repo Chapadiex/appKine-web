@@ -88,7 +88,7 @@ interface Candidato {
 export class HabilitacionesDeLaOfertaPage {
   /** Ruta de navegacion de la barra superior (UX-13). */
   private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Actividades de la sede', ruta: '/servicios/ofertas' },
+    { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
     { etiqueta: 'Habilitaciones' },
   ]);
 

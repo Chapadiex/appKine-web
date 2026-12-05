@@ -127,7 +127,9 @@ describe('CatalogoDeFinanciadoresPage', () => {
     expect(panel?.textContent).toContain('El catálogo cambió después de agregarlo');
     botonEn(panel, 'Ver sus planes en el centro')?.click();
 
-    expect(navegar).toHaveBeenCalledWith(['/contratacion', 'financiadores', 77, 'planes']);
+    expect(navegar).toHaveBeenCalledWith(['/contratacion', 'financiadores'], {
+      queryParams: { planes: 77 },
+    });
   });
 
   it('marcar varios y agregarlos juntos: una adopcion por cada uno y un solo aviso', async () => {
@@ -183,36 +185,29 @@ describe('CatalogoDeFinanciadoresPage', () => {
     expect(aviso?.descripcion).toBeTruthy();
   });
 
-  it('buscar manda q y tipo', async () => {
+  it('el buscador filtra en pantalla mientras se escribe, sin pedir de nuevo ni filtro de tipo', async () => {
     const fixture = await montar();
     const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('#catalogo-tipo')).toBeNull();
+    expect(boton(fixture, 'Buscar')).toBeFalsy();
+
     const campo = raiz.querySelector('#catalogo-busqueda') as HTMLInputElement;
-    campo.value = 'osde';
+    campo.value = 'iosfa';
     campo.dispatchEvent(new Event('input'));
-    const tipo = raiz.querySelector('#catalogo-tipo') as HTMLSelectElement;
-    tipo.value = 'PREPAGA';
-    tipo.dispatchEvent(new Event('change'));
-    boton(fixture, 'Buscar')?.click();
-
-    const pedido = httpMock.expectOne((p) => p.url === CATALOGO);
-    expect(pedido.request.params.get('q')).toBe('osde');
-    expect(pedido.request.params.get('tipo')).toBe('PREPAGA');
-    pedido.flush([]);
     await asentar(fixture);
-    expect(textoDe(fixture)).toContain('Ninguna entrada del catálogo coincide');
+    expect(textoDe(fixture)).toContain('IOSFA');
+    expect(textoDe(fixture)).not.toContain('Código OSDE');
 
-    // Vacio con filtros aplicados (UX-14): ofrece limpiarlos y vuelve a pedir el catalogo entero.
-    const raizVacia = fixture.nativeElement as HTMLElement;
-    expect(raizVacia.querySelector('app-estado-vacio')?.textContent).toContain(
+    campo.value = 'nada parecido';
+    campo.dispatchEvent(new Event('input'));
+    await asentar(fixture);
+    expect(raiz.querySelector('app-estado-vacio')?.textContent).toContain(
       'No encontramos financiadores en el catálogo',
     );
     boton(fixture, 'Limpiar filtros')?.click();
-    const entero = httpMock.expectOne((p) => p.url === CATALOGO);
-    expect(entero.request.params.has('q')).toBe(false);
-    expect(entero.request.params.has('tipo')).toBe(false);
-    entero.flush(ENTRADAS);
     await asentar(fixture);
-    expect(raizVacia.querySelector('app-estado-vacio')).toBeNull();
+    expect(raiz.querySelector('app-estado-vacio')).toBeNull();
+    httpMock.expectNone((p) => p.url === CATALOGO);
   });
 
   it('sin entradas y sin filtros dice que el catalogo todavia esta vacio', async () => {

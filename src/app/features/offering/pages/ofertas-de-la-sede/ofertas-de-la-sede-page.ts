@@ -1,8 +1,3 @@
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
-import {
-  ETIQUETA_PESTANAS_DE_SERVICIOS,
-  PESTANAS_DE_SERVICIOS,
-} from '../../models/pestanas-de-offering';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import {
   Component,
@@ -149,7 +144,6 @@ type Heredable = '' | 'true' | 'false';
   imports: [
     Importe,
     CabeceraDePagina,
-    Pestanas,
     AccionesDeFila,
     Alerta,
     FiltrosRapidos,
@@ -171,13 +165,8 @@ type Heredable = '' | 'true' | 'false';
   styleUrl: '../../offering.css',
 })
 export class OfertasDeLaSedePage {
-  protected readonly pestanas = PESTANAS_DE_SERVICIOS;
-  protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_SERVICIOS;
-  /** Fuera del menu desde el 11/11/2026: la ruta de navegacion lleva de vuelta al catalogo. */
-  private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
-    { etiqueta: 'Actividades de la sede' },
-  ]);
+  /** Única pantalla de servicios del centro desde el 02/12/2026: sin pestañas ni catálogo arriba. */
+  private readonly migasDeLaBarra = publicarMigas(() => [{ etiqueta: 'Actividades' }]);
 
   private readonly api = inject(OfferingApi);
   private readonly avisos = inject(AvisosStore);
@@ -849,7 +838,7 @@ export class OfertasDeLaSedePage {
       .subscribe({
         error: () =>
           this.avisos.error('No pudimos asociarle la práctica a la actividad', {
-            descripcion: `Asociá ${practica.nombre} desde el menú de la actividad → Prácticas.`,
+            descripcion: `La actividad quedó creada sin ${practica.nombre}. Editala y guardala de nuevo.`,
           }),
       });
   }

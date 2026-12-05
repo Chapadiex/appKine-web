@@ -1,5 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of } from 'rxjs';
+import { EMPTY, Observable, catchError, expand, map, of, reduce } from 'rxjs';
+
+import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
 
 import { CoberturaFinanciadorResponse } from '../../../api/generated/model/cobertura-financiador-response';
 import { CoberturaPracticaResponse } from '../../../api/generated/model/cobertura-practica-response';
@@ -24,6 +26,14 @@ export interface ConsultaDeCoberturas {
 }
 
 const SEDES_POR_PAGINA = 50;
+const PRACTICAS_POR_PAGINA = 100;
+
+/** Una práctica del catálogo clínico (las precargadas más las propias del centro). */
+export interface PracticaDelCatalogo {
+  readonly id: number;
+  readonly codigo: string;
+  readonly nombre: string;
+}
 
 /**
  * La pantalla Coberturas (REQ aranceles, coberturas y coseguro). <b>Ningún importe se calcula
@@ -34,6 +44,34 @@ const SEDES_POR_PAGINA = 50;
 export class CoberturasApi {
   private readonly api = inject(CoberturasService);
   private readonly organizaciones = inject(OrganizacionesService);
+  private readonly catalogo = inject(CatalogoClinicoService);
+
+  /**
+   * Todas las prácticas activas del catálogo, página por página (el backend acota a 100). Si no
+   * se pueden leer, vacío: la pantalla sigue con las que ya tienen arancel (02/12/2026).
+   */
+  practicasDelCatalogo(): Observable<readonly PracticaDelCatalogo[]> {
+    const pagina = (page: number) =>
+      this.catalogo.searchCatalogo({
+        tipo: 'practicas',
+        estado: 'ACTIVO',
+        page,
+        size: PRACTICAS_POR_PAGINA,
+      });
+    return pagina(0).pipe(
+      expand((r) => ((r.page ?? 0) + 1 < (r.totalPages ?? 0) ? pagina((r.page ?? 0) + 1) : EMPTY)),
+      reduce(
+        (todas, r) => [
+          ...todas,
+          ...(r.content ?? [])
+            .filter((c) => c.id !== undefined)
+            .map((c) => ({ id: c.id as number, codigo: c.codigo ?? '', nombre: c.name ?? '' })),
+        ],
+        [] as PracticaDelCatalogo[],
+      ),
+      catchError(() => of([])),
+    );
+  }
 
   financiadores(): Observable<CoberturaFinanciadorResponse[]> {
     return this.api.listFinanciadoresDeCoberturas();

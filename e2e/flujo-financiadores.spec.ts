@@ -4,47 +4,43 @@ import { fechaLocal, sumarDias } from './support/sembrado';
 
 /**
  * E2E de financiadores y planes (M16, AKINE-03.02) contra el backend REAL, todo por pantalla: alta
- * de una obra social, busqueda en el listado, alta de un plan con copago y autorizacion previa, y la
- * apertura de los precios del plan, que valen para todas las sedes (contrato 0.187.0).
+ * de una obra social, busqueda en el listado y alta de un plan con autorizacion previa. Lo que
+ * paga la obra social se carga en Aranceles y coseguro, no en el plan (04/12/2026).
  *
  * <p>Los demas specs siembran financiador y plan por la API (`crearFinanciador`); este es el que
- * recorre las dos pantallas. Lo que se afirma se relee del servidor: el copago viaja con su moneda
- * y las dos marcas del plan quedan guardadas.
+ * recorre las dos pantallas. Lo que se afirma se relee del servidor: las dos marcas del plan
+ * quedan guardadas.
  */
 
 interface PlanGuardado {
   readonly id: number;
   readonly codigo: string;
   readonly nombre: string;
-  readonly copago?: number;
-  readonly moneda?: string;
   readonly requiereAutorizacion?: boolean;
   readonly requiereCredencial?: boolean;
   readonly vigenciaDesde?: string;
 }
 
 test.describe('Financiadores y planes contra el backend real', () => {
-  test('alta de una obra social, su plan con copago y sus precios, por pantalla', async ({
-    page,
-    api,
-    centro,
-  }) => {
+  test('alta de una obra social y su plan, por pantalla', async ({ page, api, centro }) => {
     const sufijo = nonce();
     const nombre = `Obra Social Pantalla ${sufijo}`;
-    const codigo = `OSP${sufijo}`.slice(0, 20);
 
     await ingresar(page, centro);
     await navegar(page, '/contratacion/financiadores');
-    await expect(page.getByRole('heading', { name: 'Financiadores', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Obras sociales y planes', level: 1 }),
+    ).toBeVisible();
 
     // --- Alta del financiador ---------------------------------------------------------------
-    await page.getByRole('button', { name: 'Dar de alta un financiador' }).click();
-    const formulario = page.getByRole('dialog', { name: 'Nuevo financiador' });
-    await formulario.getByLabel('Código', { exact: true }).fill(codigo);
-    await formulario.getByLabel('Nombre', { exact: true }).fill(nombre);
+    await page.getByRole('button', { name: 'Dar de alta una obra social' }).click();
+    const formulario = page.getByRole('dialog', { name: 'Nueva obra social' });
     await formulario.getByLabel('Tipo', { exact: true }).selectOption({ value: 'OBRA_SOCIAL' });
+    await formulario.getByLabel('Nombre corto', { exact: true }).fill(nombre);
+    // Alta en dos pasos (02/12/2026): la obra social y, opcional, sus planes.
+    await formulario.getByRole('button', { name: 'Siguiente' }).click();
     const alta = respuestaDe(page, 'POST', /\/financiadores$/);
-    await formulario.getByRole('button', { name: 'Dar de alta', exact: true }).click();
+    await formulario.getByRole('button', { name: 'Dar de alta sin planes', exact: true }).click();
     const creada = await alta;
     expect(creada.status(), await creada.text()).toBe(201);
     const { id: financiadorId } = (await creada.json()) as { id: number };
@@ -56,41 +52,31 @@ test.describe('Financiadores y planes contra el backend real', () => {
     const fila = page.getByRole('region', { name: 'Financiadores' }).getByRole('row', {
       name: new RegExp(nombre),
     });
-    await expect(fila).toContainText(`Código ${codigo}`);
     await expect(fila).toContainText('Activo');
     // Patron de listado (UX-14): el conteo en la toolbar y el pie estandar debajo de la tabla.
     await expect(page.locator('.filtros-barra__resultados')).toHaveText('1 financiador');
     await expect(page.locator('.paginacion-pie__resumen')).toHaveText('Mostrando 1–1 de 1');
-    await fila.getByRole('link', { name: 'Planes' }).click();
+    // Los planes se ven y se gestionan desplegando la fila (02/12/2026): no hay pantalla aparte.
+    await fila.getByRole('button', { name: `Ver los planes de ${nombre}` }).click();
+    const planesDeLaFila = page.locator(`#planes-de-${financiadorId}`);
+    await expect(planesDeLaFila).toContainText('Todavía no tiene planes');
 
-    // --- Alta del plan, con copago y autorizacion previa ------------------------------------
-    await expect(
-      page.getByRole('heading', { name: `Planes de ${nombre}`, level: 1 }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Dar de alta un plan' }).click();
-    const formularioDelPlan = page.getByRole('dialog', { name: 'Nuevo plan' });
+    // --- Alta del plan, con autorizacion previa ---------------------------------------------
+    await planesDeLaFila.getByRole('button', { name: 'Agregar planes' }).click();
+    // Alta de varios planes (02/12/2026): el código sale del nombre.
+    const formularioDelPlan = page.getByRole('dialog', { name: 'Nuevos planes' });
     const plan = `Plan 310 ${sufijo}`;
     const desde = sumarDias(fechaLocal(centro.timezone), -1);
-    await formularioDelPlan
-      .getByLabel('Código', { exact: true })
-      .fill(`P310${sufijo}`.slice(0, 20));
-    await formularioDelPlan.getByLabel('Nombre', { exact: true }).fill(plan);
-    await formularioDelPlan.getByLabel('Vigente desde').fill(desde);
-    await formularioDelPlan.getByLabel('Copago (opcional)').fill('1500');
-    await formularioDelPlan.getByLabel('Moneda').fill('ARS');
-    // UX-11: descripcion y requisitos viven en la seccion plegada "Más datos del plan".
-    await formularioDelPlan.locator('summary', { hasText: 'Más datos del plan' }).click();
-    await formularioDelPlan.getByLabel('Requiere autorización previa').check();
+    await formularioDelPlan.getByLabel('Vigentes desde', { exact: true }).fill(desde);
+    await formularioDelPlan.getByLabel('Nombre del plan', { exact: true }).fill(plan);
+    await formularioDelPlan.getByLabel('Autorización', { exact: true }).check();
+    await formularioDelPlan.getByRole('button', { name: 'Agregar', exact: true }).click();
     const altaDelPlan = respuestaDe(page, 'POST', /\/financiadores\/\d+\/planes$/);
     await formularioDelPlan.getByRole('button', { name: 'Dar de alta', exact: true }).click();
     const planCreado = await altaDelPlan;
     expect(planCreado.status(), await planCreado.text()).toBe(201);
-    await expect(
-      page.getByRole('region', { name: 'Planes de cobertura' }).getByRole('row', {
-        name: new RegExp(plan),
-      }),
-    ).toBeVisible();
-    await expect(page.locator('.filtros-barra__resultados')).toHaveText('1 plan');
+    const filaDelPlan = planesDeLaFila.getByRole('row', { name: new RegExp(plan) });
+    await expect(filaDelPlan).toBeVisible();
 
     // --- Lo que guardo el servidor ----------------------------------------------------------
     const planes = await api.exigir<PlanGuardado[] | { content: PlanGuardado[] }>(
@@ -101,32 +87,9 @@ test.describe('Financiadores y planes contra el backend real', () => {
       (p) => p.nombre === plan,
     );
     expect(guardado).toMatchObject({
-      copago: 1500,
-      moneda: 'ARS',
       requiereAutorizacion: true,
       requiereCredencial: false,
       vigenciaDesde: desde,
     });
-
-    // --- Los precios del plan: se abren desde su fila y valen para todas las sedes -------------
-    await navegar(page, `/contratacion/financiadores/${financiadorId}/planes`);
-    const filaDelPlan = page
-      .getByRole('region', { name: 'Planes de cobertura' })
-      .getByRole('row', { name: new RegExp(plan) });
-    const preparacion = respuestaDe(page, 'POST', /\/planes\/\d+\/convenio$/);
-    await filaDelPlan.getByRole('button', { name: 'Precios', exact: true }).click();
-    const preparado = await preparacion;
-    expect(preparado.status(), await preparado.text()).toBe(200);
-    expect(await preparado.json()).toMatchObject({
-      financiadorId,
-      planId: guardado!.id,
-      consultorioId: null,
-      moneda: 'ARS',
-      requiereAutorizacion: true,
-    });
-    await expect(page).toHaveURL(/\/contratacion\/convenios\/\d+\/aranceles$/);
-    await expect(
-      page.getByRole('heading', { name: new RegExp(`^Precios de .*${plan}`), level: 1 }),
-    ).toBeVisible();
   });
 });

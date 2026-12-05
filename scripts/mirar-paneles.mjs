@@ -59,11 +59,4 @@ await pagina.waitForTimeout(400);
 await pagina.screenshot({ path: `${SALIDA}/baja-desktop.png`, fullPage: true });
 console.log(`baja-desktop -> ${JSON.stringify(await medir())}`);
 
-await pagina.goto(`${BASE}/espacios/disponibilidad`, { waitUntil: 'networkidle' });
-await pagina.waitForTimeout(600);
-await pagina.getByRole('button', { name: 'Ver que espacios hay' }).click();
-await pagina.waitForTimeout(700);
-await pagina.screenshot({ path: `${SALIDA}/disponibilidad-resultado.png`, fullPage: true });
-console.log(`disponibilidad-resultado -> ${JSON.stringify(await medir())}`);
-
 await navegador.close();

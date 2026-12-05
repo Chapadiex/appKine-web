@@ -16,6 +16,10 @@ import { Icono } from '../icono/icono';
 export interface OpcionDeSelector {
   readonly valor: string;
   readonly etiqueta: string;
+  /** Texto que tambien encuentra la opcion sin mostrarse (sinonimos, nombres de hijos). */
+  readonly claves?: string;
+  /** Marca la opcion de referencia con color y una nota corta al costado (p. ej. "Base"). */
+  readonly destacada?: string;
 }
 
 /** Opciones bajo un titulo de grupo (una categoria). */
@@ -96,6 +100,7 @@ function normalizar(texto: string): string {
               class="buscador-con-alta__opcion"
               [class.buscador-con-alta__opcion--activa]="indiceDe(opcion) === activa()"
               [class.selector-con-buscador__opcion--elegida]="opcion.valor === valor()"
+              [class.selector-con-buscador__opcion--destacada]="!!opcion.destacada"
               [id]="idLista + '-' + indiceDe(opcion)"
               [attr.aria-selected]="opcion.valor === valor()"
               [attr.data-valor]="opcion.valor"
@@ -105,6 +110,9 @@ function normalizar(texto: string): string {
               (keydown.enter)="elegir(opcion)"
             >
               {{ opcion.etiqueta }}
+              @if (opcion.destacada) {
+                <span class="selector-con-buscador__nota">{{ opcion.destacada }}</span>
+              }
             </li>
           }
         } @empty {
@@ -145,6 +153,7 @@ export class SelectorConBuscador implements ControlValueAccessor {
           (opcion) =>
             buscado === '' ||
             normalizar(opcion.etiqueta).includes(buscado) ||
+            normalizar(opcion.claves ?? '').includes(buscado) ||
             normalizar(grupo.etiqueta).includes(buscado),
         ),
       }))

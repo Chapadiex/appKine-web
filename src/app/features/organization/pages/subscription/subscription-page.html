@@ -5,32 +5,40 @@
 } @else {
   <app-cabecera-de-pagina titulo="Suscripción">
     <app-ayuda titulo="Sobre esta pantalla">
-      <p>Plan contratado, estado de la suscripción y consumo de cada límite.</p>
+      <p>
+        Arriba, tu plan y cómo está pago. Después, cuánto usás de cada tope del plan y qué incluye.
+        Más abajo, las dos formas de pagar y el pedido para cambiar de plan.
+      </p>
     </app-ayuda>
-    <app-pestanas
-      [pestanas]="pestanasDeOrganizacion()"
-      [etiqueta]="etiquetaDePestanasDeOrganizacion"
-    />
+    <!-- Dos pestañas (04/12/2026), en la cabecera como las de las demás pantallas: el plan y su uso
+         por un lado, los pagos y el cambio de plan por otro. -->
+    @if (conPagos()) {
+      <app-pestanas-internas etiqueta="Suscripción" [pestanas]="pestanas" [(activa)]="pestana" />
+    }
   </app-cabecera-de-pagina>
 
-  <!-- Estado y limites lado a lado en escritorio (refactor UX/UI del 28/10/2026). -->
-  <div class="ficha-en-columnas">
-    <section class="tarjeta" aria-labelledby="titulo-suscripcion">
-      <!-- Titulo con el estado a la derecha y la linea debajo, como en las demas tarjetas. -->
-      <div class="tarjeta__cabecera">
-        <h2 id="titulo-suscripcion">Estado y plan</h2>
-        @if (marcaDeEstado(); as marca) {
-          <span [class]="'marca-estado marca-estado--' + marca.tono">{{ marca.texto }}</span>
-        }
-      </div>
-
+  <!--
+    Rediseño del 02/12/2026: un resumen arriba (plan, estado, pago y qué hacer), el aviso si hay
+    un tope pasado, el uso del plan junto a lo que incluye, y los pagos agrupados como dos
+    alternativas. Los topes ya no se repiten en "Qué incluye".
+  -->
+  <div
+    id="panel-plan"
+    class="suscripcion-panel"
+    [attr.role]="conPagos() ? 'tabpanel' : null"
+    [attr.aria-labelledby]="conPagos() ? 'pestana-plan' : null"
+    [hidden]="conPagos() && pestana() !== 'plan'"
+  >
+    <section class="tarjeta suscripcion-resumen" aria-labelledby="titulo-suscripcion">
       <div aria-live="polite">
         @switch (estado().tipo) {
           @case ('cargando') {
+            <h2 id="titulo-suscripcion" class="visualmente-oculto">Tu plan</h2>
             <p class="estado estado--cargando">Cargando la suscripción&hellip;</p>
           }
 
           @case ('sin-contexto') {
+            <h2 id="titulo-suscripcion" class="visualmente-oculto">Tu plan</h2>
             <p class="estado estado--vacio">Todavía no elegiste un contexto de trabajo.</p>
             <p class="ayuda">
               La suscripción pertenece a un centro concreto: primero hay que elegirlo.
@@ -39,9 +47,69 @@
           }
 
           @case ('listo') {
+            <div class="suscripcion-resumen__cuerpo">
+              <div class="suscripcion-resumen__plan">
+                <p class="suscripcion-resumen__rotulo">Tu plan</p>
+                <h2 id="titulo-suscripcion" class="suscripcion-resumen__nombre">
+                  Plan {{ suscripcion()?.planName }}
+                  @if (marcaDeEstado(); as marca) {
+                    <span [class]="'marca-estado marca-estado--' + marca.tono">{{
+                      marca.texto
+                    }}</span>
+                  }
+                </h2>
+
+                <dl class="suscripcion-resumen__datos" aria-label="Vigencia y pago">
+                  <div>
+                    <dt>Desde</dt>
+                    <dd>{{ suscripcion()?.startedAt | date: 'dd/MM/yyyy' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Finaliza</dt>
+                    @if (
+                      estadoSuscripcion() === 'PRUEBA' && contratacion.contratacion()?.pruebaHasta
+                    ) {
+                      <dd>
+                        {{ contratacion.contratacion()?.pruebaHasta | date: 'dd/MM/yyyy' }}
+                        @if (contratacion.diasDePrueba(); as dias) {
+                          <span class="vigencia__resto">
+                            ({{ dias === 1 ? 'queda 1 día' : 'quedan ' + dias + ' días' }})
+                          </span>
+                        }
+                      </dd>
+                    } @else if (estadoSuscripcion() === 'CANCELADA') {
+                      <dd>Terminada</dd>
+                    } @else {
+                      <dd>Sin fecha de fin</dd>
+                    }
+                  </div>
+                  @if (situacionDelPago(); as pago) {
+                    <div>
+                      <dt>Pago</dt>
+                      <dd>{{ pago }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+
+              @if (puedePedirCambio() && estadoSuscripcion() !== 'CANCELADA') {
+                <div class="suscripcion-resumen__acciones">
+                  <button type="button" class="boton" (click)="irA('titulo-pagos')">
+                    Pagar la suscripción
+                  </button>
+                  <button
+                    type="button"
+                    class="boton boton--secundario"
+                    (click)="irA('titulo-cambio-de-plan')"
+                  >
+                    Cambiar de plan
+                  </button>
+                </div>
+              }
+            </div>
+
             @switch (estadoSuscripcion()) {
               @case ('PRUEBA') {
-                <!-- Activa o en prueba vigente: lo dice la marca del titulo; aviso solo si hay problema. -->
                 @if (contratacion.pruebaVencida()) {
                   <div class="banner banner--suspendida" role="alert">
                     <h3>La prueba gratis terminó</h3>
@@ -75,34 +143,10 @@
                 </div>
               }
             }
-
-            <!-- Plan y vigencia en filas rotulo/valor, como Terminos y condiciones (21/11/2026). -->
-            <dl class="datos-en-filas" aria-label="Plan y vigencia">
-              <dt>Plan actual</dt>
-              <dd>{{ suscripcion()?.planName }}</dd>
-
-              <dt>Inicio</dt>
-              <dd>{{ suscripcion()?.startedAt | date: 'dd/MM/yyyy' }}</dd>
-
-              <dt>Finaliza</dt>
-              @if (estadoSuscripcion() === 'PRUEBA' && contratacion.contratacion()?.pruebaHasta) {
-                <dd>
-                  {{ contratacion.contratacion()?.pruebaHasta | date: 'dd/MM/yyyy' }}
-                  @if (contratacion.diasDePrueba(); as dias) {
-                    <span class="vigencia__resto">
-                      ({{ dias === 1 ? 'queda 1 día' : 'quedan ' + dias + ' días' }})
-                    </span>
-                  }
-                </dd>
-              } @else if (estadoSuscripcion() === 'CANCELADA') {
-                <dd>Terminada</dd>
-              } @else {
-                <dd>Sin fecha de fin</dd>
-              }
-            </dl>
           }
 
           @case ('error') {
+            <h2 id="titulo-suscripcion" class="visualmente-oculto">Tu plan</h2>
             <app-alerta tipo="error" titulo="No pudimos leer la suscripción">
               <p>{{ mensajeError() }}</p>
               <p class="alerta__acciones">
@@ -122,88 +166,146 @@
       </div>
     </section>
 
-    <!-- Que incluye el plan, de un vistazo: lo que tiene y lo que no (21/11/2026). -->
-    @if (incluye().length > 0) {
-      <section class="tarjeta" aria-labelledby="titulo-incluye">
-        <div class="tarjeta__cabecera">
-          <h2 id="titulo-incluye">Qué incluye tu plan {{ suscripcion()?.planName }}</h2>
-        </div>
-        <!-- Cada item con su icono: en color si esta incluido, en gris y con su rotulo si no. -->
-        <ul class="plan-incluye">
-          @for (item of incluye(); track item.texto) {
-            <li class="plan-incluye__item" [class.plan-incluye__item--no]="!item.incluido">
-              <span class="plan-incluye__marca" aria-hidden="true">
-                <app-icono [nombre]="item.icono" />
-              </span>
-              <span class="plan-incluye__texto">{{ item.texto }}</span>
-              @if (item.incluido) {
-                <app-icono class="plan-incluye__tilde" nombre="tilde" aria-hidden="true" />
-                <span class="visualmente-oculto">(incluido)</span>
-              } @else {
-                <span class="plan-incluye__no">No incluido</span>
-              }
-            </li>
-          }
-        </ul>
-      </section>
+    <!-- Un tope pasado se dice arriba, con qué pasa y qué hacer, no solo con un número en rojo. -->
+    @if (excedidos().length > 0) {
+      <app-alerta tipo="advertencia" titulo="Superaste un tope de tu plan">
+        <p>
+          Tenés más {{ excedidos().join(' y ') }} de los que permite el plan. Lo que ya está cargado
+          sigue funcionando; solo no vas a poder dar de alta nuevos hasta subir de plan o dar de
+          baja.
+        </p>
+        @if (puedePedirCambio()) {
+          <p class="alerta__acciones">
+            <button
+              type="button"
+              class="boton boton--secundario"
+              (click)="irA('titulo-cambio-de-plan')"
+            >
+              Pedir un cambio de plan
+            </button>
+          </p>
+        }
+      </app-alerta>
     }
 
-    @if (estado().tipo === 'listo') {
-      <section class="tarjeta" aria-labelledby="titulo-limites">
-        <div class="tarjeta__cabecera">
-          <h2 id="titulo-limites">Límites del plan</h2>
-        </div>
+    <div class="ficha-en-columnas">
+      @if (estado().tipo === 'listo') {
+        <section class="tarjeta" aria-labelledby="titulo-limites">
+          <div class="tarjeta__cabecera">
+            <h2 id="titulo-limites">Uso del plan</h2>
+          </div>
 
-        @if (limites().length === 0) {
-          <p class="estado estado--vacio">Este plan no declara límites.</p>
-        } @else {
-          <ul
-            class="limites-lista"
-            aria-label="Consumo actual de cada límite frente al tope del plan"
-          >
-            @for (limite of limites(); track limite.code) {
-              <li class="limite">
-                <div class="limite__cabecera">
-                  <span class="limite__nombre">{{ nombreDelLimite(limite) }}</span>
-                  <span class="limite__valor" [class.excedido]="limite.exceeded">
-                    {{ limite.currentUsage }} de {{ topeDelLimite(limite) }}
+          @if (limites().length === 0) {
+            <p class="estado estado--vacio">Este plan no declara límites.</p>
+          } @else {
+            <ul class="limites-lista" aria-label="Uso actual frente al tope del plan">
+              @for (limite of limites(); track limite.code) {
+                @let situacion = situacionDelLimite(limite);
+                <li class="limite" [class]="'limite--' + situacion">
+                  <div class="limite__cabecera">
+                    <span class="limite__nombre">{{ nombreDelLimite(limite) }}</span>
+                    <span class="limite__valor" [class.excedido]="limite.exceeded">
+                      @if (limite.limitValue === undefined) {
+                        {{ limite.currentUsage }}
+                      } @else {
+                        {{ limite.currentUsage }} de {{ limite.limitValue }}
+                      }
+                    </span>
+                  </div>
+                  @if (porcentajeDeUso(limite); as porcentaje) {
+                    <span class="medidor" aria-hidden="true">
+                      <span class="medidor__barra" [style.width.%]="porcentaje"></span>
+                    </span>
+                  }
+                  <span class="limite__pie">
+                    <span>{{ permiteElPlan(limite) }}</span>
+                    @switch (situacion) {
+                      @case ('excedido') {
+                        <span class="limite__situacion">
+                          <app-icono nombre="advertencia" aria-hidden="true" />Excedido
+                        </span>
+                      }
+                      @case ('completo') {
+                        <span class="limite__situacion">Completo</span>
+                      }
+                    }
                   </span>
-                </div>
-                @if (porcentajeDeUso(limite); as porcentaje) {
-                  <span class="medidor" aria-hidden="true">
-                    <span
-                      class="medidor__barra"
-                      [class.medidor__barra--alto]="porcentaje >= 80"
-                      [style.width.%]="porcentaje"
-                    ></span>
-                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      @if (incluye().length > 0) {
+        <section class="tarjeta" aria-labelledby="titulo-incluye">
+          <div class="tarjeta__cabecera">
+            <h2 id="titulo-incluye">Qué incluye</h2>
+          </div>
+          <!-- Cada item con su icono: en color si esta incluido, en gris y con su rotulo si no. -->
+          <ul class="plan-incluye">
+            @for (item of incluye(); track item.texto) {
+              <li class="plan-incluye__item" [class.plan-incluye__item--no]="!item.incluido">
+                <span class="plan-incluye__marca" aria-hidden="true">
+                  <app-icono [nombre]="item.icono" />
+                </span>
+                <span class="plan-incluye__texto">{{ item.texto }}</span>
+                @if (item.incluido) {
+                  <app-icono class="plan-incluye__tilde" nombre="tilde" aria-hidden="true" />
+                  <span class="visualmente-oculto">(incluido)</span>
+                } @else {
+                  <span class="plan-incluye__no">No incluido</span>
                 }
               </li>
             }
           </ul>
+        </section>
+      }
+    </div>
+  </div>
 
+  @if (conPagos() && orgId(); as org) {
+    <div
+      id="panel-pagos"
+      class="suscripcion-panel"
+      role="tabpanel"
+      aria-labelledby="pestana-pagos"
+      [hidden]="pestana() !== 'pagos'"
+    >
+      <section class="suscripcion-seccion" aria-labelledby="titulo-pagos">
+        <div class="suscripcion-seccion__cabecera">
+          <h2 id="titulo-pagos" class="visualmente-oculto" tabindex="-1">Pagos</h2>
           <p class="ayuda">
-            Un límite excedido no borra nada: lo que ya existe sigue operativo y solo se rechazan
-            las altas nuevas.
+            Elegí una de las dos formas: que Mercado Pago cobre solo todos los meses, o pagar por
+            adelantado los meses que quieras.
           </p>
-        }
+        </div>
+        <app-pago-de-suscripcion [orgId]="org" />
       </section>
-    }
+    </div>
 
-    <!-- Pagar con Mercado Pago (27/11/2026): lo ve quien administra el centro; apagado, no se muestra. -->
-    @if (estado().tipo === 'listo' && puedePedirCambio() && orgId(); as org) {
-      <app-pago-de-suscripcion [orgId]="org" />
-    }
+    <!-- Cambio de plan y términos, en su propia pestaña (04/12/2026): así cada una entra sin scroll. -->
+    <div
+      id="panel-cambio"
+      class="suscripcion-panel"
+      role="tabpanel"
+      aria-labelledby="pestana-cambio"
+      [hidden]="pestana() !== 'cambio'"
+    >
+      <div class="ficha-en-columnas">
+        <app-pedido-de-cambio-de-plan [orgId]="org" [catalogo]="catalogo()" [usos]="limites()" />
+        <ng-container *ngTemplateOutlet="terminosTpl" />
+      </div>
+    </div>
+  } @else {
+    <div class="ficha-en-columnas">
+      <ng-container *ngTemplateOutlet="terminosTpl" />
+    </div>
+  }
 
-    <!-- Pedir subir o bajar de plan; la plataforma lo aprueba o lo rechaza (25/11/2026). -->
-    @if (estado().tipo === 'listo' && puedePedirCambio() && orgId(); as org) {
-      <app-pedido-de-cambio-de-plan [orgId]="org" [catalogo]="catalogo()" [usos]="limites()" />
-    }
-
-    <!-- Terminos y condiciones de la cuenta: aceptados, cuando, y para releerlos (21/11/2026). -->
+  <ng-template #terminosTpl>
     @if (terminos(); as t) {
       <section class="tarjeta terminos-cuenta" aria-labelledby="titulo-terminos">
-        <!-- Titulo con el estado a la derecha; los datos en filas rotulo/valor (21/11/2026). -->
         <div class="tarjeta__cabecera">
           <h2 id="titulo-terminos">Términos y condiciones</h2>
           @if (t.pendiente) {
@@ -245,5 +347,5 @@
         </p>
       </section>
     }
-  </div>
+  </ng-template>
 }

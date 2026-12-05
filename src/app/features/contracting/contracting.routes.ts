@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { contextGuard } from '../../core/guards/context.guard';
 import { permissionGuard } from '../../core/guards/permission.guard';
-import { PERMISO_CONVENIO_READ } from '../../core/models/permisos';
+import { PERMISO_CONVENIO_MANAGE, PERMISO_CONVENIO_READ } from '../../core/models/permisos';
 
 /**
  * Rutas de la feature `contracting` (M15 y M16, etapas AKINE-03.03 y AKINE-03.05).
@@ -33,8 +33,8 @@ import { PERMISO_CONVENIO_READ } from '../../core/models/permisos';
  *
  * <h2>Por que las jerarquias cuelgan de su padre y no son rutas sueltas</h2>
  *
- * <p>`financiadores/:financiadorId/planes` y `convenios/:convenioId/aranceles` siguen el
- * precedente de `ofertas/:ofertaId/habilitaciones`: un plan no existe sin su financiador y un
+ * <p>`convenios/:convenioId/aranceles` sigue el
+ * precedente de `ofertas/:ofertaId/habilitaciones`: un
  * arancel no existe sin su convenio —la vigencia del arancel tiene que estar contenida en la del
  * convenio—, asi que la URL tiene que poder compartirse con el padre puesto. Una pantalla de
  * "planes" suelta obligaria a elegir el financiador de nuevo en cada visita.
@@ -54,7 +54,7 @@ export const routes: Routes = [
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () =>
       import('./pages/financiadores/financiadores-page').then((m) => m.FinanciadoresPage),
-    title: 'AKINE - Financiadores',
+    title: 'AKINE - Obras sociales y planes',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
@@ -75,17 +75,29 @@ export const routes: Routes = [
     path: 'coberturas',
     canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
     loadComponent: () => import('./pages/coberturas/coberturas-page').then((m) => m.CoberturasPage),
-    title: 'AKINE - Coberturas',
+    title: 'AKINE - Aranceles y coseguro',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
-    path: 'financiadores/:financiadorId/planes',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
+    // Aranceles en lote (02/12/2026): todas las prácticas del catálogo con su arancel.
+    path: 'coberturas/aranceles',
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_MANAGE)],
     loadComponent: () =>
-      import('./pages/planes-del-financiador/planes-del-financiador-page').then(
-        (m) => m.PlanesDelFinanciadorPage,
+      import('./pages/carga-de-aranceles/carga-de-aranceles-page').then(
+        (m) => m.CargaDeArancelesPage,
       ),
-    title: 'AKINE - Planes de cobertura',
+    title: 'AKINE - Cargar aranceles',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
+    // Carga masiva (02/12/2026): una obra social, sus planes y varias prácticas de una vez.
+    path: 'coberturas/carga-masiva',
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_MANAGE)],
+    loadComponent: () =>
+      import('./pages/carga-masiva-de-coberturas/carga-masiva-de-coberturas-page').then(
+        (m) => m.CargaMasivaDeCoberturasPage,
+      ),
+    title: 'AKINE - Carga masiva de coberturas',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {

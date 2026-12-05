@@ -147,9 +147,9 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
       {
         titulo: 'Si no está, a mano',
         texto:
-          '«Dar de alta un financiador» la carga con su nombre; después le agregás los planes.',
+          '«Dar de alta una obra social» la carga con su nombre; después le agregás los planes.',
         ruta: '/contratacion/financiadores',
-        objetivo: { texto: 'Dar de alta un financiador' },
+        objetivo: { texto: 'Dar de alta una obra social' },
       },
       {
         titulo: 'Precios del plan',
@@ -157,9 +157,9 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
           'En cada plan cargás cuánto paga por cada actividad, para todas las sedes, y si querés un tope de sesiones por mes. El paciente paga la diferencia.',
       },
       {
-        titulo: 'O por reglas, en Coberturas',
+        titulo: 'O por reglas, en Aranceles y coseguro',
         texto:
-          'En Coberturas cargás el arancel de cada práctica y qué paga cada obra social (todo, un porcentaje o un monto). El coseguro del paciente sale solo.',
+          'En Aranceles y coseguro cargás el arancel de cada práctica y qué paga cada obra social (todo, un porcentaje o un monto). El coseguro del paciente sale solo.',
         ruta: '/contratacion/coberturas',
         objetivo: { selector: 'app-cabecera-de-pagina' },
       },

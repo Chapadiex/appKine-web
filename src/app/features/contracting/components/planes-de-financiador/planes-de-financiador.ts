@@ -1,0 +1,420 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
+
+import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
+import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
+import { UpdatePlanCoberturaRequest } from '../../../../api/generated/model/update-plan-cobertura-request';
+import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
+import { AvisosStore } from '../../../../core/services/avisos.store';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
+import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
+import { Icono } from '../../../../shared/components/icono/icono';
+import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
+import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
+import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
+import { textoRequerido } from '../../../../shared/validators/texto-requerido';
+import {
+  CausaContracting,
+  hayQueRecargar,
+  traducirErrorContracting,
+} from '../../models/contracting-errors';
+import { SituacionDeVigencia, situacionDeVigencia } from '../../models/vigencia-de-contracting';
+import { tipoDeAlertaContracting } from '../../pages/feedback-de-contracting';
+import { ContractingApi } from '../../services/contracting-api';
+import { CamposDelPlan } from '../campos-del-plan/campos-del-plan';
+import { CargaDePlanes } from '../carga-de-planes/carga-de-planes';
+
+/** Operación abierta sobre un plan. Una a la vez. */
+type TipoAccion = 'editar' | 'baja';
+
+/**
+ * Los planes de un financiador, dentro de su fila desplegada en Obras sociales (02/12/2026).
+ *
+ * <p>Reemplaza a la pantalla aparte de Planes: la tabla de planes, "Agregar planes" (varios a la
+ * vez, con `app-carga-de-planes`), y por plan Editar y Dar de baja en paneles laterales.
+ *
+ * <p><b>Cerrar la vigencia no es dar de baja.</b> Cerrar la vigencia es ponerle fecha de fin desde
+ * Editar (el PUT): el plan queda activo y consultable. Dar de baja (el DELETE) exige motivo y no
+ * tiene vuelta atrás. `vigenciaHasta` es inclusiva. Un financiador dado de baja no admite planes
+ * nuevos, pero sus planes se siguen editando.
+ */
+@Component({
+  selector: 'app-planes-de-financiador',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AccionesDeFila,
+    Alerta,
+    CamposDelPlan,
+    CargaDePlanes,
+    ConfirmacionConMotivo,
+    Icono,
+    PanelLateral,
+    PermisoDirective,
+    ReactiveFormsModule,
+  ],
+  templateUrl: './planes-de-financiador.html',
+  styleUrl: '../../contracting.css',
+})
+export class PlanesDeFinanciador {
+  readonly financiador = input.required<FinanciadorResponse>();
+
+  private readonly api = inject(ContractingApi);
+  private readonly avisos = inject(AvisosStore);
+  private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly injector = inject(Injector);
+
+  protected readonly permisoManage = PERMISO_CONVENIO_MANAGE;
+
+  protected readonly estado = signal<EstadoDeListado<readonly PlanCoberturaResponse[]>>({
+    tipo: 'cargando',
+  });
+  protected readonly planes = computed<readonly PlanCoberturaResponse[]>(() => {
+    const actual = this.estado();
+    return actual.tipo === 'listo' ? actual.pagina : [];
+  });
+
+  protected readonly financiadorInactivo = computed(() => this.financiador().estado === 'INACTIVO');
+
+  protected readonly altaAbierta = signal(false);
+  protected readonly panel = signal<{ readonly id: number; readonly tipo: TipoAccion } | null>(
+    null,
+  );
+  protected readonly planEnPanel = computed(() => {
+    const panel = this.panel();
+    return panel === null ? null : (this.planes().find((plan) => plan.id === panel.id) ?? null);
+  });
+  private readonly original = signal<PlanCoberturaResponse | null>(null);
+
+  protected readonly enviando = signal(false);
+  protected readonly errorAccion = signal<string | null>(null);
+  protected readonly causaAccion = signal<CausaContracting | null>(null);
+  protected readonly intentos = signal(0);
+  protected readonly hayQueRecargar = computed(() => hayQueRecargar(this.causaAccion()));
+  protected readonly tipoDeAlerta = computed(() => tipoDeAlertaContracting(this.causaAccion()));
+
+  private readonly carga = viewChild(CargaDePlanes);
+  protected readonly textoDelAlta = computed(() => {
+    const cuantos = this.carga()?.cantidad() ?? 0;
+    return cuantos <= 1 ? 'Dar de alta' : `Dar de alta ${cuantos} planes`;
+  });
+
+  /** Sin `codigo`: es inmutable. */
+  protected readonly formularioEdicion = this.formBuilder.nonNullable.group({
+    nombre: ['', [textoRequerido]],
+    descripcion: [''],
+    vigenciaDesde: [''],
+    vigenciaHasta: [''],
+    requiereAutorizacion: [false],
+    requiereCredencial: [false],
+  });
+
+  constructor() {
+    effect(() => {
+      this.financiador();
+      untracked(() => this.cargar());
+    });
+  }
+
+  /** Todos los planes, también los dados de baja: la columna Situación dice cuál es cuál. */
+  protected cargar(): void {
+    const id = this.financiador().id;
+    if (id === undefined) {
+      return;
+    }
+    this.estado.set({ tipo: 'cargando' });
+    this.api
+      .listarPlanes(id, { estado: 'TODOS', fecha: this.diaDeLaSede.hoy() })
+      .pipe(catchError((error: unknown) => of(error instanceof Error ? error : new Error(''))))
+      .subscribe((respuesta) => {
+        if (respuesta instanceof Error) {
+          const traducido = traducirErrorContracting(respuesta, 'plan');
+          this.estado.set({
+            tipo: 'error',
+            mensaje: traducido.mensaje,
+            faltaContexto: traducido.causa === 'sin-contexto',
+          });
+          return;
+        }
+        this.estado.set({ tipo: 'listo', pagina: respuesta });
+      });
+  }
+
+  protected situacion(plan: PlanCoberturaResponse): SituacionDeVigencia {
+    return situacionDeVigencia(plan, this.diaDeLaSede.hoy(), 'plan');
+  }
+
+  /** dd/mm/aaaa, o una raya si no hay fecha ("hasta" vacío: sin fin previsto). */
+  protected fecha(valor: string | null | undefined): string {
+    return fechaCorta(valor) || '—';
+  }
+
+  /**
+   * Situación sin la palabra "vigencia" (04/12/2026): Activo, Dado de baja, o por qué un plan
+   * activo no se ofrece hoy; en ese caso la fila va en rojo.
+   */
+  protected textoDeSituacion(plan: PlanCoberturaResponse, situacion: SituacionDeVigencia): string {
+    switch (situacion.clave) {
+      case 'vigente':
+        return 'Activo';
+      case 'dada-de-baja':
+        return 'Dado de baja';
+      case 'aun-no':
+        return `Empieza el ${fechaCorta(plan.vigenciaDesde)}`;
+      case 'ya-no':
+        return `Venció el ${fechaCorta(plan.vigenciaHasta)}`;
+      default:
+        return 'Fuera de fecha';
+    }
+  }
+
+  protected abrirAlta(): void {
+    this.cerrarPanel();
+    this.altaAbierta.set(true);
+    afterNextRender(() => this.carga()?.enfocar(), { injector: this.injector });
+  }
+
+  protected abrirPanel(plan: PlanCoberturaResponse, tipo: TipoAccion): void {
+    const id = plan.id;
+    if (id === undefined) {
+      return;
+    }
+    this.cerrarPanel();
+    this.panel.set({ id, tipo });
+    if (tipo === 'editar') {
+      this.original.set(plan);
+      this.formularioEdicion.reset({
+        nombre: plan.nombre ?? '',
+        descripcion: plan.descripcion ?? '',
+        vigenciaDesde: plan.vigenciaDesde ?? '',
+        vigenciaHasta: plan.vigenciaHasta ?? '',
+        requiereAutorizacion: plan.requiereAutorizacion ?? false,
+        requiereCredencial: plan.requiereCredencial ?? false,
+      });
+    }
+  }
+
+  protected cerrarPanel(): void {
+    this.panel.set(null);
+    this.altaAbierta.set(false);
+    this.original.set(null);
+    this.enviando.set(false);
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+    this.intentos.set(0);
+  }
+
+  /**
+   * Da de alta los planes de la tabla, de a uno y en orden. Cada plan creado sale de la tabla:
+   * si uno falla, los anteriores ya quedaron y no se mandan de nuevo al reintentar.
+   */
+  protected enviarAlta(): void {
+    const carga = this.carga();
+    const financiadorId = this.financiador().id;
+    if (this.enviando() || carga === undefined || financiadorId === undefined) {
+      return;
+    }
+    const planes = carga.armar();
+    if (planes === null) {
+      return;
+    }
+    if (planes.length === 0) {
+      this.errorAccion.set('Agregá al menos un plan: escribí su nombre y tocá Agregar.');
+      carga.enfocar();
+      return;
+    }
+
+    this.empezarEnvio();
+    let creados = 0;
+    from(planes)
+      .pipe(
+        concatMap((plan) =>
+          this.api.crearPlan(financiadorId, plan).pipe(
+            tap(() => {
+              creados++;
+              carga.quitarCreado(plan.codigo);
+            }),
+          ),
+        ),
+        toArray(),
+      )
+      .subscribe({
+        next: () => {
+          this.cerrarPanel();
+          this.avisos.exito(planes.length === 1 ? 'Plan dado de alta' : 'Planes dados de alta', {
+            descripcion:
+              (planes.length === 1 ? `${planes[0].nombre}.` : `${planes.length} planes.`) +
+              ' Lo que paga por cada práctica se carga en Aranceles y coseguro.',
+          });
+          this.cargar();
+        },
+        error: (error: unknown) => {
+          this.fallar(error);
+          if (creados > 0) {
+            this.errorAccion.set(
+              `Se dieron de alta ${creados} de ${planes.length}. ${this.errorAccion() ?? ''}`,
+            );
+            this.cargar();
+          }
+        },
+      });
+  }
+
+  protected enviarEdicion(): void {
+    const panel = this.panel();
+    const financiadorId = this.financiador().id;
+    if (panel === null || financiadorId === undefined || this.enviando()) {
+      return;
+    }
+    this.intentos.update((valor) => valor + 1);
+    if (this.formularioEdicion.invalid) {
+      this.formularioEdicion.markAllAsTouched();
+      return;
+    }
+    const cambios = this.armarCambios();
+    if (cambios === null) {
+      return;
+    }
+    const nombre = cambios.nombre ?? this.planEnPanel()?.nombre ?? '';
+    this.empezarEnvio();
+    this.api.editarPlan(financiadorId, panel.id, cambios).subscribe({
+      next: () => {
+        this.cerrarPanel();
+        // Poner fecha de fin se confunde con la baja: el aviso lo aclara justo ahí.
+        this.avisos.exito('Cambios guardados', {
+          descripcion:
+            cambios.vigenciaHasta !== undefined
+              ? 'El plan sigue activo: la fecha "hasta" no lo da de baja, y ese último día ' +
+                'todavía se ofrece.'
+              : nombre,
+        });
+        this.cargar();
+      },
+      error: (error: unknown) => {
+        this.fallar(error);
+        // Versión vieja: se relee para que el próximo guardado lleve la versión nueva.
+        if (this.causaAccion() === 'concurrencia') {
+          this.relerOriginal(panel.id);
+        }
+      },
+    });
+  }
+
+  protected enviarBaja(motivo: string): void {
+    const panel = this.panel();
+    const financiadorId = this.financiador().id;
+    if (panel === null || financiadorId === undefined || this.enviando()) {
+      return;
+    }
+    const nombre = this.planEnPanel()?.nombre ?? 'El plan';
+    this.empezarEnvio();
+    this.api.darDeBajaPlan(financiadorId, panel.id, { reason: motivo }).subscribe({
+      next: () => {
+        this.cerrarPanel();
+        this.avisos.exito(`${nombre} quedó dado de baja`, {
+          descripcion:
+            'Las coberturas ya firmadas siguen resolviendo con su copia congelada. Su código y ' +
+            'su nombre quedan libres.',
+        });
+        this.cargar();
+      },
+      error: (error: unknown) => this.fallar(error),
+    });
+  }
+
+  /**
+   * Lo que cambió y la `expectedVersion`. Vaciar "hasta" no borra la fecha de fin: el contrato no
+   * tiene cómo sacarla, y un campo ausente significa "no lo toques".
+   */
+  private armarCambios(): UpdatePlanCoberturaRequest | null {
+    const original = this.original();
+    const version = original?.version;
+    if (original === null || version === undefined) {
+      this.errorAccion.set(
+        'No pudimos leer la versión de este plan. Cerrá el panel y volvé a intentar.',
+      );
+      return null;
+    }
+    const valores = this.formularioEdicion.getRawValue();
+    const cambios: UpdatePlanCoberturaRequest = { expectedVersion: version };
+
+    const nombre = valores.nombre.trim();
+    if (nombre !== (original.nombre ?? '')) {
+      cambios.nombre = nombre;
+    }
+    const descripcion = valores.descripcion.trim();
+    if (descripcion !== (original.descripcion ?? '')) {
+      cambios.descripcion = descripcion;
+    }
+    if (valores.vigenciaDesde !== '' && valores.vigenciaDesde !== (original.vigenciaDesde ?? '')) {
+      cambios.vigenciaDesde = valores.vigenciaDesde;
+    }
+    if (valores.vigenciaHasta !== '' && valores.vigenciaHasta !== (original.vigenciaHasta ?? '')) {
+      cambios.vigenciaHasta = valores.vigenciaHasta;
+    }
+    if (valores.requiereAutorizacion !== (original.requiereAutorizacion ?? false)) {
+      cambios.requiereAutorizacion = valores.requiereAutorizacion;
+    }
+    if (valores.requiereCredencial !== (original.requiereCredencial ?? false)) {
+      cambios.requiereCredencial = valores.requiereCredencial;
+    }
+    return cambios;
+  }
+
+  private relerOriginal(planId: number): void {
+    const financiadorId = this.financiador().id;
+    if (financiadorId === undefined) {
+      return;
+    }
+    this.api
+      .listarPlanes(financiadorId, { estado: 'TODOS', fecha: this.diaDeLaSede.hoy() })
+      .pipe(catchError(() => of(null)))
+      .subscribe((planes) => {
+        if (planes === null) {
+          return;
+        }
+        const releido = planes.find((plan) => plan.id === planId);
+        if (releido !== undefined) {
+          this.original.set(releido);
+        }
+        this.estado.set({ tipo: 'listo', pagina: planes });
+      });
+  }
+
+  private fallar(error: unknown): void {
+    const traducido = traducirErrorContracting(error, 'plan');
+    this.enviando.set(false);
+    this.errorAccion.set(traducido.mensaje);
+    this.causaAccion.set(traducido.causa);
+  }
+
+  private empezarEnvio(): void {
+    this.enviando.set(true);
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+  }
+}
+
+/** "2026-01-31" → "31/01/2026"; vacío si no vino. */
+function fechaCorta(fecha: string | undefined | null): string {
+  if (!fecha) {
+    return '';
+  }
+  const [anio, mes, dia] = fecha.slice(0, 10).split('-');
+  return `${dia}/${mes}/${anio}`;
+}

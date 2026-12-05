@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ViewEncapsulation,
+  booleanAttribute,
   input,
   output,
 } from '@angular/core';
@@ -38,7 +39,11 @@ export interface PasoDeAsistente {
   encapsulation: ViewEncapsulation.None,
   styleUrl: './asistente-de-pasos.css',
   template: `
-    <ol class="indicador-pasos" [attr.aria-label]="etiqueta()">
+    <ol
+      class="indicador-pasos"
+      [class.indicador-pasos--compacto]="compacto()"
+      [attr.aria-label]="etiqueta()"
+    >
       @for (item of pasos(); track item.numero) {
         <li
           class="indicador-pasos__item"
@@ -81,6 +86,8 @@ export class AsistenteDePasos {
   readonly etiqueta = input.required<string>();
   /** El asistente termino: todos hechos, ninguno vuelve. */
   readonly completo = input(false);
+  /** Version chica, para un panel lateral: una linea por paso, sin el detalle. */
+  readonly compacto = input(false, { transform: booleanAttribute });
   /** Pidieron volver a un paso ya hecho. */
   readonly volver = output<number>();
 }

@@ -649,9 +649,11 @@ describe('OfertasDeLaSedePage', () => {
     expect(botones).not.toContain('Editar');
     expect(botones).not.toContain('Dar de baja');
 
-    // La configuracion de la actividad (practicas, y desde ahi sus pestañas) NO esta detras del
+    // La configuracion de la actividad (habilitaciones, y desde ahi sus pestañas) NO esta detras del
     // permiso: se consulta por pertenencia, y esconderla dejaria a un profesional sin poder verla.
-    expect(anfitrion.querySelector('a[href="/servicios/ofertas/10/practicas"]')).not.toBeNull();
+    expect(
+      anfitrion.querySelector('a[href="/servicios/ofertas/10/habilitaciones"]'),
+    ).not.toBeNull();
   });
 
   it('las acciones de la fila viven en el menu "⋯" y el filtro rapido por modalidad cuenta y acota', async () => {

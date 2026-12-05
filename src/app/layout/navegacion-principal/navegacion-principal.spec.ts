@@ -10,6 +10,7 @@ import {
   ContadorDePlataforma,
   ContadoresDePlataformaStore,
 } from '../../core/services/contadores-de-plataforma.store';
+import { ContadoresDelCentroStore } from '../../core/services/contadores-del-centro.store';
 import { MarcaStore } from '../../core/services/marca.store';
 import { EstadoSesion, SessionService } from '../../core/services/session.service';
 import { NavegacionPrincipal } from './navegacion-principal';
@@ -67,6 +68,15 @@ describe('NavegacionPrincipal', () => {
         { provide: MarcaStore, useValue: { logoUrl: signal<string | null>(null) } },
         { provide: FuncionesIaStore, useValue: { activa: () => true } },
         { provide: ContratacionStore, useValue: { tiene: () => true } },
+        {
+          provide: ContadoresDelCentroStore,
+          useValue: {
+            valor: () => null,
+            sedes: () => null,
+            cargados: () => true,
+            refrescar: () => undefined,
+          },
+        },
         {
           provide: ContadoresDePlataformaStore,
           useValue: {
@@ -180,8 +190,8 @@ describe('NavegacionPrincipal', () => {
 
   /**
    * Un grupo sin secciones visibles no deja una cabecera huerfana, y uno con una sola seccion no se
-   * despliega: su enlace va directo. Sin permisos quedan Atencion (Agenda y Buscar disponibilidad, que
-   * el backend responde igual) y los grupos con secciones sin permiso.
+   * despliega: su enlace va directo. Atencion quedo con la Agenda sola (04/12/2026: lo demas son sus
+   * pestañas), asi que va directo sin cabecera.
    */
   it('no dibuja un grupo vacío y no despliega uno de una sola sección', () => {
     conContexto();
@@ -189,20 +199,15 @@ describe('NavegacionPrincipal', () => {
     responderPermisos([]);
     fixture.detectChanges();
 
-    // Sin catalogo:read ni permisos de horarios, Servicios y catalogo y Espacios y horarios siguen
-    // con dos secciones sin permiso cada uno (catalogo y ofertas; espacios y habilitados, 19/11/2026).
-    expect(rotulos(fixture)).toEqual([
-      'Atención',
-      'Servicios y catálogo',
-      'Espacios y horarios',
-      'Configuración',
-    ]);
+    // Sin catalogo:read, Servicios y catalogo queda con Actividades sola y va directo (02/12/2026);
+    // Espacios y horarios, sin Espacios habilitados (04/12/2026), queda con Espacios y boxes sola.
+    expect(rotulos(fixture)).toEqual(['Configuración']);
     expect(enlaces(fixture)).toContain('Espacios y boxes');
-    expect(enlaces(fixture)).toContain('Catálogo de servicios');
-    expect(enlaces(fixture)).toContain('Actividades de la sede');
-    expect(enlaces(fixture)).toContain('Espacios habilitados');
+    expect(enlaces(fixture)).not.toContain('Catálogo de servicios');
+    expect(enlaces(fixture)).toContain('Actividades');
+    expect(enlaces(fixture)).not.toContain('Espacios habilitados');
     expect(enlaces(fixture)).toContain('Agenda');
-    expect(enlaces(fixture)).toContain('Buscar disponibilidad');
+    expect(enlaces(fixture)).not.toContain('Buscar disponibilidad');
     expect(enlaces(fixture)).not.toContain('Pacientes');
 
     // Pacientes tiene una sola seccion: su enlace va directo, sin cabecera que desplegar.
@@ -218,13 +223,7 @@ describe('NavegacionPrincipal', () => {
       .flush({ permissions: [PERMISO_TURNO_READ, 'clase:read', 'inscripcion:read'] });
     fixture.detectChanges();
 
-    expect(rotulos(fixture)).toEqual([
-      'Atención',
-      'Actividades',
-      'Servicios y catálogo',
-      'Espacios y horarios',
-      'Configuración',
-    ]);
+    expect(rotulos(fixture)).toEqual(['Actividades', 'Configuración']);
   });
 
   /** Acordeon: llega desplegado el grupo de la pantalla actual, y solo ese. */
@@ -233,9 +232,10 @@ describe('NavegacionPrincipal', () => {
     const fixture = montar();
     responderPermisos([PERMISO_TURNO_READ]);
 
+    // La Agenda va sola, sin grupo que desplegar (04/12/2026).
     await router.navigateByUrl('/agenda/recepcion');
     fixture.detectChanges();
-    expect(desplegados(fixture)).toEqual(['Atención']);
+    expect(desplegados(fixture)).toEqual([]);
 
     await router.navigateByUrl('/organizacion');
     fixture.detectChanges();
@@ -258,7 +258,7 @@ describe('NavegacionPrincipal', () => {
 
     await router.navigateByUrl('/agenda/recepcion');
     fixture.detectChanges();
-    expect(marcados(fixture)).toEqual(['Recepción del día']);
+    expect(marcados(fixture)).toEqual(['Agenda']);
 
     await router.navigateByUrl('/agenda/ofertas/7/reservar');
     fixture.detectChanges();

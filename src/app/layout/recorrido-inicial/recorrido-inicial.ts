@@ -45,10 +45,10 @@ const EXPLICACIONES: Readonly<Record<string, string>> = {
   Actividades: 'Las clases grupales, la asistencia y los packs o abonos de quienes van a clase.',
   Economía:
     'La plata del centro: la caja del día, los egresos, los honorarios, las presentaciones a obras sociales y los reportes.',
-  'Servicios y catálogo':
-    'Lo que el centro ofrece: los servicios, las actividades, el catálogo clínico y sus precios.',
-  Contratación:
-    'Obras sociales y prepagas: los financiadores, sus planes, los convenios y los aranceles.',
+  'Actividades y prácticas':
+    'Lo que el centro ofrece: las actividades de la sede y las prácticas con sus mediciones.',
+  Coberturas:
+    'Las obras sociales y prepagas con sus planes, y los aranceles, lo que paga cada una y el coseguro.',
   'Espacios y horarios': 'Los boxes y salas de la sede, y los horarios de cada profesional.',
   Configuración:
     'Los datos del centro, las sedes, tu equipo de colaboradores, la marca y la inteligencia artificial.',

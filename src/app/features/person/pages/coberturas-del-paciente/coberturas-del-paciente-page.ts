@@ -21,7 +21,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { UpdateCoberturaRequest } from '../../../../api/generated/model/update-cobertura-request';
 import { CoberturasApi, FiltroDeCoberturas } from '../../services/coberturas-api';
 import { CausaPersona, hayQueRecargar, traducirErrorPersona } from '../../models/person-errors';
-import { fechaEnPalabras, importeEnPalabras } from '../../models/etiquetas-de-ficha';
+import { fechaEnPalabras } from '../../models/etiquetas-de-ficha';
 import { nombreCompleto } from '../../models/etiquetas-de-person';
 import {
   coberturaEnUnaLinea,
@@ -148,7 +148,6 @@ export class CoberturasDelPacientePage {
   protected readonly situacionEnPalabras = situacionEnPalabras;
   protected readonly credencialEnPalabras = credencialEnPalabras;
   protected readonly coberturaOperable = coberturaOperable;
-  protected readonly importeEnPalabras = importeEnPalabras;
   protected readonly fechaEnPalabras = (valor: string | undefined | null): string =>
     fechaEnPalabras(valor, this.diaDeLaSede.zona());
 

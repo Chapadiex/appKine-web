@@ -570,3 +570,177 @@ button.mes-dia:focus-visible {
   border-color: var(--tono);
   background: color-mix(in srgb, var(--tono) 16%, var(--color-superficie));
 }
+
+/* --- Semana en una sola pantalla (04/12/2026) ------------------------------------------------ */
+
+/*
+ * Con la vista Semana y lugar para las siete columnas, la pagina ocupa el alto de la ventana y no
+ * se desplaza: las columnas llegan hasta abajo y, si un dia tiene mas clases de las que entran,
+ * se desplaza solo esa columna. Misma cuenta de alto que la caja.
+ */
+@media (min-width: 48rem) and (min-height: 36rem) {
+  :host:has(.semana-clases) {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - var(--alto-barra-superior) - var(--borde-fino) - var(--esp-6) - var(--esp-5)
+    );
+    margin-bottom: calc(var(--esp-5) - var(--esp-9));
+  }
+
+  :host:has(.semana-clases) app-cabecera-de-pagina {
+    flex: none;
+  }
+
+  :host:has(.semana-clases) .clases {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :host:has(.semana-clases) .clases > app-filtros {
+    flex: none;
+  }
+
+  :host:has(.semana-clases) .clases__contenido {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--esp-4);
+  }
+
+  :host:has(.semana-clases) .semana-clases {
+    flex: 1;
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  :host:has(.semana-clases) .dia-clases {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* La grilla horaria se estira al alto que queda: cada hora mide lo que toque. */
+  :host:has(.semana-clases) .dia-clases__lista,
+  :host:has(.semana-clases) .dia-clases__vacio,
+  :host:has(.semana-clases) .horas-clases__cuerpo {
+    min-height: 0;
+  }
+}
+
+/* --- Semana como agenda: cada clase en su hora (04/12/2026) ---------------------------------- */
+
+.horas-clases {
+  display: none;
+}
+
+@container clases (min-width: 56rem) {
+  .semana-clases {
+    grid-template-columns: 3rem repeat(7, minmax(0, 1fr));
+  }
+
+  /* Mismo borde y misma cabecera que un dia, invisibles: asi la hora 0 cae en la linea de arriba. */
+  .horas-clases {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: var(--borde-fino) solid transparent;
+  }
+
+  .horas-clases__cabecera {
+    visibility: hidden;
+  }
+
+  .horas-clases__cuerpo,
+  .semana-clases .dia-clases__lista,
+  .semana-clases .dia-clases__vacio {
+    position: relative;
+    flex: 1;
+    min-height: calc(var(--horas) * 3rem);
+  }
+
+  .horas-clases__hora {
+    position: absolute;
+    top: calc(var(--arriba) * 100%);
+    right: var(--esp-3);
+    color: var(--color-texto-suave);
+    font-size: var(--tipo-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+
+  .horas-clases__hora:first-child {
+    transform: none;
+  }
+
+  .semana-clases .dia-clases__vacio {
+    display: block;
+    margin: 0;
+  }
+
+  /*
+   * Una linea por hora, la misma en los siete dias. No va debajo de "Sin clases": axe no mide texto
+   * sobre un degradado y el contraste quedaria sin veredicto.
+   */
+  .semana-clases .dia-clases__lista {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background-image: linear-gradient(
+      to bottom,
+      var(--color-borde) var(--borde-fino),
+      transparent var(--borde-fino)
+    );
+    background-size: 100% calc(100% / var(--horas));
+  }
+
+  .semana-clases .dia-clases__vacio {
+    padding: var(--esp-4) var(--esp-5);
+  }
+
+  .dia-clases__item {
+    position: absolute;
+    top: calc(var(--arriba) * 100%);
+    left: calc(var(--carril) / var(--carriles) * 100%);
+    width: calc(100% / var(--carriles));
+    height: calc(var(--alto) * 100%);
+    padding: 2px var(--esp-2);
+    container: tarjeta-de-clase / size;
+  }
+
+  .dia-clases__item .clase-tarjeta {
+    overflow: hidden;
+    padding: var(--esp-2) var(--esp-3);
+    gap: 0.125rem;
+  }
+}
+
+/* Lo que no entra en el alto de la clase se va, de lo menos a lo mas importante. */
+@container tarjeta-de-clase (max-height: 8rem) {
+  .clase-tarjeta__dato + .clase-tarjeta__dato {
+    display: none;
+  }
+}
+
+@container tarjeta-de-clase (max-height: 5.5rem) {
+  .clase-tarjeta__pie {
+    display: none;
+  }
+}
+
+@container tarjeta-de-clase (max-height: 3.25rem) {
+  .clase-tarjeta__nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@container tarjeta-de-clase (max-height: 2.25rem) {
+  .clase-tarjeta__dato {
+    display: none;
+  }
+}

@@ -1,0 +1,268 @@
+/*
+ * Carga de aranceles en lote (02/12/2026): buscador y filtro arriba y la tabla de todas las
+ * prácticas con su arancel nuevo. Elegir todas y el arancel en lote viven en la cabecera.
+ */
+
+:host {
+  display: block;
+}
+
+.aranceles {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-4);
+  margin-bottom: 0;
+  padding: var(--esp-5) var(--esp-6);
+}
+
+.aranceles__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+}
+
+.aranceles__buscar {
+  /* Del mismo ancho que el selector de obra social (04/12/2026). */
+  flex: 0 1 18rem;
+  margin: 0;
+}
+
+.aranceles__conteo {
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+/* Importe con el "$" adentro del mismo recuadro: un solo control a la vista, borde 3:1 y anillo
+   de foco en el recuadro (el input no dibuja el suyo). */
+.aranceles__importe {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 2rem;
+  padding-inline: var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+}
+
+.aranceles__importe:focus-within {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
+}
+
+.aranceles__importe input {
+  width: 7rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* $ o % (04/12/2026): el símbolo es el botón que cambia la unidad, adentro del mismo recuadro. */
+.aranceles__unidad {
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 var(--esp-2);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto-fuerte);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  cursor: pointer;
+}
+
+.aranceles__unidad:hover {
+  border-color: var(--color-acento);
+}
+
+.aranceles__unidad:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
+}
+
+.aranceles__importe input:focus-visible {
+  outline: none;
+}
+
+.aranceles__lista {
+  max-height: calc(100dvh - 22rem);
+  min-height: 16rem;
+  overflow-y: auto;
+}
+
+/* Filas compactas: 93 prácticas se recorren mejor con más renglones a la vista. */
+.aranceles__lista .tabla th,
+.aranceles__lista .tabla td {
+  padding-block: var(--esp-3);
+}
+
+.aranceles__lista .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.aranceles__elegir,
+.aranceles__lista td:first-child {
+  width: 2.5rem;
+}
+
+/* La cabecera entera queda fija. */
+.aranceles__lista thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-superficie);
+}
+
+/* La cabecera tiene la altura del campo de lote siempre: elegir una práctica no la hace saltar. */
+.aranceles__lista thead th {
+  height: calc(2rem + 2 * var(--esp-3));
+}
+
+.aranceles__lista select {
+  width: 15rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aranceles__fila--elegida > td {
+  background: var(--color-seleccion);
+}
+
+.aranceles__codigo {
+  display: block;
+  line-height: 1.2;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.aranceles__sin {
+  color: var(--color-texto-suave);
+}
+
+/* El arancel ya cargado se distingue de "Sin arancel": pastilla verde en negrita y una franja
+   verde al costado de la fila (04/12/2026). */
+.aranceles__cargado {
+  display: inline-block;
+  padding: 2px var(--esp-2);
+  border-radius: var(--radio-pastilla, 999px);
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-weight: var(--peso-fuerte);
+}
+
+.aranceles__fila--cargada > td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-exito);
+}
+
+.aranceles__errores {
+  max-height: 10rem;
+  margin: 0;
+  padding-left: var(--esp-5);
+  overflow-y: auto;
+}
+
+.aranceles__acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Paso de la cobertura (03/12/2026): obra social arriba, planes en fichas debajo. */
+.aranceles__cobertura {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+  padding: var(--esp-5) var(--esp-6);
+}
+
+/* Obra social y plan en una sola fila (04/12/2026); las fichas se desplazan de costado si no entran. */
+.aranceles__fila-cobertura {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--esp-4) var(--esp-6);
+}
+
+.aranceles__obra-social {
+  flex: 0 0 18rem;
+  margin: 0;
+}
+
+/* Como un campo: el rótulo "Plan" arriba y las fichas debajo, a la altura del control. */
+.aranceles__planes {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.aranceles__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--alto-control);
+}
+
+.aranceles__rotulo-plan {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.aranceles__nota {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.aranceles__vacio {
+  padding: var(--esp-7) var(--esp-6);
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.chip-plan {
+  min-height: 2rem;
+  padding: 0 var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.chip-plan:hover {
+  background: var(--color-hover);
+}
+
+.chip-plan[aria-pressed='true'] {
+  border-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+@media (max-width: 767px) {
+  .aranceles__fila-cobertura {
+    flex-wrap: wrap;
+  }
+
+  .aranceles__obra-social {
+    flex: 1 1 100%;
+  }
+}

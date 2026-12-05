@@ -8,10 +8,16 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, concatMap, from, of, tap, toArray } from 'rxjs';
+import {
+  AsistenteDePasos,
+  PasoDeAsistente,
+} from '../../../../shared/components/asistente-de-pasos/asistente-de-pasos';
+import { CargaDePlanes, codigoDesde } from '../../components/carga-de-planes/carga-de-planes';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { CreateFinanciadorRequest } from '../../../../api/generated/model/create-financiador-request';
@@ -32,6 +38,7 @@ import {
   TIPOS_DE_FINANCIADOR,
   etiquetaDeTipo,
 } from '../../models/etiquetas-de-contracting';
+import { PlanesDeFinanciador } from '../../components/planes-de-financiador/planes-de-financiador';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
@@ -102,6 +109,8 @@ type TipoAccion = 'editar' | 'baja';
 @Component({
   selector: 'app-financiadores-page',
   imports: [
+    PlanesDeFinanciador,
+    CargaDePlanes,
     CabeceraDePagina,
     Alerta,
     ColumnaOrdenable,
@@ -117,6 +126,7 @@ type TipoAccion = 'editar' | 'baja';
     PermisoDirective,
     ConfirmacionConMotivo,
     PanelLateral,
+    AsistenteDePasos,
   ],
   templateUrl: './financiadores-page.html',
   styleUrl: '../../contracting.css',
@@ -263,8 +273,31 @@ export class FinanciadoresPage {
    */
   protected readonly formularioBusqueda = this.formBuilder.nonNullable.group({ q: [''] });
 
+  /** Alta en dos pasos: la obra social y, opcional, su primer plan (02/12/2026). */
+  protected readonly pasosDelAlta: readonly PasoDeAsistente[] = [
+    { numero: 1, titulo: 'Obra social', sub: 'Datos y contacto' },
+    { numero: 2, titulo: 'Planes', sub: 'Opcional' },
+  ];
+  protected readonly pasoAlta = signal(1);
+  private readonly carga = viewChild(CargaDePlanes);
+  /**
+   * El financiador con los planes desplegados en la tabla. Uno a la vez. `?planes=<id>` lo abre
+   * al entrar: así vuelven los Precios de un plan y la copia recién agregada del catálogo.
+   */
+  protected readonly desplegado = signal<number | null>(null);
+  /** El `?planes=<id>` de la URL: se abre una sola vez, al llegar el primer listado. */
+  private abrirAlEntrar: number | null =
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('planes')) || null;
+  /** El nombre corto choca con una obra social vigente (el código sale de él). */
+  protected readonly nombreRepetido = signal(false);
+  protected readonly textoDelAlta = computed(() => {
+    const cuantos = this.carga()?.cantidad() ?? 0;
+    return cuantos === 0
+      ? 'Dar de alta sin planes'
+      : `Dar de alta con ${cuantos} ${cuantos === 1 ? 'plan' : 'planes'}`;
+  });
+
   protected readonly formularioAlta = this.formBuilder.nonNullable.group({
-    codigo: ['', [textoRequerido]],
     nombre: ['', [textoRequerido]],
     tipo: ['', [Validators.required]],
     cuit: [''],
@@ -319,7 +352,29 @@ export class FinanciadoresPage {
           return;
         }
         this.estado.set({ tipo: 'listo', pagina: respuesta });
+        this.abrirElDeLaUrl();
       });
+  }
+
+  /**
+   * Despliega el financiador del `?planes=` y va a la página donde quedó. Se consume recién
+   * cuando aparece en el listado: el contexto de trabajo puede llegar después del primer pedido y
+   * reiniciar la pantalla.
+   */
+  private abrirElDeLaUrl(): void {
+    const id = this.abrirAlEntrar;
+    if (id === null) {
+      return;
+    }
+    for (let pagina = 1; pagina <= this.tabla.totalPaginas(); pagina++) {
+      this.tabla.irA(pagina);
+      if (this.tabla.visibles().some((financiador) => financiador.id === id)) {
+        this.abrirAlEntrar = null;
+        this.desplegado.set(id);
+        return;
+      }
+    }
+    this.tabla.irA(1);
   }
 
   /**
@@ -367,7 +422,6 @@ export class FinanciadoresPage {
   protected abrirAlta(): void {
     this.cerrarPanel();
     this.formularioAlta.reset({
-      codigo: '',
       nombre: '',
       tipo: '',
       cuit: '',
@@ -375,8 +429,10 @@ export class FinanciadoresPage {
       telefonoContacto: '',
       observaciones: '',
     });
+    this.nombreRepetido.set(false);
+    this.pasoAlta.set(1);
     this.altaAbierta.set(true);
-    afterNextRender(() => this.enfocar('#alta-financiador-codigo'), { injector: this.injector });
+    afterNextRender(() => this.enfocar('#alta-financiador-tipo'), { injector: this.injector });
   }
 
   protected abrirPanel(financiador: FinanciadorResponse, tipo: TipoAccion): void {
@@ -416,7 +472,7 @@ export class FinanciadoresPage {
     this.intentos.set(0);
   }
 
-  protected mostrarErrorAlta(campo: 'codigo' | 'nombre' | 'tipo'): boolean {
+  protected mostrarErrorAlta(campo: 'nombre' | 'tipo'): boolean {
     const control = this.formularioAlta.controls[campo];
     return control.invalid && (control.touched || this.intentos() > 0);
   }
@@ -442,21 +498,20 @@ export class FinanciadoresPage {
       return;
     }
 
-    this.intentos.update((valor) => valor + 1);
+    if (this.pasoAlta() === 1) {
+      this.pasarAlPlan();
+      return;
+    }
 
-    if (this.formularioAlta.invalid) {
-      this.formularioAlta.markAllAsTouched();
-      this.enfocar(
-        this.formularioAlta.controls.codigo.invalid
-          ? '#alta-financiador-codigo'
-          : '#alta-financiador-nombre',
-      );
+    const planes = this.carga()?.armar() ?? [];
+    if (planes === null) {
       return;
     }
 
     const valores = this.formularioAlta.getRawValue();
     const cuerpo: CreateFinanciadorRequest = {
-      codigo: valores.codigo.trim(),
+      // El código sale del nombre corto (02/12/2026): para la persona son el mismo dato.
+      codigo: codigoDesde(valores.nombre),
       nombre: valores.nombre.trim(),
       tipo: valores.tipo as CreateFinanciadorRequest['tipo'],
     };
@@ -469,17 +524,91 @@ export class FinanciadoresPage {
     this.empezarEnvio();
 
     this.api.crearFinanciador(cuerpo).subscribe({
-      next: () => {
-        this.cerrarPanel();
-        this.avisos.exito('Financiador dado de alta', {
-          descripcion:
-            `${cuerpo.nombre}. Todavía no tiene planes: cargale uno y, en el plan, sus precios ` +
-            '(lo que paga la obra social por práctica).',
-        });
-        this.cargar();
+      next: (creado) => {
+        const id = creado.id;
+        if (planes.length === 0 || id === undefined) {
+          this.terminarAlta(cuerpo.nombre, 0);
+          return;
+        }
+        // Los planes van de a uno, en orden. La obra social ya existe: si uno falla, no se
+        // deshace nada; se avisa cuántos quedaron y el resto se carga desde Planes.
+        let creados = 0;
+        from(planes)
+          .pipe(
+            concatMap((plan) => this.api.crearPlan(id, plan).pipe(tap(() => creados++))),
+            toArray(),
+          )
+          .subscribe({
+            next: (todos) => this.terminarAlta(cuerpo.nombre, todos.length),
+            error: (error: unknown) => {
+              this.cerrarPanel();
+              this.cargar();
+              this.avisos.advertencia(
+                `${cuerpo.nombre} quedó dada de alta, con ${creados} de ${planes.length} planes`,
+                {
+                  descripcion: `${traducirErrorContracting(error, 'plan').mensaje} Cargá los que faltan desde Planes.`,
+                  duracion: null,
+                },
+              );
+            },
+          });
       },
-      error: (error: unknown) => this.fallar(error),
+      error: (error: unknown) => {
+        // El error es de la obra social (código repetido, CUIT): se corrige en el primer paso.
+        this.pasoAlta.set(1);
+        this.fallar(error);
+      },
     });
+  }
+
+  /** Valida el primer paso y pasa al plan. */
+  protected pasarAlPlan(): void {
+    this.intentos.update((valor) => valor + 1);
+    if (this.formularioAlta.invalid) {
+      this.formularioAlta.markAllAsTouched();
+      const controles = this.formularioAlta.controls;
+      this.enfocar(controles.tipo.invalid ? '#alta-financiador-tipo' : '#alta-financiador-nombre');
+      return;
+    }
+    // Aviso temprano contra lo ya cargado; la autoridad es el backend (409 por código en uso).
+    const nombre = this.formularioAlta.controls.nombre.value.trim();
+    const codigo = codigoDesde(nombre);
+    const repetido = this.cargados().some(
+      (otro) =>
+        otro.estado !== 'INACTIVO' &&
+        (otro.codigo === codigo ||
+          (otro.nombre ?? '').trim().toLowerCase() === nombre.toLowerCase()),
+    );
+    this.nombreRepetido.set(repetido);
+    if (repetido) {
+      this.enfocar('#alta-financiador-nombre');
+      return;
+    }
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+    this.pasoAlta.set(2);
+    afterNextRender(() => this.carga()?.enfocar(), { injector: this.injector });
+  }
+
+  protected volverAlPaso(paso: number): void {
+    if (this.enviando()) {
+      return;
+    }
+    this.errorAccion.set(null);
+    this.causaAccion.set(null);
+    this.pasoAlta.set(paso);
+    afterNextRender(() => this.enfocar('#alta-financiador-tipo'), { injector: this.injector });
+  }
+
+  private terminarAlta(nombre: string, planes: number): void {
+    this.cerrarPanel();
+    this.avisos.exito('Obra social dada de alta', {
+      descripcion:
+        planes === 0
+          ? `${nombre}. Todavía no tiene planes: cargalos desde Planes.`
+          : `${nombre}, con ${planes} ${planes === 1 ? 'plan' : 'planes'}. Los precios por práctica se cargan en Aranceles.`,
+    });
+    this.cargar();
   }
 
   protected enviarEdicion(): void {
@@ -653,9 +782,25 @@ export class FinanciadoresPage {
     this.causaAccion.set(null);
   }
 
+  /** Clic en cualquier lugar de la fila, salvo sus botones y enlaces, que hacen lo suyo. */
+  protected alternarDesdeFila(evento: MouseEvent, financiador: FinanciadorResponse): void {
+    if ((evento.target as HTMLElement).closest('a, button, input, select, [role="menu"]')) {
+      return;
+    }
+    this.alternarPlanes(financiador);
+  }
+
+  protected alternarPlanes(financiador: FinanciadorResponse): void {
+    const id = financiador.id;
+    if (id !== undefined) {
+      this.desplegado.update((actual) => (actual === id ? null : id));
+    }
+  }
+
   /** Deja la pantalla como recien entrada: sin panel, sin filtros, sin busqueda. */
   private reiniciar(): void {
     this.cerrarPanel();
+    this.desplegado.set(null);
     this.filtroRapido.set('ACTIVO');
     this.filtroTipo.set(null);
     this.busqueda.set('');

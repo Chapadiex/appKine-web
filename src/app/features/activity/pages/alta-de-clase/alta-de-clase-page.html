@@ -136,11 +136,6 @@
     @if (invalido('ofertaId')) {
       <p class="campo__error" id="clase-oferta-error">Elegí la actividad de la clase.</p>
     }
-    <p class="ayuda ayuda--fija">
-      ¿No está la actividad?
-      <a [routerLink]="RUTA_CATALOGO_DE_SERVICIOS">Darla de alta</a> y
-      <a [routerLink]="RUTA_OFERTAS_DE_LA_SEDE">publicarla en la sede</a>.
-    </p>
   </div>
   <div class="campo" [class.campo--4]="exigeProfesional()" [class.campo--6]="!exigeProfesional()">
     <label for="clase-titulo">Título (opcional)</label>

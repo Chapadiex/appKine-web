@@ -145,3 +145,35 @@
     padding: var(--esp-6);
   }
 }
+
+/* Compacto (02/12/2026): dentro de un panel lateral, una linea por paso y sin el detalle. */
+.indicador-pasos--compacto {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+}
+
+.indicador-pasos--compacto .indicador-pasos__item {
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+}
+
+.indicador-pasos--compacto .indicador-pasos__item + .indicador-pasos__item::before {
+  width: var(--esp-3);
+}
+
+.indicador-pasos--compacto .indicador-pasos__volver {
+  gap: var(--esp-3);
+}
+
+.indicador-pasos--compacto .indicador-pasos__numero {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: var(--tipo-2xs);
+}
+
+.indicador-pasos--compacto .indicador-pasos__titulo {
+  font-size: var(--tipo-sm);
+}
+
+.indicador-pasos--compacto .indicador-pasos__sub {
+  display: none;
+}

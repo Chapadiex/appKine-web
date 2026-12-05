@@ -114,6 +114,11 @@
   box-shadow: none;
 }
 
+/* Las pestañas de una misma pantalla (app-pestanas-internas) van en el mismo lugar (04/12/2026). */
+.cabecera-pagina .cabecera-pagina__pestanas .pestanas-internas {
+  border-bottom: 0;
+}
+
 /* El selector triple le gana al de la hoja encapsulada de app-pestanas. */
 .cabecera-pagina .cabecera-pagina__pestanas .pestanas__lista {
   justify-content: center;
@@ -126,12 +131,19 @@
  * que pide su contenido.
  */
 @container cabecera-pagina (min-width: 66.01rem) {
-  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(.pestanas) {
+  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(
+      .pestanas,
+      .pestanas-internas
+    ) {
     grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
     grid-template-areas: 'titulo pestanas principal';
   }
 
-  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(.pestanas)
+  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(
+      .pestanas,
+      .pestanas-internas,
+      [cabecerapestanas]
+    )
     .cabecera-pagina__principal {
     justify-self: end;
   }

@@ -95,18 +95,23 @@ describe('FinanciadoresPage', () => {
   it('el alta manda los obligatorios y omite los opcionales vacios', async () => {
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
-    escribir(fixture, '#alta-financiador-codigo', '410');
-    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
+    abrir(fixture, 'Dar de alta una obra social');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
-    // El alta va en el panel lateral, fuera del listado (refactor UX/UI del 28/10/2026).
+    escribir(fixture, '#alta-financiador-nombre', 'Swiss Médical');
+    // El alta va en el panel lateral, en dos pasos: la obra social y, opcional, sus planes.
     enviar(fixture, '.panel-lateral form');
+    abrir(fixture, 'Dar de alta sin planes');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
         peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
     );
-    expect(alta.request.body).toEqual({ codigo: '410', nombre: 'OSDE', tipo: 'PREPAGA' });
+    // El código sale del nombre corto: mayúsculas, sin tildes, guion bajo.
+    expect(alta.request.body).toEqual({
+      codigo: 'SWISS_MEDICAL',
+      nombre: 'Swiss Médical',
+      tipo: 'PREPAGA',
+    });
 
     alta.flush({ ...OSDE, id: 12 });
     httpMock.expectOne(esListado()).flush([OSDE, DE_BAJA]);
@@ -116,9 +121,103 @@ describe('FinanciadoresPage', () => {
     // El aviso de exito explica el paso siguiente: sin plan no se puede firmar ningun convenio.
     // El panel se cerro: no queda abierto solo para el mensaje.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Financiador dado de alta');
+    expect(aviso?.titulo).toBe('Obra social dada de alta');
     expect(aviso?.descripcion).toContain('Todavía no tiene planes');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
+  });
+
+  it('el alta con planes crea la obra social y despues cada plan de la tabla, en orden', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Dar de alta una obra social');
+    elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
+    escribir(fixture, '#alta-financiador-nombre', 'Swiss Medical');
+    enviar(fixture, '.panel-lateral form');
+    // Segundo paso: cada plan se agrega a la tabla; el repetido no entra.
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Plan 210');
+    abrir(fixture, 'Agregar');
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'plan 210');
+    abrir(fixture, 'Agregar');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Ese plan ya está en la lista',
+    );
+    escribir(fixture, '#alta-plan-nuevo-nombre', 'Familiar');
+    abrir(fixture, 'Agregar');
+    enviar(fixture, '.panel-lateral form');
+
+    httpMock
+      .expectOne(
+        (peticion: HttpRequest<unknown>) =>
+          peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
+      )
+      .flush({ ...OSDE, id: 12 });
+    const esPlan = (peticion: HttpRequest<unknown>) =>
+      peticion.method === 'POST' && peticion.url === `${RUTA_FINANCIADORES}/12/planes`;
+    const primero = httpMock.expectOne(esPlan);
+    expect(primero.request.body).toEqual(
+      expect.objectContaining({
+        codigo: 'PLAN_210',
+        nombre: 'Plan 210',
+      }),
+    );
+    // Sin copago desde el 04/12/2026: el alta no lo manda.
+    expect(primero.request.body).not.toHaveProperty('copago');
+    primero.flush({ id: 5 });
+    const segundo = httpMock.expectOne(esPlan);
+    expect(segundo.request.body).toEqual(
+      expect.objectContaining({ codigo: 'FAMILIAR', nombre: 'Familiar' }),
+    );
+    segundo.flush({ id: 6 });
+    httpMock.expectOne(esListado()).flush([OSDE, DE_BAJA]);
+    await fixture.whenStable();
+
+    const [aviso] = TestBed.inject(AvisosStore).avisos();
+    expect(aviso?.descripcion).toContain('con 2 planes');
+  });
+
+  it('el clic en la fila despliega sus planes en la misma tabla, y otro clic los oculta', async () => {
+    const fixture = await montar();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const fila = raiz.querySelector<HTMLElement>('tr.fila-desplegable');
+    fila?.querySelector('td')?.click();
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(
+        (peticion: HttpRequest<unknown>) =>
+          peticion.method === 'GET' && peticion.url === `${RUTA_FINANCIADORES}/10/planes`,
+      )
+      .flush([{ id: 1, codigo: 'PLAN_210', nombre: 'Plan 210', estado: 'ACTIVO', vigente: true }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.fila-planes')?.textContent).toContain('Plan 210');
+    expect(fila?.querySelector('.fila-desplegable__boton')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+
+    fila?.querySelector('td')?.click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('.fila-planes')).toBeNull();
+  });
+
+  it('el alta no deja usar el nombre de una obra social vigente', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Dar de alta una obra social');
+    elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
+    escribir(fixture, '#alta-financiador-nombre', 'osde');
+    enviar(fixture, '.panel-lateral form');
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Ya hay una obra social con ese nombre',
+    );
+    // Sigue en el primer paso: la carga de planes está montada pero oculta.
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('app-carga-de-planes')
+        ?.hasAttribute('hidden'),
+    ).toBe(true);
   });
 
   it('la edicion NO manda el código, y el campo ni siquiera se puede tipear', async () => {
@@ -187,12 +286,12 @@ describe('FinanciadoresPage', () => {
     expect(inactivo.className).toContain('fila--revocada');
     expect(inactivo.textContent).toContain('Dejamos de trabajar con ellos');
     // Sus planes conservan sus filas y hay que poder consultarlos para explicar una cobertura
-    // vieja. Esconderlos no daria ningun error: dejaria un historico sin explicacion.
+    // vieja: la fila se sigue desplegando. El único botón es el que la despliega.
+    expect(inactivo.querySelector('.fila-desplegable__boton')).not.toBeNull();
     expect(
-      inactivo.querySelector('a[href="/contratacion/financiadores/11/planes"]'),
-    ).not.toBeNull();
-    expect(
-      [...inactivo.querySelectorAll('button')].map((boton) => boton.textContent?.trim()),
+      [...inactivo.querySelectorAll('button:not(.fila-desplegable__boton)')].map((boton) =>
+        boton.textContent?.trim(),
+      ),
     ).toEqual([]);
   });
 
@@ -235,23 +334,23 @@ describe('FinanciadoresPage', () => {
     // solo una se ejercitaba: un `agregarSiTiene` que se olvidara de un campo pasaba igual.
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
-    escribir(fixture, '#alta-financiador-codigo', '  410  ');
-    escribir(fixture, '#alta-financiador-nombre', 'OSDE');
+    abrir(fixture, 'Dar de alta una obra social');
+    escribir(fixture, '#alta-financiador-nombre', '  Swiss Medical  ');
     elegir(fixture, '#alta-financiador-tipo', 'PREPAGA');
     escribir(fixture, '#alta-financiador-cuit', '30-12345678-9');
     escribir(fixture, '#alta-financiador-email', 'convenios@osde.test');
     escribir(fixture, '#alta-financiador-telefono', '011-5555-0000');
-    escribir(fixture, '#alta-financiador-observaciones', 'Contacto: Marta');
+    escribir(fixture, '#alta-financiador-observaciones', 'Swiss Medical S.A.');
     enviar(fixture, '.panel-lateral form');
+    abrir(fixture, 'Dar de alta sin planes');
 
     const alta = httpMock.expectOne(
       (peticion: HttpRequest<unknown>) =>
         peticion.method === 'POST' && peticion.url === RUTA_FINANCIADORES,
     );
     expect(alta.request.body).toEqual({
-      codigo: '410',
-      nombre: 'OSDE',
+      codigo: 'SWISS_MEDICAL',
+      nombre: 'Swiss Medical',
       tipo: 'PREPAGA',
       // El CUIT viaja TAL COMO SE ESCRIBIO: lo normaliza el backend a 11 digitos. Limpiarlo aca
       // seria una segunda implementacion de esa regla, y es la leccion que 03.01 pago con el
@@ -259,7 +358,7 @@ describe('FinanciadoresPage', () => {
       cuit: '30-12345678-9',
       emailContacto: 'convenios@osde.test',
       telefonoContacto: '011-5555-0000',
-      observaciones: 'Contacto: Marta',
+      observaciones: 'Swiss Medical S.A.',
     });
 
     alta.flush({ ...OSDE, id: 12 });
@@ -271,14 +370,13 @@ describe('FinanciadoresPage', () => {
   it('el alta con los obligatorios vacios no manda nada y senala el campo', async () => {
     const fixture = await montar();
 
-    abrir(fixture, 'Dar de alta un financiador');
+    abrir(fixture, 'Dar de alta una obra social');
     enviar(fixture, '.panel-lateral form');
 
     httpMock.expectNone((peticion: HttpRequest<unknown>) => peticion.method === 'POST');
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texto).toContain('El código es obligatorio');
-    expect(texto).toContain('El nombre es obligatorio');
-    expect(texto).toContain('Elegí que tipo de financiador es');
+    expect(texto).toContain('Obligatorio.');
+    expect(texto).toContain('Elegí un tipo.');
   });
 
   it('la edicion manda todos los campos que cambiaron, y solo esos', async () => {
@@ -483,15 +581,15 @@ describe('FinanciadoresPage', () => {
     // Ningun filtro rapido dispara otra peticion: httpMock.verify() lo comprueba al terminar.
   });
 
-  it('con tres acciones, Planes queda a la vista y Editar y Dar de baja van en el menu', async () => {
+  it('Editar queda a la vista y Dar de baja va en el menu; los planes, desplegando la fila', async () => {
     const fixture = await montar();
     const fila = (fixture.nativeElement as HTMLElement).querySelector('tbody tr') as HTMLElement;
 
     const menu = fila.querySelector('app-acciones-de-fila') as HTMLElement;
     expect(menu).not.toBeNull();
-    expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).toContain('Editar');
     expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).toContain('Dar de baja');
-    expect(menu.querySelector('.acciones-de-fila__panel')?.textContent).not.toContain('Planes');
+    expect(menu.textContent).toContain('Editar');
+    expect(fila.textContent).not.toContain('Planes');
     expect(menu.textContent).toContain('Más acciones de OSDE');
   });
 

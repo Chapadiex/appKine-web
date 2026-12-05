@@ -313,6 +313,103 @@ export class ClasesDeLaSemanaPage {
     })),
   );
 
+  /**
+   * Franja horaria de la semana, en horas enteras (04/12/2026): de la hora de la primera clase a la
+   * de la ultima que termina, con 08 a 20 si no hay ninguna. La vista Semana ubica cada tarjeta en
+   * esa franja segun su hora, como una agenda.
+   */
+  protected readonly franja = computed(() => {
+    let desde = Infinity;
+    let hasta = -Infinity;
+    for (const dia of this.dias()) {
+      for (const clase of dia.clases) {
+        const { inicio, fin } = this.minutos(clase);
+        desde = Math.min(desde, inicio);
+        hasta = Math.max(hasta, fin);
+      }
+    }
+    if (!Number.isFinite(desde)) {
+      return { desde: 8, hasta: 20 };
+    }
+    const desdeHora = Math.floor(desde / 60);
+    return { desde: desdeHora, hasta: Math.max(desdeHora + 1, Math.ceil(hasta / 60)) };
+  });
+
+  /** Las horas que rotulan la columna de la izquierda, sin la ultima (es el borde de abajo). */
+  protected readonly horasDeLaFranja = computed(() => {
+    const { desde, hasta } = this.franja();
+    return Array.from({ length: hasta - desde }, (_, i) => ({
+      etiqueta: `${String(desde + i).padStart(2, '0')}:00`,
+      posicion: i / (hasta - desde),
+    }));
+  });
+
+  /**
+   * Donde va cada tarjeta dentro de su dia: arriba y alto como fraccion de la franja, y carril si
+   * se superpone con otras (lado a lado, como en la agenda).
+   */
+  protected readonly ubicaciones = computed(() => {
+    const { desde, hasta } = this.franja();
+    const total = (hasta - desde) * 60;
+    const mapa = new Map<number, Record<string, number>>();
+    for (const dia of this.dias()) {
+      const ordenadas = dia.clases
+        .map((clase) => ({ clase, ...this.minutos(clase) }))
+        .sort((a, b) => a.inicio - b.inicio);
+      let grupo: { id: number; carril: number }[] = [];
+      let finDelGrupo = -Infinity;
+      let finDeCarril: number[] = [];
+      const cerrarGrupo = () => {
+        for (const item of grupo) {
+          const ubicacion = mapa.get(item.id);
+          if (ubicacion) {
+            ubicacion['--carriles'] = finDeCarril.length;
+          }
+        }
+        grupo = [];
+        finDeCarril = [];
+      };
+      for (const { clase, inicio, fin } of ordenadas) {
+        if (inicio >= finDelGrupo) {
+          cerrarGrupo();
+        }
+        let carril = finDeCarril.findIndex((finCarril) => finCarril <= inicio);
+        if (carril === -1) {
+          carril = finDeCarril.length;
+          finDeCarril.push(fin);
+        } else {
+          finDeCarril[carril] = fin;
+        }
+        finDelGrupo = Math.max(finDelGrupo, fin);
+        grupo.push({ id: clase.id ?? 0, carril });
+        mapa.set(clase.id ?? 0, {
+          '--arriba': (inicio - desde * 60) / total,
+          '--alto': Math.max(fin - inicio, 15) / total,
+          '--carril': carril,
+          '--carriles': 1,
+        });
+      }
+      cerrarGrupo();
+    }
+    return mapa;
+  });
+
+  protected ubicacion(clase: Clase): Record<string, number> | null {
+    return this.ubicaciones().get(clase.id ?? 0) ?? null;
+  }
+
+  /** Minutos desde la medianoche, en la zona de la sede. Una clase que cruza la medianoche corta a las 24. */
+  private minutos(clase: Clase): { inicio: number; fin: number } {
+    const zona = this.zona();
+    const aMinutos = (hora: string) => {
+      const [h, m] = hora.split(':').map(Number);
+      return (h ?? 0) * 60 + (m ?? 0);
+    };
+    const inicio = aMinutos(horaDeSede(clase.inicio, zona) || '00:00');
+    const fin = aMinutos(horaDeSede(clase.fin, zona) || '00:00');
+    return { inicio, fin: fin > inicio ? fin : 24 * 60 };
+  }
+
   protected readonly semanasDelMes = computed<readonly (readonly DiaDelMes[])[]>(() => {
     const mes = this.primeroDelMes().slice(0, 7);
     return Array.from({ length: 6 }, (_, semana) =>
@@ -458,6 +555,23 @@ export class ClasesDeLaSemanaPage {
 
   protected ocupacion(clase: Clase): string {
     return `${clase.ocupados ?? 0} de ${this.capacidad(clase)} lugares ocupados`;
+  }
+
+  /**
+   * El globo de la tarjeta en la vista Semana (04/12/2026): todo lo de la clase, un dato por
+   * renglón, porque en la grilla horaria una clase corta sólo muestra el nombre.
+   */
+  protected detalle(clase: Clase): string {
+    return [
+      this.nombreSinDias(clase),
+      `${this.diaCorto(clase)}, ${this.rango(clase)}`,
+      clase.profesionalNombre ? `Profesional: ${clase.profesionalNombre}` : null,
+      clase.espacioNombre ? `Lugar: ${clase.espacioNombre}` : null,
+      this.ocupacion(clase) + (this.completa(clase) ? ' (completa)' : ''),
+      `Estado: ${textoDeEstadoDeClase(clase.estado)}`,
+    ]
+      .filter((renglon) => renglon !== null)
+      .join('\n');
   }
 
   protected completa(clase: Clase): boolean {

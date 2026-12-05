@@ -9,13 +9,21 @@
 }
 
 .pago__libre {
-  display: grid;
-  gap: var(--esp-1);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-basis: 100%;
   font-size: var(--tipo-sm);
 }
 
 .pago__libre input {
-  width: 6rem;
+  width: 5rem;
+  min-height: 2.25rem;
+  padding: var(--esp-2) var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto-fuerte);
 }
 
 .pago__meses [aria-pressed='true'] {
@@ -58,4 +66,39 @@
 .pago__usd {
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
+}
+
+/* Las dos formas de pagar, lado a lado cuando hay ancho (02/12/2026). */
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  align-items: stretch;
+  gap: var(--esp-8);
+}
+
+:host > .tarjeta,
+:host > app-pago-automatico > .tarjeta {
+  height: 100%;
+  margin-bottom: 0;
+}
+
+/* Rotulo y valor en filas (la regla de organization.css no llega al componente). 02/12/2026. */
+.datos-en-filas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-6);
+  margin: var(--esp-4) 0 0;
+}
+
+.datos-en-filas dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.datos-en-filas dd {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }

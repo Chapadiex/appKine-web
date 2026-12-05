@@ -355,7 +355,7 @@ describe('SubscriptionPage', () => {
     const fixture = await cargarCon(SUSCRIPCION_ACTIVA);
 
     expect(texto(fixture)).toContain('Hasta 3 sedes');
-    expect(texto(fixture)).toContain('Profesionales sin límite');
+    expect(texto(fixture)).toContain('Sin tope');
     expect(texto(fixture)).toContain('Reportes avanzados');
     expect(texto(fixture)).toContain('No incluido');
     expect(texto(fixture)).toContain('Aceptados el');

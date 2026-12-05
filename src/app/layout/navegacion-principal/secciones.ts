@@ -13,6 +13,7 @@ import {
 import {
   PERMISO_BIBLIOTECA_CONSULTAR,
   PERMISO_ASISTENTE_USE,
+  PERMISO_AUDITORIA_READ,
   PERMISO_BIBLIOTECA_MANAGE,
   PERMISO_CAJA_OPERATE,
   PERMISO_CATALOGO_READ,
@@ -26,7 +27,6 @@ import {
   PERMISO_REPORTE_READ,
   PERMISO_SESION_REGISTER,
   PERMISO_TENANT_UPDATE,
-  PERMISO_TURNO_READ,
 } from '../../core/models/permisos';
 import { RUTA_CLASES } from '../../features/activity/models/rutas-de-clases';
 import { RUTA_PRODUCTOS } from '../../features/activity/models/rutas-de-pases';
@@ -35,6 +35,7 @@ import { NombreDeIcono } from '../../shared/components/icono/icono';
 import { FuncionIa } from '../../core/services/funciones-ia.store';
 import { ServicioContratable } from '../../core/services/contratacion.store';
 import { ContadorDePlataforma } from '../../core/services/contadores-de-plataforma.store';
+import { ContadorDelCentro } from '../../core/services/contadores-del-centro.store';
 
 /** Una entrada de la navegacion principal. */
 export interface Seccion {
@@ -73,7 +74,7 @@ export interface Seccion {
    * Numero que la barra muestra en una insignia junto al enlace (consola de plataforma, 19/11/2026).
    * Lo resuelve `ContadoresDePlataformaStore`; con cero o sin dato no se dibuja.
    */
-  readonly contador?: ContadorDePlataforma;
+  readonly contador?: ContadorDePlataforma | ContadorDelCentro;
 }
 
 /** Un grupo de secciones con su rotulo. Un grupo sin secciones visibles no se dibuja. */
@@ -145,18 +146,16 @@ export interface GrupoDeSecciones {
  */
 export const GRUPOS: readonly GrupoDeSecciones[] = [
   {
+    // Agenda va sola y primera, como enlace directo (04/12/2026). Buscar disponibilidad,
+    // Recepción del día, Series de turnos y Lista de espera se abren desde sus pestañas.
+    etiqueta: 'Agenda',
+    icono: 'operacion',
+    secciones: [{ etiqueta: 'Agenda', ruta: '/agenda' }],
+  },
+  {
     etiqueta: 'Atención',
     icono: 'operacion',
     secciones: [
-      { etiqueta: 'Agenda', ruta: '/agenda' },
-      { etiqueta: 'Buscar disponibilidad', ruta: '/agenda/disponibilidad' },
-      { etiqueta: 'Recepción del día', ruta: '/agenda/recepcion', permisos: [PERMISO_TURNO_READ] },
-      { etiqueta: 'Series de turnos', ruta: '/agenda/series', permisos: [PERMISO_TURNO_READ] },
-      {
-        etiqueta: 'Lista de espera',
-        ruta: '/agenda/lista-de-espera',
-        permisos: [PERMISO_TURNO_READ],
-      },
       {
         etiqueta: 'Atender sin turno',
         ruta: '/atencion/sin-turno',
@@ -190,12 +189,8 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         permisos: [PERMISO_BIBLIOTECA_MANAGE],
         funcionIa: 'BIBLIOTECA',
       },
-      {
-        // Es una pestaña de Organización; aca es el atajo para prender o apagar cada función.
-        etiqueta: 'Configurar la IA',
-        ruta: '/organizacion/inteligencia-artificial',
-        permisos: [PERMISO_TENANT_UPDATE],
-      },
+      // "Configurar la IA" salió de acá el 04/12/2026: repetía Configuración → Inteligencia
+      // artificial. Con todas las funciones apagadas, el grupo no se dibuja.
     ],
   },
   {
@@ -252,28 +247,32 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     ],
   },
   {
-    etiqueta: 'Servicios y catálogo',
+    etiqueta: 'Actividades y prácticas',
     icono: 'servicios',
     secciones: [
-      { etiqueta: 'Catálogo de servicios', ruta: '/servicios/catalogo' },
+      // Catálogo de servicios sale del menú del centro (02/12/2026): las actividades se eligen del
+      // catálogo precargado al darlas de alta. La plataforma lo sigue teniendo en su menú.
       // Sin servicio: una sede publica tanto kinesiologia como actividades (offering.routes.ts).
-      { etiqueta: 'Actividades de la sede', ruta: '/servicios/ofertas' },
-      { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
+      { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
+      { etiqueta: 'Prácticas', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
     ],
   },
   {
-    etiqueta: 'Contratación',
+    etiqueta: 'Coberturas',
     icono: 'contratacion',
+    // Dos entradas (02/12/2026): primero quién paga (la obra social y sus planes), después cuánto
+    // (aranceles, reglas y coseguro). Los convenios viejos siguen marcando la de aranceles.
     secciones: [
       {
-        etiqueta: 'Financiadores',
+        etiqueta: 'Obras sociales',
         ruta: '/contratacion/financiadores',
         permisos: [PERMISO_CONVENIO_READ],
         servicio: 'KINESIOLOGIA',
       },
       {
-        etiqueta: 'Coberturas',
+        etiqueta: 'Aranceles',
         ruta: '/contratacion/coberturas',
+        tambien: ['/contratacion/convenios'],
         permisos: [PERMISO_CONVENIO_READ],
         servicio: 'KINESIOLOGIA',
       },
@@ -284,14 +283,13 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     icono: 'horarios',
     secciones: [
       { etiqueta: 'Espacios y boxes', ruta: '/espacios' },
-      { etiqueta: 'Espacios habilitados', ruta: '/espacios/disponibilidad' },
       {
         etiqueta: 'Horarios de profesionales',
         ruta: RUTA_HORARIOS,
         permisos: [PERMISO_COLABORADOR_READ],
       },
       {
-        // Cierres y aperturas es una pestaña del calendario desde el 08/11/2026.
+        // Cierres y aperturas se saco el 04/12/2026 (pedido del usuario).
         etiqueta: 'Calendario de la sede',
         ruta: `${RUTA_HORARIOS}/calendario`,
         permisos: [PERMISO_COLABORADOR_READ],
@@ -302,17 +300,34 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Configuración',
     icono: 'configuracion',
     secciones: [
-      // Suscripcion, auditoria y politica de enmienda son pestañas de Organizacion (08/11/2026).
+      // Organizacion queda con datos, marca, recepcion y politica de enmienda en pestañas; el resto
+      // son entradas propias (04/12/2026, pedido del usuario).
       {
         etiqueta: 'Organización',
         ruta: '/organizacion',
         tambien: ['/atencion/politica-de-enmienda'],
       },
-      { etiqueta: 'Sedes', ruta: '/organizacion/sedes' },
+      { etiqueta: 'Sedes', ruta: '/organizacion/sedes', contador: 'sedes' },
       {
         etiqueta: 'Colaboradores',
         ruta: '/organizacion/colaboradores',
         permisos: [PERMISO_COLABORADOR_READ],
+      },
+      { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
+      {
+        etiqueta: 'Inteligencia artificial',
+        ruta: '/organizacion/inteligencia-artificial',
+        permisos: [PERMISO_TENANT_UPDATE],
+      },
+      {
+        etiqueta: 'Portal del paciente',
+        ruta: '/organizacion/portal',
+        permisos: [PERMISO_TENANT_UPDATE],
+      },
+      {
+        etiqueta: 'Auditoría',
+        ruta: '/organizacion/auditoria',
+        permisos: [PERMISO_AUDITORIA_READ],
       },
     ],
   },

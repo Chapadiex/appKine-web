@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
@@ -31,7 +31,7 @@ import { SimulacionDeReglaResponse } from '../../../../api/generated/model/simul
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
-import { PERMISO_CATALOGO_READ, PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
+import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -40,9 +40,9 @@ import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import {
-  PestanaInterna,
-  PestanasInternas,
-} from '../../../../shared/components/pestanas-internas/pestanas-internas';
+  GrupoDeSelector,
+  SelectorConBuscador,
+} from '../../../../shared/components/selector-con-buscador/selector-con-buscador';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
@@ -64,7 +64,6 @@ import { CoberturasApi, SedeDeCoberturas } from '../../services/coberturas-api';
 
 type TipoDeCobertura = ReglaCoberturaResponseTipoEnum;
 const Tipo = ReglaCoberturaResponseTipoEnum;
-type Pestana = 'practicas' | 'reglas';
 
 /** A quién se le cobra: sin obra social, o una obra social con un plan. */
 type Eleccion =
@@ -79,11 +78,8 @@ type Panel =
   | { readonly tipo: 'regla'; readonly regla: ReglaCoberturaResponse | null }
   | { readonly tipo: 'arancel'; readonly practica: CoberturaPracticaResponse };
 
-/** Una obra social de la lista, con el plan que el buscador encontró por nombre. */
-interface FinanciadorEnLista {
-  readonly financiador: CoberturaFinanciadorResponse;
-  readonly planEncontrado: { readonly id: number; readonly nombre: string } | null;
-}
+/** Valor del buscador para la atención sin obra social. */
+const PARTICULAR = 'particular';
 
 /** El ícono de vigencia: el color y el texto que explica la ventana. */
 export interface Vigencia {
@@ -175,9 +171,9 @@ export function porcentajeDeLaRegla(regla: ReglaCoberturaResponse): string {
     Importe,
     PanelLateral,
     PermisoDirective,
-    PestanasInternas,
     PieDeTabla,
     ReactiveFormsModule,
+    SelectorConBuscador,
     RouterLink,
     Segmentado,
   ],
@@ -194,7 +190,6 @@ export class CoberturasPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly permisoManage = PERMISO_CONVENIO_MANAGE;
-  protected readonly permisoCatalogo = PERMISO_CATALOGO_READ;
   protected readonly tipos = TIPOS;
   protected readonly pesos = pesos;
   protected readonly porcentaje = porcentaje;
@@ -203,33 +198,44 @@ export class CoberturasPage {
   protected readonly opcionesDeTipo = TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.etiqueta }));
 
   // ---------------------------------------------------------------------------------------
-  // Columna izquierda: a quién se le cobra
+  // Barra de arriba: a quién se le cobra
   // ---------------------------------------------------------------------------------------
 
   protected readonly financiadores = signal<
     EstadoDeListado<readonly CoberturaFinanciadorResponse[]>
   >({ tipo: 'cargando' });
-  protected readonly busqueda = signal('');
   protected readonly eleccion = signal<Eleccion>({ tipo: 'particular' });
 
-  protected readonly listaFiltrada = computed<readonly FinanciadorEnLista[]>(() => {
+  /** Lo elegido en el buscador de arriba: `particular` o el id de la obra social (02/12/2026). */
+  protected readonly obraSocial = new FormControl(PARTICULAR, { nonNullable: true });
+
+  /** Lo escrito en el buscador: si nombra un plan, al elegir la obra social queda ese plan. */
+  protected readonly textoBuscado = signal('');
+
+  /**
+   * Opciones del buscador: la atención particular y cada obra social. Los nombres de sus planes
+   * van como claves: escribir "310" encuentra la obra social que tiene ese plan.
+   */
+  protected readonly opcionesDeObraSocial = computed<readonly GrupoDeSelector[]>(() => {
     const estado = this.financiadores();
     const todos = estado.tipo === 'listo' ? estado.pagina : [];
-    const texto = this.busqueda().trim().toLocaleLowerCase('es');
-    if (texto === '') {
-      return todos.map((financiador) => ({ financiador, planEncontrado: null }));
+    const grupos: GrupoDeSelector[] = [
+      {
+        etiqueta: 'Sin cobertura',
+        opciones: [{ valor: PARTICULAR, etiqueta: 'Particular (sin cobertura)' }],
+      },
+    ];
+    const obras = todos
+      .filter((f) => f.id !== undefined)
+      .map((f) => ({
+        valor: String(f.id),
+        etiqueta: f.nombre ?? '',
+        claves: (f.planes ?? []).map((p) => p.nombre ?? '').join(' '),
+      }));
+    if (obras.length > 0) {
+      grupos.push({ etiqueta: 'Obras sociales', opciones: obras });
     }
-    return todos.flatMap<FinanciadorEnLista>((financiador) => {
-      if ((financiador.nombre ?? '').toLocaleLowerCase('es').includes(texto)) {
-        return [{ financiador, planEncontrado: null }];
-      }
-      const plan = (financiador.planes ?? []).find((p) =>
-        (p.nombre ?? '').toLocaleLowerCase('es').includes(texto),
-      );
-      return plan?.id === undefined
-        ? []
-        : [{ financiador, planEncontrado: { id: plan.id, nombre: plan.nombre ?? '' } }];
-    });
+    return grupos;
   });
 
   protected readonly financiador = computed<CoberturaFinanciadorResponse | null>(() => {
@@ -246,10 +252,6 @@ export class CoberturasPage {
     return actual.tipo === 'obra-social' ? actual.planId : null;
   });
 
-  protected readonly planNombre = computed(
-    () => this.financiador()?.planes?.find((p) => p.id === this.planId())?.nombre ?? null,
-  );
-
   // ---------------------------------------------------------------------------------------
   // Sede
   // ---------------------------------------------------------------------------------------
@@ -262,23 +264,6 @@ export class CoberturasPage {
   protected readonly opcionesDeSede = computed(() =>
     this.sedes().map((s) => ({ valor: String(s.id), etiqueta: s.nombre })),
   );
-  protected readonly sedeNombre = computed(
-    () => this.sedes().find((s) => s.id === this.sedeId())?.nombre ?? 'la sede actual',
-  );
-
-  // ---------------------------------------------------------------------------------------
-  // Pestañas
-  // ---------------------------------------------------------------------------------------
-
-  protected readonly pestana = signal<Pestana>('practicas');
-  protected readonly pestanas = computed<readonly PestanaInterna[]>(() => [
-    { id: 'practicas', etiqueta: `Prácticas y coseguro (${this.practicas().length})` },
-    {
-      id: 'reglas',
-      etiqueta: `Reglas (${this.reglas().length})`,
-      conDatos: this.reglas().length > 0,
-    },
-  ]);
 
   protected readonly estadoPracticas = signal<
     EstadoDeListado<readonly CoberturaPracticaResponse[]>
@@ -350,7 +335,6 @@ export class CoberturasPage {
   protected readonly formularioRegla = this.formBuilder.nonNullable.group({
     planId: [''],
     consultorioId: [''],
-    servicioId: [''],
     practicaId: [''],
     tipo: [Tipo.PORCENTAJE as TipoDeCobertura],
     valor: [''],
@@ -358,33 +342,21 @@ export class CoberturasPage {
     vigenciaHasta: [''],
   });
   protected readonly tipoElegido = signal<TipoDeCobertura>(Tipo.PORCENTAJE);
-  protected readonly servicioElegido = signal('');
   protected readonly conValor = computed(
     () => this.tipoElegido() === Tipo.PORCENTAJE || this.tipoElegido() === Tipo.MONTO,
-  );
-
-  /** Los servicios salen de las prácticas con arancel: un servicio sin ninguna no tiene a qué cubrir. */
-  protected readonly servicios = computed(() => {
-    const vistos = new Map<number, string>();
-    for (const practica of this.practicas()) {
-      if (practica.servicioId !== undefined && !vistos.has(practica.servicioId)) {
-        vistos.set(
-          practica.servicioId,
-          practica.servicioNombre ?? `Servicio ${practica.servicioId}`,
-        );
-      }
-    }
-    return [...vistos].map(([id, nombre]) => ({ id, nombre }));
-  });
-  protected readonly practicasDelServicio = computed(() =>
-    this.practicas().filter((p) => String(p.servicioId) === this.servicioElegido()),
   );
 
   protected readonly simulacion = signal<SimulacionDeReglaResponse | null>(null);
   protected readonly errorSimulacion = signal<string | null>(null);
   private readonly pedidoDeSimulacion = new Subject<ReglaCoberturaRequest | null>();
 
-  protected readonly formularioArancel = this.formBuilder.nonNullable.group({ arancel: [''] });
+  /**
+   * El arancel de una práctica que ya lo tiene se cambia acá; el de una que todavía no tiene se
+   * carga en Cargar aranceles, con todo el catálogo (04/12/2026: sin "Poner arancel").
+   */
+  protected readonly formularioArancel = this.formBuilder.nonNullable.group({
+    arancel: [''],
+  });
   protected readonly errorArancel = signal<string | null>(null);
 
   protected readonly hoy = computed(() => this.diaDeLaSede.hoy());
@@ -422,10 +394,6 @@ export class CoberturasPage {
     this.formularioRegla.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       const valores = this.formularioRegla.getRawValue();
       this.tipoElegido.set(valores.tipo);
-      if (valores.servicioId !== this.servicioElegido()) {
-        this.servicioElegido.set(valores.servicioId);
-        this.formularioRegla.controls.practicaId.setValue('', { emitEvent: false });
-      }
       this.pedirSimulacion();
     });
   }
@@ -437,8 +405,7 @@ export class CoberturasPage {
   private reiniciar(): void {
     this.cerrarPanel();
     this.eleccion.set({ tipo: 'particular' });
-    this.busqueda.set('');
-    this.pestana.set('practicas');
+    this.obraSocial.setValue(PARTICULAR);
     this.estadoReglas.set({ tipo: 'inicial' });
     this.sedeId.set(this.tenantContext.consultorioId());
     this.cargarFinanciadores();
@@ -521,12 +488,31 @@ export class CoberturasPage {
     this.cargarPracticas();
   }
 
-  protected elegirFinanciador(item: FinanciadorEnLista): void {
-    const id = item.financiador.id;
+  /** Lo elegido en el buscador: la atención particular o una obra social (02/12/2026). */
+  protected alElegirObraSocial(valor: string): void {
+    if (valor === PARTICULAR) {
+      this.elegirParticular();
+      return;
+    }
+    const estado = this.financiadores();
+    const elegido =
+      estado.tipo === 'listo' ? estado.pagina.find((f) => String(f.id) === valor) : undefined;
+    if (elegido) {
+      const buscado = this.textoBuscado().trim().toLocaleLowerCase('es');
+      const plan = buscado
+        ? elegido.planes?.find((p) => (p.nombre ?? '').toLocaleLowerCase('es').includes(buscado))
+        : undefined;
+      this.elegirFinanciador(elegido, plan?.id);
+    }
+    this.textoBuscado.set('');
+  }
+
+  protected elegirFinanciador(financiador: CoberturaFinanciadorResponse, planId?: number): void {
+    const id = financiador.id;
     if (id === undefined) {
       return;
     }
-    const plan = item.planEncontrado?.id ?? item.financiador.planes?.[0]?.id ?? null;
+    const plan = planId ?? financiador.planes?.[0]?.id ?? null;
     this.eleccion.set({ tipo: 'obra-social', financiadorId: id, planId: plan });
     this.cargarPracticas();
     this.cargarReglas();
@@ -548,11 +534,6 @@ export class CoberturasPage {
     }
     this.sedeId.set(id);
     this.cargarPracticas();
-  }
-
-  protected estaElegido(financiadorId: number | undefined): boolean {
-    const actual = this.eleccion();
-    return actual.tipo === 'obra-social' && actual.financiadorId === financiadorId;
   }
 
   protected resumenDe(financiador: CoberturaFinanciadorResponse): string {
@@ -594,13 +575,10 @@ export class CoberturasPage {
       return;
     }
     this.cerrarPanel();
-    const servicio = String(regla?.servicioId ?? this.servicios()[0]?.id ?? '');
-    this.servicioElegido.set(servicio);
     this.formularioRegla.reset(
       {
         planId: regla?.planId ? String(regla.planId) : '',
         consultorioId: regla?.consultorioId ? String(regla.consultorioId) : '',
-        servicioId: servicio,
         practicaId: regla?.practicaId ? String(regla.practicaId) : '',
         tipo: regla?.tipo ?? Tipo.PORCENTAJE,
         valor:
@@ -623,9 +601,6 @@ export class CoberturasPage {
   /** Arma el pedido, o devuelve el mensaje de lo que falta. */
   private armarRegla(): ReglaCoberturaRequest | string {
     const v = this.formularioRegla.getRawValue();
-    if (v.servicioId === '') {
-      return 'Elegí el servicio al que se aplica la regla.';
-    }
     if (v.vigenciaDesde === '') {
       return 'Falta la fecha "Vigente desde".';
     }
@@ -633,10 +608,13 @@ export class CoberturasPage {
       return '"Vigente hasta" no puede ser anterior a "Vigente desde".';
     }
     const cuerpo: ReglaCoberturaRequest = {
-      servicioId: Number(v.servicioId),
       tipo: ReglaCoberturaRequestTipoEnum[v.tipo],
       vigenciaDesde: v.vigenciaDesde,
     };
+    const anterior = this.panel();
+    if (anterior?.tipo === 'regla' && anterior.regla?.servicioId) {
+      cuerpo.servicioId = anterior.regla.servicioId;
+    }
     if (v.planId !== '') {
       cuerpo.planId = Number(v.planId);
     }
@@ -707,9 +685,8 @@ export class CoberturasPage {
       next: () => {
         this.cerrarPanel();
         this.avisos.exito(existente ? 'Regla guardada' : 'Regla cargada', {
-          descripcion: 'Los coseguros de la pestaña Prácticas ya la toman en cuenta.',
+          descripcion: 'Los coseguros de la tabla ya la toman en cuenta.',
         });
-        this.pestana.set('reglas');
         this.cargarReglas();
         this.cargarPracticas();
         this.cargarFinanciadores();
@@ -724,14 +701,20 @@ export class CoberturasPage {
 
   protected abrirArancel(practica: CoberturaPracticaResponse): void {
     this.cerrarPanel();
-    this.formularioArancel.reset({ arancel: (practica.arancel ?? 0).toFixed(2) });
+    this.formularioArancel.reset({
+      arancel: practica.arancel === undefined ? '' : practica.arancel.toFixed(2),
+    });
     this.panel.set({ tipo: 'arancel', practica });
     afterNextRender(() => this.enfocar('#arancel-importe'), { injector: this.injector });
   }
 
   protected guardarArancel(): void {
     const panel = this.panel();
-    if (panel?.tipo !== 'arancel' || panel.practica.practicaId === undefined || this.enviando()) {
+    if (panel?.tipo !== 'arancel' || this.enviando()) {
+      return;
+    }
+    const practicaId = panel.practica.practicaId;
+    if (practicaId === undefined) {
       return;
     }
     const importe = numeroDeclarado(this.formularioArancel.getRawValue().arancel);
@@ -743,7 +726,7 @@ export class CoberturasPage {
     this.errorArancel.set(null);
     this.empezarEnvio();
     this.api
-      .definirArancel(panel.practica.practicaId, {
+      .definirArancel(practicaId, {
         arancel: importe,
         expectedVersion: panel.practica.arancelVersion,
       })

@@ -54,6 +54,10 @@ import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-or
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import {
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import { Importe } from '../../../../shared/directives/importe.directive';
@@ -109,6 +113,7 @@ interface ResumenDePaciente {
   selector: 'app-presentacion-detalle-page',
   imports: [
     Importe,
+    PestanasInternas,
     CabeceraDePagina,
     PanelLateral,
     Alerta,
@@ -162,6 +167,18 @@ export class PresentacionDetallePage {
   protected readonly pagos = signal<readonly PagoDeFinanciador[]>([]);
   /** Retenciones y descuentos de la obra social sobre esta liquidacion (0.203.0). */
   protected readonly ajustes = signal<readonly AjusteDePresentacion[]>([]);
+
+  /** Pestañas del lote (04/12/2026): prestaciones, resumen por paciente y pagos. */
+  protected readonly pestana = signal('prestaciones');
+  protected readonly pestanas = computed<readonly PestanaInterna[]>(() => [
+    { id: 'prestaciones', etiqueta: 'Prestaciones del lote' },
+    { id: 'resumen', etiqueta: 'Resumen por paciente' },
+    {
+      id: 'pagos',
+      etiqueta: 'Pagos registrados',
+      conDatos: this.pagos().length > 0 || this.ajustes().length > 0,
+    },
+  ]);
   protected readonly destinoDelPago = destinoDelPago;
   protected readonly tipoDeAjuste = tipoDeAjusteEnPalabras;
   protected readonly tiposDeAjuste = [

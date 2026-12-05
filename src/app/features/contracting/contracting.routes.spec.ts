@@ -7,7 +7,6 @@ import { FinanciadoresPage } from './pages/financiadores/financiadores-page';
 import { ImportarArancelesPage } from './pages/importar-aranceles/importar-aranceles-page';
 import { NotFound } from '../../shared/pages/not-found/not-found';
 import { PermissionsStore } from '../../core/services/permissions.store';
-import { PlanesDelFinanciadorPage } from './pages/planes-del-financiador/planes-del-financiador-page';
 import { SessionService } from '../../core/services/session.service';
 import { TERMINOS_AL_DIA } from '../../core/testing/terminos-al-dia';
 import { RUTA_SIN_PERMISO } from '../../core/models/rutas';
@@ -62,11 +61,10 @@ describe('Rutas de /contratacion', () => {
     expect(await componenteDe('/contratacion')).toBe(FinanciadoresPage);
   });
 
-  it('cada una de las cuatro rutas resuelve a su pantalla', async () => {
+  it('cada una de las tres rutas resuelve a su pantalla', async () => {
     expect(await componenteDe('/contratacion/financiadores')).toBe(FinanciadoresPage);
-    expect(await componenteDe('/contratacion/financiadores/10/planes')).toBe(
-      PlanesDelFinanciadorPage,
-    );
+    // Los planes se ven desplegando la fila de su obra social (02/12/2026): no hay pantalla aparte.
+    expect(await componenteDe('/contratacion/financiadores/10/planes')).toBe(NotFound);
     expect(await componenteDe('/contratacion/convenios/7/aranceles')).toBe(
       ArancelesDelConvenioPage,
     );
@@ -75,22 +73,17 @@ describe('Rutas de /contratacion', () => {
     );
   });
 
-  it('ninguna de las cuatro URLs cae en el comodin', async () => {
-    const urls = [
-      '/contratacion/financiadores',
-      '/contratacion/financiadores/10/planes',
-      '/contratacion/convenios/7/aranceles',
-    ];
+  it('ninguna de las tres URLs cae en el comodin', async () => {
+    const urls = ['/contratacion/financiadores', '/contratacion/convenios/7/aranceles'];
     for (const url of urls) {
       expect(await componenteDe(url)).not.toBe(NotFound);
     }
   });
 
-  it('sin convenio:read ninguna de las cuatro pantallas abre, aunque tenga convenio:manage (DP-36)', async () => {
+  it('sin convenio:read ninguna de las tres pantallas abre, aunque tenga convenio:manage (DP-36)', async () => {
     concedidos = new Set([PERMISO_CONVENIO_MANAGE]);
     for (const url of [
       '/contratacion/financiadores',
-      '/contratacion/financiadores/10/planes',
       '/contratacion/convenios/7/aranceles',
       '/contratacion/convenios/7/aranceles/importar',
     ]) {

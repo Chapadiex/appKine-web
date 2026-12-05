@@ -33,15 +33,9 @@ export const routes: Routes = [
   // El alta es un panel lateral del listado desde el 10/11/2026: la ruta vieja lleva al listado
   // para que un marcador o un enlace guardado no termine en el comodin.
   { path: 'nuevo', redirectTo: '', pathMatch: 'full' },
-  {
-    path: 'disponibilidad',
-    loadComponent: () =>
-      import('./pages/disponibilidad/disponibilidad-page').then((m) => m.DisponibilidadPage),
-    title: 'AKINE - Espacios habilitados por período',
-    // Sin `ancho`, aunque tenga una tabla: son tres columnas cortas -nombre, tipo, capacidad-
-    // y a 1216px quedaban separadas por medio metro de blanco, con la vista saltando de una a
-    // otra. El ancho de tabla existe para las tablas que no entran, no para todas.
-  },
+  // "Espacios habilitados por periodo" se saco el 04/12/2026 (pedido del usuario): era una
+  // lectura que no servia. La ruta vieja lleva al listado para no terminar en el comodin.
+  { path: 'disponibilidad', redirectTo: '', pathMatch: 'full' },
   {
     path: '',
     loadComponent: () => import('./pages/espacios/espacios-page').then((m) => m.EspaciosPage),

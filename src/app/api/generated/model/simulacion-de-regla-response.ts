@@ -30,7 +30,7 @@ export interface SimulacionDeReglaResponse {
      */
     pagaFinanciador?: number | null;
     /**
-     * Practica del ejemplo: la de la regla o la primera del servicio con arancel. Nula si el servicio no tiene ninguna
+     * Practica del ejemplo: la de la regla o la primera con arancel. Nula si no hay ninguna
      */
     practicaId?: number | null;
     /**

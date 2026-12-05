@@ -214,3 +214,9 @@ form {
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-semi);
 }
+
+/* Al lado de los terminos, en la grilla de la suscripcion: misma altura (02/12/2026). */
+:host > .tarjeta {
+  height: 100%;
+  margin-bottom: 0;
+}

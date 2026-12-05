@@ -86,14 +86,6 @@ const GENERAL = {
   vigente: true,
   version: 0,
 };
-const VENCIDA = {
-  ...GENERAL,
-  id: 5,
-  valor: 70,
-  vigenciaDesde: '2025-01-01',
-  vigenciaHasta: '2025-12-31',
-  vigente: false,
-};
 
 describe('CoberturasPage', () => {
   let httpMock: HttpTestingController;
@@ -124,17 +116,14 @@ describe('CoberturasPage', () => {
     expect(botonNuevaRegla(html).disabled).toBe(true);
   });
 
-  it('buscar un plan muestra "Plan encontrado" y al elegirla queda ese plan', async () => {
+  it('buscar un plan encuentra su obra social y al elegirla queda ese plan', async () => {
     const fixture = await montar();
     const html = fixture.nativeElement as HTMLElement;
 
-    tipear(html.querySelector<HTMLInputElement>('#buscar-obra-social'), 'SMG30');
+    tipear(html.querySelector<HTMLInputElement>('#coberturas-obra-social'), 'SMG30');
     fixture.detectChanges();
-    const opciones = html.querySelectorAll<HTMLButtonElement>(
-      '.lista-os__item:not(.lista-os__item--particular)',
-    );
+    const opciones = html.querySelectorAll<HTMLElement>('[role="option"]');
     expect(opciones.length).toBe(1);
-    expect(opciones[0].textContent).toContain('Plan encontrado: SMG30');
 
     opciones[0].click();
     const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
@@ -159,25 +148,7 @@ describe('CoberturasPage', () => {
     expect(fila?.querySelector('.vigencia')?.getAttribute('aria-label')).toContain('Vigente.');
   });
 
-  it('la pestaña Reglas resalta lo puntual y marca en rojo la no vigente', async () => {
-    const fixture = await montar();
-    await elegirOsde(fixture, [GENERAL, VENCIDA]);
-    const html = fixture.nativeElement as HTMLElement;
-
-    html.querySelector<HTMLButtonElement>('#pestana-reglas')?.click();
-    fixture.detectChanges();
-    const filas = html.querySelectorAll('#panel-reglas tbody tr');
-
-    expect(filas.length).toBe(2);
-    expect(filas[0].textContent).toContain('Todas las de Kinesiología y rehabilitación');
-    expect(filas[0].textContent).toContain('80 %');
-    expect(filas[1].classList).toContain('fila--atenuada');
-    expect(filas[1].querySelector('.vigencia--no')?.getAttribute('aria-label')).toContain(
-      'No vigente',
-    );
-  });
-
-  it('una regla nueva muestra la vista previa del backend y al guardar pasa a Reglas', async () => {
+  it('una regla nueva muestra la vista previa del backend y al guardar recarga la tabla', async () => {
     const fixture = await montar();
     await elegirOsde(fixture);
     const html = fixture.nativeElement as HTMLElement;
@@ -189,8 +160,10 @@ describe('CoberturasPage', () => {
     await new Promise((listo) => setTimeout(listo, 350));
     const simulacion = httpMock.expectOne(`${reglasDe(31)}/simular`);
     expect(simulacion.request.body).toEqual(
-      expect.objectContaining({ servicioId: 7, tipo: 'PORCENTAJE', valor: 80 }),
+      expect.objectContaining({ tipo: 'PORCENTAJE', valor: 80 }),
     );
+    // V72: las reglas nuevas no llevan servicio.
+    expect(simulacion.request.body).not.toHaveProperty('servicioId');
     simulacion.flush({
       frase: 'OSDE (todos los planes) paga el 80% del arancel en todas las prácticas.',
       practicaId: 1,
@@ -213,7 +186,6 @@ describe('CoberturasPage', () => {
     fixture.detectChanges();
 
     expect(exito).toHaveBeenCalledWith('Regla cargada', expect.anything());
-    expect(html.querySelector('#panel-reglas')).not.toBeNull();
   });
 
   it('una regla igual con vigencia superpuesta se informa dentro del formulario', async () => {
@@ -313,7 +285,8 @@ describe('CoberturasPage', () => {
       ?.click();
     httpMock.expectOne(FINANCIADORES).flush([OSDE]);
     fixture.detectChanges();
-    expect(html.textContent).toContain('OSDE');
+    expect(html.textContent).not.toContain('No pudimos leer las obras sociales');
+    expect(html.querySelector('#coberturas-obra-social')).not.toBeNull();
   });
 
   it('con más de cuatro sedes usa un selector, y cambiar de sede recalcula', async () => {
@@ -330,21 +303,23 @@ describe('CoberturasPage', () => {
     pedido.flush([SESION]);
   });
 
-  it('con una sola sede la muestra como texto', async () => {
+  it('con una sola sede no muestra la sede: no hay qué elegir', async () => {
     const fixture = await montar({ sedes: [{ id: 3, name: 'Centro' }] });
+    const html = fixture.nativeElement as HTMLElement;
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sede: Centro');
+    expect(html.querySelector('.coberturas__sede')).toBeNull();
+    expect(html.textContent).not.toContain('Sede:');
   });
 
-  it('una búsqueda sin coincidencias lo dice, en la lista y en la tabla', async () => {
+  it('una búsqueda sin coincidencias lo dice, en el buscador y en la tabla', async () => {
     const fixture = await montar();
     const html = fixture.nativeElement as HTMLElement;
 
-    tipear(html.querySelector<HTMLInputElement>('#buscar-obra-social'), 'zzz');
+    tipear(html.querySelector<HTMLInputElement>('#coberturas-obra-social'), 'zzz');
     tipear(html.querySelector<HTMLInputElement>('#buscar-practica'), 'zzz');
     fixture.detectChanges();
 
-    expect(html.textContent).toContain('No hay obras sociales ni planes con ese nombre.');
+    expect(html.textContent).toContain('No hay coincidencias para «zzz».');
     expect(html.textContent).toContain('No encontramos prácticas');
   });
 
@@ -353,43 +328,12 @@ describe('CoberturasPage', () => {
     await elegirOsde(fixture);
     const html = fixture.nativeElement as HTMLElement;
 
-    html.querySelector<HTMLButtonElement>('.lista-os__item--particular')?.click();
+    elegirOpcion(fixture, 'Particular');
     const pedido = httpMock.expectOne((r) => r.url === PRACTICAS);
     expect(pedido.request.params.has('financiadorId')).toBe(false);
     pedido.flush([SESION]);
     fixture.detectChanges();
     expect(html.querySelector('#coberturas-titulo')?.textContent).toContain('Particular');
-  });
-
-  it('editar una regla de monto fijo la precarga y manda la versión leída', async () => {
-    const monto = {
-      ...GENERAL,
-      id: 2,
-      planId: 210,
-      planNombre: '210',
-      practicaId: 3,
-      practicaNombre: 'Hidrokinesia',
-      tipo: 'MONTO',
-      valor: 15000,
-      version: 4,
-    };
-    const fixture = await montar();
-    await elegirOsde(fixture, [GENERAL, monto]);
-    const html = fixture.nativeElement as HTMLElement;
-
-    html.querySelector<HTMLButtonElement>('#pestana-reglas')?.click();
-    fixture.detectChanges();
-    html.querySelectorAll<HTMLButtonElement>('#panel-reglas tbody tr button')[1]?.click();
-    fixture.detectChanges();
-    expect(html.querySelector<HTMLInputElement>('#regla-valor')?.value).toBe('15000.00');
-    expect(html.querySelector<HTMLSelectElement>('#regla-plan')?.value).toBe('210');
-
-    html.querySelector<HTMLFormElement>('app-panel-lateral form')?.requestSubmit();
-    const edicion = httpMock.expectOne((r) => r.method === 'PUT' && r.url === `${reglasDe(31)}/2`);
-    expect(edicion.request.body).toEqual(
-      expect.objectContaining({ tipo: 'MONTO', valor: 15000, planId: 210, expectedVersion: 4 }),
-    );
-    httpMock.match(`${reglasDe(31)}/simular`).forEach((r) => r.flush(null));
   });
 
   it('cubre todo y no se atiende no piden valor', async () => {
@@ -546,14 +490,23 @@ describe('CoberturasPage', () => {
     fixture: ComponentFixture<CoberturasPage>,
     reglas: readonly unknown[] = [GENERAL],
   ): Promise<void> {
-    const html = fixture.nativeElement as HTMLElement;
-    [...html.querySelectorAll<HTMLButtonElement>('.lista-os__item')]
-      .find((b) => b.textContent?.includes('OSDE'))
-      ?.click();
+    elegirOpcion(fixture, 'OSDE');
     httpMock.expectOne((r) => r.url === PRACTICAS).flush([HIDRO_OSDE_210, { ...SESION }]);
     httpMock.expectOne(reglasDe(31)).flush(reglas);
     await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  /** Abre el buscador de obra social y elige la opcion que dice `texto`. */
+  function elegirOpcion(fixture: ComponentFixture<CoberturasPage>, texto: string): void {
+    const html = fixture.nativeElement as HTMLElement;
+    html
+      .querySelector<HTMLInputElement>('#coberturas-obra-social')
+      ?.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    [...html.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((o) => o.textContent?.includes(texto))
+      ?.click();
   }
 
   function botonNuevaRegla(html: HTMLElement): HTMLButtonElement {
@@ -567,6 +520,6 @@ describe('CoberturasPage', () => {
       throw new Error('No encontré el campo');
     }
     input.value = valor;
-    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 });

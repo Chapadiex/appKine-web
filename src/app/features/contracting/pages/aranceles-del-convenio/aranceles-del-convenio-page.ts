@@ -132,10 +132,13 @@ export class ArancelesDelConvenioPage {
   private readonly migasDeLaBarra = publicarMigas(() => {
     const financiadorId = this.convenio()?.financiadorId;
     return [
-      { etiqueta: 'Financiadores', ruta: '/contratacion/financiadores' },
-      ...(financiadorId === undefined
-        ? []
-        : [{ etiqueta: 'Planes', ruta: `/contratacion/financiadores/${financiadorId}/planes` }]),
+      {
+        etiqueta: 'Obras sociales y planes',
+        ruta:
+          financiadorId === undefined
+            ? '/contratacion/financiadores'
+            : `/contratacion/financiadores?planes=${financiadorId}`,
+      },
       { etiqueta: 'Precios' },
     ];
   });

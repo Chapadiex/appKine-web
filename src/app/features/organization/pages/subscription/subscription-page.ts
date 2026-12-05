@@ -1,5 +1,5 @@
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
@@ -20,12 +20,11 @@ import { PagoDeSuscripcion } from '../../components/pago-de-suscripcion/pago-de-
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono, NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
-  ETIQUETA_PESTANAS_DE_ORGANIZACION,
-  pestanasDeOrganizacion,
-} from '../../../../core/models/pestanas-de-organizacion';
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
+import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { PERMISO_TENANT_UPDATE } from '../../../../core/models/permisos';
 import { PedidoDeCambioDePlan } from '../../components/pedido-de-cambio-de-plan/pedido-de-cambio-de-plan';
@@ -69,6 +68,14 @@ const NOMBRE_DEL_LIMITE: Readonly<Record<string, string>> = {
   [LimitUsageResponseCodeEnum.MAX_PACIENTES]: 'Pacientes activos',
 };
 
+/** Unidad de cada limite, en singular y plural, para "Hasta N ..." (02/12/2026). */
+const UNIDAD_DEL_LIMITE: Readonly<Record<string, readonly [string, string]>> = {
+  [LimitUsageResponseCodeEnum.MAX_CONSULTORIOS]: ['sede', 'sedes'],
+  [LimitUsageResponseCodeEnum.MAX_MIEMBROS_ACTIVOS]: ['miembro activo', 'miembros activos'],
+  [LimitUsageResponseCodeEnum.MAX_PROFESIONALES]: ['profesional', 'profesionales'],
+  [LimitUsageResponseCodeEnum.MAX_PACIENTES]: ['paciente activo', 'pacientes activos'],
+};
+
 /** Cuantos hechos del historico se miran buscando la suspension mas reciente. */
 const HECHOS_A_REVISAR = 20;
 
@@ -88,9 +95,10 @@ const HECHOS_A_REVISAR = 20;
   selector: 'app-subscription-page',
   imports: [
     CabeceraDePagina,
-    Pestanas,
+    PestanasInternas,
     Ayuda,
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     Alerta,
     Icono,
@@ -101,14 +109,22 @@ const HECHOS_A_REVISAR = 20;
   styleUrl: '../../organization.css',
 })
 export class SubscriptionPage {
-  /** Datos del centro, suscripcion, auditoria y politica de enmienda, como hermanas (08/11/2026). */
   private readonly permisos = inject(PermissionsStore);
-  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(this.permisos);
 
   /** El pedido de cambio de plan lo hace quien administra el centro (25/11/2026). */
   protected readonly puedePedirCambio = computed(() => this.permisos.tiene(PERMISO_TENANT_UPDATE));
   protected readonly orgId = computed(() => this.tenantContext.organizationId());
-  protected readonly etiquetaDePestanasDeOrganizacion = ETIQUETA_PESTANAS_DE_ORGANIZACION;
+
+  /** Las pestañas Plan y Pagos (04/12/2026): sólo con la sección de pagos, que pide permiso. */
+  protected readonly conPagos = computed(
+    () => this.estado().tipo === 'listo' && this.puedePedirCambio() && this.orgId() !== null,
+  );
+  protected readonly pestanas: readonly PestanaInterna[] = [
+    { id: 'plan', etiqueta: 'Plan' },
+    { id: 'pagos', etiqueta: 'Pagos' },
+    { id: 'cambio', etiqueta: 'Cambio de plan' },
+  ];
+  protected readonly pestana = signal('plan');
 
   private readonly suscripciones = inject(SuscripcionesService);
   /** Dias de prueba y vencimiento (18/11/2026). */
@@ -145,7 +161,8 @@ export class SubscriptionPage {
 
   /**
    * Que incluye el plan del centro, para leerlo de un vistazo: servicios y adicional de IA de la
-   * contratacion, funciones del catalogo y topes de la suscripcion. Cada item dice si esta o no.
+   * contratacion y funciones del catalogo. Cada item dice si esta o no. Los topes (sedes,
+   * profesionales, pacientes) van en "Uso del plan" con su consumo: no se repiten aca (02/12/2026).
    */
   protected readonly incluye = computed<readonly ItemDelPlan[]>(() => {
     const suscripcion = this.suscripcion();
@@ -156,31 +173,7 @@ export class SubscriptionPage {
     const servicios = (contratacion?.servicios ?? []) as readonly string[];
     const plan = this.catalogo().find((p) => p.code === suscripcion.planCode);
     const funciones = (plan?.features ?? []) as readonly string[];
-    const tope = (codigo: string, singular: string, plural: string): string => {
-      const limite = suscripcion.limits?.find((l) => l.code === codigo);
-      if (!limite) {
-        return '';
-      }
-      if (limite.limitValue === undefined) {
-        return `${plural[0].toUpperCase()}${plural.slice(1)} sin límite`;
-      }
-      return limite.limitValue === 1
-        ? `Hasta 1 ${singular}`
-        : `Hasta ${limite.limitValue} ${plural}`;
-    };
     const items: ItemDelPlan[] = [];
-    const sedes = tope('MAX_CONSULTORIOS', 'sede', 'sedes');
-    if (sedes) {
-      items.push({ texto: sedes, incluido: true, icono: 'sede' });
-    }
-    const profesionales = tope('MAX_PROFESIONALES', 'profesional', 'profesionales');
-    if (profesionales) {
-      items.push({ texto: profesionales, incluido: true, icono: 'perfil' });
-    }
-    const pacientes = tope('MAX_PACIENTES', 'paciente activo', 'pacientes activos');
-    if (pacientes) {
-      items.push({ texto: pacientes, incluido: true, icono: 'documento' });
-    }
     if (contratacion) {
       items.push(
         {
@@ -221,6 +214,29 @@ export class SubscriptionPage {
   protected readonly limites = computed<readonly LimitUsageResponse[]>(
     () => this.suscripcion()?.limits ?? [],
   );
+
+  /** Limites con el uso por encima del tope: arman el aviso de arriba (02/12/2026). */
+  protected readonly excedidos = computed(() =>
+    this.limites()
+      .filter((l) => l.exceeded)
+      .map((l) => this.nombreDelLimite(l).toLowerCase()),
+  );
+
+  /**
+   * Como esta pagada la suscripcion, en una frase para el resumen: pago automatico activo o hasta
+   * cuando esta paga. `null` si no hay nada que decir (prueba, o sin pagos registrados).
+   */
+  protected readonly situacionDelPago = computed<string | null>(() => {
+    const c = this.contratacion.contratacion();
+    if (c?.debitoAutomatico === 'AUTORIZADO') {
+      return 'Pago automático activo';
+    }
+    if (c?.pagadoHasta) {
+      const [anio, mes, dia] = c.pagadoHasta.slice(0, 10).split('-');
+      return `Pagado hasta el ${dia}/${mes}/${anio}`;
+    }
+    return null;
+  });
 
   protected readonly mensajeError = computed(() => {
     const estado = this.estado();
@@ -309,6 +325,36 @@ export class SubscriptionPage {
   /** Tope del plan como texto: ausente significa ilimitado, no cero. */
   protected topeDelLimite(limite: LimitUsageResponse): string {
     return limite.limitValue === undefined ? 'Sin tope' : String(limite.limitValue);
+  }
+
+  /** Lo que permite el plan, en una frase: "Hasta 3 sedes", "Hasta 1 profesional", "Sin tope". */
+  protected permiteElPlan(limite: LimitUsageResponse): string {
+    const tope = limite.limitValue;
+    if (tope === undefined) {
+      return 'Sin tope';
+    }
+    const [singular, plural] = UNIDAD_DEL_LIMITE[limite.code ?? ''] ?? ['', ''];
+    return `Hasta ${tope} ${tope === 1 ? singular : plural}`.trim();
+  }
+
+  /** Situacion de un limite: pasado del tope, justo en el tope o con lugar (02/12/2026). */
+  protected situacionDelLimite(limite: LimitUsageResponse): 'excedido' | 'completo' | 'con-lugar' {
+    if (limite.exceeded) {
+      return 'excedido';
+    }
+    const tope = limite.limitValue;
+    return tope !== undefined && (limite.currentUsage ?? 0) >= tope ? 'completo' : 'con-lugar';
+  }
+
+  /** Lleva a una seccion de la misma pantalla sin tocar la URL (el `<base href>` rompe los `#`). */
+  protected irA(id: string): void {
+    // Pagos y cambio de plan viven en sus pestañas: se abre la que toca y se va al título.
+    this.pestana.set(id === 'titulo-cambio-de-plan' ? 'cambio' : 'pagos');
+    setTimeout(() => {
+      const destino = document.getElementById(id);
+      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      destino?.focus({ preventScroll: true });
+    });
   }
 
   /** Uso sobre el tope, de 0 a 100, para la barra. 0 si el limite es ilimitado: no hay barra. */
