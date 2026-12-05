@@ -156,6 +156,8 @@ describe('FichaDePersonaPage', () => {
     httpMock.match((p) => p.url.endsWith('/datos-administrativos'));
     // Los proximos turnos tienen su propio bloque; el resto de la ficha no depende de ellos.
     httpMock.match(PROXIMOS);
+    // El portal pide su estado al montarse: tiene su propio spec.
+    httpMock.match((p) => p.url.includes('/portal'));
     // El bloque del portal del paciente tiene su propio spec (acceso-al-portal).
     httpMock.match((p) => /\/personas\/\d+\/portal$/.test(p.url));
     httpMock.verify();

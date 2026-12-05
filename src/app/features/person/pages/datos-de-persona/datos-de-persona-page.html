@@ -69,10 +69,6 @@
       <app-datos-administrativos-de-historia [personaId]="ficha.id" />
     </div>
   }
-
-  <ng-container *akinePermiso="permisoManage">
-    <app-acceso-al-portal [personaId]="personaIdNumerico()" />
-  </ng-container>
 } @else {
   <p class="estado estado--cargando">Cargando los datos...</p>
 }

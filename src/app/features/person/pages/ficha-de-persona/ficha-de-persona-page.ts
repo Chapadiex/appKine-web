@@ -1,3 +1,4 @@
+import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -126,6 +127,7 @@ interface ConteoPorCategoria {
 @Component({
   selector: 'app-ficha-de-persona-page',
   imports: [
+    AccesoAlPortal,
     AccionesDeFila,
     Alerta,
     Icono,

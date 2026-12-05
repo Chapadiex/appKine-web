@@ -10,7 +10,6 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
-import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
 import { DatosAdministrativosDeHistoria } from '../../components/datos-administrativos-de-historia/datos-administrativos-de-historia';
 import { documentoEnUnaLinea, personaInactiva } from '../../models/etiquetas-de-person';
 import { fechaEnPalabras } from '../../models/etiquetas-de-ficha';
@@ -28,7 +27,6 @@ import { PersonApi } from '../../services/person-api';
 @Component({
   selector: 'app-datos-de-persona-page',
   imports: [
-    AccesoAlPortal,
     Alerta,
     CabeceraDeFicha,
     DatosAdministrativosDeHistoria,
