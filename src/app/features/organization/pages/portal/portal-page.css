@@ -1,33 +1,142 @@
-.portal-config {
+/* Portal del paciente (rediseño del 04/12/2026): reglas y servicios a la izquierda, acceso e
+   invitaciones a la derecha, en una sola pantalla. */
+
+.portal-diseno {
   display: grid;
+  gap: var(--esp-5);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .portal-diseno {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+}
+
+.portal-diseno__principal,
+.portal-diseno__lateral {
+  display: grid;
+  gap: var(--esp-5);
+  min-width: 0;
+}
+
+.portal-bloque {
+  display: grid;
+  gap: var(--esp-4);
+  margin: 0;
+}
+
+.portal-bloque__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--esp-4);
 }
 
-.portal-config fieldset {
+.portal-bloque__titulo {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-md);
+  font-weight: var(--peso-semi);
+}
+
+.portal-bloque__conteo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reglas: 2 × 2, cada número con su unidad adentro del campo. */
+.portal-reglas {
   display: grid;
-  gap: var(--esp-2);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--esp-4) var(--esp-5);
+}
+
+.portal-regla {
+  margin: 0;
+}
+
+.portal-regla__entrada {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.portal-regla__entrada input {
+  width: 100%;
+  padding-right: 7.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-regla__unidad {
+  position: absolute;
+  right: var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  pointer-events: none;
+}
+
+.portal-regla__pista,
+.portal-opcion__detalle,
+.portal-servicio__sede {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.portal-opcion__detalle {
+  margin: 0;
+}
+
+/* Servicios: dos columnas de interruptores cuando hay lugar. */
+.portal-servicios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--esp-2) var(--esp-5);
   margin: 0;
   padding: 0;
-  border: 0;
-}
-
-.portal-config legend {
-  margin-bottom: var(--esp-2);
-  font-weight: 600;
-  color: var(--color-texto-fuerte);
-}
-
-.portal-config__reglas {
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  list-style: none;
 }
 
 .interruptor {
   display: flex;
   align-items: center;
-  gap: var(--esp-2);
+  gap: var(--esp-4);
   min-height: var(--alto-tocable);
 }
 
-.portal-config__sede {
-  color: var(--color-texto-suave);
+.portal-servicio,
+.portal-opcion {
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+}
+
+.portal-servicio:has(input:checked),
+.portal-opcion:has(input:checked) {
+  border-color: var(--color-enlace);
+  background: var(--color-superficie-sutil);
+}
+
+.portal-servicio__texto,
+.portal-opcion__texto {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.portal-servicio__nombre,
+.portal-opcion__nombre {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-medio);
+}
+
+.portal-en-bloque__estado {
+  margin: 0;
+  font-size: var(--tipo-sm);
+}
+
+.portal-bloque > .boton {
+  justify-self: start;
 }

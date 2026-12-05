@@ -9,6 +9,13 @@
       documento. Necesitan tener cargados correo y documento en su ficha.
     </p>
   </app-ayuda>
+  @if (form()) {
+    <div cabeceraAcciones>
+      <button type="submit" form="portal-form" class="boton" [disabled]="guardando()">
+        Guardar cambios
+      </button>
+    </div>
+  }
 </app-cabecera-de-pagina>
 
 <div aria-live="polite">
@@ -25,128 +32,192 @@
 </div>
 
 @if (form(); as f) {
-  <form class="tarjeta portal-config" (submit)="$event.preventDefault(); guardar()">
-    <label class="interruptor">
-      <input
-        type="checkbox"
-        [checked]="f.habilitado"
-        (change)="cambiar('habilitado', $any($event.target).checked)"
-      />
-      <span><b>Portal habilitado</b> · los pacientes con acceso pueden entrar</span>
-    </label>
-    <label class="interruptor">
-      <input
-        type="checkbox"
-        [checked]="f.invitarAlActivar"
-        (change)="cambiar('invitarAlActivar', $any($event.target).checked)"
-      />
-      <span>Invitar al dar de alta un paciente con correo y documento</span>
-    </label>
+  <div class="portal-diseno">
+    <form
+      id="portal-form"
+      class="portal-diseno__principal"
+      (submit)="$event.preventDefault(); guardar()"
+    >
+      <section class="tarjeta portal-bloque" aria-labelledby="titulo-reglas">
+        <h2 id="titulo-reglas" class="portal-bloque__titulo">Reglas para reservar y cancelar</h2>
+        <div class="portal-reglas">
+          <div class="campo portal-regla">
+            <label for="portal-anticipacion">Anticipación mínima</label>
+            <span class="portal-regla__entrada">
+              <input
+                id="portal-anticipacion"
+                type="number"
+                min="0"
+                max="168"
+                [attr.aria-describedby]="'portal-anticipacion-pista'"
+                [value]="f.anticipacionMinimaHoras"
+                (change)="cambiar('anticipacionMinimaHoras', +$any($event.target).value)"
+              />
+              <span class="portal-regla__unidad" aria-hidden="true">horas</span>
+            </span>
+            <small class="portal-regla__pista" id="portal-anticipacion-pista"
+              >Cuánto antes del turno puede reservar.</small
+            >
+          </div>
+          <div class="campo portal-regla">
+            <label for="portal-cancelacion">Cancelación hasta</label>
+            <span class="portal-regla__entrada">
+              <input
+                id="portal-cancelacion"
+                type="number"
+                min="0"
+                max="168"
+                [attr.aria-describedby]="'portal-cancelacion-pista'"
+                [value]="f.cancelacionHastaHoras"
+                (change)="cambiar('cancelacionHastaHoras', +$any($event.target).value)"
+              />
+              <span class="portal-regla__unidad" aria-hidden="true">horas antes</span>
+            </span>
+            <small class="portal-regla__pista" id="portal-cancelacion-pista"
+              >Después, tiene que llamar al centro.</small
+            >
+          </div>
+          <div class="campo portal-regla">
+            <label for="portal-tope">Turnos a la vez</label>
+            <span class="portal-regla__entrada">
+              <input
+                id="portal-tope"
+                type="number"
+                min="1"
+                max="20"
+                [attr.aria-describedby]="'portal-tope-pista'"
+                [value]="f.maxTurnosFuturos"
+                (change)="cambiar('maxTurnosFuturos', +$any($event.target).value)"
+              />
+              <span class="portal-regla__unidad" aria-hidden="true">turnos</span>
+            </span>
+            <small class="portal-regla__pista" id="portal-tope-pista"
+              >Reservas futuras por paciente.</small
+            >
+          </div>
+          <div class="campo portal-regla">
+            <label for="portal-ventana">Reserva hasta</label>
+            <span class="portal-regla__entrada">
+              <input
+                id="portal-ventana"
+                type="number"
+                min="1"
+                max="180"
+                [attr.aria-describedby]="'portal-ventana-pista'"
+                [value]="f.diasHaciaAdelante"
+                (change)="cambiar('diasHaciaAdelante', +$any($event.target).value)"
+              />
+              <span class="portal-regla__unidad" aria-hidden="true">días</span>
+            </span>
+            <small class="portal-regla__pista" id="portal-ventana-pista"
+              >Qué tan lejos puede elegir fecha.</small
+            >
+          </div>
+        </div>
+      </section>
 
-    <fieldset class="portal-config__reglas">
-      <legend>Reglas para reservar y cancelar</legend>
-      <div class="campo">
-        <label for="portal-anticipacion">Anticipación mínima (horas)</label>
-        <input
-          id="portal-anticipacion"
-          type="number"
-          min="0"
-          max="168"
-          [value]="f.anticipacionMinimaHoras"
-          (change)="cambiar('anticipacionMinimaHoras', +$any($event.target).value)"
-        />
-      </div>
-      <div class="campo">
-        <label for="portal-cancelacion">Se cancela hasta (horas antes)</label>
-        <input
-          id="portal-cancelacion"
-          type="number"
-          min="0"
-          max="168"
-          [value]="f.cancelacionHastaHoras"
-          (change)="cambiar('cancelacionHastaHoras', +$any($event.target).value)"
-        />
-      </div>
-      <div class="campo">
-        <label for="portal-tope">Turnos reservados a la vez</label>
-        <input
-          id="portal-tope"
-          type="number"
-          min="1"
-          max="20"
-          [value]="f.maxTurnosFuturos"
-          (change)="cambiar('maxTurnosFuturos', +$any($event.target).value)"
-        />
-      </div>
-      <div class="campo">
-        <label for="portal-ventana">Días hacia adelante</label>
-        <input
-          id="portal-ventana"
-          type="number"
-          min="1"
-          max="180"
-          [value]="f.diasHaciaAdelante"
-          (change)="cambiar('diasHaciaAdelante', +$any($event.target).value)"
-        />
-      </div>
-    </fieldset>
+      <section class="tarjeta portal-bloque" aria-labelledby="titulo-servicios">
+        <div class="portal-bloque__cabecera">
+          <h2 id="titulo-servicios" class="portal-bloque__titulo">Servicios que se reservan</h2>
+          @if (config()?.ofertasElegibles?.length) {
+            <span class="portal-bloque__conteo">
+              {{ f.ofertasReservables.size }} de {{ config()?.ofertasElegibles?.length }}
+            </span>
+          }
+        </div>
+        <ul class="portal-servicios">
+          @for (o of config()?.ofertasElegibles ?? []; track o.ofertaId) {
+            <li>
+              <label class="interruptor portal-servicio">
+                <input
+                  type="checkbox"
+                  [checked]="f.ofertasReservables.has(o.ofertaId!)"
+                  (change)="alternarOferta(o.ofertaId!, $any($event.target).checked)"
+                />
+                <span class="portal-servicio__texto">
+                  <span class="portal-servicio__nombre">{{ o.nombre }}</span>
+                  <span class="portal-servicio__sede">{{ o.consultorioNombre }}</span>
+                </span>
+              </label>
+            </li>
+          } @empty {
+            <li><p class="ayuda">El centro no tiene servicios individuales activos.</p></li>
+          }
+        </ul>
+        @if (f.ofertasReservables.size === 0 && config()?.ofertasElegibles?.length) {
+          <app-alerta tipo="info">
+            <p>Sin servicios marcados, el paciente ve sus turnos pero no puede reservar.</p>
+          </app-alerta>
+        }
+      </section>
+    </form>
 
-    <fieldset>
-      <legend>Servicios que se reservan desde el portal</legend>
-      @for (o of config()?.ofertasElegibles ?? []; track o.ofertaId) {
-        <label class="interruptor">
+    <aside class="portal-diseno__lateral">
+      <section class="tarjeta portal-bloque" aria-labelledby="titulo-acceso">
+        <div class="portal-bloque__cabecera">
+          <h2 id="titulo-acceso" class="portal-bloque__titulo">Acceso</h2>
+          <span
+            class="marca-estado"
+            [class.marca-estado--activa]="f.habilitado"
+            [class.marca-estado--neutra]="!f.habilitado"
+            >{{ f.habilitado ? 'Habilitado' : 'Apagado' }}</span
+          >
+        </div>
+        <label class="interruptor portal-opcion">
           <input
             type="checkbox"
-            [checked]="f.ofertasReservables.has(o.ofertaId!)"
-            (change)="alternarOferta(o.ofertaId!, $any($event.target).checked)"
+            [checked]="f.habilitado"
+            (change)="cambiar('habilitado', $any($event.target).checked)"
           />
-          <span
-            >{{ o.nombre }}
-            <span class="portal-config__sede">· {{ o.consultorioNombre }}</span></span
-          >
+          <span class="portal-opcion__texto">
+            <span class="portal-opcion__nombre">Portal habilitado</span>
+            <span class="portal-opcion__detalle">Los pacientes con acceso pueden entrar.</span>
+          </span>
         </label>
-      } @empty {
-        <p class="ayuda">El centro no tiene servicios individuales activos.</p>
-      }
-      @if (f.ofertasReservables.size === 0) {
-        <p class="ayuda">
-          Sin servicios marcados, el paciente ve sus turnos pero no puede reservar.
+        <label class="interruptor portal-opcion">
+          <input
+            type="checkbox"
+            [checked]="f.invitarAlActivar"
+            (change)="cambiar('invitarAlActivar', $any($event.target).checked)"
+          />
+          <span class="portal-opcion__texto">
+            <span class="portal-opcion__nombre">Invitar al dar de alta</span>
+            <span class="portal-opcion__detalle"
+              >A cada paciente nuevo con correo y documento.</span
+            >
+          </span>
+        </label>
+      </section>
+
+      <section class="tarjeta portal-bloque" aria-labelledby="titulo-en-bloque">
+        <h2 id="titulo-en-bloque" class="portal-bloque__titulo">Pacientes que ya tenés</h2>
+        <p class="portal-opcion__detalle">
+          Invita a los que tienen correo y documento y todavía no tienen acceso. Nadie recibe dos
+          invitaciones.
         </p>
-      }
-    </fieldset>
-
-    <div class="pie-tarjeta">
-      <button type="submit" class="boton" [disabled]="guardando()">Guardar</button>
-    </div>
-  </form>
-
-  <section class="tarjeta" aria-labelledby="titulo-en-bloque">
-    <h2 id="titulo-en-bloque">Pacientes que ya tenés</h2>
-    <p class="ayuda">
-      Invita a todos los pacientes con correo y documento que todavía no tienen acceso. Quien ya fue
-      invitado no recibe otra invitación.
-    </p>
-    @if (enBloque(); as pedido) {
-      <p role="status">
-        @if (pedido.estado === 'EN_CURSO') {
-          Invitando&hellip; {{ pedido.invitados }} invitados hasta ahora.
-        } @else {
-          Última vez: {{ pedido.invitados }} invitados, {{ pedido.salteadosSinEmail }} sin correo,
-          {{ pedido.salteadosSinDocumento }} sin documento y {{ pedido.salteadosOtros }} con un
-          correo que ya tiene acceso.
+        @if (enBloque(); as pedido) {
+          <p role="status" class="portal-en-bloque__estado">
+            @if (pedido.estado === 'EN_CURSO') {
+              Invitando&hellip; {{ pedido.invitados }} invitados hasta ahora.
+            } @else {
+              Última vez: {{ pedido.invitados }} invitados, {{ pedido.salteadosSinEmail }} sin
+              correo, {{ pedido.salteadosSinDocumento }} sin documento y
+              {{ pedido.salteadosOtros }} con un correo que ya tiene acceso.
+            }
+          </p>
         }
-      </p>
-    }
-    <button
-      type="button"
-      class="boton boton--secundario"
-      [disabled]="!config()?.habilitado || invitando() || enBloque()?.estado === 'EN_CURSO'"
-      (click)="invitarActuales()"
-    >
-      Invitar a los pacientes actuales
-    </button>
-    @if (!config()?.habilitado) {
-      <p class="ayuda">Guardá el portal habilitado para poder invitar.</p>
-    }
-  </section>
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="!config()?.habilitado || invitando() || enBloque()?.estado === 'EN_CURSO'"
+          (click)="invitarActuales()"
+        >
+          Invitar a los pacientes actuales
+        </button>
+        @if (!config()?.habilitado) {
+          <p class="ayuda">Guardá el portal habilitado para poder invitar.</p>
+        }
+      </section>
+    </aside>
+  </div>
 }
