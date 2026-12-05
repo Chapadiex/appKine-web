@@ -58,7 +58,7 @@ export class CoberturasService extends BaseService implements CoberturasServiceI
 
     /**
      * Cargar una regla de cobertura
-     * Dice cuanto paga la obra social. Plan, practica y sede se omiten cuando la regla vale para todos; se cargan solo cuando algo paga distinto.  TOTAL y NO_CUBRE no llevan valor; PORCENTAJE lleva de 0 a 100; MONTO, un importe mayor o igual a cero (si supera el arancel, la obra social paga hasta el arancel).  El servicio es opcional (V72): sin servicio, la regla vale para cualquier practica; con servicio, solo para las de ese servicio.  NO PUEDE HABER DOS REGLAS DE LA MISMA COMBINACION (plan, servicio, practica, sede) CON VIGENCIAS SUPERPUESTAS: 409 regla-cobertura-solapada. Para cambiar una cobertura se cierra la regla vieja con vigenciaHasta y se carga otra.
+     * Dice cuanto paga la obra social. Plan, practica y sede se omiten cuando la regla vale para todos; se cargan solo cuando algo paga distinto.  TOTAL y NO_CUBRE no llevan valor; PORCENTAJE lleva de 0 a 100; MONTO, un importe mayor o igual a cero (si supera el arancel, la obra social paga hasta el arancel).  El servicio es opcional (V76): sin servicio, la regla vale para cualquier practica; con servicio, solo para las de ese servicio.  NO PUEDE HABER DOS REGLAS DE LA MISMA COMBINACION (plan, servicio, practica, sede) CON VIGENCIAS SUPERPUESTAS: 409 regla-cobertura-solapada. Para cambiar una cobertura se cierra la regla vieja con vigenciaHasta y se carga otra.
      * @endpoint post /api/v1/financiadores/{financiadorId}/reglas-de-cobertura
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -134,7 +134,7 @@ export class CoberturasService extends BaseService implements CoberturasServiceI
 
     /**
      * Definir el arancel de una practica
-     * El arancel es uno por practica para toda la organizacion. Cambiarlo recalcula los coseguros de aca en adelante; lo ya atendido conserva sus valores.  Desde que tiene arancel la practica aparece en la pantalla. El servicio es opcional (V72): el arancel es de la practica. Una practica que ya tenia servicio y reglas de cobertura propias no se puede cambiar de servicio.  Responde la practica como particular (sin obra social).
+     * El arancel es uno por practica para toda la organizacion. Cambiarlo recalcula los coseguros de aca en adelante; lo ya atendido conserva sus valores.  Desde que tiene arancel la practica aparece en la pantalla. El servicio es opcional (V76): el arancel es de la practica. Una practica que ya tenia servicio y reglas de cobertura propias no se puede cambiar de servicio.  Responde la practica como particular (sin obra social).
      * @endpoint put /api/v1/coberturas/practicas/{practicaId}/arancel
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

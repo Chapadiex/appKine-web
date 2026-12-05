@@ -1,0 +1,168 @@
+<app-cabecera-de-pagina titulo="Permisos por rol">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Elegí qué puede hacer cada rol en tu centro. Lo que marques vale para todas las personas con
+      ese rol, en todas las sedes.
+    </p>
+    <p>
+      Partís de la plantilla por defecto de AKINE. Administrar el centro, el equipo y la auditoría
+      no se configura acá, y la secretaría nunca ve la historia clínica.
+    </p>
+    <p>
+      Para darle algo más a una sola persona, usá <strong>Permisos adicionales</strong> en
+      Colaboradores.
+    </p>
+  </app-ayuda>
+  <app-pestanas
+    [pestanas]="pestanasDeOrganizacion()"
+    [etiqueta]="etiquetaDePestanasDeOrganizacion"
+  />
+</app-cabecera-de-pagina>
+
+<div class="permisos-rol__barra">
+  <app-segmentado
+    [opciones]="roles"
+    etiqueta="Rol"
+    [valor]="rol()"
+    [deshabilitado]="guardando()"
+    (valorChange)="elegirRol($event)"
+  />
+  @if (estado() === 'listo' && plantilla(); as actual) {
+    <p class="permisos-rol__resumen">
+      <span class="marca-estado" [class.marca-estado--activa]="actual.personalizada">
+        {{ actual.personalizada ? 'Personalizada' : 'Plantilla por defecto' }}
+      </span>
+      <span class="permisos-rol__cuenta"
+        >{{ cantidadMarcada() }} de {{ cantidadTotal() }} permisos</span
+      >
+    </p>
+  }
+</div>
+
+<div aria-live="polite">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="estado estado--cargando">
+        Leyendo los permisos de {{ nombreDelRol(rol()) }}&hellip;
+      </p>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer los permisos">
+        <p>{{ mensajeDeCarga() }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            Reintentar
+          </button>
+        </p>
+      </app-alerta>
+    }
+  }
+</div>
+
+@if (estado() === 'listo') {
+  <form class="permisos-rol" (submit)="$event.preventDefault(); guardar()">
+    @if (errorAlGuardar(); as problema) {
+      <app-alerta
+        [tipo]="problema.cambio ? 'advertencia' : 'error'"
+        [titulo]="
+          problema.cambio
+            ? 'La plantilla cambió mientras la mirabas'
+            : 'No pudimos guardar los permisos'
+        "
+      >
+        <p>{{ problema.mensaje }}</p>
+      </app-alerta>
+    }
+
+    <div class="permisos-rol__grupos">
+      @for (grupo of grupos(); track grupo.clave) {
+        <fieldset class="tarjeta permisos-rol__grupo" [disabled]="guardando()">
+          <legend class="permisos-rol__titulo">{{ grupo.nombre }}</legend>
+          <ul class="permisos-rol__lista">
+            @for (permiso of grupo.permisos; track permiso.codigo) {
+              <li>
+                <label class="permisos-rol__permiso">
+                  <input
+                    type="checkbox"
+                    [checked]="marcado(permiso.codigo)"
+                    [attr.aria-describedby]="
+                      permiso.descripcion || permiso.requiere.length
+                        ? 'permiso-' + permiso.codigo + '-ayuda'
+                        : null
+                    "
+                    (change)="alternar(permiso, $any($event.target).checked)"
+                  />
+                  <span class="permisos-rol__texto">
+                    <span class="permisos-rol__nombre">
+                      {{ permiso.nombre }}
+                      @if (marcado(permiso.codigo) !== permiso.porDefecto) {
+                        <span class="permisos-rol__cambio">
+                          {{ permiso.porDefecto ? 'quitado' : 'agregado' }}
+                        </span>
+                      }
+                    </span>
+                    @if (permiso.descripcion || permiso.requiere.length) {
+                      <span
+                        class="permisos-rol__ayuda"
+                        [id]="'permiso-' + permiso.codigo + '-ayuda'"
+                      >
+                        @if (permiso.descripcion) {
+                          {{ permiso.descripcion }}
+                        }
+                        @if (permiso.requiere.length) {
+                          Necesita «{{ nombresDeRequisitos(permiso) }}».
+                        }
+                      </span>
+                    }
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        </fieldset>
+      }
+    </div>
+
+    <div class="permisos-rol__pie">
+      @if (confirmandoRestablecer()) {
+        <p class="permisos-rol__confirmar" role="group" aria-label="Confirmar">
+          ¿Volver a la plantilla por defecto de {{ nombreDelRol(rol()) }}? Se pierden los cambios.
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="guardando()"
+            (click)="confirmandoRestablecer.set(false)"
+          >
+            Cancelar
+          </button>
+          <button type="button" class="boton" [disabled]="guardando()" (click)="restablecer()">
+            Sí, volver
+          </button>
+        </p>
+      } @else {
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="guardando() || (!plantilla()?.personalizada && !distintaDeLaPorDefecto())"
+          (click)="confirmandoRestablecer.set(true)"
+        >
+          Volver a la plantilla por defecto
+        </button>
+        <span class="permisos-rol__separador"></span>
+        @if (!sinCambios()) {
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="guardando()"
+            (click)="descartar()"
+          >
+            Descartar cambios
+          </button>
+        }
+        <button type="submit" class="boton" [disabled]="guardando() || sinCambios()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      }
+    </div>
+  </form>
+}

@@ -162,6 +162,14 @@ export const routes: Routes = [
     title: 'AKINE - Recepción',
   },
   {
+    path: 'permisos',
+    canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
+    loadComponent: () =>
+      import('./pages/permisos-por-rol/permisos-por-rol-page').then((m) => m.PermisosPorRolPage),
+    title: 'AKINE - Permisos por rol',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     path: 'portal',
     canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
     loadComponent: () => import('./pages/portal/portal-page').then((m) => m.PortalPage),
