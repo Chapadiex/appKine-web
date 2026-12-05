@@ -16,8 +16,9 @@
 .portal-bloque {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-2);
   margin: 0;
+  padding: var(--esp-5) var(--esp-6);
 }
 
 .portal-bloque__cabecera {
@@ -83,8 +84,8 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  min-height: 3.5rem;
-  padding: var(--esp-3) 0;
+  min-height: 3rem;
+  padding: var(--esp-2) 0;
 }
 
 .ajuste--interruptor {
@@ -122,15 +123,17 @@
 .ajuste__numero {
   position: relative;
   display: flex;
+  flex-direction: row;
   flex: none;
   align-items: center;
-  width: 9.5rem;
+  width: 10rem;
+  margin: 0;
 }
 
+/* El estilo del campo lo pone `.campo input`; aca, el lugar de la unidad. */
 .ajuste__numero input {
   width: 100%;
-  padding-right: 6.5rem;
-  text-align: right;
+  padding-right: 6.25rem;
   font-variant-numeric: tabular-nums;
 }
 

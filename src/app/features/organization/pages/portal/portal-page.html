@@ -32,7 +32,11 @@
 </div>
 
 @if (form(); as f) {
-  <form id="portal-form" class="portal-diseno" (submit)="$event.preventDefault(); guardar()">
+  <form
+    id="portal-form"
+    class="portal-diseno formulario--libre"
+    (submit)="$event.preventDefault(); guardar()"
+  >
     <section class="tarjeta portal-bloque" aria-labelledby="titulo-acceso">
       <header class="portal-bloque__cabecera">
         <h2 id="titulo-acceso" class="portal-bloque__titulo">
@@ -98,7 +102,7 @@
               >Cuánto antes del turno puede reservar.</span
             >
           </span>
-          <span class="ajuste__numero">
+          <span class="campo ajuste__numero">
             <input
               id="portal-anticipacion"
               type="number"
@@ -119,7 +123,7 @@
               >Hasta cuándo cancela solo; después, llama al centro.</span
             >
           </span>
-          <span class="ajuste__numero">
+          <span class="campo ajuste__numero">
             <input
               id="portal-cancelacion"
               type="number"
@@ -140,7 +144,7 @@
               >Reservas futuras que puede tener cada paciente.</span
             >
           </span>
-          <span class="ajuste__numero">
+          <span class="campo ajuste__numero">
             <input
               id="portal-tope"
               type="number"
@@ -161,7 +165,7 @@
               >Qué tan lejos puede elegir la fecha.</span
             >
           </span>
-          <span class="ajuste__numero">
+          <span class="campo ajuste__numero">
             <input
               id="portal-ventana"
               type="number"
@@ -183,9 +187,13 @@
           <app-icono nombre="servicios" />Servicios que se reservan
         </h2>
         @if (config()?.ofertasElegibles?.length) {
-          <span class="portal-bloque__conteo">
-            {{ f.ofertasReservables.size }} de {{ config()?.ofertasElegibles?.length }}
-          </span>
+          @if (f.ofertasReservables.size === 0) {
+            <span class="marca-estado marca-estado--suspendida">Sin reservas desde el portal</span>
+          } @else {
+            <span class="portal-bloque__conteo">
+              {{ f.ofertasReservables.size }} de {{ config()?.ofertasElegibles?.length }}
+            </span>
+          }
         }
       </header>
       <ul class="ajustes">
@@ -210,12 +218,6 @@
           </li>
         }
       </ul>
-      @if (f.ofertasReservables.size === 0 && config()?.ofertasElegibles?.length) {
-        <p class="portal-nota">
-          <app-icono nombre="info" />Sin servicios marcados, el paciente ve sus turnos pero no puede
-          reservar.
-        </p>
-      }
     </section>
 
     <section class="tarjeta portal-bloque" aria-labelledby="titulo-en-bloque">
