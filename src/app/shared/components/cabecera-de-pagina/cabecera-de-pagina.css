@@ -139,7 +139,11 @@
     grid-template-areas: 'titulo pestanas principal';
   }
 
-  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(.pestanas, .pestanas-internas)
+  .cabecera-pagina__fila:has(> .cabecera-pagina__contexto:empty):has(
+      .pestanas,
+      .pestanas-internas,
+      [cabecerapestanas]
+    )
     .cabecera-pagina__principal {
     justify-self: end;
   }

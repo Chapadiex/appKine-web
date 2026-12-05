@@ -775,42 +775,70 @@
 }
 
 /*
-  Auditoria: el criterio de busqueda como control segmentado. Son radios de verdad (teclado y
-  lector de pantalla los tratan como tales); el aspecto es el de tres botones pegados, con el
-  elegido marcado por fondo, color, peso y tilde (WCAG 1.4.1).
+  Auditoria como las demas pantallas (04/12/2026): el criterio va centrado en la cabecera con
+  aspecto de pestañas (radios de verdad, la elegida con subrayado, color y peso: WCAG 1.4.1); la
+  consulta en la barra gris de los filtros; los resultados en su tarjeta.
 */
-form fieldset.auditoria-criterio.auditoria-criterio {
+fieldset.auditoria-criterio {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-6);
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-/* Auditoria compacta: titulo a la izquierda y criterio a la derecha, en una linea. */
-.auditoria-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-4) var(--esp-6);
-  margin-bottom: var(--esp-5);
-}
-
-.auditoria-cabecera > h2 {
+.auditoria-criterio .opcion-radio {
+  position: relative;
   margin: 0;
 }
 
-/* Campos del criterio, refinar y Buscar en una sola fila, alineados por la base. */
+.auditoria-criterio input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.auditoria-criterio label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  padding: 0 var(--esp-6);
+  border-bottom: var(--borde-acento) solid transparent;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.auditoria-criterio .opcion-radio:hover label {
+  color: var(--color-texto-fuerte);
+}
+
+.auditoria-criterio input:checked + label {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
+}
+
+.auditoria-criterio input:focus-visible + label {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: calc(-1 * var(--foco-grosor));
+}
+
+/* La consulta en una fila, sobre el fondo gris de las barras de filtros. */
 .auditoria-barra {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-4);
-  margin-bottom: var(--esp-5);
+  align-items: center;
+  gap: var(--esp-4) var(--esp-5);
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-secundaria);
 }
 
 form .auditoria-barra > .grilla-campos {
@@ -818,14 +846,30 @@ form .auditoria-barra > .grilla-campos {
   container-type: normal;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-2) var(--esp-4);
+  align-items: center;
+  gap: var(--esp-2) var(--esp-5);
   margin: 0;
 }
 
+/* Rotulo a la izquierda del campo: todos los controles quedan en la misma linea de 40 px. */
 form .auditoria-barra > .grilla-campos > .campo {
-  width: 12rem;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-3);
   margin: 0;
+}
+
+form .auditoria-barra > .grilla-campos > .campo > label {
+  white-space: nowrap;
+}
+
+form .auditoria-barra > .grilla-campos > .campo > input {
+  width: 11rem;
+}
+
+form .auditoria-barra > .grilla-campos > .campo > .campo__error {
+  flex-basis: 100%;
 }
 
 form .auditoria-barra > .grilla-campos > .grilla-campos__fila {
@@ -836,77 +880,7 @@ form .auditoria-barra > .grilla-campos > .grilla-campos__fila {
 .auditoria-barra > app-filtros {
   flex: 1 1 20rem;
   min-width: 0;
-}
-
-.auditoria-inicial {
   margin: 0;
-  text-align: center;
-}
-
-.auditoria-criterio__rotulo {
-  font-size: var(--tipo-sm);
-  font-weight: var(--peso-medio);
-}
-
-.segmentos {
-  display: inline-flex;
-  flex-wrap: wrap;
-  overflow: hidden;
-  border: var(--borde-fino) solid var(--color-borde-control);
-  border-radius: var(--radio-md);
-}
-
-.segmentos .opcion-radio {
-  position: relative;
-  flex: 1 1 auto;
-  margin: 0;
-}
-
-.segmentos .opcion-radio + .opcion-radio {
-  box-shadow: calc(-1 * var(--borde-fino)) 0 0 var(--color-borde-control);
-}
-
-.segmentos input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.segmentos label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: var(--esp-3);
-  min-height: 2.5rem;
-  padding: 0 var(--esp-6);
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  font-size: var(--tipo-sm);
-  white-space: nowrap;
-}
-
-.segmentos .opcion-radio:hover label {
-  background: var(--color-hover);
-}
-
-.segmentos input:checked + label {
-  background: var(--color-seleccion);
-  color: var(--color-texto-fuerte);
-  font-weight: var(--peso-medio);
-}
-
-.segmentos input:checked + label::before {
-  content: '✓';
-}
-
-.segmentos input:focus-visible + label {
-  outline: var(--foco-grosor) solid var(--color-foco);
-  outline-offset: calc(-1 * var(--foco-grosor));
 }
 
 /*
@@ -1061,4 +1035,9 @@ form .auditoria-barra > .grilla-campos > .grilla-campos__fila {
 
 .suscripcion-seccion__cabecera .ayuda {
   margin: 0;
+}
+
+.auditoria-inicial {
+  margin: 0;
+  text-align: center;
 }
