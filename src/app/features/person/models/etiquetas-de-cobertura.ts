@@ -136,6 +136,14 @@ export interface CoberturaDelResumen {
   /** Que decir de la credencial cuando NO esta vencida, o vacio. */
   readonly credencial: string;
   readonly credencialVencida: boolean;
+  /** Por separado, para mostrar cada dato en su renglón (05/12/2026). */
+  readonly financiador: string;
+  /** El plan, o vacío. */
+  readonly plan: string;
+  /** Inicio de la vigencia en palabras, o vacío. */
+  readonly desde: string;
+  /** Fin de la vigencia en palabras; vacío es "sin fecha de fin". */
+  readonly hasta: string;
 }
 
 /**
@@ -165,6 +173,11 @@ export function coberturaDelResumen(hito: HitoResponse): CoberturaDelResumen {
     vigencia: vigenciaDelHito(datos.vigenciaDesde, datos.vigenciaHasta),
     credencial: vencida ? '' : credencialDelHito(datos),
     credencialVencida: vencida,
+    financiador:
+      datos.tipo === 'PARTICULAR' ? 'Particular' : datos.financiadorNombre || 'Sin nombre',
+    plan: datos.planNombre ?? '',
+    desde: fechaEnPalabras(datos.vigenciaDesde),
+    hasta: fechaEnPalabras(datos.vigenciaHasta),
   };
 }
 
@@ -213,5 +226,9 @@ function degradado(hito: HitoResponse, principal: boolean): CoberturaDelResumen 
     vigencia: desde === '' ? '' : `Vigente desde el ${desde}.`,
     credencial: '',
     credencialVencida: hito.estado === 'CREDENCIAL_VENCIDA',
+    financiador: titulo === '' ? 'Cobertura sin descripción' : titulo,
+    plan: '',
+    desde,
+    hasta: '',
   };
 }

@@ -11,7 +11,7 @@ import { PermisoDePlantilla } from './permiso-de-plantilla';
 
 
 /**
- * Plantilla de permisos de un rol en el centro, agrupada por pantalla
+ * Plantilla de permisos de un rol en el centro, agrupada por grupo del menu y pantalla
  */
 export interface PlantillaDeRol { 
     /**

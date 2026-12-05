@@ -14,6 +14,12 @@
       no se puede prender desde acá.
     </p>
   </app-ayuda>
+  <!-- Tres pestañas (04/12/2026) para que cada parte entre en la pantalla sin desplazarse. -->
+  <app-pestanas-internas
+    etiqueta="Inteligencia artificial"
+    [pestanas]="pestanas"
+    [(activa)]="pestana"
+  />
 </app-cabecera-de-pagina>
 
 <div aria-live="polite">
@@ -36,113 +42,126 @@
   }
 </div>
 
-@if (estado() === 'listo' && consentimientoPendiente()) {
-  <section class="tarjeta ia ia__consentimiento" aria-labelledby="titulo-consentimiento">
-    <h2 id="titulo-consentimiento" class="ia__titulo">
-      <app-icono nombre="candado" /> Consentimiento para usar inteligencia artificial
-    </h2>
-    <p class="ia__aviso">
-      Hasta que el centro lo acepte, ninguna función de inteligencia artificial anda, ni siquiera
-      con el modelo instalado en el servidor.
-    </p>
+<div
+  id="panel-funciones"
+  role="tabpanel"
+  aria-labelledby="pestana-funciones"
+  [hidden]="pestana() !== 'funciones'"
+>
+  @if (estado() === 'listo' && consentimientoPendiente()) {
+    <section class="tarjeta ia ia__consentimiento" aria-labelledby="titulo-consentimiento">
+      <h2 id="titulo-consentimiento" class="ia__titulo">
+        <app-icono nombre="candado" /> Consentimiento para usar inteligencia artificial
+      </h2>
+      <p class="ia__aviso">
+        Hasta que el centro lo acepte, ninguna función de inteligencia artificial anda, ni siquiera
+        con el modelo instalado en el servidor.
+      </p>
 
-    @if (errorDelConsentimiento(); as mensaje) {
-      <app-alerta tipo="error" titulo="Hubo un problema con el consentimiento">
-        <p>{{ mensaje }}</p>
-      </app-alerta>
-    }
+      @if (errorDelConsentimiento(); as mensaje) {
+        <app-alerta tipo="error" titulo="Hubo un problema con el consentimiento">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
 
-    @if (textoDelConsentimiento(); as texto) {
-      <div class="ia__texto-legal">
-        @for (bloque of bloquesDelConsentimiento(); track $index) {
-          @if (bloque.tipo === 'lista') {
-            <ul>
-              @for (item of bloque.items; track $index) {
-                <li>{{ item }}</li>
-              }
-            </ul>
-          } @else {
-            <p>{{ bloque.texto }}</p>
+      @if (textoDelConsentimiento(); as texto) {
+        <div class="ia__texto-legal">
+          @for (bloque of bloquesDelConsentimiento(); track $index) {
+            @if (bloque.tipo === 'lista') {
+              <ul>
+                @for (item of bloque.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              <p>{{ bloque.texto }}</p>
+            }
           }
+        </div>
+        <p class="ia__acciones">
+          <button
+            type="button"
+            class="boton boton--primario"
+            [disabled]="aceptando()"
+            (click)="aceptarConsentimiento()"
+          >
+            {{ aceptando() ? 'Registrando…' : 'Acepto en nombre del centro' }}
+          </button>
+          <span class="ia__version">Versión {{ texto.version }}</span>
+        </p>
+      } @else if (errorDelConsentimiento() === null) {
+        <p class="estado estado--cargando">Cargando el texto del consentimiento&hellip;</p>
+      }
+    </section>
+  }
+
+  @if (estado() === 'listo') {
+    <section class="tarjeta ia" aria-labelledby="titulo-funciones">
+      <h2 id="titulo-funciones" class="visualmente-oculto">Funciones del centro</h2>
+
+      @if (consentimiento(); as c) {
+        @if (c.exigido && c.aceptado) {
+          <p class="ia__linea ia__consentido">
+            <span class="marca-estado marca-estado--activa">Consentimiento aceptado</span>
+            <span>
+              por {{ c.aceptadoPor ?? 'una persona sin nombre registrado' }} el
+              {{ fechaYHora(c.aceptadoAt) }} (versión {{ c.versionVigente }})
+            </span>
+          </p>
+        }
+      }
+
+      @if (errorAlGuardar(); as mensaje) {
+        <app-alerta tipo="error" titulo="No pudimos guardar el cambio">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+
+      <div class="ia__funciones">
+        @for (fila of filas(); track fila.funcion) {
+          <div class="interruptor ia__funcion" [class.ia__funcion--inactiva]="!fila.activa">
+            <input
+              [id]="'ia-' + fila.funcion"
+              type="checkbox"
+              role="switch"
+              [checked]="fila.centro"
+              [disabled]="!fila.despliegue || guardando() !== null || consentimientoPendiente()"
+              [attr.aria-describedby]="'ia-' + fila.funcion + '-detalle'"
+              (change)="alternar(fila.funcion, $any($event.target))"
+            />
+            <span class="interruptor__textos">
+              <label class="interruptor__titulo" [for]="'ia-' + fila.funcion">{{
+                fila.titulo
+              }}</label>
+              <span class="interruptor__ayuda" [id]="'ia-' + fila.funcion + '-detalle'">
+                {{ fila.uso }} <span class="ia__pantallas">{{ fila.pantallas }}</span>
+              </span>
+            </span>
+            <span class="ia__estado">
+              @if (guardando() === fila.funcion) {
+                <span class="estado estado--cargando">Guardando&hellip;</span>
+              } @else {
+                <span [class]="'marca-estado marca-estado--' + fila.estado.tono">
+                  {{ fila.estado.texto }}
+                </span>
+              }
+            </span>
+          </div>
         }
       </div>
-      <p class="ia__acciones">
-        <button
-          type="button"
-          class="boton boton--primario"
-          [disabled]="aceptando()"
-          (click)="aceptarConsentimiento()"
-        >
-          {{ aceptando() ? 'Registrando…' : 'Acepto en nombre del centro' }}
-        </button>
-        <span class="ia__version">Versión {{ texto.version }}</span>
-      </p>
-    } @else if (errorDelConsentimiento() === null) {
-      <p class="estado estado--cargando">Cargando el texto del consentimiento&hellip;</p>
-    }
-  </section>
-}
+    </section>
+  }
+</div>
 
-@if (estado() === 'listo') {
-  <section class="tarjeta ia" aria-labelledby="titulo-funciones">
-    <h2 id="titulo-funciones" class="ia__titulo">Funciones del centro</h2>
-
-    @if (consentimiento(); as c) {
-      @if (c.exigido && c.aceptado) {
-        <p class="ia__linea ia__consentido">
-          <span class="marca-estado marca-estado--activa">Consentimiento aceptado</span>
-          <span>
-            por {{ c.aceptadoPor ?? 'una persona sin nombre registrado' }} el
-            {{ fechaYHora(c.aceptadoAt) }} (versión {{ c.versionVigente }})
-          </span>
-        </p>
-      }
-    }
-
-    @if (errorAlGuardar(); as mensaje) {
-      <app-alerta tipo="error" titulo="No pudimos guardar el cambio">
-        <p>{{ mensaje }}</p>
-      </app-alerta>
-    }
-
-    <div class="ia__funciones">
-      @for (fila of filas(); track fila.funcion) {
-        <div class="interruptor ia__funcion" [class.ia__funcion--inactiva]="!fila.activa">
-          <input
-            [id]="'ia-' + fila.funcion"
-            type="checkbox"
-            role="switch"
-            [checked]="fila.centro"
-            [disabled]="!fila.despliegue || guardando() !== null || consentimientoPendiente()"
-            [attr.aria-describedby]="'ia-' + fila.funcion + '-detalle'"
-            (change)="alternar(fila.funcion, $any($event.target))"
-          />
-          <span class="interruptor__textos">
-            <label class="interruptor__titulo" [for]="'ia-' + fila.funcion">{{
-              fila.titulo
-            }}</label>
-            <span class="interruptor__ayuda" [id]="'ia-' + fila.funcion + '-detalle'">
-              {{ fila.uso }} <span class="ia__pantallas">{{ fila.pantallas }}</span>
-            </span>
-          </span>
-          <span class="ia__estado">
-            @if (guardando() === fila.funcion) {
-              <span class="estado estado--cargando">Guardando&hellip;</span>
-            } @else {
-              <span [class]="'marca-estado marca-estado--' + fila.estado.tono">
-                {{ fila.estado.texto }}
-              </span>
-            }
-          </span>
-        </div>
-      }
-    </div>
-  </section>
-}
-
-<section class="tarjeta ia" aria-labelledby="titulo-motor">
+<section
+  id="panel-motor"
+  class="tarjeta ia"
+  role="tabpanel"
+  aria-labelledby="pestana-motor"
+  [hidden]="pestana() !== 'motor'"
+>
   <div class="ia__encabezado">
-    <h2 id="titulo-motor" class="ia__titulo">Motor de modelos</h2>
+    <h2 class="ia__titulo">Motor de modelos</h2>
     <app-ayuda titulo="Qué es el motor">
       <p>
         Es el programa (Ollama) que corre el modelo de lenguaje en el servidor. "Cargar en memoria"
@@ -300,6 +319,13 @@
   </p>
 </section>
 
-@if (estado() === 'listo') {
-  <app-telegram-del-centro />
-}
+<div
+  id="panel-telegram"
+  role="tabpanel"
+  aria-labelledby="pestana-telegram"
+  [hidden]="pestana() !== 'telegram'"
+>
+  @if (estado() === 'listo') {
+    <app-telegram-del-centro />
+  }
+</div>

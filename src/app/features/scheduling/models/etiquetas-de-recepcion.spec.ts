@@ -1,4 +1,7 @@
-import { PrepagoDeRecepcionEstadoEnum } from '../../../api/generated/model/prepago-de-recepcion';
+import {
+  PrepagoDeRecepcionConceptoEnum,
+  PrepagoDeRecepcionEstadoEnum,
+} from '../../../api/generated/model/prepago-de-recepcion';
 import {
   RecepcionEstadoEnum,
   RecepcionModalidadEnum,
@@ -93,6 +96,19 @@ describe('cobroDeRecepcion (contrato 0.202.0)', () => {
     expect(
       cobroDeRecepcion({ estado: PrepagoDeRecepcionEstadoEnum.NO_EXIGIDO, obligatorio: false }),
     ).toBeNull();
+  });
+
+  it('con el cobro previo apagado igual dice el coseguro, sin exigirlo', () => {
+    const cobro = cobroDeRecepcion({
+      estado: PrepagoDeRecepcionEstadoEnum.NO_EXIGIDO,
+      importeSugerido: 6000,
+      moneda: 'ARS',
+      concepto: PrepagoDeRecepcionConceptoEnum.COSEGURO,
+      obligatorio: false,
+    });
+    expect(cobro?.estado).toBe('pendiente');
+    expect(cobro?.marca).toMatch(/^Coseguro \$\s?6\.000$/);
+    expect(cobro?.detalle).toContain('no lo exige');
   });
 
   it('un importe con centavos los muestra, y una moneda desconocida no rompe', () => {

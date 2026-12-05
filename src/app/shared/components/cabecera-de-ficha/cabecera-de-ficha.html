@@ -39,11 +39,20 @@
     }
   </div>
 
+  <!-- La acción a la derecha de quién es; las pestañas debajo, a todo el ancho (05/12/2026). -->
+  <div class="cabecera-ficha__acciones">
+    <ng-content select="[cabeceraAcciones]" />
+    <ng-content />
+  </div>
+
   <div class="cabecera-ficha__navegacion">
     <app-pestanas [pestanas]="m.pestanas" [etiqueta]="m.etiquetaPestanas" />
-    <div class="cabecera-ficha__acciones">
-      <ng-content select="[cabeceraAcciones]" />
-      <ng-content />
-    </div>
+    @if (m.subpestanas && m.subpestanas.length > 1) {
+      <app-pestanas
+        [pestanas]="m.subpestanas"
+        [etiqueta]="m.etiquetaPestanas + ': pantallas'"
+        [chicas]="true"
+      />
+    }
   </div>
 </div>

@@ -10,6 +10,9 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { ContratacionStore } from '../../../../core/services/contratacion.store';
+import { ContratacionResponse } from '../../../../api/generated/model/contratacion-response';
+import { WritableSignal } from '@angular/core';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 
@@ -106,6 +109,8 @@ describe('PadronDePersonasPage', () => {
     httpMock
       .match(esConteo())
       .forEach((r) => r.flush({ content: [], page: 0, size: 1, totalElements: 0, totalPages: 0 }));
+    // El alta pide las obras sociales al abrirse (bloque abierto por defecto, 05/12/2026).
+    httpMock.match((r) => r.url.endsWith('/financiadores')).forEach((r) => r.flush([]));
     httpMock.verify();
   });
 
@@ -115,9 +120,9 @@ describe('PadronDePersonasPage', () => {
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
     expect(filas.length).toBe(3);
-    // La columna Tipo lleva icono y rotulo; el texto accesible dice si tiene perfil de paciente.
-    expect((filas[0] as HTMLElement).textContent).toContain('sin perfil de paciente');
-    expect((filas[1] as HTMLElement).textContent).toContain('tiene perfil de paciente');
+    // La columna Situación junta perfil e historia en una sola marca (05/12/2026).
+    expect((filas[0] as HTMLElement).textContent).toContain('No es paciente');
+    expect((filas[1] as HTMLElement).textContent).toContain('Paciente · sin HC');
 
     // "Pendiente" empujaria al operador a activarle un perfil clinico para "terminar" la ficha.
     expect(texto).not.toContain('Pendiente');
@@ -134,7 +139,39 @@ describe('PadronDePersonasPage', () => {
     expect((filas[2] as HTMLElement).textContent).toContain('Sin documento');
   });
 
-  it('el alta NO manda ninguna marca de paciente: crear una persona nunca crea un paciente', async () => {
+  it('con el plan en su tope de pacientes no deja dar de alta y dice por qué', async () => {
+    const fixture = await montar();
+    // El tope sale de la contratación del centro; el store se lee de la sesión real en la app.
+    (
+      TestBed.inject(ContratacionStore) as unknown as {
+        actual: WritableSignal<ContratacionResponse | null>;
+      }
+    ).actual.set({ maxPacientes: 20 });
+
+    abrir(fixture, 'Dar de alta una persona');
+    const conteo = httpMock.expectOne(
+      (p) => p.method === 'GET' && p.url === PERSONAS && p.params.get('perfil') === 'CON_PERFIL',
+    );
+    expect(conteo.request.params.get('size')).toBe('1');
+    conteo.flush({ ...PAGINA, content: [], totalElements: 20 });
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement as HTMLElement;
+    expect(panel.textContent).toContain('El plan llegó al tope de pacientes');
+    expect(panel.textContent).toContain('Tiene 20 pacientes activos y el plan admite 20');
+    const guardar = panel.querySelector<HTMLButtonElement>(
+      'form.formulario-persona button[type="submit"]',
+    );
+    expect(guardar?.disabled).toBe(true);
+
+    // Ni enviando el formulario a mano sale el alta.
+    escribir(fixture, '#alta-persona-apellido', 'Suarez');
+    escribir(fixture, '#alta-persona-nombre', 'Carla');
+    enviar(fixture);
+    httpMock.expectNone(esAlta());
+  });
+
+  it('el alta crea la persona y le activa el perfil de paciente en otro pedido', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta una persona');
@@ -157,15 +194,20 @@ describe('PadronDePersonasPage', () => {
     expect(cuerpo['numeroDocumento']).toBeUndefined();
 
     alta.flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla' });
+    // Todo alta queda como paciente (05/12/2026): la activacion es su propio pedido.
+    httpMock
+      .expectOne(
+        (candidata) =>
+          candidata.method === 'POST' && candidata.url === `${PERSONAS}/20/perfil-paciente`,
+      )
+      .flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla', esPaciente: true });
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // El aviso de exito aclara que todavia no es paciente: es el momento donde el operador
-    // podria suponer lo contrario. El panel se cerro: no queda abierto solo para el mensaje.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Persona registrada correctamente');
-    expect(aviso?.descripcion).toContain('Todavía no es paciente');
+    expect(aviso?.titulo).toBe('Paciente registrado');
+    expect(aviso?.descripcion).toContain('ya es paciente');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
   });
 
@@ -194,6 +236,7 @@ describe('PadronDePersonasPage', () => {
       fechaNacimiento: '1985-03-14',
     });
     alta.flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla' });
+    activacionDelAlta(20);
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
   });
@@ -230,6 +273,12 @@ describe('PadronDePersonasPage', () => {
     expect(texto).toContain('Perez, Ana Maria');
     expect(texto).toContain('DNI 30111222');
     expect(botonPorTexto(fixture, 'Es otra persona: darla de alta igual')).not.toBeNull();
+
+    // Volver a revisar saca las fichas y deja el formulario como estaba.
+    abrir(fixture, 'Volver a revisar los datos');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Ya hay personas parecidas registradas',
+    );
   });
 
   it('confirmar el duplicado reenvia el alta con confirmaPosibleDuplicado', async () => {
@@ -266,6 +315,7 @@ describe('PadronDePersonasPage', () => {
     );
 
     reenvio.flush({ ...SIN_PERFIL, id: 21 });
+    activacionDelAlta(21);
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -354,6 +404,60 @@ describe('PadronDePersonasPage', () => {
     ordenada.flush({ ...PAGINA, content: [PACIENTE], totalElements: 1 });
   });
 
+  it('los filtros rápidos piden pacientes o historia clínica y vuelven a la primera página', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Pacientes');
+    const pacientes = httpMock.expectOne(esListado());
+    expect(pacientes.request.params.get('perfil')).toBe('CON_PERFIL');
+    expect(pacientes.request.params.has('historia')).toBe(false);
+    expect(pacientes.request.params.get('page')).toBe('0');
+    pacientes.flush({ ...PAGINA, content: [PACIENTE], totalElements: 1 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // "Con HC" mira la historia y deja de filtrar por perfil.
+    abrir(fixture, 'Con HC');
+    const conHistoria = httpMock.expectOne(esListado());
+    expect(conHistoria.request.params.get('historia')).toBe('CON_HISTORIA');
+    expect(conHistoria.request.params.get('perfil')).not.toBe('CON_PERFIL');
+    conHistoria.flush({ ...PAGINA, content: [], totalElements: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // El estado del embudo también recarga desde la primera página.
+    elegir(fixture, '#padron-filtro-estado', 'INACTIVO');
+    const inactivas = httpMock.expectOne(esListado());
+    expect(inactivas.request.params.get('estado')).toBe('INACTIVO');
+    inactivas.flush({ ...PAGINA, content: [], totalElements: 0 });
+  });
+
+  it('elegir la obra social en el alta trae sus planes y elige el único; cancelar cierra', async () => {
+    const fixture = await montar();
+    abrir(fixture, 'Dar de alta una persona');
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/v1/financiadores')
+      .flush([{ id: 41, nombre: 'Obra Social Demo Salud' }]);
+    fixture.detectChanges();
+
+    elegir(fixture, '#alta-persona-financiador', '41');
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/v1/financiadores/41/planes')
+      .flush([{ id: 70, nombre: 'Plan 210' }]);
+    fixture.detectChanges();
+
+    const plan = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '#alta-persona-plan',
+    );
+    expect(plan?.value).toBe('70');
+    expect(plan?.getAttribute('aria-invalid')).toBeNull();
+
+    abrir(fixture, 'Cancelar');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#alta-persona-financiador'),
+    ).toBeNull();
+  });
+
   it('la búsqueda manda el texto tal como se tipeo: normalizar es del backend', async () => {
     const fixture = await montar();
 
@@ -420,6 +524,53 @@ describe('PadronDePersonasPage', () => {
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
     fixture.detectChanges();
+  });
+
+  it('la edicion de un paciente cambia afiliado y fechas de su cobertura, sin fin antes del inicio', async () => {
+    const fixture = await montar();
+    (fixture.componentInstance as unknown as { abrirEdicion(p: unknown): void }).abrirEdicion(
+      PACIENTE,
+    );
+    fixture.detectChanges();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === `${PERSONAS}/11/coberturas`)
+      .flush([
+        {
+          id: 5,
+          financiadorNombre: 'OSDE',
+          planNombre: '310',
+          numeroAfiliado: '111',
+          vigenciaDesde: '2026-08-15',
+          principal: true,
+          version: 3,
+        },
+      ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    escribir(fixture, '#edicion-cobertura-hasta', '2026-01-01');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'No puede ser anterior a "Vigente desde"',
+    );
+    enviar(fixture);
+    httpMock.expectNone((r) => r.method === 'PATCH');
+
+    escribir(fixture, '#edicion-cobertura-hasta', '2026-12-31');
+    escribir(fixture, '#edicion-cobertura-afiliado', '222');
+    enviar(fixture);
+    httpMock
+      .expectOne((r) => r.method === 'PATCH' && r.url === `${PERSONAS}/11`)
+      .flush({ ...PACIENTE, version: 3 });
+    const cobertura = httpMock.expectOne((r) => r.url === `${PERSONAS}/11/coberturas/5`);
+    expect(cobertura.request.body).toEqual({
+      expectedVersion: 3,
+      numeroAfiliado: '222',
+      vigenciaDesde: '2026-08-15',
+      vigenciaHasta: '2026-12-31',
+    });
+    cobertura.flush({});
+    httpMock.match(esListado()).forEach((r) => r.flush(PAGINA));
+    await fixture.whenStable();
   });
 
   it('sin contexto de trabajo ofrece elegirlo, no reintentar', async () => {
@@ -676,6 +827,13 @@ describe('PadronDePersonasPage', () => {
   }
 
   /** El listado de la tabla: excluye los dos conteos del filtro de historia (`size=1`). */
+  /** Todo alta activa el perfil de paciente en un segundo pedido (05/12/2026). */
+  function activacionDelAlta(id: number): void {
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url === `${PERSONAS}/${id}/perfil-paciente`)
+      .flush({ ...SIN_PERFIL, id, esPaciente: true });
+  }
+
   function esListado() {
     return (peticion: HttpRequest<unknown>) =>
       peticion.method === 'GET' && peticion.url === PERSONAS && !esConteo()(peticion);
@@ -700,7 +858,8 @@ describe('PadronDePersonasPage', () => {
     const enlaces = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a'),
     ) as HTMLAnchorElement[];
-    return enlaces.find((enlace) => enlace.textContent?.trim() === 'Ver ficha') ?? null;
+    // El nombre de la persona es el enlace a la ficha (05/12/2026); toda la fila la abre.
+    return enlaces.find((enlace) => enlace.classList.contains('padron-persona__nombre')) ?? null;
   }
 
   function botonPorTexto(

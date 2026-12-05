@@ -1,0 +1,163 @@
+<app-cabecera-de-ficha [modelo]="cabecera()">
+  @if (persona(); as ficha) {
+    @if (!personaInactiva(ficha)) {
+      <a
+        class="boton boton--secundario"
+        routerLink="/pacientes"
+        [queryParams]="{ editar: ficha.id }"
+        *akinePermiso="permisoManage"
+      >
+        Editar datos
+      </a>
+    }
+  }
+</app-cabecera-de-ficha>
+
+@if (error(); as mensaje) {
+  <app-alerta tipo="error" titulo="No pudimos leer los datos">
+    <p>{{ mensaje }}</p>
+    <p class="alerta__acciones">
+      <button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button>
+    </p>
+  </app-alerta>
+} @else if (persona(); as ficha) {
+  <!--
+    Dos tarjetas lado a lado (05/12/2026): quién es y cómo contactarla, cada dato en su renglón con
+    la etiqueta a la izquierda; las observaciones debajo, a todo el ancho.
+  -->
+  <div class="datos-persona">
+    <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-identidad">
+      <h2 id="titulo-datos-identidad"><app-icono nombre="perfil" />Identidad</h2>
+      <dl class="datos-persona__lista">
+        <div>
+          <dt><app-icono nombre="documento" />Documento</dt>
+          <dd>{{ documentoEnUnaLinea(ficha) }}</dd>
+        </div>
+        <div>
+          <dt><app-icono nombre="calendario" />Fecha de nacimiento</dt>
+          @if (ficha.fechaNacimiento) {
+            <dd>
+              {{ fecha(ficha.fechaNacimiento) }}
+              @if (edad(ficha); as anios) {
+                <span class="datos-persona__extra">{{ anios }}</span>
+              }
+            </dd>
+          } @else {
+            <dd class="datos-persona__vacio">Sin cargar</dd>
+          }
+        </div>
+        @if (ficha.esPaciente && ficha.perfilActivadoEn) {
+          <div>
+            <dt><app-icono nombre="pacientes" />Paciente desde</dt>
+            <dd>{{ fecha(ficha.perfilActivadoEn) }}</dd>
+          </div>
+        }
+        @if (ficha.estado === 'INACTIVO') {
+          <div>
+            <dt>Dada de baja</dt>
+            <dd>
+              {{ fecha(ficha.deletedAt) }}
+              @if (ficha.deactivationReason) {
+                <span class="datos-persona__extra">{{ ficha.deactivationReason }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-contacto">
+      <h2 id="titulo-datos-contacto"><app-icono nombre="telefono" />Contacto</h2>
+      <dl class="datos-persona__lista">
+        <div>
+          <dt><app-icono nombre="telefono" />Teléfono</dt>
+          <dd [class.datos-persona__vacio]="!ficha.telefono">
+            {{ ficha.telefono || 'Sin cargar' }}
+          </dd>
+        </div>
+        <div>
+          <dt><app-icono nombre="correo" />Correo</dt>
+          <dd [class.datos-persona__vacio]="!ficha.email">{{ ficha.email || 'Sin cargar' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="tarjeta datos-persona__grupo"
+      [class.datos-persona__ancho]="coberturas() === 'oculta'"
+      aria-labelledby="titulo-datos-notas"
+    >
+      <h2 id="titulo-datos-notas">Observaciones administrativas</h2>
+      <p class="ficha-notas" [class.datos-persona__vacio]="!ficha.notas">
+        {{ ficha.notas || 'Sin observaciones' }}
+      </p>
+    </section>
+
+    <!-- La obra social, al lado de las observaciones: el detalle vive en Coberturas. -->
+    @if (coberturas() !== 'oculta') {
+      <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-cobertura">
+        <h2 id="titulo-datos-cobertura"><app-icono nombre="contratacion" />Obra social</h2>
+        @if (coberturaPrincipal(); as cobertura) {
+          <dl class="datos-persona__lista">
+            <div>
+              <dt>Obra social o prepaga</dt>
+              <dd>
+                <a
+                  class="datos-persona__enlace"
+                  [routerLink]="['/pacientes', ficha.id, 'coberturas']"
+                  >{{ cobertura.financiador }}</a
+                >
+              </dd>
+            </div>
+            @if (cobertura.plan) {
+              <div>
+                <dt>Plan</dt>
+                <dd>{{ cobertura.plan }}</dd>
+              </div>
+            }
+            @if (afiliadoCompleto() || cobertura.afiliado) {
+              <div>
+                <dt>N.º de afiliado</dt>
+                <dd>{{ afiliadoCompleto() ?? cobertura.afiliado.replace('Afiliado ', '') }}</dd>
+              </div>
+            }
+            @if (cobertura.desde) {
+              <div>
+                <dt>Vigente desde</dt>
+                <dd>{{ cobertura.desde }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Vigente hasta</dt>
+              <dd [class.datos-persona__vacio]="!cobertura.hasta">
+                {{ cobertura.hasta || 'Sin fecha de fin' }}
+              </dd>
+            </div>
+          </dl>
+          @if (cobertura.credencialVencida) {
+            <span class="marca-estado marca-estado--revocada">Credencial vencida</span>
+          } @else if (otrasCoberturas() > 0) {
+            <span class="marca-estado marca-estado--info">y {{ otrasCoberturas() }} más</span>
+          }
+        } @else if (coberturas() === null) {
+          <p class="datos-persona__vacio">Cargando…</p>
+        } @else {
+          <p class="datos-persona__vacio">Particular, sin obra social.</p>
+          <p>
+            <a class="datos-persona__enlace" [routerLink]="['/pacientes', ficha.id, 'coberturas']"
+              >Cargar una cobertura</a
+            >
+          </p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (ficha.esPaciente && ficha.id !== undefined) {
+    <div class="ficha-grilla__ancha">
+      <app-datos-administrativos-de-historia [personaId]="ficha.id" />
+    </div>
+  }
+} @else {
+  <p class="estado estado--cargando">Cargando los datos...</p>
+}

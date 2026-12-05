@@ -41,7 +41,7 @@
       @switch (paso()) {
         @case (1) {
           <h2>Tipo y persona</h2>
-          <div class="alta-manual__grilla alta-manual__grilla--tres">
+          <div class="alta-manual__grilla alta-manual__grilla--cuatro">
             <div class="campo">
               <label for="manual-rol">Tipo de colaborador</label>
               <select id="manual-rol" formControlName="roleCode">
@@ -154,7 +154,7 @@
                 Especialidades (11/11/2026): se buscan en el catalogo clinico o se agregan
                 escribiendolas; se pueden sumar varias y una se marca como principal.
               -->
-              <div class="campo alta-manual__campo-triple">
+              <div class="campo">
                 <label for="manual-especialidad">
                   Especialidades <span class="campo__opcional">(opcional)</span>
                 </label>
@@ -203,43 +203,6 @@
                 }
               </div>
             </div>
-
-            <fieldset class="alta-manual__seccion">
-              <legend>Servicios previstos</legend>
-              <p>
-                Elegí las actividades en las que va a trabajar. La configuración de la agenda se
-                completa cuando acepte la invitación.
-              </p>
-              @if (serviciosDisponibles().length === 0) {
-                <p class="alta-manual__sin-servicios">
-                  Seleccioná una sede para ver sus servicios activos.
-                </p>
-              } @else {
-                <div class="alta-manual__servicios">
-                  @for (item of serviciosDisponibles(); track item.sedeId + '-' + item.oferta.id) {
-                    <label
-                      class="alta-manual__servicio"
-                      [class.alta-manual__servicio--elegido]="
-                        servicioElegido(item.sedeId, item.oferta.id)
-                      "
-                    >
-                      <input
-                        type="checkbox"
-                        [checked]="servicioElegido(item.sedeId, item.oferta.id)"
-                        (change)="alternarServicio(item.sedeId, item.oferta.id)"
-                      />
-                      <span
-                        >{{ item.oferta.nombreComercial }}
-                        <small>{{ nombreDeSede(item.sedeId) }}</small></span
-                      >
-                      <span class="alta-manual__duracion"
-                        >{{ item.oferta.duracionMinutos }} min</span
-                      >
-                    </label>
-                  }
-                </div>
-              }
-            </fieldset>
           } @else {
             <h2>Función en el centro</h2>
             <p class="alta-manual__descripcion">
@@ -248,63 +211,104 @@
             <p class="alta-manual__rol-elegido">{{ etiquetaDeRol() }}</p>
           }
 
-          <fieldset class="alta-manual__seccion">
-            <legend>Sedes de trabajo</legend>
-            <div class="alta-manual__grilla alta-manual__grilla--dos">
-              @if (esAdminOrganizacion()) {
-                <p class="alta-manual__alcance-total">
-                  Este rol tiene acceso a toda la organización y sus sedes.
-                </p>
-              } @else {
-                <div>
-                  <p class="alta-manual__etiqueta">Sedes</p>
-                  <div class="alta-manual__sedes">
-                    @for (sede of sedes.sedes(); track sede.id) {
-                      <button
-                        type="button"
-                        class="alta-manual__sede"
-                        [class.alta-manual__sede--elegida]="sedeElegida(sede.id)"
-                        [attr.aria-pressed]="sedeElegida(sede.id)"
-                        (click)="alternarSede(sede.id)"
-                      >
-                        @if (sedeElegida(sede.id)) {
-                          <span aria-hidden="true">✓</span>
-                        }
-                        {{ sede.name }}
+          <!-- Sedes y servicios lado a lado (05/12/2026): el paso entra sin scroll. Sedes primero:
+               los servicios se listan según las sedes elegidas. -->
+          <div [class.alta-manual__lado-a-lado]="esProfesional()">
+            <fieldset class="alta-manual__seccion">
+              <legend>Sedes de trabajo</legend>
+              <div class="alta-manual__grilla alta-manual__grilla--sedes">
+                @if (esAdminOrganizacion()) {
+                  <p class="alta-manual__alcance-total">
+                    Este rol tiene acceso a toda la organización y sus sedes.
+                  </p>
+                } @else {
+                  <div>
+                    <p class="alta-manual__etiqueta">Sedes</p>
+                    <div class="alta-manual__sedes">
+                      @for (sede of sedes.sedes(); track sede.id) {
+                        <button
+                          type="button"
+                          class="alta-manual__sede"
+                          [class.alta-manual__sede--elegida]="sedeElegida(sede.id)"
+                          [attr.aria-pressed]="sedeElegida(sede.id)"
+                          (click)="alternarSede(sede.id)"
+                        >
+                          @if (sedeElegida(sede.id)) {
+                            <span aria-hidden="true">✓</span>
+                          }
+                          {{ sede.name }}
+                        </button>
+                      }
+                      <button type="button" class="alta-manual__todas" (click)="elegirTodas()">
+                        Todas
                       </button>
-                    }
-                    <button type="button" class="alta-manual__todas" (click)="elegirTodas()">
-                      Todas
-                    </button>
+                    </div>
                   </div>
+                }
+                <div class="campo">
+                  <label for="manual-fecha"
+                    >Fecha de incorporación <span class="campo__opcional">(opcional)</span></label
+                  ><input id="manual-fecha" type="date" formControlName="fechaIncorporacion" />
                 </div>
-              }
-              <div class="campo">
-                <label for="manual-fecha"
-                  >Fecha de incorporación <span class="campo__opcional">(opcional)</span></label
-                ><input id="manual-fecha" type="date" formControlName="fechaIncorporacion" />
               </div>
-            </div>
-            <div class="alta-manual__indicadores">
+              <div class="alta-manual__indicadores">
+                @if (esProfesional()) {
+                  <label
+                    ><input type="checkbox" formControlName="recibeTurnos" /> Previsto para recibir
+                    turnos</label
+                  >
+                  <label
+                    ><input type="checkbox" formControlName="instructorDeActividades" /> Previsto
+                    como instructor de actividades</label
+                  >
+                }
+                <label><input type="checkbox" formControlName="activo" /> Activo al aceptar</label>
+              </div>
               @if (esProfesional()) {
-                <label
-                  ><input type="checkbox" formControlName="recibeTurnos" /> Previsto para recibir
-                  turnos</label
-                >
-                <label
-                  ><input type="checkbox" formControlName="instructorDeActividades" /> Previsto como
-                  instructor de actividades</label
-                >
+                <p class="alta-manual__nota-agenda">
+                  Horarios y habilitaciones se configuran en Agenda después de aceptar.
+                </p>
               }
-              <label><input type="checkbox" formControlName="activo" /> Activo al aceptar</label>
-            </div>
+            </fieldset>
             @if (esProfesional()) {
-              <p class="alta-manual__nota-agenda">
-                La disponibilidad y las habilitaciones de servicios se configuran en Agenda después
-                de aceptar la invitación.
-              </p>
+              <fieldset class="alta-manual__seccion">
+                <legend>Servicios previstos</legend>
+                <p>Las actividades en las que va a trabajar.</p>
+                @if (serviciosDisponibles().length === 0) {
+                  <p class="alta-manual__sin-servicios">
+                    Seleccioná una sede para ver sus servicios activos.
+                  </p>
+                } @else {
+                  <div class="alta-manual__servicios">
+                    @for (
+                      item of serviciosDisponibles();
+                      track item.sedeId + '-' + item.oferta.id
+                    ) {
+                      <label
+                        class="alta-manual__servicio"
+                        [class.alta-manual__servicio--elegido]="
+                          servicioElegido(item.sedeId, item.oferta.id)
+                        "
+                      >
+                        <input
+                          type="checkbox"
+                          [checked]="servicioElegido(item.sedeId, item.oferta.id)"
+                          (change)="alternarServicio(item.sedeId, item.oferta.id)"
+                        />
+                        <span
+                          >{{ item.oferta.nombreComercial }}
+                          <small>{{ nombreDeSede(item.sedeId) }}</small></span
+                        >
+                        <span class="alta-manual__duracion"
+                          >{{ item.oferta.duracionMinutos }} min</span
+                        >
+                      </label>
+                    }
+                  </div>
+                }
+              </fieldset>
             }
-          </fieldset>
+          </div>
         }
 
         @case (3) {

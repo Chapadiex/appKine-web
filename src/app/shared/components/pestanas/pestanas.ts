@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 
 /** Una pestana: un enlace a una pantalla hermana de la seccion. */
 export interface Pestana {
@@ -12,6 +20,12 @@ export interface Pestana {
    * pestana raiz de la seccion (`/agenda`), que si no quedaria marcada en todas sus hermanas.
    */
   readonly exacta?: boolean;
+
+  /**
+   * Otras rutas que también la marcan como actual (05/12/2026): una pestaña que agrupa pantallas
+   * hermanas, como Coberturas con Órdenes y autorizaciones.
+   */
+  readonly tambien?: readonly string[];
 }
 
 /**
@@ -42,6 +56,25 @@ export class Pestanas {
 
   /** `aria-label` del `nav`. Ej: "Pantallas de la agenda". */
   readonly etiqueta = input.required<string>();
+
+  /** Variante chica, para las sub-pestañas de una pestaña que agrupa pantallas. */
+  readonly chicas = input(false);
+
+  private readonly router = inject(Router);
+  /** La URL actual como signal: con OnPush, `tambien` se reevalúa en cada navegación. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** `true` si la URL es una de las rutas extra de la pestaña. */
+  protected porOtraRuta(pestana: Pestana): boolean {
+    const camino = this.url().split(/[?#]/)[0];
+    return (pestana.tambien ?? []).some((ruta) => camino === ruta || camino.startsWith(ruta + '/'));
+  }
 
   /*
    * Solo cuenta el camino: `exact: true` comparaba tambien los parametros, y `/agenda?fecha=...`

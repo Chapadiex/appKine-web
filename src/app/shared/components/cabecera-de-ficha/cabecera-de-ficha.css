@@ -12,13 +12,13 @@
 
 .cabecera-ficha__grilla {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'nombre nombre'
-    'datos navegacion';
+    'nombre acciones'
+    'datos acciones'
+    'navegacion navegacion';
   align-items: center;
-  gap: var(--esp-2) var(--esp-7);
-  padding-bottom: var(--esp-3);
+  gap: var(--esp-2) var(--esp-6);
   border-bottom: var(--borde-fino) solid var(--color-borde);
 }
 
@@ -85,21 +85,24 @@
   font-weight: var(--peso-semi);
 }
 
-/* Al lado del documento: pestañas y, contra el borde derecho, las acciones, en el mismo eje. */
+/* Las pestañas, a todo el ancho y en una sola línea: si no entran, se desplazan de costado. */
 .cabecera-ficha__navegacion {
   grid-area: navegacion;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-3) var(--esp-6);
+  flex-direction: column;
+  gap: var(--esp-3);
   min-width: 0;
+  margin-top: var(--esp-2);
 }
 
 .cabecera-ficha__navegacion > app-pestanas {
   display: block;
-  flex: 0 1 auto;
   min-width: 0;
+  overflow-x: auto;
+}
+
+.cabecera-ficha__navegacion > app-pestanas:last-child:not(:first-child) {
+  padding-bottom: var(--esp-3);
 }
 
 .cabecera-ficha__navegacion .pestanas {
@@ -107,31 +110,63 @@
   box-shadow: none;
 }
 
+.cabecera-ficha__navegacion ::ng-deep .pestanas:not(.pestanas--chicas) .pestanas__lista {
+  flex-wrap: nowrap;
+}
+
 .cabecera-ficha__acciones {
+  grid-area: acciones;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--esp-4);
-  margin-left: auto;
 }
 
 .cabecera-ficha__acciones:empty {
   display: none;
 }
 
-/* Si no entran al lado del documento, las pestañas y las acciones bajan a su propia fila. */
-@container cabecera-ficha (max-width: 68rem) {
+/*
+ * Ancho (05/12/2026): las pestañas suben al centro, entre quién es y la acción, y la cabecera queda
+ * en una sola banda. Si no entran, vuelven a su fila de abajo.
+ */
+@container cabecera-ficha (min-width: 72rem) {
+  .cabecera-ficha__grilla {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nombre navegacion acciones'
+      'datos navegacion acciones';
+    padding-bottom: var(--esp-3);
+  }
+
+  .cabecera-ficha__navegacion {
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .cabecera-ficha__navegacion > app-pestanas {
+    max-width: 100%;
+  }
+
+  .cabecera-ficha__navegacion > app-pestanas:last-child:not(:first-child) {
+    padding-bottom: 0;
+  }
+}
+
+/* Angosto: la acción baja debajo de los datos. */
+@container cabecera-ficha (max-width: 40rem) {
   .cabecera-ficha__grilla {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'nombre'
       'datos'
+      'acciones'
       'navegacion';
   }
 
-  .cabecera-ficha__navegacion {
-    margin-top: var(--esp-3);
+  .cabecera-ficha__acciones {
+    justify-content: flex-start;
   }
 }
 

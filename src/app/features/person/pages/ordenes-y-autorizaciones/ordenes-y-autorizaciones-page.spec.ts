@@ -19,7 +19,6 @@ const ORDENES = `/api/v1/personas/${PERSONA}/ordenes`;
 const AUTORIZACIONES = `/api/v1/personas/${PERSONA}/autorizaciones`;
 const COBERTURAS = `/api/v1/personas/${PERSONA}/coberturas`;
 const ADJUNTOS = `/api/v1/personas/${PERSONA}/adjuntos`;
-const ELEGIBILIDAD = `/api/v1/personas/${PERSONA}/elegibilidad`;
 const CATALOGO = '/api/v1/catalogos/practicas';
 
 const PACIENTE = { id: PERSONA, apellido: 'Gomez', nombre: 'Ana', esPaciente: true, version: 1 };
@@ -211,9 +210,9 @@ describe('OrdenesYAutorizacionesPage', () => {
       'Mostrando 1–2 de 2',
     );
     expect(raiz.querySelector('caption')).toBeNull();
-    // Las altas van arriba a la derecha, en la cabecera, no dentro de cada tarjeta.
-    expect(autorizaciones?.textContent).not.toContain('Registrar una autorización');
-    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).toContain(
+    // Cada alta va en la cabecera de su tarjeta (05/12/2026).
+    expect(autorizaciones?.textContent).toContain('Registrar una autorización');
+    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).not.toContain(
       'Registrar una autorización',
     );
 
@@ -596,7 +595,6 @@ describe('OrdenesYAutorizacionesPage', () => {
     httpMock.expectOne(esListado(ADJUNTOS)).flush({ content: [] });
     await estabilizar(fixture);
 
-    expect(texto(fixture)).toContain('No tenés permiso para consultar el catalogo clínico');
     expect(rotulosDeBoton(fixture)).not.toContain('Reintentar');
   });
 
@@ -629,69 +627,6 @@ describe('OrdenesYAutorizacionesPage', () => {
   // -------------------------------------------------------------------------------------
   // 4. Elegibilidad
   // -------------------------------------------------------------------------------------
-
-  it('la lista vacía con elegible=true explica cual de las situaciones es', async () => {
-    const fixture = await montar();
-
-    consultarElegibilidad(fixture);
-    httpMock.expectOne(esElegibilidad()).flush({
-      elegible: true,
-      motivo: 'SIN_CONVENIO_VIGENTE',
-      requisitos: [],
-      fecha: '2026-09-03',
-    });
-    await estabilizar(fixture);
-
-    const contenido = texto(fixture);
-    expect(contenido).toContain('No le falta ningún papel');
-    // Sin esto, "todo en orden" sobre un paciente sin convenio se lee como que el sistema no
-    // verifico nada, y alguien sale a buscar la autorizacion igual.
-    expect(contenido).toContain('no tiene convenio vigente con ese plan');
-    expect(contenido).toContain('No es un error de carga');
-  });
-
-  it('un requisito faltante no se muestra como una falla, sino como lo que hay que conseguir', async () => {
-    const fixture = await montar();
-
-    consultarElegibilidad(fixture);
-    httpMock.expectOne(esElegibilidad()).flush({
-      elegible: false,
-      convenioNombre: 'Convenio OSDE 2026',
-      requisitos: [
-        { tipo: 'ORDEN', cumplido: false, detalle: 'No hay orden vigente para esa fecha.' },
-        { tipo: 'AUTORIZACION', cumplido: true, referenciaId: 600, saldo: 20 },
-      ],
-    });
-    await estabilizar(fixture);
-
-    const contenido = texto(fixture);
-    expect(contenido).toContain('Le falta documentacion');
-    expect(contenido).toContain('Orden médica: FALTA');
-    expect(contenido).toContain('Autorización: cumplido');
-    expect(contenido).toContain('Convenio OSDE 2026');
-  });
-
-  it('el tope mensual viaja informativo y la pantalla lo dice', async () => {
-    const fixture = await montar();
-
-    consultarElegibilidad(fixture);
-    httpMock
-      .expectOne(esElegibilidad())
-      .flush({ elegible: true, requisitos: [], limiteSesionesMensual: 12 });
-    await estabilizar(fixture);
-
-    // Verificarlo exige contar sesiones ya atendidas, que es el consumo que esta version no cablea.
-    expect(texto(fixture)).toContain('Es informativo');
-  });
-
-  it('sin cobertura o sin práctica no consulta nada', async () => {
-    const fixture = await montar();
-
-    apretar(fixture, 'Consultar');
-
-    httpMock.expectNone(esElegibilidad());
-    expect(texto(fixture)).toContain('Elegí la cobertura');
-  });
 
   it('sin ninguna cobertura activa lo dice y enlaza a cargarla', async () => {
     const fixture = await montar({ coberturas: [] });
@@ -903,7 +838,6 @@ describe('OrdenesYAutorizacionesPage', () => {
     pagina['confirmarBajaDeOrden']('x');
     pagina['confirmarBajaDeAutorizacion']('x');
     pagina['enviarDocumento']();
-    pagina['consultarElegibilidad']();
     pagina['releerAutorizaciones']();
     pagina['alternarHistorial'](PENDIENTE);
     pagina['paginaDeHistorial'](1);
@@ -977,22 +911,6 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')?.textContent,
     ).toContain('No tenés permiso para consultar el catalogo clínico');
-  });
-
-  it('el rechazo de la consulta de elegibilidad va arriba de su formulario', async () => {
-    const fixture = await montar();
-
-    escribirEn(fixture, '#elegibilidad-fecha', '2026-09-03');
-    consultarElegibilidad(fixture);
-    const pedido = httpMock.expectOne(esElegibilidad());
-    expect(pedido.request.params.get('fecha')).toBe('2026-09-03');
-    pedido.flush(
-      { type: 'https://akine.app/problems/not-found', status: 404 },
-      { status: 404, statusText: 'Not Found' },
-    );
-    await estabilizar(fixture);
-
-    expect(texto(fixture)).toContain('No pudimos consultar qué le falta');
   });
 
   it('el alta de orden con todos los campos los manda, y sus rechazos nombran la salida', async () => {
@@ -1470,12 +1388,6 @@ describe('OrdenesYAutorizacionesPage', () => {
     fixture.detectChanges();
   }
 
-  function consultarElegibilidad(fixture: ComponentFixture<OrdenesYAutorizacionesPage>): void {
-    elegirEn(fixture, '#elegibilidad-cobertura', String(COBERTURA.id));
-    elegirEn(fixture, '#elegibilidad-practica', String(PRACTICA.id));
-    apretar(fixture, 'Consultar');
-  }
-
   async function estabilizar(fixture: ComponentFixture<OrdenesYAutorizacionesPage>): Promise<void> {
     await fixture.whenStable();
     fixture.detectChanges();
@@ -1520,10 +1432,6 @@ describe('OrdenesYAutorizacionesPage', () => {
   function esBajaDeAutorizacion() {
     return (p: HttpRequest<unknown>) =>
       p.method === 'DELETE' && p.url === `${AUTORIZACIONES}/${PENDIENTE.id}`;
-  }
-
-  function esElegibilidad() {
-    return (p: HttpRequest<unknown>) => p.method === 'GET' && p.url === ELEGIBILIDAD;
   }
 
   function valorDe(

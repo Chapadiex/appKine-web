@@ -18,11 +18,11 @@ export interface PrepagoDeRecepcion {
      */
     cobroId?: number;
     /**
-     * Que se cobra cuando esta PENDIENTE: `PARTICULAR` (precio del centro) o `COSEGURO` (precio del centro menos lo que paga la obra social, cotizado con la cobertura validada en la recepcion).
+     * Que se cobra, junto con el importe sugerido: `PARTICULAR` (precio del centro) o `COSEGURO` (precio del centro menos lo que paga la obra social, cotizado con la cobertura validada en la recepcion).
      */
     concepto?: PrepagoDeRecepcionConceptoEnum;
     /**
-     * `NO_EXIGIDO` (la oferta no lo exige, la atencion se resolvio con cobertura o la recepcion esta anulada o cerrada), `PENDIENTE` (lo exige y no hay anticipo) o `REGISTRADO` (hay un anticipo vigente con este turnoId).
+     * `NO_EXIGIDO` (el centro no cobra antes de atender, el paciente no paga nada o la recepcion esta anulada o cerrada), `PENDIENTE` (lo exige y no hay anticipo) o `REGISTRADO` (hay un anticipo vigente con este turnoId).
      */
     estado?: PrepagoDeRecepcionEstadoEnum;
     /**
@@ -30,7 +30,7 @@ export interface PrepagoDeRecepcion {
      */
     importe?: number;
     /**
-     * Precio particular de la oferta, sugerido solo cuando esta PENDIENTE. El importe lo decide quien cobra.
+     * Lo que le toca pagar al paciente: el precio particular o, validada con cobertura, el coseguro. Viaja cuando esta PENDIENTE y tambien en NO_EXIGIDO si el centro tiene el cobro previo apagado y el paciente ya llego: ahi es informativo. El importe lo decide quien cobra.
      */
     importeSugerido?: number;
     /**

@@ -73,13 +73,20 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   align-items: stretch;
-  gap: var(--esp-8);
+  gap: var(--esp-6);
 }
 
-:host > .tarjeta,
-:host > app-pago-automatico > .tarjeta {
+/* Las dos tarjetas a la misma altura, con la acción principal al pie de cada una. */
+:host > .tarjeta {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   margin-bottom: 0;
+}
+
+:host > .tarjeta > .acciones {
+  margin-top: auto;
+  padding-top: var(--esp-4);
 }
 
 /* Rotulo y valor en filas (la regla de organization.css no llega al componente). 02/12/2026. */

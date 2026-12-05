@@ -66,12 +66,6 @@
           <section class="tarjeta" aria-labelledby="titulo-paciente">
             <h2 id="titulo-paciente">Historia clínica</h2>
             <dl class="historia__datos">
-              @if (hc.personaDocumento) {
-                <div>
-                  <dt>Documento</dt>
-                  <dd>{{ hc.personaDocumento }}</dd>
-                </div>
-              }
               <div>
                 <dt>Historia abierta</dt>
                 <dd>{{ fechaYHora(hc.abiertaEn) }}</dd>

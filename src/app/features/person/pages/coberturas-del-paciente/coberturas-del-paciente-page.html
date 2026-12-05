@@ -24,130 +24,19 @@
   </div>
 </app-cabecera-de-ficha>
 
-<!-- Con que se atiende hoy y que aplica a una oferta: las preguntas operativas, antes que el
-  historial (refactor UX/UI del 28/10/2026). -->
-<div class="coberturas-resumen">
-  <!-- Con que se atiende hoy. Es la pregunta operativa, y va antes que el historial. -->
-  <section class="tarjeta" aria-labelledby="titulo-seleccion">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-seleccion">Para atender hoy</h2>
-      <app-ayuda titulo="Para atender hoy">
-        <p>
-          Particular siempre está disponible y no figura como fila: es la ausencia de plan
-          financiado, no una cobertura que haya que cargar.
-        </p>
-      </app-ayuda>
-    </div>
-
-    @if (cargando()) {
-      <p class="estado">Cargando...</p>
-    } @else if (principal(); as preferida) {
-      <p>
-        Principal: <b>{{ coberturaEnUnaLinea(preferida) }}</b>
-        @if (preferida.numeroAfiliado) {
-          — afiliado {{ preferida.numeroAfiliado }}
-        }
-      </p>
-    } @else {
-      <p class="estado">
-        No hay ninguna cobertura marcada como principal. No es un error: se puede atender igual, con
-        cualquiera de las vigentes o como particular.
-      </p>
-    }
-
-    @if (vigentes().length > 0) {
-      <p>
-        Vigentes hoy:
-        @for (vigente of vigentes(); track vigente.id) {
-          <span class="etiqueta">{{ coberturaEnUnaLinea(vigente) }}</span>
-        }
-      </p>
-    }
-  </section>
-
-  <!-- RF-M08-006: tener una cobertura no dice que aplique a una oferta concreta. -->
-  <section class="tarjeta" aria-labelledby="titulo-aplicable">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-aplicable">Qué cobertura aplica a una actividad</h2>
-      <app-ayuda titulo="Qué cobertura aplica a una actividad">
-        <p>
-          Una cobertura vigente puede no aplicar: depende de que la actividad admita obra social y
-          de que el centro tenga convenio y arancel para su práctica ese día. Esto
-          <b>solo consulta</b>: con que se atiende se elige en la recepción.
-        </p>
-      </app-ayuda>
-    </div>
-
-    @if (!consultaAbierta()) {
-      <button type="button" class="boton boton--secundario" (click)="abrirConsulta()">
-        <app-icono nombre="buscar" /> Consultar por actividad
-      </button>
-    } @else {
-      <div class="grilla-12">
-        <div class="campo campo--4">
-          <label for="consulta-oferta">Actividad</label>
-          <select id="consulta-oferta" (change)="elegirOferta($any($event.target).value)">
-            <option value="">Elegí una actividad</option>
-            @for (oferta of ofertas(); track oferta.id) {
-              <option [value]="oferta.id">{{ oferta.nombreComercial }}</option>
-            }
-          </select>
-        </div>
-        <div class="campo">
-          <label for="consulta-fecha">Día (opcional)</label>
-          <input
-            id="consulta-fecha"
-            type="date"
-            [value]="fechaConsultada()"
-            (change)="elegirFechaConsultada($any($event.target).value)"
-            aria-describedby="consulta-fecha-ayuda"
-          />
-          <p class="ayuda" id="consulta-fecha-ayuda">Vacío, se resuelve para hoy.</p>
-        </div>
-      </div>
-
-      @if (personaNumerica(); as id) {
-        <app-cobertura-aplicable
-          [personaId]="id"
-          [ofertaId]="ofertaConsultada()"
-          [fecha]="fechaConsultada()"
-        />
-      }
-    }
-  </section>
-</div>
-
-<section class="tarjeta tarjeta--listado" aria-label="Historial de coberturas">
+<section class="tarjeta tarjeta--listado" aria-labelledby="titulo-coberturas-cargadas">
   <!--
-    Patron de listados (UX-14). Sin busqueda por texto en el backend: "Filtros" va solo, con el
-    contador de resultados al lado.
+    Sin filtros (05/12/2026): un paciente tiene pocas coberturas y se ven todas, las terminadas
+    incluidas. Arriba, el título y cuántas hay.
   -->
-  <app-filtros
-    [activos]="filtrosAvanzadosActivos()"
-    [resultados]="cargando() || mensajeError() ? null : tabla.total()"
-    [unidad]="['cobertura', 'coberturas']"
-    limpiable
-    (limpiar)="cambiarFiltro('TODAS')"
-  >
-    <div class="campo">
-      <label for="coberturas-filtro">Mostrar</label>
-      <select
-        id="coberturas-filtro"
-        name="coberturas-filtro"
-        [value]="filtro()"
-        (change)="cambiarFiltro($any($event.target).value)"
-        aria-describedby="coberturas-filtro-ayuda"
+  <div class="coberturas-cabecera">
+    <h2 id="titulo-coberturas-cargadas">Coberturas cargadas</h2>
+    @if (!cargando() && !mensajeError()) {
+      <span class="coberturas-cabecera__total"
+        >{{ tabla.total() }} {{ tabla.total() === 1 ? 'cobertura' : 'coberturas' }}</span
       >
-        <option value="TODAS">Todas</option>
-        <option value="ACTIVA">Solo las que no están dadas de baja</option>
-        <option value="INACTIVA">Solo las dadas de baja</option>
-      </select>
-      <p class="ayuda" id="coberturas-filtro-ayuda">
-        El filtro es por <b>ciclo de vida</b>, no por vigencia: una cobertura activa con la vigencia
-        terminada es el caso normal de quien cambio de obra social, y se sigue mostrando.
-      </p>
-    </div>
-  </app-filtros>
+    }
+  </div>
 
   @if (cargando()) {
     <p class="estado estado--cargando">Cargando las coberturas...</p>
@@ -166,7 +55,7 @@
         }
       </p>
     </app-alerta>
-  } @else if (coberturas().length === 0 && filtrosAvanzadosActivos() === 0) {
+  } @else if (coberturas().length === 0) {
     <app-estado-vacio
       titulo="Este paciente no tiene ninguna cobertura cargada"
       texto="No es un error: sin cobertura financiada se atiende como particular, que siempre está disponible."
@@ -178,15 +67,6 @@
         *akinePermiso="permisoManage"
       >
         <app-icono nombre="agregar" /> Agregar la primera cobertura
-      </button>
-    </app-estado-vacio>
-  } @else if (coberturas().length === 0) {
-    <app-estado-vacio
-      titulo="No hay coberturas con este filtro"
-      texto="Probá mostrando todas las coberturas del paciente."
-    >
-      <button type="button" class="boton boton--secundario" (click)="cambiarFiltro('TODAS')">
-        Limpiar filtros
       </button>
     </app-estado-vacio>
   } @else {

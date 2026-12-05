@@ -46,34 +46,55 @@
     <section class="tarjeta" aria-labelledby="titulo-colores">
       <h2 id="titulo-colores" class="visualmente-oculto">Colores y logo</h2>
 
-      <div class="temas__pestanas" role="tablist" aria-label="Qué estás editando">
-        @for (tema of temas; track tema.id) {
-          @let avisos = avisosDe(tema.id).length;
+      <div class="temas__barra">
+        <div class="temas__pestanas" role="tablist" aria-label="Qué estás editando">
+          @for (tema of temas; track tema.id) {
+            @let avisos = avisosDe(tema.id).length;
+            <button
+              type="button"
+              role="tab"
+              class="temas__pestana"
+              [id]="'pestana-tema-' + tema.id"
+              [class.temas__pestana--actual]="pestana() === tema.id"
+              [attr.aria-selected]="pestana() === tema.id"
+              [attr.aria-controls]="'panel-tema-' + tema.id"
+              [attr.tabindex]="pestana() === tema.id ? 0 : -1"
+              (click)="pestana.set(tema.id)"
+              (keydown.arrowRight)="cambiarDePestana($event, 1)"
+              (keydown.arrowLeft)="cambiarDePestana($event, -1)"
+            >
+              {{ tema.titulo }}
+              @if (avisos > 0) {
+                <span class="temas__avisos">
+                  <app-icono nombre="advertencia" />
+                  {{ avisos
+                  }}<span class="visualmente-oculto">
+                    {{ avisos === 1 ? 'aviso de contraste' : 'avisos de contraste' }}</span
+                  >
+                </span>
+              }
+            </button>
+          }
+        </div>
+        <div class="acciones marca__acciones">
+          <button type="submit" class="boton" [disabled]="guardando() || !hayCambios()">
+            Guardar los cambios
+          </button>
           <button
             type="button"
-            role="tab"
-            class="temas__pestana"
-            [id]="'pestana-tema-' + tema.id"
-            [class.temas__pestana--actual]="pestana() === tema.id"
-            [attr.aria-selected]="pestana() === tema.id"
-            [attr.aria-controls]="'panel-tema-' + tema.id"
-            [attr.tabindex]="pestana() === tema.id ? 0 : -1"
-            (click)="pestana.set(tema.id)"
-            (keydown.arrowRight)="cambiarDePestana($event, 1)"
-            (keydown.arrowLeft)="cambiarDePestana($event, -1)"
+            class="boton boton--secundario"
+            [disabled]="guardando() || !hayCambios()"
+            (click)="descartar()"
           >
-            {{ tema.titulo }}
-            @if (avisos > 0) {
-              <span class="temas__avisos">
-                <app-icono nombre="advertencia" />
-                {{ avisos
-                }}<span class="visualmente-oculto">
-                  {{ avisos === 1 ? 'aviso de contraste' : 'avisos de contraste' }}</span
-                >
-              </span>
-            }
+            Descartar
           </button>
-        }
+          <!-- Guardar arriba, en la fila de las pestañas (05/12/2026). -->
+          @if (hayCambios()) {
+            <p class="marca__pendiente" role="status">
+              Estás viendo los cambios solo vos. Guardá para aplicarlos a todo el centro.
+            </p>
+          }
+        </div>
       </div>
 
       <!-- Paletas en una columna a la izquierda; a la derecha, el tema elegido. -->
@@ -407,25 +428,5 @@
         </div>
       </div>
     </section>
-
-    <div class="acciones">
-      <button type="submit" class="boton" [disabled]="guardando() || !hayCambios()">
-        Guardar los cambios
-      </button>
-      <button
-        type="button"
-        class="boton boton--secundario"
-        [disabled]="guardando() || !hayCambios()"
-        (click)="descartar()"
-      >
-        Descartar
-      </button>
-      <!-- Al final: la barra va de derecha a izquierda, asi los botones no cambian de lado. -->
-      @if (hayCambios()) {
-        <p class="marca__pendiente" role="status">
-          Estás viendo los cambios solo vos. Guardá para aplicarlos a todo el centro.
-        </p>
-      }
-    </div>
   </form>
 }

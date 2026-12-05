@@ -53,3 +53,20 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+
+/* Al lado de "Pagar por adelantado": misma altura y la acción al pie (04/12/2026). */
+:host {
+  display: block;
+}
+
+:host > .tarjeta {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin-bottom: 0;
+}
+
+:host > .tarjeta > .acciones {
+  margin-top: auto;
+  padding-top: var(--esp-4);
+}

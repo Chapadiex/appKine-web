@@ -33,7 +33,7 @@ function filaDeAutorizacion(page: Page, numero: string): Locator {
 async function releer(page: Page, personaId: number, numero: string): Promise<Locator> {
   await navegar(page, `/pacientes/${personaId}`);
   await expect(
-    page.getByRole('heading', { name: 'Datos administrativos', level: 2, exact: true }),
+    page.getByRole('heading', { name: 'Documentos', level: 2, exact: true }),
   ).toBeVisible();
   const listado = page.waitForResponse(
     (r) =>

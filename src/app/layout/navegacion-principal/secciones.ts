@@ -23,13 +23,11 @@ import {
   PERMISO_CONVENIO_READ,
   PERMISO_INSCRIPCION_READ,
   PERMISO_PACIENTE_READ,
-  PERMISO_PRODUCTO_READ,
   PERMISO_REPORTE_READ,
   PERMISO_SESION_REGISTER,
   PERMISO_TENANT_UPDATE,
 } from '../../core/models/permisos';
 import { RUTA_CLASES } from '../../features/activity/models/rutas-de-clases';
-import { RUTA_PRODUCTOS } from '../../features/activity/models/rutas-de-pases';
 import { RUTA_MI_PERFIL, RUTA_PREFERENCIAS } from '../../features/cuenta/models/rutas-de-cuenta';
 import { NombreDeIcono } from '../../shared/components/icono/icono';
 import { FuncionIa } from '../../core/services/funciones-ia.store';
@@ -116,7 +114,7 @@ export interface GrupoDeSecciones {
  *   <li><b>Pacientes</b> — `person.routes.ts`: `permissionGuard(PERMISO_PACIENTE_READ)` en todas
  *       las rutas (DP-22): la lectura de personas exige `paciente:read`, que el staff tiene y el
  *       paciente no. `paciente:manage` gobierna el alta, que es de la pantalla.</li>
- *   <li><b>Clases, Asistencia, Productos de pack</b> — `activity.routes.ts`,
+ *   <li><b>Clases, Asistencia</b> (Productos de pack salió del menú el 04/12/2026) — `activity.routes.ts`,
  *       `asistencia.routes.ts`, `pases.routes.ts`: `clase:read`, `inscripcion:read` y
  *       `producto:read` respectivamente.</li>
  *   <li><b>Caja y Egresos</b> — `caja.routes.ts` y `egresos.routes.ts`: `caja:operate`.</li>
@@ -220,12 +218,6 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         etiqueta: 'Asistencia',
         ruta: '/asistencia',
         permisos: [PERMISO_INSCRIPCION_READ],
-        servicio: 'ACTIVIDADES',
-      },
-      {
-        etiqueta: 'Productos de pack',
-        ruta: RUTA_PRODUCTOS,
-        permisos: [PERMISO_PRODUCTO_READ],
         servicio: 'ACTIVIDADES',
       },
     ],

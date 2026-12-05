@@ -1,13 +1,13 @@
+import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, of } from 'rxjs';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
-import { DatosAdministrativosDeHistoria } from '../../components/datos-administrativos-de-historia/datos-administrativos-de-historia';
 import { HitoResponse } from '../../../../api/generated/model/hito-response';
 import { esSinPermiso } from '../../../../core/interceptors/error.interceptor';
 import {
@@ -41,6 +41,7 @@ import {
   etiquetaDeIndicador,
   fechaEnPalabras,
   hitoEnPalabras,
+  importeEnPalabras,
   nombreDeCategoria,
   nombreDeSeccion,
   omisionEnPalabras,
@@ -48,13 +49,21 @@ import {
 } from '../../models/etiquetas-de-ficha';
 import { SECCION_COBERTURAS, coberturaDelResumen } from '../../models/etiquetas-de-cobertura';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
-import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
+import { CoberturasApi } from '../../services/coberturas-api';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore, OpcionesDeAviso } from '../../../../core/services/avisos.store';
-import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
 
 /** Confirmacion abierta sobre la ficha. Solo una a la vez. */
 type TipoDeBaja = 'persona' | 'perfil';
+
+/** Algo que falta cargar o está vencido, con a dónde ir a resolverlo (resumen del 05/12/2026). */
+interface Pendiente {
+  readonly texto: string;
+  readonly accion: string;
+  readonly ruta: string | null;
+  readonly query: Record<string, string | number> | null;
+}
 
 /** Una categoria de adjunto con cuantos documentos hay, ya ordenada para mostrar. */
 interface ConteoPorCategoria {
@@ -120,23 +129,41 @@ interface ConteoPorCategoria {
 @Component({
   selector: 'app-ficha-de-persona-page',
   imports: [
-    AccionesDeFila,
     AccesoAlPortal,
+    AccionesDeFila,
     Alerta,
-    Ayuda,
     Icono,
     PanelLateral,
     CabeceraDeFicha,
     RouterLink,
     ConfirmacionConMotivo,
     PermisoDirective,
-    DatosAdministrativosDeHistoria,
   ],
   templateUrl: './ficha-de-persona-page.html',
   styleUrl: '../../person.css',
 })
 export class FichaDePersonaPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly coberturasApi = inject(CoberturasApi);
+
+  /**
+   * El número de afiliado completo (05/12/2026). El resumen del 360 lo trae enmascarado; el
+   * mostrador lo necesita entero para validar con la obra social, así que se lee de las coberturas
+   * del paciente, como en su pestaña. Si no se puede (sin permiso, no es paciente), queda el
+   * enmascarado.
+   */
+  protected readonly afiliadoCompleto = signal<string | null>(null);
+
+  private leerAfiliado(personaId: number): void {
+    this.afiliadoCompleto.set(null);
+    this.coberturasApi
+      .listar(personaId, 'ACTIVA', this.diaDeLaSede.hoy())
+      .pipe(catchError(() => of([] as CoberturaResponse[])))
+      .subscribe((lista) => {
+        const principal = lista.find((c) => c.principal) ?? lista[0];
+        this.afiliadoCompleto.set(principal?.numeroAfiliado || null);
+      });
+  }
   private readonly api = inject(PersonApi);
   private readonly turnosDePersona = inject(TurnosDePersonaApi);
   private readonly avisos = inject(AvisosStore);
@@ -193,6 +220,8 @@ export class FichaDePersonaPage {
   protected readonly proximos = signal<TurnosDePersona | null>(null);
   /** La lectura fallo por otra cosa que el permiso: "sin turnos" mentiria, y se dice. */
   protected readonly errorDeProximos = signal(false);
+  /** Sin sede o sin `turno:read` no hay próximo turno que mostrar: la tarjeta no aparece. */
+  protected readonly sinProximos = signal(false);
   private pedidoDeProximos: Subscription | null = null;
 
   protected readonly resumen = signal<ResumenDePersonaResponse | null>(null);
@@ -250,6 +279,82 @@ export class FichaDePersonaPage {
   protected readonly rutaCuentaCorriente = computed(
     () => `/pacientes/${this.personaId()}/cuenta-corriente` as const,
   );
+
+  /** La sección del 360 con esa clave, o `null` si no vino (sin permiso o sin módulo). */
+  protected seccion(clave: string): SeccionResponse | null {
+    return this.secciones().find((s) => s.seccion === clave) ?? null;
+  }
+
+  protected omitida(clave: string): boolean {
+    return this.omitidas().some((o) => o.seccion === clave);
+  }
+
+  protected readonly proximoTurno = computed(() => this.proximos()?.turnos?.[0] ?? null);
+  protected readonly turnosRestantes = computed(() =>
+    Math.max(0, (this.proximos()?.turnos?.length ?? 0) - 1),
+  );
+
+  private readonly indicadorDeDeuda = computed(
+    () => this.seccion('economia')?.indicadores?.find((i) => i.clave === 'deuda-total') ?? null,
+  );
+  protected readonly deuda = computed(() => this.indicadorDeDeuda()?.importe ?? 0);
+  protected readonly deudaEnPalabras = computed(() =>
+    importeEnPalabras(this.deuda(), this.indicadorDeDeuda()?.moneda),
+  );
+
+  private readonly coberturas = computed(() => {
+    const seccion = this.seccion(SECCION_COBERTURAS);
+    return seccion ? this.hitosDe(seccion).map((hito) => coberturaDelResumen(hito)) : [];
+  });
+  protected readonly coberturaPrincipal = computed(
+    () => this.coberturas().find((c) => c.principal) ?? this.coberturas()[0] ?? null,
+  );
+  protected readonly otrasCoberturas = computed(() => Math.max(0, this.coberturas().length - 1));
+
+  protected readonly categoriasEnPalabras = computed(() =>
+    this.adjuntosPorCategoria()
+      .map((c) => `${c.cantidad} ${nombreDeCategoria(c.categoria).toLowerCase()}`)
+      .join(' · '),
+  );
+
+  /**
+   * Lo que falta o está vencido. Un dato vacío no es un error (una persona sin DNI es un caso
+   * previsto), pero el mostrador tiene que verlo de una para pedirlo.
+   */
+  protected readonly pendientes = computed<readonly Pendiente[]>(() => {
+    const persona = this.persona();
+    if (persona === null || personaInactiva(persona)) {
+      return [];
+    }
+    const editar = { ruta: '/pacientes', query: { editar: this.personaId() }, accion: 'Completar' };
+    const lista: Pendiente[] = [];
+    if (persona.numeroDocumento === undefined) {
+      lista.push({ texto: 'Falta el documento', ...editar });
+    }
+    if (!persona.telefono) {
+      lista.push({ texto: 'Falta el teléfono', ...editar });
+    }
+    if (!persona.fechaNacimiento) {
+      lista.push({ texto: 'Falta la fecha de nacimiento', ...editar });
+    }
+    if (this.coberturas().some((c) => c.credencialVencida)) {
+      lista.push({
+        texto: 'Credencial de la obra social vencida',
+        accion: 'Ver coberturas',
+        ruta: this.rutaCoberturas(),
+        query: null,
+      });
+    }
+    if (this.deuda() > 0) {
+      lista.push({
+        texto: `Saldo pendiente de ${this.deudaEnPalabras()}`,
+        accion: 'Cobrar',
+        ruta: this.rutaCuentaCorriente(),
+        query: null,
+      });
+    }
+    return lista;
+  });
 
   protected readonly cabecera = cabeceraDePersona(() => ({
     personaId: this.personaId(),
@@ -310,6 +415,9 @@ export class FichaDePersonaPage {
       next: (resumen) => {
         this.resumen.set(resumen);
         this.cargando.set(false);
+        if (resumen.persona?.esPaciente) {
+          this.leerAfiliado(id);
+        }
       },
       error: (error: unknown) => {
         const traducido = traducirErrorPersona(error);
@@ -347,8 +455,10 @@ export class FichaDePersonaPage {
     const consultorioId = this.tenantContext.consultorioId();
     this.pedidoDeProximos?.unsubscribe();
     this.errorDeProximos.set(false);
+    this.sinProximos.set(false);
     if (id === null || consultorioId === null) {
       this.proximos.set(null);
+      this.sinProximos.set(true);
       return;
     }
 
@@ -357,6 +467,7 @@ export class FichaDePersonaPage {
       error: (error: unknown) => {
         this.proximos.set(null);
         this.errorDeProximos.set(!esSinPermiso(error));
+        this.sinProximos.set(esSinPermiso(error));
       },
     });
   }

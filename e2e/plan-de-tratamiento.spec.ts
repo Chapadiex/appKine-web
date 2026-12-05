@@ -141,10 +141,11 @@ test.describe('Plan de tratamiento (D-c)', () => {
   test('el enlace directo al plan sin motivo lo pide', async ({ page }) => {
     await abrirHistoriaConMotivo(page, sembrada);
     // Salir de la visita (a la ficha) la termina: volver por URL vuelve a pedir el motivo.
-    await page.getByRole('link', { name: 'Ficha', exact: true }).click();
+    await page.getByRole('link', { name: 'Resumen', exact: true }).click();
+    // El resumen no muestra nada clinico (05/12/2026): la historia es una pestaña aparte.
     await expect(
-      page.locator('app-ayuda').getByText('Esta ficha no muestra nada clínico', { exact: true }),
-    ).toBeAttached();
+      page.getByRole('heading', { name: 'Documentos', level: 2, exact: true }),
+    ).toBeVisible();
     await navegar(page, `/historia-clinica/personas/${sembrada.personaId}/casos/${casoId}/plan`);
     await expect(page.getByRole('heading', { name: 'Declara el motivo del acceso' })).toBeVisible();
     await page.getByRole('textbox', { name: 'Motivo del acceso' }).fill(MOTIVO_DE_ACCESO);

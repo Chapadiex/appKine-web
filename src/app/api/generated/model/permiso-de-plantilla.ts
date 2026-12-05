@@ -45,5 +45,13 @@ export interface PermisoDePlantilla {
      * Permisos que tienen que estar marcados para marcar este
      */
     requiere: Array<string>;
+    /**
+     * Grupo del menu en el que esta la pantalla
+     */
+    seccion: string;
+    /**
+     * Nombre del grupo del menu
+     */
+    seccionNombre: string;
 }
 

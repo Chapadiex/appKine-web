@@ -980,8 +980,17 @@ export class RecepcionDelDiaPage {
     return estado === 'VALIDADA' || estado === 'OBSERVADA';
   }
 
+  /**
+   * Hay algo para cobrar y todavía no se cobró: `PENDIENTE`, o `NO_EXIGIDO` con importe, que es lo
+   * que informa el servidor cuando el centro no cobra antes de atender (05/12/2026).
+   */
   protected prepagoPendiente(turno: TurnoDelDia): boolean {
-    return turno.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE;
+    const prepago = turno.prepago;
+    return (
+      prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE ||
+      (prepago?.estado === PrepagoDeRecepcionEstadoEnum.NO_EXIGIDO &&
+        prepago.importeSugerido !== undefined)
+    );
   }
 
   /**

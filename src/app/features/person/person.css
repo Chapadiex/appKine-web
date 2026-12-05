@@ -253,18 +253,45 @@
   white-space: nowrap;
 }
 
-/* Las dos consultas de coberturas (hoy y por oferta), lado a lado cuando entran. */
-.coberturas-resumen {
+.ordenes-columnas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: var(--esp-6);
-  /* Las dos tarjetas del mismo alto (25/11/2026). */
-  align-items: stretch;
-  margin-bottom: var(--esp-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+  align-items: start;
 }
 
-.coberturas-resumen > .tarjeta {
+.ordenes-columnas > .tarjeta {
   margin: 0;
+}
+
+/* El alta de cada tabla, a la derecha de su título. */
+.titulo-con-ayuda__accion {
+  margin-left: auto;
+}
+
+@media (max-width: 64rem) {
+  .ordenes-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Cabecera del listado de coberturas (05/12/2026): título y cuántas hay, sin filtros. */
+.coberturas-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  padding: var(--esp-5) var(--esp-6) var(--esp-4);
+}
+
+.coberturas-cabecera h2 {
+  margin: 0;
+  font-size: var(--tipo-md);
+}
+
+.coberturas-cabecera__total {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
 }
 
 /*
@@ -816,4 +843,243 @@
   align-items: center;
   gap: var(--esp-1);
   color: var(--color-aviso-texto);
+}
+
+/* Obra social del alta (05/12/2026): obra social, plan y afiliado en una fila. Grilla propia porque
+   el panel mide menos de 52rem y la grilla de 12 duplica el ancho de cada campo. */
+.alta-cobertura {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 var(--esp-4);
+}
+
+.alta-cobertura > .ayuda {
+  grid-column: 1 / -1;
+}
+
+.alta-cobertura__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-2);
+}
+
+.alta-cobertura__vigencia {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.alta-cobertura__actuales {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-2);
+  padding: 0;
+  list-style: none;
+}
+
+/* Resumen de la ficha (05/12/2026): cuatro datos de un vistazo, lo vacío en una línea. */
+.ficha-pendientes {
+  margin: 0;
+  padding-left: var(--esp-4);
+}
+
+.ficha-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-block: var(--esp-3);
+}
+
+@media (max-width: 64rem) {
+  .ficha-resumen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  .ficha-resumen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ficha-abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--esp-4);
+  align-items: start;
+}
+
+.ficha-abajo ::ng-deep .tarjeta {
+  margin: 0;
+}
+
+@media (max-width: 64rem) {
+  .ficha-abajo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tarjeta del resumen: cabecera, cuerpo que crece y pie con la acción, alineados entre las cuatro. */
+.ficha-dato {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+}
+
+.ficha-dato__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-5) 0;
+}
+
+.ficha-dato__icono {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-acento-claro);
+  color: var(--color-acento);
+}
+
+.ficha-dato h2 {
+  margin: 0;
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.ficha-dato__cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  min-width: 0;
+  padding: var(--esp-3) var(--esp-5) var(--esp-4);
+}
+
+.ficha-dato__valor {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0 0 var(--esp-1);
+  overflow: hidden;
+  font-size: var(--tipo-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-texto-fuerte);
+  font-variant-numeric: tabular-nums;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ficha-dato__valor--alerta {
+  color: var(--color-peligro-texto);
+}
+
+.ficha-dato__detalle,
+.ficha-dato__vacio {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha-dato__renglones {
+  display: grid;
+  gap: var(--esp-1);
+  width: 100%;
+  margin: 0;
+}
+
+.ficha-dato__renglones > div {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+  gap: var(--esp-2);
+  font-size: var(--tipo-sm);
+}
+
+.ficha-dato__renglones dt {
+  color: var(--color-texto-suave);
+}
+
+.ficha-dato__renglones dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+  overflow-wrap: anywhere;
+}
+
+.ficha-dato__marca {
+  margin-top: var(--esp-2);
+}
+
+.ficha-dato__pie {
+  padding: var(--esp-3) var(--esp-5);
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-superficie-sutil);
+}
+
+.ficha-omitida {
+  margin: 0 0 var(--esp-1);
+}
+
+/* Padrón (05/12/2026): filtros rápidos y fila que abre la ficha. */
+.padron-rapidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.padron-rapido {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  min-height: 2.25rem;
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.padron-rapido[aria-pressed='true'] {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.padron-rapido__cantidad {
+  color: var(--color-texto-suave);
+  font-weight: 400;
+}
+
+.fila--clicable {
+  cursor: pointer;
+}
+
+.fila--clicable:hover {
+  background: var(--color-superficie-sutil);
+}
+
+a.padron-persona__nombre {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.padron-persona__nombre:hover {
+  text-decoration: underline;
 }

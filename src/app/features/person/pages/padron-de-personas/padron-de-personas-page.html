@@ -73,23 +73,25 @@
       </p>
     </div>
 
-    <!-- Con historia clinica como un solo interruptor: prendido, solo las que tienen HC (21/11/2026). -->
-    <label
-      filtro-frecuente
-      class="padron-check-hc"
-      title="Prendido: solo las personas con historia clínica (HC). Apagado: todas."
-    >
-      <input
-        type="checkbox"
-        role="switch"
-        [checked]="filtroHistoria() === 'CON_HISTORIA'"
-        (change)="elegirHistoria($any($event.target).checked ? 'CON_HISTORIA' : 'TODOS')"
-      />
-      <span>Con HC<span class="visualmente-oculto"> (historia clínica)</span></span>
-      @if (cantidadConHistoria() !== null) {
-        <span class="padron-check-hc__cantidad">{{ cantidadConHistoria() }}</span>
+    <!--
+      Filtros rápidos (05/12/2026): las tres miradas de todos los días a un clic, con su cantidad
+      cuando se conoce. El tipo fino y el estado siguen en "Filtros".
+    -->
+    <div filtro-frecuente class="padron-rapidos" role="group" aria-label="Filtros rápidos">
+      @for (rapido of filtrosRapidos; track rapido.clave) {
+        <button
+          type="button"
+          class="padron-rapido"
+          [attr.aria-pressed]="filtroRapido() === rapido.clave"
+          (click)="elegirRapido(rapido.clave)"
+        >
+          {{ rapido.etiqueta }}
+          @if (rapido.clave === 'CON_HC' && cantidadConHistoria() !== null) {
+            <span class="padron-rapido__cantidad">{{ cantidadConHistoria() }}</span>
+          }
+        </button>
       }
-    </label>
+    </div>
 
     <div class="campo">
       <label for="padron-filtro-estado">Estado de la ficha</label>
@@ -166,16 +168,18 @@
         <thead>
           <tr>
             <th scope="col" appOrdenable [tabla]="orden" columna="apellido">Persona</th>
-            <th scope="col" class="tabla__col--secundaria">Contacto</th>
-            <th scope="col" class="padron-col-centro">Tipo</th>
-            <th scope="col" class="padron-col-centro">Historia clínica</th>
-            <th scope="col" class="padron-col-centro">Estado</th>
+            <th scope="col" class="tabla__col--secundaria">Teléfono</th>
+            <th scope="col">Situación</th>
             <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
           @for (persona of personas(); track persona.id) {
-            <tr [class.fila--seleccionada]="personaEnPanel()?.id === persona.id">
+            <tr
+              class="fila--clicable"
+              [class.fila--seleccionada]="personaEnPanel()?.id === persona.id"
+              (click)="abrirFicha(persona, $event)"
+            >
               <!-- Nombre arriba y documento abajo, con avatar (13/11/2026). -->
               <td>
                 <div class="padron-persona">
@@ -183,7 +187,9 @@
                     iniciales(persona)
                   }}</span>
                   <div class="padron-persona__texto">
-                    <span class="padron-persona__nombre">{{ nombreCompleto(persona) }}</span>
+                    <a class="padron-persona__nombre" [routerLink]="['/pacientes', persona.id]">{{
+                      nombreCompleto(persona)
+                    }}</a>
                     <span class="padron-persona__dato">
                       <app-icono nombre="documento" />
                       {{ documentoEnUnaLinea(persona) || 'Sin documento' }}
@@ -191,136 +197,47 @@
                   </div>
                 </div>
               </td>
-              <!-- Telefono y correo juntos, cada uno con su icono. -->
               <td class="tabla__col--secundaria">
-                @if (persona.telefono || persona.email) {
-                  <div class="padron-contacto">
-                    @if (persona.telefono) {
-                      <span class="padron-persona__dato padron-persona__dato--fuerte">
-                        <app-icono nombre="telefono" />
-                        <span class="visualmente-oculto">Teléfono:</span>
-                        {{ persona.telefono }}
-                      </span>
-                    }
-                    @if (persona.email) {
-                      <span class="padron-persona__dato">
-                        <app-icono nombre="correo" />
-                        <span class="visualmente-oculto">Correo:</span>
-                        {{ persona.email }}
-                      </span>
-                    }
-                  </div>
-                } @else {
-                  <span class="padron-persona__vacio">Sin contacto cargado</span>
-                }
-              </td>
-              <!-- Tipo de persona con icono propio (21/11/2026). -->
-              <td class="padron-col-centro">
-                @if (persona.esPaciente) {
-                  <span class="padron-tipo padron-tipo--paciente" title="Tiene perfil de paciente">
-                    <app-icono nombre="pacientes" />
-                    Paciente<span class="visualmente-oculto">: tiene perfil de paciente</span>
+                @if (persona.telefono) {
+                  <span class="padron-persona__dato padron-persona__dato--fuerte">
+                    <app-icono nombre="telefono" />{{ persona.telefono }}
                   </span>
                 } @else {
-                  <span class="padron-tipo" title="Sin perfil de paciente vigente">
-                    <app-icono nombre="perfil" />
-                    Persona<span class="visualmente-oculto">: sin perfil de paciente</span>
-                  </span>
+                  <span class="padron-persona__vacio">Sin teléfono</span>
                 }
               </td>
-              <td class="padron-col-centro">
-                @if (persona.tieneHistoriaClinica) {
-                  @if (puedeVerHistoria()) {
-                    <a
-                      class="boton boton--chico padron-hc"
-                      [routerLink]="['/historia-clinica/personas', persona.id]"
-                      title="Abrir la historia clínica y sus sesiones"
-                    >
-                      <app-icono nombre="documento" />
-                      Ver HC<span class="visualmente-oculto">
-                        de {{ nombreCompleto(persona) }}</span
-                      >
-                    </a>
-                  } @else if (persona.esPaciente && puedeDeclarar()) {
-                    <!-- DP-47: la secretaria no lee la historia, pero carga lo que trae el paciente. -->
-                    <a
-                      class="boton boton--secundario boton--chico padron-hc"
-                      [routerLink]="['/pacientes', persona.id, 'datos-declarados']"
-                      title="Ficha de ingreso y lo que el paciente cuenta o trae"
-                    >
-                      <app-icono nombre="agregar" />
-                      Cargar datos<span class="visualmente-oculto">
-                        de {{ nombreCompleto(persona) }}</span
-                      >
-                    </a>
-                  } @else {
-                    <span
-                      class="etiqueta etiqueta--con-icono"
-                      title="Abrirla requiere el permiso de ver historias clínicas"
-                    >
-                      <app-icono nombre="tilde" />
-                      Tiene historia
-                    </span>
-                  }
-                } @else if (persona.esPaciente && puedeAbrirHistoria()) {
-                  <!-- La pantalla de la historia ofrece abrirla cuando todavía no existe. -->
-                  <a
-                    class="boton boton--secundario boton--chico padron-hc"
-                    [routerLink]="['/historia-clinica/personas', persona.id]"
-                    title="Abrir la historia clínica para cargar antecedentes y adjuntos antes de atenderla"
-                  >
-                    <app-icono nombre="agregar" />
-                    Abrir HC<span class="visualmente-oculto">
-                      de {{ nombreCompleto(persona) }}</span
-                    >
-                  </a>
-                } @else if (persona.esPaciente && puedeDeclarar() && !puedeVerHistoria()) {
-                  <a
-                    class="boton boton--secundario boton--chico padron-hc"
-                    [routerLink]="['/pacientes', persona.id, 'datos-declarados']"
-                    title="Ficha de ingreso y lo que el paciente cuenta o trae"
-                  >
-                    <app-icono nombre="agregar" />
-                    Cargar datos<span class="visualmente-oculto">
-                      de {{ nombreCompleto(persona) }}</span
-                    >
-                  </a>
-                } @else {
-                  <span class="padron-persona__vacio">Sin historia</span>
-                }
-              </td>
-              <td class="padron-col-centro">
+              <!-- Situación en una sola marca (05/12/2026): perfil, historia y baja juntos. -->
+              <td>
+                @let situacion = situacionDe(persona);
                 <span
                   class="marca-estado"
-                  [class.marca-estado--activa]="persona.estado === 'ACTIVO'"
-                  [class.marca-estado--revocada]="persona.estado !== 'ACTIVO'"
-                  >{{ persona.estado === 'ACTIVO' ? 'Activa' : 'Dada de baja' }}</span
+                  [class]="'marca-estado marca-estado--' + situacion.tono"
+                  >{{ situacion.texto }}</span
                 >
               </td>
               <td class="tabla__acciones">
                 <!--
-                  Entrada a la ficha 360 (AKINE-03.02). Va a la vista y sin permiso detras: la lectura
-                  de una ficha se autoriza por pertenencia, igual que la del padron, y es desde ahi
-                  que se llega a coberturas, documentos y ordenes. Se ofrece tambien sobre una ficha
-                  dada de baja, a diferencia de editar y de activar el perfil: el 360 de una ficha
-                  cerrada es justamente donde se consulta su historico.
-
-                  Una sola accion visible por fila (refactor UX/UI del 28/10/2026): "Ver ficha" a la
-                  vista y el resto detras del menu "⋯". Sin otras acciones, el menu no aparece.
-
-                  Cuenta corriente es un enlace porque navega, y va detras de `cobro:register`, que es
-                  lo que el backend exige para leerla. Pases es de `activity`, detras de `pase:read`.
-                  Las rutas son solo URLs: no hay import entre features.
+                  Toda la fila abre la ficha (05/12/2026); el nombre es el enlace para el teclado.
+                  Lo demás va detrás del menú "⋯", y sin acciones para quien mira no aparece.
                 -->
-                @if (cantidadDeAcciones(persona) >= 2) {
+                @if (cantidadDeAcciones(persona) > 0) {
                   <app-acciones-de-fila [de]="nombreCompleto(persona)">
-                    <a
-                      principal
-                      class="boton boton--secundario boton--chico"
-                      [routerLink]="['/pacientes', persona.id]"
-                      >Ver ficha</a
-                    >
-
+                    @if (persona.tieneHistoriaClinica && puedeVerHistoria()) {
+                      <a [routerLink]="['/historia-clinica/personas', persona.id]"
+                        >Ver la historia clínica</a
+                      >
+                    } @else if (
+                      persona.esPaciente && !persona.tieneHistoriaClinica && puedeAbrirHistoria()
+                    ) {
+                      <a [routerLink]="['/historia-clinica/personas', persona.id]"
+                        >Abrir la historia clínica</a
+                      >
+                    } @else if (persona.esPaciente && puedeDeclarar() && !puedeVerHistoria()) {
+                      <!-- DP-47: la secretaria no lee la historia, pero carga lo que trae el paciente. -->
+                      <a [routerLink]="['/pacientes', persona.id, 'datos-declarados']"
+                        >Cargar datos declarados</a
+                      >
+                    }
                     @if (!personaInactiva(persona)) {
                       <button
                         type="button"
@@ -352,12 +269,6 @@
                       Pases
                     </a>
                   </app-acciones-de-fila>
-                } @else {
-                  <a
-                    class="boton boton--secundario boton--chico"
-                    [routerLink]="['/pacientes', persona.id]"
-                    >Ver ficha</a
-                  >
                 }
               </td>
             </tr>
@@ -385,13 +296,13 @@
   vista. Los datos esenciales van primero; las observaciones, que casi nunca se cargan, plegadas.
 -->
 @if (altaAbierta()) {
-  <app-panel-lateral titulo="Nueva persona" (cerrar)="cerrarAlta()">
+  <app-panel-lateral titulo="Nueva persona" ancho="amplio" (cerrar)="cerrarAlta()">
     <div class="panel-persona__nota" panel-subtitulo>
-      <p>Registra una persona, no un paciente.</p>
+      <p>Queda registrada como paciente.</p>
       <app-ayuda titulo="Nueva persona">
         <p>
-          Esto registra una <b>persona</b>. No le crea perfil clínico ni historia clínica: si
-          empieza una atención, se le activa el perfil después, desde su fila.
+          Registra a la persona y le activa el perfil de <b>paciente</b>. No le crea historia
+          clínica: eso se maneja en el módulo clínico.
         </p>
         <p>
           El documento es opcional: una persona sin DNI —un menor, alguien recien llegado— es un
@@ -411,6 +322,14 @@
         Error general del alta (no de un campo): arriba del formulario, a la vista mientras se
         corrige. Al pie lo tapaba la barra de acciones.
       -->
+      @if (topeDePacientes(); as limite) {
+        <app-alerta tipo="error" titulo="El plan llegó al tope de pacientes">
+          <p>
+            Tiene {{ limite.uso }} pacientes activos y el plan admite {{ limite.tope }}. Para dar de
+            alta a otra persona hay que cambiar a un plan mayor, en Suscripción.
+          </p>
+        </app-alerta>
+      }
       @if (
         errorAccion() &&
         causaAccion() !== 'posible-duplicado' &&
@@ -596,6 +515,8 @@
         }
       </div>
 
+      <ng-container *ngTemplateOutlet="bloqueCobertura" />
+
       <details class="mas-opciones">
         <summary>
           <app-icono nombre="contratacion" />Observaciones: cómo llega, quién la acompaña,
@@ -618,7 +539,7 @@
       </details>
 
       <div class="acciones">
-        <button type="submit" class="boton" [disabled]="enviando()">
+        <button type="submit" class="boton" [disabled]="enviando() || topeDePacientes() !== null">
           {{ enviando() ? 'Guardando...' : 'Dar de alta' }}
         </button>
         <button type="button" class="boton boton--secundario" (click)="cerrarAlta()">
@@ -634,6 +555,7 @@
     <app-panel-lateral
       [titulo]="'Editar a ' + nombreCompleto(persona)"
       [subtitulo]="perfilEnPalabras(persona)"
+      ancho="amplio"
       (cerrar)="cerrarPaneles()"
     >
       <form
@@ -713,7 +635,9 @@
           }
         </div>
 
-        <h3 class="formulario__seccion">Contacto</h3>
+        <h3 class="formulario__seccion">
+          Contacto <span class="campo__opcional">(opcional)</span>
+        </h3>
 
         <div class="campo campo--3">
           <label for="edicion-telefono-{{ persona.id }}"
@@ -737,12 +661,24 @@
           }
         </div>
 
-        <div class="campo">
-          <label for="edicion-notas-{{ persona.id }}"
-            ><app-icono nombre="contratacion" />Observaciones administrativas</label
-          >
-          <textarea id="edicion-notas-{{ persona.id }}" formControlName="notas" rows="3"></textarea>
-        </div>
+        <ng-container *ngTemplateOutlet="bloqueCobertura" />
+
+        <details class="mas-opciones" [open]="!!persona.notas">
+          <summary>
+            <app-icono nombre="contratacion" />Observaciones: cómo llega, quién la acompaña,
+            preferencias
+          </summary>
+          <div class="campo">
+            <label for="edicion-notas-{{ persona.id }}"
+              ><app-icono nombre="contratacion" />Observaciones administrativas</label
+            >
+            <textarea
+              id="edicion-notas-{{ persona.id }}"
+              formControlName="notas"
+              rows="3"
+            ></textarea>
+          </div>
+        </details>
 
         <div class="acciones">
           <button type="submit" class="boton" [disabled]="enviando()">
@@ -790,3 +726,152 @@
     </app-panel-lateral>
   }
 }
+
+<!-- Bloque de obra social, igual en el alta y en la edición (05/12/2026). -->
+<ng-template #bloqueCobertura>
+  <details class="mas-opciones" open [formGroup]="formularioCobertura">
+    <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
+    @if (personaEnPanel(); as persona) {
+      @if (coberturasActuales() === null) {
+        <p class="estado estado--cargando">Leyendo sus coberturas…</p>
+      } @else if (coberturaEditable(); as editable) {
+        <!-- La que tiene se edita acá: afiliado y fechas (05/12/2026). -->
+        <p class="alta-cobertura__nombre">
+          <b>{{ editable.financiadorNombre ?? 'Particular' }}</b>
+          @if (editable.planNombre) {
+            · {{ editable.planNombre }}
+          }
+          @if (editable.principal) {
+            <span class="marca-estado marca-estado--activa">Principal</span>
+          }
+        </p>
+        <div class="alta-cobertura" [formGroup]="formularioCoberturaActual">
+          <div class="campo">
+            <label for="edicion-cobertura-afiliado">Número de afiliado</label>
+            <input
+              id="edicion-cobertura-afiliado"
+              formControlName="numeroAfiliado"
+              autocomplete="off"
+            />
+          </div>
+          <div class="campo">
+            <label for="edicion-cobertura-desde">Vigente desde</label>
+            <input id="edicion-cobertura-desde" type="date" formControlName="vigenciaDesde" />
+          </div>
+          <div class="campo">
+            <label for="edicion-cobertura-hasta">Vigente hasta (opcional)</label>
+            <input
+              id="edicion-cobertura-hasta"
+              type="date"
+              formControlName="vigenciaHasta"
+              [attr.aria-invalid]="fechasInvertidas('actual') ? 'true' : null"
+              aria-describedby="edicion-cobertura-hasta-ayuda"
+            />
+            @if (fechasInvertidas('actual')) {
+              <p class="campo__error" id="edicion-cobertura-hasta-ayuda">
+                No puede ser anterior a "Vigente desde".
+              </p>
+            } @else {
+              <p class="ayuda ayuda--fija" id="edicion-cobertura-hasta-ayuda">
+                Vacío: sin fecha de fin.
+              </p>
+            }
+          </div>
+        </div>
+        @if (otrasCoberturasActuales().length > 0) {
+          <ul class="alta-cobertura__actuales">
+            @for (c of otrasCoberturasActuales(); track c.id) {
+              <li>
+                <b>{{ c.financiadorNombre ?? 'Particular' }}</b>
+                @if (c.planNombre) {
+                  · {{ c.planNombre }}
+                }
+                <span class="alta-cobertura__vigencia">{{ vigenciaEnPalabras(c) }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <a class="enlace" [routerLink]="['/pacientes', persona.id, 'coberturas']"
+          >Cambiar de obra social o de plan</a
+        >
+      }
+    }
+    @if ((coberturasActuales()?.length ?? 0) > 0 && personaEnPanel()) {
+      <!-- Ya tiene cobertura: se cambia en su pantalla de coberturas. -->
+    } @else if (financiadores(); as lista) {
+      @if (lista.length === 0) {
+        <p class="ayuda ayuda--fija">
+          No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
+        </p>
+      } @else {
+        <div class="alta-cobertura">
+          <div class="campo">
+            <label for="alta-persona-financiador">Obra social o prepaga</label>
+            <select
+              id="alta-persona-financiador"
+              formControlName="financiadorId"
+              (change)="alElegirFinanciador($any($event.target).value)"
+            >
+              <option value="">Sin obra social (particular)</option>
+              @for (f of lista; track f.id) {
+                <option [value]="f.id">{{ f.nombre }}</option>
+              }
+            </select>
+          </div>
+          @if (formularioCobertura.controls.financiadorId.value !== '') {
+            <div class="campo">
+              <label for="alta-persona-plan">Plan</label>
+              <select
+                id="alta-persona-plan"
+                formControlName="planId"
+                [attr.aria-invalid]="faltaPlanDelAlta() ? 'true' : null"
+                [attr.aria-describedby]="faltaPlanDelAlta() ? 'alta-persona-plan-error' : null"
+              >
+                <option value="">Elegí el plan</option>
+                @for (p of planesDelAlta(); track p.id) {
+                  <option [value]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+              @if (faltaPlanDelAlta()) {
+                <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
+              }
+            </div>
+            <div class="campo">
+              <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
+              <input
+                id="alta-persona-afiliado"
+                formControlName="numeroAfiliado"
+                autocomplete="off"
+              />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-desde">Vigente desde</label>
+              <input id="alta-persona-desde" type="date" formControlName="vigenciaDesde" />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-hasta">Vigente hasta (opcional)</label>
+              <input
+                id="alta-persona-hasta"
+                type="date"
+                formControlName="vigenciaHasta"
+                [attr.aria-invalid]="fechasInvertidas('nueva') ? 'true' : null"
+                aria-describedby="alta-persona-hasta-ayuda"
+              />
+              @if (fechasInvertidas('nueva')) {
+                <p class="campo__error" id="alta-persona-hasta-ayuda">
+                  No puede ser anterior a "Vigente desde".
+                </p>
+              } @else {
+                <p class="ayuda ayuda--fija" id="alta-persona-hasta-ayuda">
+                  Vacío: sin fecha de fin.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <p class="estado estado--cargando">Leyendo las obras sociales…</p>
+    }
+  </details>
+</ng-template>

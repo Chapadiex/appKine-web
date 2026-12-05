@@ -9,7 +9,9 @@
   min-width: 0;
   margin: 0;
   padding: 0;
-  border: var(--borde-fino) solid var(--color-borde-control);
+  /* Marco y divisiones del color de acción (05/12/2026): con el gris, el borde quedaba como un filete
+     suelto alrededor de la opción rellena. El color de acción cumple el 3:1 de un borde de control. */
+  border: var(--borde-fino) solid var(--color-accion-fondo);
   border-radius: var(--radio-md);
   overflow: hidden;
 }
@@ -30,7 +32,7 @@
 }
 
 .segmentado-tactil__opcion + .segmentado-tactil__opcion {
-  border-left: var(--borde-fino) solid var(--color-borde-control);
+  border-left: var(--borde-fino) solid var(--color-accion-fondo);
 }
 
 /* El radio sigue siendo el control: invisible, pero ocupa toda la celda. */

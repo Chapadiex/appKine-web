@@ -1,5 +1,5 @@
 @if (pestanas().length > 1) {
-  <nav class="pestanas" [attr.aria-label]="etiqueta()">
+  <nav class="pestanas" [class.pestanas--chicas]="chicas()" [attr.aria-label]="etiqueta()">
     <ul class="pestanas__lista">
       @for (pestana of pestanas(); track pestana.ruta) {
         <li>
@@ -7,6 +7,7 @@
             class="pestanas__enlace"
             [routerLink]="pestana.ruta"
             routerLinkActive="pestanas__enlace--actual"
+            [class.pestanas__enlace--actual]="porOtraRuta(pestana)"
             [routerLinkActiveOptions]="
               pestana.exacta === true ? COINCIDENCIA_EXACTA : COINCIDENCIA_PARCIAL
             "

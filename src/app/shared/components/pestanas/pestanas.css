@@ -38,3 +38,19 @@
   font-weight: var(--peso-semi);
   border-bottom-color: var(--color-acento);
 }
+
+/* Sub-pestañas (05/12/2026): más chicas, como pastillas, debajo de la pestaña que las agrupa. */
+.pestanas--chicas .pestanas__lista {
+  gap: var(--esp-2);
+}
+
+.pestanas--chicas .pestanas__enlace {
+  padding: var(--esp-1) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-pastilla);
+}
+
+.pestanas--chicas .pestanas__enlace--actual {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-superficie-sutil);
+}

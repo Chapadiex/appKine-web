@@ -36,10 +36,11 @@ test.describe('Acceso clinico desde el Paciente 360 (D-e)', () => {
     await navegar(page, `/pacientes/${sembrada.personaId}`);
 
     // La ficha sigue sin mostrar nada clinico: ofrece el camino, no el contenido.
+    // El resumen no muestra nada clinico (05/12/2026): la historia es una pestaña aparte.
     await expect(
-      page.locator('app-ayuda').getByText('Esta ficha no muestra nada clínico', { exact: true }),
-    ).toBeAttached();
-    await page.getByRole('link', { name: 'Abrir la historia clínica' }).click();
+      page.getByRole('heading', { name: 'Documentos', level: 2, exact: true }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Historia clínica', exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/historia-clinica/personas/${sembrada.personaId}$`));
     // El motivo no viaja en la URL ni antes ni despues de declararlo.
@@ -56,7 +57,7 @@ test.describe('Acceso clinico desde el Paciente 360 (D-e)', () => {
     );
     expect(Number(auditadas), 'la lectura quedo auditada con el motivo').toBeGreaterThan(0);
 
-    await page.getByRole('link', { name: 'Ficha', exact: true }).click();
+    await page.getByRole('link', { name: 'Resumen', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/pacientes/${sembrada.personaId}$`));
   });
 
@@ -66,11 +67,13 @@ test.describe('Acceso clinico desde el Paciente 360 (D-e)', () => {
     await entrarComoAdministradora(page, sembrada);
     await navegar(page, `/pacientes/${sembrada.personaId}`);
 
+    // El resumen no muestra nada clinico (05/12/2026): la historia es una pestaña aparte.
     await expect(
-      page.locator('app-ayuda').getByText('Esta ficha no muestra nada clínico', { exact: true }),
-    ).toBeAttached();
-    await expect(page.getByRole('link', { name: 'Abrir la historia clínica' })).toHaveCount(0);
-    // Lo que si ve el mostrador: que hay historia, sin contenido (matriz §32, api #109).
+      page.getByRole('heading', { name: 'Documentos', level: 2, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Historia clínica', exact: true })).toHaveCount(0);
+    // Lo que si ve el mostrador, en la pestaña Datos: que hay historia, sin contenido (matriz §32, api #109).
+    await page.getByRole('link', { name: 'Datos', exact: true }).click();
     await expect(
       page
         .getByRole('region', { name: 'Historia clínica: datos administrativos' })

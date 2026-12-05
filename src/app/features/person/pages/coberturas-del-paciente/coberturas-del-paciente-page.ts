@@ -6,9 +6,7 @@ import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { CoberturaAplicable } from '../../components/cobertura-aplicable/cobertura-aplicable';
 import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
-import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { CreateCoberturaRequest } from '../../../../api/generated/model/create-cobertura-request';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
@@ -33,7 +31,6 @@ import {
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { esSinPermiso } from '../../../../core/interceptors/error.interceptor';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
@@ -111,7 +108,6 @@ type EstadoDeCoberturas =
     CabeceraDeFicha,
     Ayuda,
     ColumnaOrdenable,
-    Filtros,
     Icono,
     EstadoVacio,
     PieDeTabla,
@@ -119,7 +115,6 @@ type EstadoDeCoberturas =
     RouterLink,
     ConfirmacionConMotivo,
     PermisoDirective,
-    CoberturaAplicable,
     AccionesDeFila,
     PanelLateral,
   ],
@@ -245,30 +240,6 @@ export class CoberturasDelPacientePage {
     return actual.tipo === 'error' && actual.faltaContexto;
   });
 
-  /**
-   * La cobertura marcada como preferida, si hay alguna vigente.
-   *
-   * <p>Se deriva del historial y no se pide aparte: `GET /seleccion` responde lo mismo con una
-   * peticion mas, y el historial ya viene con `principal` y `vigente` calculados contra hoy. La
-   * principal es determinista del lado del backend —lo hace cumplir un lock, no un desempate—, asi
-   * que este `find` no esta eligiendo entre candidatas.
-   */
-  protected readonly principal = computed<CoberturaResponse | null>(
-    () =>
-      this.coberturas().find(
-        (cobertura) =>
-          cobertura.principal === true &&
-          cobertura.vigente === true &&
-          cobertura.estado !== 'INACTIVA',
-      ) ?? null,
-  );
-
-  protected readonly vigentes = computed(() =>
-    this.coberturas().filter(
-      (cobertura) => cobertura.vigente === true && cobertura.estado !== 'INACTIVA',
-    ),
-  );
-
   protected readonly rutaFicha = computed(() => `/pacientes/${this.personaId()}` as const);
 
   protected readonly formularioAlta = this.formBuilder.nonNullable.group({
@@ -295,14 +266,6 @@ export class CoberturasDelPacientePage {
 
   /** Cobertura tal como la devolvio el backend, para el panel abierto. Da la version. */
   private readonly original = signal<CoberturaResponse | null>(null);
-
-  // Consulta de cobertura aplicable por oferta (RF-M08-006, AKINE B-3). Se abre a pedido, como el
-  // alta: las ofertas de la sede no se piden en cada visita a la pantalla.
-  protected readonly consultaAbierta = signal(false);
-  protected readonly ofertas = signal<readonly OfertaResponse[]>([]);
-  protected readonly ofertaConsultada = signal<number | null>(null);
-  protected readonly fechaConsultada = signal('');
-  protected readonly personaNumerica = computed(() => this.identificador());
 
   constructor() {
     effect(() => {
@@ -357,27 +320,6 @@ export class CoberturasDelPacientePage {
         });
       },
     });
-  }
-
-  protected abrirConsulta(): void {
-    this.consultaAbierta.set(true);
-    const consultorioId = this.tenantContext.consultorioId();
-    if (consultorioId === null) {
-      return;
-    }
-    this.api.ofertasDeLaSede(consultorioId).subscribe({
-      next: (lista) => this.ofertas.set(lista),
-      error: () => this.ofertas.set([]),
-    });
-  }
-
-  protected elegirOferta(valor: string): void {
-    const id = Number(valor);
-    this.ofertaConsultada.set(Number.isInteger(id) && id > 0 ? id : null);
-  }
-
-  protected elegirFechaConsultada(valor: string): void {
-    this.fechaConsultada.set(valor);
   }
 
   protected cambiarFiltro(valor: string): void {
@@ -696,10 +638,6 @@ export class CoberturasDelPacientePage {
     this.financiadores.set([]);
     this.planes.set([]);
     this.filtro.set('TODAS');
-    this.consultaAbierta.set(false);
-    this.ofertas.set([]);
-    this.ofertaConsultada.set(null);
-    this.fechaConsultada.set('');
   }
 }
 

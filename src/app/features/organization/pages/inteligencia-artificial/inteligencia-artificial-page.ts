@@ -25,6 +25,10 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { Icono } from '../../../../shared/components/icono/icono';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
+import {
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { TelegramDelCentro } from '../../components/telegram-del-centro/telegram-del-centro';
 
@@ -119,6 +123,7 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
     ColumnaOrdenable,
     PieDeTabla,
     TelegramDelCentro,
+    PestanasInternas,
   ],
   templateUrl: './inteligencia-artificial-page.html',
   styleUrls: ['../../organization.css', './inteligencia-artificial-page.css'],
@@ -129,6 +134,13 @@ export class InteligenciaArtificialPage {
   private readonly tenant = inject(TenantContextStore);
   private readonly store = inject(FuncionesIaStore);
   private readonly avisos = inject(AvisosStore);
+
+  protected readonly pestanas: readonly PestanaInterna[] = [
+    { id: 'funciones', etiqueta: 'Funciones' },
+    { id: 'motor', etiqueta: 'Motor de modelos' },
+    { id: 'telegram', etiqueta: 'Telegram' },
+  ];
+  protected readonly pestana = signal('funciones');
 
   protected readonly estado = signal<'cargando' | 'listo' | 'error'>('cargando');
   protected readonly mensajeDeCarga = signal('');
