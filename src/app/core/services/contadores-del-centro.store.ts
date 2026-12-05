@@ -36,7 +36,10 @@ export class ContadoresDelCentroStore {
 
   private readonly claveActual = computed(() => {
     const org = this.tenant.organizationId();
-    return org === null ? null : `${this.session.epocaDeIdentidad()}:${org}`;
+    // Los permisos entran en la clave: si llegan despues del primer pedido, el contador de
+    // colaboradores quedaba en null hasta entrar a Configuracion (04/12/2026).
+    const permisos = this.permisos.cargados() ? 'p' : 'sin-p';
+    return org === null ? null : `${this.session.epocaDeIdentidad()}:${org}:${permisos}`;
   });
 
   private readonly vigente = computed(() => {
