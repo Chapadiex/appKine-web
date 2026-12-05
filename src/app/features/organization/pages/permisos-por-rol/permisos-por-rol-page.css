@@ -19,6 +19,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--esp-2);
+  max-width: none;
   margin: 0;
 }
 
