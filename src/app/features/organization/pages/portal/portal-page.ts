@@ -10,6 +10,7 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 
 interface Formulario {
@@ -28,7 +29,7 @@ interface Formulario {
  */
 @Component({
   selector: 'app-portal-page',
-  imports: [CabeceraDePagina, Ayuda, Alerta, FormsModule],
+  imports: [CabeceraDePagina, Ayuda, Alerta, Icono, FormsModule],
   templateUrl: './portal-page.html',
   styleUrls: ['../../organization.css', './portal-page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

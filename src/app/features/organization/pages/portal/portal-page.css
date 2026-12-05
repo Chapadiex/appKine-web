@@ -1,27 +1,21 @@
-/* Portal del paciente (rediseño del 04/12/2026): reglas y servicios a la izquierda, acceso e
-   invitaciones a la derecha, en una sola pantalla. */
+/* Portal del paciente (rediseño del 04/12/2026): cuatro tarjetas en una grilla de 2 × 2, todas con
+   la misma fila de ajuste (nombre y explicación a la izquierda, control a la derecha). Las dos
+   tarjetas de una misma fila miden lo mismo. */
 
 .portal-diseno {
   display: grid;
   gap: var(--esp-5);
-  align-items: start;
 }
 
 @media (min-width: 64rem) {
   .portal-diseno {
-    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.portal-diseno__principal,
-.portal-diseno__lateral {
-  display: grid;
-  gap: var(--esp-5);
-  min-width: 0;
-}
-
 .portal-bloque {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--esp-4);
   margin: 0;
 }
@@ -34,109 +28,146 @@
 }
 
 .portal-bloque__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
   margin: 0;
+  padding: 0;
+  border: 0;
   color: var(--color-texto-fuerte);
   font-size: var(--tipo-md);
   font-weight: var(--peso-semi);
 }
 
+.portal-bloque__titulo app-icono {
+  color: var(--color-enlace);
+}
+
 .portal-bloque__conteo {
+  padding: var(--esp-1) var(--esp-4);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-sutil);
   color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
   font-variant-numeric: tabular-nums;
 }
 
-/* Reglas: 2 × 2, cada número con su unidad adentro del campo. */
-.portal-reglas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--esp-4) var(--esp-5);
-}
-
-.portal-regla {
+.portal-bloque__texto {
   margin: 0;
 }
 
-.portal-regla__entrada {
-  position: relative;
+/* El pie de la tarjeta de invitaciones queda abajo, alineado con el de su vecina. */
+.portal-bloque__pie {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+  margin-top: auto;
 }
 
-.portal-regla__entrada input {
-  width: 100%;
-  padding-right: 7.5rem;
-  font-variant-numeric: tabular-nums;
-}
+/* --- La fila de ajuste, igual en las cuatro tarjetas ----------------------------------------- */
 
-.portal-regla__unidad {
-  position: absolute;
-  right: var(--esp-4);
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-  pointer-events: none;
-}
-
-.portal-regla__pista,
-.portal-opcion__detalle,
-.portal-servicio__sede {
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
-}
-
-.portal-opcion__detalle {
-  margin: 0;
-}
-
-/* Servicios: dos columnas de interruptores cuando hay lugar. */
-.portal-servicios {
+.ajustes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--esp-2) var(--esp-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.interruptor {
+.ajustes > li + li {
+  border-top: var(--borde-fino) solid var(--color-borde);
+}
+
+.ajuste {
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  min-height: var(--alto-tocable);
+  min-height: 3.5rem;
+  padding: var(--esp-3) 0;
 }
 
-.portal-servicio,
-.portal-opcion {
-  padding: var(--esp-3) var(--esp-4);
-  border: var(--borde-fino) solid var(--color-borde);
-  border-radius: var(--radio-md);
+.ajuste--interruptor {
   cursor: pointer;
 }
 
-.portal-servicio:has(input:checked),
-.portal-opcion:has(input:checked) {
-  border-color: var(--color-enlace);
-  background: var(--color-superficie-sutil);
+.ajuste__icono {
+  flex: none;
+  color: var(--color-texto-suave);
 }
 
-.portal-servicio__texto,
-.portal-opcion__texto {
+.ajuste__texto {
   display: grid;
+  flex: 1;
   gap: 0.125rem;
   min-width: 0;
 }
 
-.portal-servicio__nombre,
-.portal-opcion__nombre {
+.ajuste__nombre {
   color: var(--color-texto-fuerte);
   font-weight: var(--peso-medio);
 }
 
-.portal-en-bloque__estado {
+.ajuste__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  line-height: 1.4;
+}
+
+.ajuste--interruptor input {
+  flex: none;
+}
+
+/* El número con su unidad adentro, todos del mismo ancho. */
+.ajuste__numero {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 9.5rem;
+}
+
+.ajuste__numero input {
+  width: 100%;
+  padding-right: 6.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ajuste__unidad {
+  position: absolute;
+  right: var(--esp-4);
+  width: 5.5rem;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  pointer-events: none;
+}
+
+/* Una nota suave, no una alerta: es información, no un problema. */
+.portal-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
   margin: 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
 
-.portal-bloque > .boton {
-  justify-self: start;
+.portal-nota app-icono {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--color-enlace);
+}
+
+@media (max-width: 30rem) {
+  .ajuste:has(.ajuste__numero) {
+    flex-wrap: wrap;
+  }
+
+  .ajuste__numero {
+    width: 100%;
+  }
 }
