@@ -38,31 +38,21 @@ test.describe('Padron de personas contra el backend real', () => {
     const { id: personaId } = (await creada.json()) as { id: number };
     // UX-12: el resultado va al aviso global, no al cuerpo de la pantalla.
     const avisos = page.getByRole('region', { name: 'Notificaciones', exact: true });
-    await expect(avisos.getByText('Persona registrada correctamente')).toBeVisible();
-    await expect(avisos.getByText(`${apellido}, Marta. Todavía no es paciente`)).toBeVisible();
+    // Todo alta queda como paciente (05/12/2026): la pantalla activa el perfil en seguida.
+    await expect(avisos.getByText('Paciente registrado', { exact: true })).toBeVisible();
+    await expect(avisos.getByText(`${apellido}, Marta ya es paciente`)).toBeVisible();
 
     await page.getByLabel(/Documento, apellido, nombre/).fill(apellido);
     await expect(fila).toBeVisible();
     await expect(fila.getByText('Activa', { exact: true })).toBeVisible();
 
-    // --- Perfil de paciente con el motivo VACIO: el boton tiene que enviar ---
-    // Editar y activar el perfil van en el menu "⋯" de la fila; "Ver ficha" queda a la vista.
-    // La busqueda recarga la lista y la fila se vuelve a dibujar con el menu cerrado: se reintenta
-    // hasta que el menu queda abierto sobre la fila definitiva.
+    // Ya es paciente: el menu "⋯" no ofrece activar el perfil.
     await expect(async () => {
       await abrirAcciones(fila);
-      await expect(fila.getByRole('button', { name: 'Activar perfil de paciente' })).toBeVisible({
-        timeout: 1_500,
-      });
+      await expect(fila.getByRole('button', { name: 'Editar' })).toBeVisible({ timeout: 1_500 });
     }).toPass();
-    await fila.getByRole('button', { name: 'Activar perfil de paciente' }).click();
-    await expect(page.getByLabel('Motivo (opcional)')).toHaveValue('');
-    const activacion = respuestaDe(page, 'POST', /\/personas\/\d+\/perfil-paciente$/);
-    await page.getByRole('button', { name: 'Activar perfil', exact: true }).click();
-    expect((await activacion).ok(), 'el boton envio la activacion con el motivo vacio').toBe(true);
-    await expect(avisos.getByText(`${apellido}, Marta ya es paciente`)).toBeVisible();
-    await abrirAcciones(fila);
     await expect(fila.getByRole('button', { name: 'Activar perfil de paciente' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
     const conPerfil = await api.exigir<{ esPaciente: boolean }>(
       'GET',

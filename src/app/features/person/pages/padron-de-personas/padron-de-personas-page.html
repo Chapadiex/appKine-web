@@ -387,11 +387,11 @@
 @if (altaAbierta()) {
   <app-panel-lateral titulo="Nueva persona" ancho="amplio" (cerrar)="cerrarAlta()">
     <div class="panel-persona__nota" panel-subtitulo>
-      <p>Registra una persona, no un paciente.</p>
+      <p>Queda registrada como paciente.</p>
       <app-ayuda titulo="Nueva persona">
         <p>
-          Esto registra una <b>persona</b>. No le crea perfil clínico ni historia clínica: si
-          empieza una atención, se le activa el perfil después, desde su fila.
+          Registra a la persona y le activa el perfil de <b>paciente</b>. No le crea historia
+          clínica: eso se maneja en el módulo clínico.
         </p>
         <p>
           El documento es opcional: una persona sin DNI —un menor, alguien recien llegado— es un
@@ -885,7 +885,6 @@
                 autocomplete="off"
               />
             </div>
-            <p class="ayuda ayuda--fija">Con obra social queda registrada como paciente.</p>
           }
         </div>
       }

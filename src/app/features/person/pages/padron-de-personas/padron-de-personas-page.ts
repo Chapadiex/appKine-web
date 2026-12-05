@@ -545,13 +545,12 @@ export class PadronDePersonasPage {
 
     this.api.crear(cuerpo).subscribe({
       next: (creada) => {
-        if (cobertura === null || creada.id === undefined) {
+        if (creada.id === undefined) {
           this.altaTerminada();
-          this.avisos.exito('Persona registrada correctamente', {
-            descripcion:
-              `${nombreCompleto(creada)}. Todavía no es paciente: si empieza una atención, ` +
-              'activale el perfil desde su fila.',
-          });
+          return;
+        }
+        if (cobertura === null) {
+          this.activarAlDarDeAlta(creada);
           return;
         }
         this.cargarCobertura(creada, cobertura, true, 'alta');
@@ -565,6 +564,28 @@ export class PadronDePersonasPage {
    * agrega la cobertura, vigente desde hoy y principal. La persona ya quedó creada: si este paso
    * falla no se deshace, se avisa y la cobertura se carga desde su ficha.
    */
+  /**
+   * Todo alta queda como paciente (05/12/2026, pedido del usuario): se crea la persona y se le activa
+   * el perfil en seguida. Si la activación falla la persona queda creada y se activa desde su fila.
+   */
+  private activarAlDarDeAlta(creada: PersonaResponse): void {
+    this.api.activarPerfil(creada.id as number, 'Alta de paciente').subscribe({
+      next: () => {
+        this.altaTerminada();
+        this.avisos.exito('Paciente registrado', {
+          descripcion: `${nombreCompleto(creada)} ya es paciente. No se le crea historia clínica.`,
+        });
+      },
+      error: (error: unknown) => {
+        this.altaTerminada();
+        // El motivo real (p. ej. el tope de pacientes del plan) y no un texto genérico.
+        this.avisos.advertencia('La persona quedó registrada, pero no como paciente', {
+          descripcion: traducirErrorPersona(error).mensaje,
+        });
+      },
+    });
+  }
+
   /** Plan y afiliado elegidos en el bloque de obra social, `null` si no eligió, o si falta el plan. */
   private coberturaElegida(): { planId: number; afiliado: string } | null | 'falta-plan' {
     const v = this.formularioCobertura.getRawValue();
@@ -619,15 +640,13 @@ export class PadronDePersonasPage {
             { descripcion: `${nombreCompleto(persona)} es paciente y tiene la cobertura cargada.` },
           );
         },
-        error: () => {
+        error: (error: unknown) => {
           this.altaTerminada();
           this.avisos.advertencia(
             origen === 'alta'
               ? 'La persona quedó registrada, pero no su obra social'
               : 'Los datos se guardaron, pero no la obra social',
-            {
-              descripcion: `Cargale la cobertura a ${nombreCompleto(persona)} desde su ficha, en Coberturas.`,
-            },
+            { descripcion: traducirErrorPersona(error).mensaje },
           );
         },
       });

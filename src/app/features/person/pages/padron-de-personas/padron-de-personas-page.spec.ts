@@ -136,7 +136,7 @@ describe('PadronDePersonasPage', () => {
     expect((filas[2] as HTMLElement).textContent).toContain('Sin documento');
   });
 
-  it('el alta NO manda ninguna marca de paciente: crear una persona nunca crea un paciente', async () => {
+  it('el alta crea la persona y le activa el perfil de paciente en otro pedido', async () => {
     const fixture = await montar();
 
     abrir(fixture, 'Dar de alta una persona');
@@ -159,15 +159,20 @@ describe('PadronDePersonasPage', () => {
     expect(cuerpo['numeroDocumento']).toBeUndefined();
 
     alta.flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla' });
+    // Todo alta queda como paciente (05/12/2026): la activacion es su propio pedido.
+    httpMock
+      .expectOne(
+        (candidata) =>
+          candidata.method === 'POST' && candidata.url === `${PERSONAS}/20/perfil-paciente`,
+      )
+      .flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla', esPaciente: true });
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // El aviso de exito aclara que todavia no es paciente: es el momento donde el operador
-    // podria suponer lo contrario. El panel se cerro: no queda abierto solo para el mensaje.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Persona registrada correctamente');
-    expect(aviso?.descripcion).toContain('Todavía no es paciente');
+    expect(aviso?.titulo).toBe('Paciente registrado');
+    expect(aviso?.descripcion).toContain('ya es paciente');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
   });
 
@@ -196,6 +201,7 @@ describe('PadronDePersonasPage', () => {
       fechaNacimiento: '1985-03-14',
     });
     alta.flush({ ...SIN_PERFIL, id: 20, apellido: 'Suarez', nombre: 'Carla' });
+    activacionDelAlta(20);
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
   });
@@ -268,6 +274,7 @@ describe('PadronDePersonasPage', () => {
     );
 
     reenvio.flush({ ...SIN_PERFIL, id: 21 });
+    activacionDelAlta(21);
     httpMock.expectOne(esListado()).flush(PAGINA);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -678,6 +685,13 @@ describe('PadronDePersonasPage', () => {
   }
 
   /** El listado de la tabla: excluye los dos conteos del filtro de historia (`size=1`). */
+  /** Todo alta activa el perfil de paciente en un segundo pedido (05/12/2026). */
+  function activacionDelAlta(id: number): void {
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url === `${PERSONAS}/${id}/perfil-paciente`)
+      .flush({ ...SIN_PERFIL, id, esPaciente: true });
+  }
+
   function esListado() {
     return (peticion: HttpRequest<unknown>) =>
       peticion.method === 'GET' && peticion.url === PERSONAS && !esConteo()(peticion);
