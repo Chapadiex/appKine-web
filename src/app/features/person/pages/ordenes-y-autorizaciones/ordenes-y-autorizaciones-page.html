@@ -72,331 +72,342 @@
     </app-alerta>
   }
 
-  <!-- =================================================================================
+  <!-- Órdenes y autorizaciones lado a lado, mitad y mitad (05/12/2026). -->
+  <div class="ordenes-columnas">
+    <!-- =================================================================================
        Ordenes medicas
        ================================================================================= -->
-  <section class="tarjeta tarjeta--listado" aria-labelledby="titulo-ordenes">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-ordenes">Órdenes médicas</h2>
-      <app-ayuda titulo="Órdenes médicas">
-        <p>
-          Es la <b>transcripcion administrativa</b> de lo que dice el papel que trajo el paciente.
-          No es registro clínico y no reemplaza nada de la historia clínica. Quien firma es un
-          medico externo al centro, así que se escribe su nombre: no esta en ningún catalogo.
-        </p>
-      </app-ayuda>
-    </div>
+    <section class="tarjeta tarjeta--listado" aria-labelledby="titulo-ordenes">
+      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+        <h2 id="titulo-ordenes">Órdenes médicas</h2>
+        <app-ayuda titulo="Órdenes médicas">
+          <p>
+            Es la <b>transcripcion administrativa</b> de lo que dice el papel que trajo el paciente.
+            No es registro clínico y no reemplaza nada de la historia clínica. Quien firma es un
+            medico externo al centro, así que se escribe su nombre: no esta en ningún catalogo.
+          </p>
+        </app-ayuda>
+      </div>
 
-    <app-filtros sinAvanzados [resultados]="tablaOrdenes.total()" [unidad]="['orden', 'órdenes']">
-      <div class="campo" filtro-principal>
-        <label class="visualmente-oculto" for="ordenes-busqueda">Buscar órdenes</label>
-        <div class="campo-busqueda">
-          <app-icono class="campo-busqueda__icono" nombre="buscar" />
-          <input
-            id="ordenes-busqueda"
-            type="search"
-            placeholder="Buscar por quien la firmó o número"
-            [value]="busquedaDeOrdenes()"
-            (input)="busquedaDeOrdenes.set($any($event.target).value)"
-          />
+      <app-filtros sinAvanzados [resultados]="tablaOrdenes.total()" [unidad]="['orden', 'órdenes']">
+        <div class="campo" filtro-principal>
+          <label class="visualmente-oculto" for="ordenes-busqueda">Buscar órdenes</label>
+          <div class="campo-busqueda">
+            <app-icono class="campo-busqueda__icono" nombre="buscar" />
+            <input
+              id="ordenes-busqueda"
+              type="search"
+              placeholder="Buscar por quien la firmó o número"
+              [value]="busquedaDeOrdenes()"
+              (input)="busquedaDeOrdenes.set($any($event.target).value)"
+            />
+          </div>
         </div>
-      </div>
-    </app-filtros>
+      </app-filtros>
 
-    @if (ordenes().length === 0) {
-      <app-estado-vacio
-        titulo="Este paciente no tiene órdenes cargadas"
-        texto="Se cargan cuando el paciente trae el papel firmado."
-      >
-        <button
-          type="button"
-          class="boton boton--secundario"
-          (click)="abrirAltaDeOrden()"
-          *akinePermiso="permisoManage"
+      @if (ordenes().length === 0) {
+        <app-estado-vacio
+          titulo="Este paciente no tiene órdenes cargadas"
+          texto="Se cargan cuando el paciente trae el papel firmado."
         >
-          Registrar la primera orden
-        </button>
-      </app-estado-vacio>
-    } @else if (tablaOrdenes.total() === 0) {
-      <app-estado-vacio titulo="No encontramos órdenes" texto="Probá con otra búsqueda.">
-        <button type="button" class="boton boton--secundario" (click)="busquedaDeOrdenes.set('')">
-          Limpiar filtros
-        </button>
-      </app-estado-vacio>
-    } @else {
-      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de órdenes">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="emisor">Emisor</th>
-              <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="numero">Número</th>
-              <th
-                scope="col"
-                class="tabla__col--secundaria"
-                appOrdenable
-                [tabla]="tablaOrdenes"
-                columna="emitida"
-              >
-                Emitida
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="vigencia">Vigencia</th>
-              <th scope="col" class="tabla__col--secundaria">Sesiones</th>
-              <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="situacion">Situación</th>
-              <th scope="col" class="tabla__col--secundaria">Escaneo</th>
-              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (orden of tablaOrdenes.visibles(); track orden.id) {
-              <tr [class.fila--seleccionada]="ordenEnPanel()?.id === orden.id">
-                <td>{{ emisorEnPalabras(orden) }}</td>
-                <td>{{ orden.numero || '—' }}</td>
-                <td class="tabla__col--secundaria">{{ fechaEnPalabras(orden.fechaEmision) }}</td>
-                <td>
-                  {{ vigenciaDeDocumento(orden.vigenciaDesde, orden.vigenciaHasta) }}
-                  @if (avisoDeVencimiento(orden.diasParaVencer); as aviso) {
-                    <span class="etiqueta">{{ aviso }}</span>
-                  }
-                </td>
-                <td class="tabla__col--secundaria">{{ sesionesDeOrden(orden) }}</td>
-                <td>
-                  {{ situacionDeOrden(orden) }}
-                  @if (orden.deactivationReason) {
-                    — {{ orden.deactivationReason }}
-                  }
-                </td>
-                <td class="tabla__col--secundaria">
-                  {{ orden.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
-                </td>
-                <td class="tabla__acciones">
-                  <!--
-                  Tres acciones: menu "⋯" (decidido el 22/10/2026). Todas piden paciente:manage y
-                  solo valen en una orden vigente; sin eso la celda queda vacia.
-                -->
-                  @if (!ordenInactiva(orden) && puedeGestionar()) {
-                    <app-acciones-de-fila
-                      [de]="'orden ' + (orden.numero || emisorEnPalabras(orden))"
-                    >
-                      <button
-                        principal
-                        type="button"
-                        class="boton boton--secundario boton--chico"
-                        (click)="abrirEdicionDeOrden(orden)"
-                      >
-                        Corregir
-                      </button>
-                      <button type="button" (click)="abrirDocumentoDeOrden(orden)">Escaneo</button>
-                      <button
-                        type="button"
-                        class="accion--peligro"
-                        (click)="abrirBajaDeOrden(orden)"
-                      >
-                        Dar de baja la orden
-                      </button>
-                    </app-acciones-de-fila>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tablaOrdenes" etiqueta="Páginas de órdenes" />
-    }
-  </section>
-
-  <!-- =================================================================================
-       Autorizaciones
-       ================================================================================= -->
-  <section class="tarjeta tarjeta--listado" aria-labelledby="titulo-autorizaciones">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-autorizaciones">Autorizaciones</h2>
-      <app-ayuda titulo="Autorizaciones">
-        <p>
-          Lo que el financiador contesto: cuantas sesiones autorizo y hasta cuando.
-          <b>Aprobada y rechazada son terminales</b>: una decision tomada no se deshace, se da de
-          baja y se carga otra.
-        </p>
-      </app-ayuda>
-    </div>
-
-    <app-filtros
-      sinAvanzados
-      [resultados]="tablaAutorizaciones.total()"
-      [unidad]="['autorización', 'autorizaciones']"
-    >
-      <div class="campo" filtro-principal>
-        <label class="visualmente-oculto" for="autorizaciones-busqueda"
-          >Buscar autorizaciones</label
-        >
-        <div class="campo-busqueda">
-          <app-icono class="campo-busqueda__icono" nombre="buscar" />
-          <input
-            id="autorizaciones-busqueda"
-            type="search"
-            placeholder="Buscar por número o estado"
-            [value]="busquedaDeAutorizaciones()"
-            (input)="busquedaDeAutorizaciones.set($any($event.target).value)"
-          />
-        </div>
-      </div>
-    </app-filtros>
-
-    @if (autorizaciones().length === 0) {
-      <app-estado-vacio
-        titulo="Este paciente no tiene autorizaciones cargadas"
-        texto="Se cargan con la respuesta del financiador a un pedido."
-      >
-        @if (!sinCoberturas()) {
           <button
             type="button"
             class="boton boton--secundario"
-            (click)="abrirAltaDeAutorizacion()"
+            (click)="abrirAltaDeOrden()"
             *akinePermiso="permisoManage"
           >
-            Registrar la primera autorización
+            Registrar la primera orden
           </button>
-        }
-      </app-estado-vacio>
-    } @else if (tablaAutorizaciones.total() === 0) {
-      <app-estado-vacio titulo="No encontramos autorizaciones" texto="Probá con otra búsqueda.">
-        <button
-          type="button"
-          class="boton boton--secundario"
-          (click)="busquedaDeAutorizaciones.set('')"
+        </app-estado-vacio>
+      } @else if (tablaOrdenes.total() === 0) {
+        <app-estado-vacio titulo="No encontramos órdenes" texto="Probá con otra búsqueda.">
+          <button type="button" class="boton boton--secundario" (click)="busquedaDeOrdenes.set('')">
+            Limpiar filtros
+          </button>
+        </app-estado-vacio>
+      } @else {
+        <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de órdenes">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="emisor">Emisor</th>
+                <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="numero">Número</th>
+                <th
+                  scope="col"
+                  class="tabla__col--secundaria"
+                  appOrdenable
+                  [tabla]="tablaOrdenes"
+                  columna="emitida"
+                >
+                  Emitida
+                </th>
+                <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="vigencia">Vigencia</th>
+                <th scope="col" class="tabla__col--secundaria">Sesiones</th>
+                <th scope="col" appOrdenable [tabla]="tablaOrdenes" columna="situacion">
+                  Situación
+                </th>
+                <th scope="col" class="tabla__col--secundaria">Escaneo</th>
+                <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (orden of tablaOrdenes.visibles(); track orden.id) {
+                <tr [class.fila--seleccionada]="ordenEnPanel()?.id === orden.id">
+                  <td>{{ emisorEnPalabras(orden) }}</td>
+                  <td>{{ orden.numero || '—' }}</td>
+                  <td class="tabla__col--secundaria">{{ fechaEnPalabras(orden.fechaEmision) }}</td>
+                  <td>
+                    {{ vigenciaDeDocumento(orden.vigenciaDesde, orden.vigenciaHasta) }}
+                    @if (avisoDeVencimiento(orden.diasParaVencer); as aviso) {
+                      <span class="etiqueta">{{ aviso }}</span>
+                    }
+                  </td>
+                  <td class="tabla__col--secundaria">{{ sesionesDeOrden(orden) }}</td>
+                  <td>
+                    {{ situacionDeOrden(orden) }}
+                    @if (orden.deactivationReason) {
+                      — {{ orden.deactivationReason }}
+                    }
+                  </td>
+                  <td class="tabla__col--secundaria">
+                    {{ orden.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
+                  </td>
+                  <td class="tabla__acciones">
+                    <!--
+                  Tres acciones: menu "⋯" (decidido el 22/10/2026). Todas piden paciente:manage y
+                  solo valen en una orden vigente; sin eso la celda queda vacia.
+                -->
+                    @if (!ordenInactiva(orden) && puedeGestionar()) {
+                      <app-acciones-de-fila
+                        [de]="'orden ' + (orden.numero || emisorEnPalabras(orden))"
+                      >
+                        <button
+                          principal
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          (click)="abrirEdicionDeOrden(orden)"
+                        >
+                          Corregir
+                        </button>
+                        <button type="button" (click)="abrirDocumentoDeOrden(orden)">
+                          Escaneo
+                        </button>
+                        <button
+                          type="button"
+                          class="accion--peligro"
+                          (click)="abrirBajaDeOrden(orden)"
+                        >
+                          Dar de baja la orden
+                        </button>
+                      </app-acciones-de-fila>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pie-de-tabla [tabla]="tablaOrdenes" etiqueta="Páginas de órdenes" />
+      }
+    </section>
+
+    <!-- =================================================================================
+       Autorizaciones
+       ================================================================================= -->
+    <section class="tarjeta tarjeta--listado" aria-labelledby="titulo-autorizaciones">
+      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+        <h2 id="titulo-autorizaciones">Autorizaciones</h2>
+        <app-ayuda titulo="Autorizaciones">
+          <p>
+            Lo que el financiador contesto: cuantas sesiones autorizo y hasta cuando.
+            <b>Aprobada y rechazada son terminales</b>: una decision tomada no se deshace, se da de
+            baja y se carga otra.
+          </p>
+        </app-ayuda>
+      </div>
+
+      <app-filtros
+        sinAvanzados
+        [resultados]="tablaAutorizaciones.total()"
+        [unidad]="['autorización', 'autorizaciones']"
+      >
+        <div class="campo" filtro-principal>
+          <label class="visualmente-oculto" for="autorizaciones-busqueda"
+            >Buscar autorizaciones</label
+          >
+          <div class="campo-busqueda">
+            <app-icono class="campo-busqueda__icono" nombre="buscar" />
+            <input
+              id="autorizaciones-busqueda"
+              type="search"
+              placeholder="Buscar por número o estado"
+              [value]="busquedaDeAutorizaciones()"
+              (input)="busquedaDeAutorizaciones.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+      </app-filtros>
+
+      @if (autorizaciones().length === 0) {
+        <app-estado-vacio
+          titulo="Este paciente no tiene autorizaciones cargadas"
+          texto="Se cargan con la respuesta del financiador a un pedido."
         >
-          Limpiar filtros
-        </button>
-      </app-estado-vacio>
-    } @else {
-      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de autorizaciones">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="numero">
-                Número
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="estado">
-                Estado
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="vigencia">
-                Vigencia
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="saldo">Saldo</th>
-              <th scope="col" class="tabla__col--secundaria">Veredicto</th>
-              <th scope="col" class="tabla__col--secundaria">Comprobante</th>
-              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (autorizacion of tablaAutorizaciones.visibles(); track autorizacion.id) {
-              <tr
-                [class.fila-senalada]="estaSenalada(autorizacion)"
-                [class.fila--seleccionada]="autorizacionEnPanel()?.id === autorizacion.id"
-              >
-                <td>
-                  {{ autorizacion.numero }}
-                  @if (estaSenalada(autorizacion)) {
-                    <span class="etiqueta">Es la que se pisa</span>
-                  }
-                </td>
-                <td>
-                  {{ estadoDeAutorizacion(autorizacion) }}
-                  @if (autorizacionInactiva(autorizacion)) {
-                    — dada de baja
-                  }
-                  @if (autorizacion.motivo) {
-                    — {{ autorizacion.motivo }}
-                  }
-                </td>
-                <td>
-                  {{ vigenciaDeDocumento(autorizacion.vigenciaDesde, autorizacion.vigenciaHasta) }}
-                  @if (avisoDeVencimiento(autorizacion.diasParaVencer); as aviso) {
-                    <span class="etiqueta">{{ aviso }}</span>
-                  }
-                </td>
-                <td>
-                  {{ saldoEnPalabras(autorizacion) }}
-                  @if (consumosARevisar(autorizacion); as marca) {
-                    <span class="etiqueta">{{ marca }}</span>
-                  }
-                </td>
-                <td class="tabla__col--secundaria">{{ habilitaEnPalabras(autorizacion) }}</td>
-                <td class="tabla__col--secundaria">
-                  {{ autorizacion.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
-                </td>
-                <td class="tabla__acciones">
-                  <!--
+          @if (!sinCoberturas()) {
+            <button
+              type="button"
+              class="boton boton--secundario"
+              (click)="abrirAltaDeAutorizacion()"
+              *akinePermiso="permisoManage"
+            >
+              Registrar la primera autorización
+            </button>
+          }
+        </app-estado-vacio>
+      } @else if (tablaAutorizaciones.total() === 0) {
+        <app-estado-vacio titulo="No encontramos autorizaciones" texto="Probá con otra búsqueda.">
+          <button
+            type="button"
+            class="boton boton--secundario"
+            (click)="busquedaDeAutorizaciones.set('')"
+          >
+            Limpiar filtros
+          </button>
+        </app-estado-vacio>
+      } @else {
+        <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de autorizaciones">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="numero">
+                  Número
+                </th>
+                <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="estado">
+                  Estado
+                </th>
+                <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="vigencia">
+                  Vigencia
+                </th>
+                <th scope="col" appOrdenable [tabla]="tablaAutorizaciones" columna="saldo">
+                  Saldo
+                </th>
+                <th scope="col" class="tabla__col--secundaria">Veredicto</th>
+                <th scope="col" class="tabla__col--secundaria">Comprobante</th>
+                <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (autorizacion of tablaAutorizaciones.visibles(); track autorizacion.id) {
+                <tr
+                  [class.fila-senalada]="estaSenalada(autorizacion)"
+                  [class.fila--seleccionada]="autorizacionEnPanel()?.id === autorizacion.id"
+                >
+                  <td>
+                    {{ autorizacion.numero }}
+                    @if (estaSenalada(autorizacion)) {
+                      <span class="etiqueta">Es la que se pisa</span>
+                    }
+                  </td>
+                  <td>
+                    {{ estadoDeAutorizacion(autorizacion) }}
+                    @if (autorizacionInactiva(autorizacion)) {
+                      — dada de baja
+                    }
+                    @if (autorizacion.motivo) {
+                      — {{ autorizacion.motivo }}
+                    }
+                  </td>
+                  <td>
+                    {{
+                      vigenciaDeDocumento(autorizacion.vigenciaDesde, autorizacion.vigenciaHasta)
+                    }}
+                    @if (avisoDeVencimiento(autorizacion.diasParaVencer); as aviso) {
+                      <span class="etiqueta">{{ aviso }}</span>
+                    }
+                  </td>
+                  <td>
+                    {{ saldoEnPalabras(autorizacion) }}
+                    @if (consumosARevisar(autorizacion); as marca) {
+                      <span class="etiqueta">{{ marca }}</span>
+                    }
+                  </td>
+                  <td class="tabla__col--secundaria">{{ habilitaEnPalabras(autorizacion) }}</td>
+                  <td class="tabla__col--secundaria">
+                    {{ autorizacion.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
+                  </td>
+                  <td class="tabla__acciones">
+                    <!--
                   Hasta seis acciones: menu "⋯" (decidido el 22/10/2026). "Saldo y consumos" queda a
                   la vista; el historial y lo que escribe (piden paciente:manage) van detras. Sin
                   permiso o con la autorizacion dada de baja solo quedan las dos de lectura.
                 -->
-                  @if (!autorizacionInactiva(autorizacion) && puedeGestionar()) {
-                    <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
-                      <button
-                        principal
-                        type="button"
-                        class="boton boton--secundario boton--chico"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
-                        (click)="alternarConsumo(autorizacion)"
-                      >
-                        Saldo y consumos
-                      </button>
-                      <button
-                        type="button"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
-                        (click)="alternarHistorial(autorizacion)"
-                      >
-                        Historial
-                      </button>
-                      @if (admiteResolucion(autorizacion)) {
-                        <button type="button" (click)="abrirResolucion(autorizacion)">
-                          Respuesta del financiador
+                    @if (!autorizacionInactiva(autorizacion) && puedeGestionar()) {
+                      <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
+                        <button
+                          principal
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
+                          (click)="alternarConsumo(autorizacion)"
+                        >
+                          Saldo y consumos
                         </button>
-                      }
-                      <button type="button" (click)="abrirEdicionDeAutorizacion(autorizacion)">
-                        Corregir
-                      </button>
-                      <button type="button" (click)="abrirDocumentoDeAutorizacion(autorizacion)">
-                        Comprobante
-                      </button>
-                      <button
-                        type="button"
-                        class="accion--peligro"
-                        (click)="abrirBajaDeAutorizacion(autorizacion)"
-                      >
-                        Dar de baja la autorización
-                      </button>
-                    </app-acciones-de-fila>
-                  } @else {
-                    <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
-                      <button
-                        principal
-                        type="button"
-                        class="boton boton--secundario boton--chico"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
-                        (click)="alternarConsumo(autorizacion)"
-                      >
-                        Saldo y consumos
-                      </button>
-                      <button
-                        type="button"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
-                        (click)="alternarHistorial(autorizacion)"
-                      >
-                        Historial
-                      </button>
-                    </app-acciones-de-fila>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tablaAutorizaciones" etiqueta="Páginas de autorizaciones" />
-    }
-  </section>
+                        <button
+                          type="button"
+                          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
+                          (click)="alternarHistorial(autorizacion)"
+                        >
+                          Historial
+                        </button>
+                        @if (admiteResolucion(autorizacion)) {
+                          <button type="button" (click)="abrirResolucion(autorizacion)">
+                            Respuesta del financiador
+                          </button>
+                        }
+                        <button type="button" (click)="abrirEdicionDeAutorizacion(autorizacion)">
+                          Corregir
+                        </button>
+                        <button type="button" (click)="abrirDocumentoDeAutorizacion(autorizacion)">
+                          Comprobante
+                        </button>
+                        <button
+                          type="button"
+                          class="accion--peligro"
+                          (click)="abrirBajaDeAutorizacion(autorizacion)"
+                        >
+                          Dar de baja la autorización
+                        </button>
+                      </app-acciones-de-fila>
+                    } @else {
+                      <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
+                        <button
+                          principal
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
+                          (click)="alternarConsumo(autorizacion)"
+                        >
+                          Saldo y consumos
+                        </button>
+                        <button
+                          type="button"
+                          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
+                          (click)="alternarHistorial(autorizacion)"
+                        >
+                          Historial
+                        </button>
+                      </app-acciones-de-fila>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pie-de-tabla [tabla]="tablaAutorizaciones" etiqueta="Páginas de autorizaciones" />
+      }
+    </section>
+  </div>
 }
 
 <!--

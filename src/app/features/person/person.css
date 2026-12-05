@@ -253,6 +253,23 @@
   white-space: nowrap;
 }
 
+.ordenes-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4);
+  align-items: start;
+}
+
+.ordenes-columnas > .tarjeta {
+  margin: 0;
+}
+
+@media (max-width: 64rem) {
+  .ordenes-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Cabecera del listado de coberturas (05/12/2026): título y cuántas hay, sin filtros. */
 .coberturas-cabecera {
   display: flex;
