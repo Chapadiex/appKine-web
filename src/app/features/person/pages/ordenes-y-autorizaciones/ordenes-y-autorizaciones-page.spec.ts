@@ -210,9 +210,9 @@ describe('OrdenesYAutorizacionesPage', () => {
       'Mostrando 1–2 de 2',
     );
     expect(raiz.querySelector('caption')).toBeNull();
-    // Las altas van arriba a la derecha, en la cabecera, no dentro de cada tarjeta.
-    expect(autorizaciones?.textContent).not.toContain('Registrar una autorización');
-    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).toContain(
+    // Cada alta va en la cabecera de su tarjeta (05/12/2026).
+    expect(autorizaciones?.textContent).toContain('Registrar una autorización');
+    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).not.toContain(
       'Registrar una autorización',
     );
 

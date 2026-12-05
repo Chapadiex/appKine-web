@@ -264,6 +264,11 @@
   margin: 0;
 }
 
+/* El alta de cada tabla, a la derecha de su título. */
+.titulo-con-ayuda__accion {
+  margin-left: auto;
+}
+
 @media (max-width: 64rem) {
   .ordenes-columnas {
     grid-template-columns: minmax(0, 1fr);

@@ -19,27 +19,6 @@
       usa para corregir un error de carga.
     </p>
   </app-ayuda>
-  <!-- Las dos altas de la pantalla, arriba a la derecha (UX-14, regla 6 de listados). -->
-  @if (!cargando() && !errorDeCarga()) {
-    <div cabeceraAcciones *akinePermiso="permisoManage">
-      <button type="button" class="boton boton--secundario" (click)="abrirAltaDeOrden()">
-        <app-icono nombre="agregar" />
-        <span class="visualmente-oculto">Registrar una </span
-        ><span class="cabecera__corto">orden</span>
-      </button>
-      <button
-        type="button"
-        class="boton"
-        (click)="abrirAltaDeAutorizacion()"
-        [disabled]="sinCoberturas()"
-        [title]="sinCoberturas() ? 'Primero hay que cargar una cobertura' : ''"
-      >
-        <app-icono nombre="agregar" />
-        <span class="visualmente-oculto">Registrar una </span
-        ><span class="cabecera__corto">autorización</span>
-      </button>
-    </div>
-  }
 </app-cabecera-de-ficha>
 
 @if (cargando()) {
@@ -87,6 +66,18 @@
             medico externo al centro, así que se escribe su nombre: no esta en ningún catalogo.
           </p>
         </app-ayuda>
+        @if (!cargando() && !errorDeCarga()) {
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico titulo-con-ayuda__accion"
+            (click)="abrirAltaDeOrden()"
+            *akinePermiso="permisoManage"
+          >
+            <app-icono nombre="agregar" />
+            <span class="visualmente-oculto">Registrar una </span
+            ><span class="cabecera__corto">orden</span>
+          </button>
+        }
       </div>
 
       <app-filtros sinAvanzados [resultados]="tablaOrdenes.total()" [unidad]="['orden', 'órdenes']">
@@ -224,6 +215,20 @@
             baja y se carga otra.
           </p>
         </app-ayuda>
+        @if (!cargando() && !errorDeCarga()) {
+          <button
+            type="button"
+            class="boton boton--chico titulo-con-ayuda__accion"
+            (click)="abrirAltaDeAutorizacion()"
+            [disabled]="sinCoberturas()"
+            [title]="sinCoberturas() ? 'Primero hay que cargar una cobertura' : ''"
+            *akinePermiso="permisoManage"
+          >
+            <app-icono nombre="agregar" />
+            <span class="visualmente-oculto">Registrar una </span
+            ><span class="cabecera__corto">autorización</span>
+          </button>
+        }
       </div>
 
       <app-filtros
