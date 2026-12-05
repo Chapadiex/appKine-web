@@ -10,6 +10,11 @@
         Más abajo, las dos formas de pagar y el pedido para cambiar de plan.
       </p>
     </app-ayuda>
+    <!-- Dos pestañas (04/12/2026), en la cabecera como las de las demás pantallas: el plan y su uso
+         por un lado, los pagos y el cambio de plan por otro. -->
+    @if (conPagos()) {
+      <app-pestanas-internas etiqueta="Suscripción" [pestanas]="pestanas" [(activa)]="pestana" />
+    }
   </app-cabecera-de-pagina>
 
   <!--
@@ -17,16 +22,6 @@
     un tope pasado, el uso del plan junto a lo que incluye, y los pagos agrupados como dos
     alternativas. Los topes ya no se repiten en "Qué incluye".
   -->
-  <!-- Dos pestañas (04/12/2026): el plan y su uso por un lado, los pagos y el cambio de plan por otro. -->
-  @if (conPagos()) {
-    <app-pestanas-internas
-      class="suscripcion-pestanas"
-      etiqueta="Suscripción"
-      [pestanas]="pestanas"
-      [(activa)]="pestana"
-    />
-  }
-
   <div
     id="panel-plan"
     class="suscripcion-panel"
