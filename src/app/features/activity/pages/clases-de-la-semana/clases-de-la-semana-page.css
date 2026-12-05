@@ -570,3 +570,62 @@ button.mes-dia:focus-visible {
   border-color: var(--tono);
   background: color-mix(in srgb, var(--tono) 16%, var(--color-superficie));
 }
+
+/* --- Semana en una sola pantalla (04/12/2026) ------------------------------------------------ */
+
+/*
+ * Con la vista Semana y lugar para las siete columnas, la pagina ocupa el alto de la ventana y no
+ * se desplaza: las columnas llegan hasta abajo y, si un dia tiene mas clases de las que entran,
+ * se desplaza solo esa columna. Misma cuenta de alto que la caja.
+ */
+@media (min-width: 48rem) and (min-height: 36rem) {
+  :host:has(.semana-clases) {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - var(--alto-barra-superior) - var(--borde-fino) - var(--esp-6) - var(--esp-5)
+    );
+    margin-bottom: calc(var(--esp-5) - var(--esp-9));
+  }
+
+  :host:has(.semana-clases) app-cabecera-de-pagina {
+    flex: none;
+  }
+
+  :host:has(.semana-clases) .clases {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :host:has(.semana-clases) .clases > app-filtros {
+    flex: none;
+  }
+
+  :host:has(.semana-clases) .clases__contenido {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--esp-4);
+  }
+
+  :host:has(.semana-clases) .semana-clases {
+    flex: 1;
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  :host:has(.semana-clases) .dia-clases {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  :host:has(.semana-clases) .dia-clases__lista {
+    flex: 1;
+    min-height: 0;
+    align-content: start;
+    overflow-y: auto;
+  }
+}
