@@ -18,12 +18,12 @@ export function pestanasDeAgenda(puedeVerTurnosDelDia: boolean): readonly Pestan
     return [agenda, disponibilidad];
   }
   // Desde el 04/12/2026 son la unica entrada a estas pantallas (salieron del menu) y la recepcion va
-  // primero: es lo que se abre a la mañana.
+  // primero: es lo que se abre a la mañana. La lista de espera salió de las pestañas el mismo día:
+  // se abre desde las coincidencias del detalle del turno.
   return [
     { etiqueta: 'Recepción', ruta: '/agenda/recepcion' },
     agenda,
     disponibilidad,
     { etiqueta: 'Series', ruta: '/agenda/series' },
-    { etiqueta: 'Lista de espera', ruta: '/agenda/lista-de-espera' },
   ];
 }
