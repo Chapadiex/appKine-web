@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
+import { edadDePersona } from '../../../../core/models/cabecera-de-persona';
 import { PERMISO_PACIENTE_MANAGE } from '../../../../core/models/permisos';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
@@ -65,6 +66,10 @@ export class DatosDePersonaPage {
       this.tenantContext.contextEpoch();
       untracked(() => this.cargar());
     });
+  }
+
+  protected edad(persona: PersonaResponse): string | null {
+    return edadDePersona(persona);
   }
 
   protected fecha(valor: string | undefined): string {

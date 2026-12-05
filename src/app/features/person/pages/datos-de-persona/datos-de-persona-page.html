@@ -21,48 +21,77 @@
     </p>
   </app-alerta>
 } @else if (persona(); as ficha) {
-  <section class="tarjeta ficha-identidad" aria-labelledby="titulo-datos-persona">
-    <h2 id="titulo-datos-persona"><app-icono nombre="perfil" />Datos administrativos</h2>
-    <dl class="datos ficha-datos">
-      <div>
-        <dt><app-icono nombre="documento" />Documento</dt>
-        <dd>{{ documentoEnUnaLinea(ficha) }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="calendario" />Fecha de nacimiento</dt>
-        <dd>{{ fecha(ficha.fechaNacimiento) || 'Sin cargar' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="telefono" />Teléfono</dt>
-        <dd>{{ ficha.telefono || 'Sin cargar' }}</dd>
-      </div>
-      <div>
-        <dt><app-icono nombre="correo" />Correo de contacto</dt>
-        <dd>{{ ficha.email || 'Sin cargar' }}</dd>
-      </div>
-      @if (ficha.esPaciente && ficha.perfilActivadoEn) {
+  <!--
+    Dos tarjetas lado a lado (05/12/2026): quién es y cómo contactarla, cada dato en su renglón con
+    la etiqueta a la izquierda; las observaciones debajo, a todo el ancho.
+  -->
+  <div class="datos-persona">
+    <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-identidad">
+      <h2 id="titulo-datos-identidad"><app-icono nombre="perfil" />Identidad</h2>
+      <dl class="datos-persona__lista">
         <div>
-          <dt><app-icono nombre="pacientes" />Paciente desde</dt>
-          <dd>{{ fecha(ficha.perfilActivadoEn) }}</dd>
+          <dt><app-icono nombre="documento" />Documento</dt>
+          <dd>{{ documentoEnUnaLinea(ficha) }}</dd>
         </div>
-      }
-      @if (ficha.estado === 'INACTIVO') {
-        <div class="ficha-datos__ancho">
-          <dt>Dada de baja</dt>
-          <dd>
-            {{ fecha(ficha.deletedAt) }}
-            @if (ficha.deactivationReason) {
-              · {{ ficha.deactivationReason }}
-            }
+        <div>
+          <dt><app-icono nombre="calendario" />Fecha de nacimiento</dt>
+          @if (ficha.fechaNacimiento) {
+            <dd>
+              {{ fecha(ficha.fechaNacimiento) }}
+              @if (edad(ficha); as anios) {
+                <span class="datos-persona__extra">{{ anios }}</span>
+              }
+            </dd>
+          } @else {
+            <dd class="datos-persona__vacio">Sin cargar</dd>
+          }
+        </div>
+        @if (ficha.esPaciente && ficha.perfilActivadoEn) {
+          <div>
+            <dt><app-icono nombre="pacientes" />Paciente desde</dt>
+            <dd>{{ fecha(ficha.perfilActivadoEn) }}</dd>
+          </div>
+        }
+        @if (ficha.estado === 'INACTIVO') {
+          <div>
+            <dt>Dada de baja</dt>
+            <dd>
+              {{ fecha(ficha.deletedAt) }}
+              @if (ficha.deactivationReason) {
+                <span class="datos-persona__extra">{{ ficha.deactivationReason }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-contacto">
+      <h2 id="titulo-datos-contacto"><app-icono nombre="telefono" />Contacto</h2>
+      <dl class="datos-persona__lista">
+        <div>
+          <dt><app-icono nombre="telefono" />Teléfono</dt>
+          <dd [class.datos-persona__vacio]="!ficha.telefono">
+            {{ ficha.telefono || 'Sin cargar' }}
           </dd>
         </div>
-      }
-      <div class="ficha-datos__ancho">
-        <dt>Observaciones administrativas</dt>
-        <dd class="ficha-notas">{{ ficha.notas || 'Sin observaciones' }}</dd>
-      </div>
-    </dl>
-  </section>
+        <div>
+          <dt><app-icono nombre="correo" />Correo</dt>
+          <dd [class.datos-persona__vacio]="!ficha.email">{{ ficha.email || 'Sin cargar' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="tarjeta datos-persona__grupo datos-persona__ancho"
+      aria-labelledby="titulo-datos-notas"
+    >
+      <h2 id="titulo-datos-notas">Observaciones administrativas</h2>
+      <p class="ficha-notas" [class.datos-persona__vacio]="!ficha.notas">
+        {{ ficha.notas || 'Sin observaciones' }}
+      </p>
+    </section>
+  </div>
 
   @if (ficha.esPaciente && ficha.id !== undefined) {
     <div class="ficha-grilla__ancha">
