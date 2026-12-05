@@ -273,6 +273,12 @@ describe('PadronDePersonasPage', () => {
     expect(texto).toContain('Perez, Ana Maria');
     expect(texto).toContain('DNI 30111222');
     expect(botonPorTexto(fixture, 'Es otra persona: darla de alta igual')).not.toBeNull();
+
+    // Volver a revisar saca las fichas y deja el formulario como estaba.
+    abrir(fixture, 'Volver a revisar los datos');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Ya hay personas parecidas registradas',
+    );
   });
 
   it('confirmar el duplicado reenvia el alta con confirmaPosibleDuplicado', async () => {
@@ -396,6 +402,60 @@ describe('PadronDePersonasPage', () => {
     expect(ordenada.request.params.get('perfil')).toBe('CON_PERFIL');
     expect(ordenada.request.params.get('actividad')).toBe('CON_ACTIVIDAD');
     ordenada.flush({ ...PAGINA, content: [PACIENTE], totalElements: 1 });
+  });
+
+  it('los filtros rápidos piden pacientes o historia clínica y vuelven a la primera página', async () => {
+    const fixture = await montar();
+
+    abrir(fixture, 'Pacientes');
+    const pacientes = httpMock.expectOne(esListado());
+    expect(pacientes.request.params.get('perfil')).toBe('CON_PERFIL');
+    expect(pacientes.request.params.has('historia')).toBe(false);
+    expect(pacientes.request.params.get('page')).toBe('0');
+    pacientes.flush({ ...PAGINA, content: [PACIENTE], totalElements: 1 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // "Con HC" mira la historia y deja de filtrar por perfil.
+    abrir(fixture, 'Con HC');
+    const conHistoria = httpMock.expectOne(esListado());
+    expect(conHistoria.request.params.get('historia')).toBe('CON_HISTORIA');
+    expect(conHistoria.request.params.get('perfil')).not.toBe('CON_PERFIL');
+    conHistoria.flush({ ...PAGINA, content: [], totalElements: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // El estado del embudo también recarga desde la primera página.
+    elegir(fixture, '#padron-filtro-estado', 'INACTIVO');
+    const inactivas = httpMock.expectOne(esListado());
+    expect(inactivas.request.params.get('estado')).toBe('INACTIVO');
+    inactivas.flush({ ...PAGINA, content: [], totalElements: 0 });
+  });
+
+  it('elegir la obra social en el alta trae sus planes y elige el único; cancelar cierra', async () => {
+    const fixture = await montar();
+    abrir(fixture, 'Dar de alta una persona');
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/v1/financiadores')
+      .flush([{ id: 41, nombre: 'Obra Social Demo Salud' }]);
+    fixture.detectChanges();
+
+    elegir(fixture, '#alta-persona-financiador', '41');
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/v1/financiadores/41/planes')
+      .flush([{ id: 70, nombre: 'Plan 210' }]);
+    fixture.detectChanges();
+
+    const plan = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '#alta-persona-plan',
+    );
+    expect(plan?.value).toBe('70');
+    expect(plan?.getAttribute('aria-invalid')).toBeNull();
+
+    abrir(fixture, 'Cancelar');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#alta-persona-financiador'),
+    ).toBeNull();
   });
 
   it('la búsqueda manda el texto tal como se tipeo: normalizar es del backend', async () => {
