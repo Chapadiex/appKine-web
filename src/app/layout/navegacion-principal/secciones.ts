@@ -189,12 +189,8 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         permisos: [PERMISO_BIBLIOTECA_MANAGE],
         funcionIa: 'BIBLIOTECA',
       },
-      {
-        // Es una pestaña de Organización; aca es el atajo para prender o apagar cada función.
-        etiqueta: 'Configurar la IA',
-        ruta: '/organizacion/inteligencia-artificial',
-        permisos: [PERMISO_TENANT_UPDATE],
-      },
+      // "Configurar la IA" salió de acá el 04/12/2026: repetía Configuración → Inteligencia
+      // artificial. Con todas las funciones apagadas, el grupo no se dibuja.
     ],
   },
   {
