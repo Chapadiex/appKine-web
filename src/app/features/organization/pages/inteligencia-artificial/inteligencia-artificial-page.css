@@ -5,6 +5,11 @@
   margin-bottom: var(--esp-4);
 }
 
+/* El display de .ia le gana al atributo hidden de las pestañas: sin esto el motor se veía en todas. */
+.ia[hidden] {
+  display: none;
+}
+
 .ia__encabezado {
   display: flex;
   align-items: center;
