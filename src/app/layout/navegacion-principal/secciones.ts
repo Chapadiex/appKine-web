@@ -146,12 +146,16 @@ export interface GrupoDeSecciones {
  */
 export const GRUPOS: readonly GrupoDeSecciones[] = [
   {
+    // Agenda va sola y primera, como enlace directo (04/12/2026). Buscar disponibilidad,
+    // Recepción del día, Series de turnos y Lista de espera se abren desde sus pestañas.
+    etiqueta: 'Agenda',
+    icono: 'operacion',
+    secciones: [{ etiqueta: 'Agenda', ruta: '/agenda' }],
+  },
+  {
     etiqueta: 'Atención',
     icono: 'operacion',
     secciones: [
-      // Buscar disponibilidad, Recepción del día, Series de turnos y Lista de espera salieron del
-      // menú el 04/12/2026: se abren desde los botones de la Agenda.
-      { etiqueta: 'Agenda', ruta: '/agenda' },
       {
         etiqueta: 'Atender sin turno',
         ruta: '/atencion/sin-turno',
