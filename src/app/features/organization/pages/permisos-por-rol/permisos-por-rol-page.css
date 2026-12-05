@@ -39,7 +39,7 @@
   display: grid;
   grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
   gap: var(--esp-4);
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (min-height: 36rem) and (min-width: 48rem) {
@@ -148,7 +148,10 @@
   color: var(--color-exito-texto);
 }
 
+/* El detalle ocupa todo el ancho y el alto que deja el árbol (05/12/2026). */
 .permisos-rol__detalle {
+  display: block;
+  inline-size: 100%;
   margin: 0;
   min-inline-size: 0;
 }
