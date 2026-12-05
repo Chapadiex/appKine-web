@@ -1,8 +1,8 @@
 .ia {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
-  margin-bottom: var(--esp-6);
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
 }
 
 .ia__encabezado {
@@ -42,8 +42,8 @@
     'control estado'
     'control textos';
   align-items: start;
-  gap: var(--esp-1) var(--esp-4);
-  padding: var(--esp-4);
+  gap: var(--esp-1) var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-md);
 }
@@ -69,7 +69,18 @@
 
 .ia__pantallas {
   display: block;
-  margin-top: var(--esp-1);
+  margin-top: 0.125rem;
+}
+
+.ia__funcion .interruptor__ayuda {
+  font-size: var(--tipo-sm);
+  line-height: 1.4;
+}
+
+/* La tabla de modelos y los botones del motor, más juntos para entrar sin desplazarse. */
+#panel-motor .tabla td,
+#panel-motor .tabla th {
+  padding-block: var(--esp-2);
 }
 
 .ia__linea {

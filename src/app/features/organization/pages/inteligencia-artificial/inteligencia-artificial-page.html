@@ -97,7 +97,7 @@
 
   @if (estado() === 'listo') {
     <section class="tarjeta ia" aria-labelledby="titulo-funciones">
-      <h2 id="titulo-funciones" class="ia__titulo">Funciones del centro</h2>
+      <h2 id="titulo-funciones" class="visualmente-oculto">Funciones del centro</h2>
 
       @if (consentimiento(); as c) {
         @if (c.exigido && c.aceptado) {
