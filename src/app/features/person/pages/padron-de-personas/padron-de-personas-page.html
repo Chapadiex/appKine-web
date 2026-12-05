@@ -596,7 +596,7 @@
         }
       </div>
 
-      <details class="mas-opciones" (toggle)="alAbrirCobertura($any($event.target).open)">
+      <details class="mas-opciones" open (toggle)="alAbrirCobertura($any($event.target).open)">
         <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
         @if (financiadores(); as lista) {
           @if (lista.length === 0) {

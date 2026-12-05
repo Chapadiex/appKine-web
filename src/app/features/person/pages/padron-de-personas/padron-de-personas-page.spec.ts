@@ -106,6 +106,8 @@ describe('PadronDePersonasPage', () => {
     httpMock
       .match(esConteo())
       .forEach((r) => r.flush({ content: [], page: 0, size: 1, totalElements: 0, totalPages: 0 }));
+    // El alta pide las obras sociales al abrirse (bloque abierto por defecto, 05/12/2026).
+    httpMock.match((r) => r.url.endsWith('/financiadores')).forEach((r) => r.flush([]));
     httpMock.verify();
   });
 

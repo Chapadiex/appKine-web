@@ -163,6 +163,7 @@ export class PadronDePersonasPage {
    * no carga cobertura no paga la lectura. `null` = sin pedir todavía; 403 deja la lista vacía.
    */
   protected readonly financiadores = signal<readonly FinanciadorResponse[] | null>(null);
+  private pidiendoFinanciadores = false;
   protected readonly planesDelAlta = signal<readonly PlanCoberturaResponse[]>([]);
 
   protected readonly permisoManage = PERMISO_PACIENTE_MANAGE;
@@ -481,6 +482,8 @@ export class PadronDePersonasPage {
     this.formularioAlta.reset();
     this.planesDelAlta.set([]);
     this.altaAbierta.set(true);
+    // El bloque de obra social sale abierto (05/12/2026): se piden los financiadores al abrir el alta.
+    this.alAbrirCobertura(true);
   }
 
   protected cerrarAlta(): void {
@@ -589,13 +592,17 @@ export class PadronDePersonasPage {
 
   /** Abre el bloque de obra social: la primera vez pide los financiadores activos. */
   protected alAbrirCobertura(abierto: boolean): void {
-    if (!abierto || this.financiadores() !== null) {
+    if (!abierto || this.financiadores() !== null || this.pidiendoFinanciadores) {
       return;
     }
+    this.pidiendoFinanciadores = true;
     this.coberturas
       .financiadores()
       .pipe(catchError(() => of([] as FinanciadorResponse[])))
-      .subscribe((lista) => this.financiadores.set(lista));
+      .subscribe((lista) => {
+        this.pidiendoFinanciadores = false;
+        this.financiadores.set(lista);
+      });
   }
 
   protected alElegirFinanciador(valor: string): void {
