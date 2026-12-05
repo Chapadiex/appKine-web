@@ -83,7 +83,8 @@
     </section>
 
     <section
-      class="tarjeta datos-persona__grupo datos-persona__ancho"
+      class="tarjeta datos-persona__grupo"
+      [class.datos-persona__ancho]="coberturas() === 'oculta'"
       aria-labelledby="titulo-datos-notas"
     >
       <h2 id="titulo-datos-notas">Observaciones administrativas</h2>
@@ -91,6 +92,43 @@
         {{ ficha.notas || 'Sin observaciones' }}
       </p>
     </section>
+
+    <!-- La obra social, al lado de las observaciones: el detalle vive en Coberturas. -->
+    @if (coberturas() !== 'oculta') {
+      <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-cobertura">
+        <h2 id="titulo-datos-cobertura"><app-icono nombre="contratacion" />Obra social</h2>
+        @if (coberturaPrincipal(); as cobertura) {
+          <p>
+            <a
+              class="datos-persona__enlace"
+              [routerLink]="['/pacientes', ficha.id, 'coberturas']"
+              >{{ cobertura.descripcion }}</a
+            >
+          </p>
+          <p class="datos-persona__extra datos-persona__extra--renglon">
+            {{ cobertura.afiliado }}
+            @if (cobertura.afiliado && cobertura.vigencia) {
+              ·
+            }
+            {{ cobertura.vigencia }}
+          </p>
+          @if (cobertura.credencialVencida) {
+            <span class="marca-estado marca-estado--revocada">Credencial vencida</span>
+          } @else if (otrasCoberturas() > 0) {
+            <span class="marca-estado marca-estado--info">y {{ otrasCoberturas() }} más</span>
+          }
+        } @else if (coberturas() === null) {
+          <p class="datos-persona__vacio">Cargando…</p>
+        } @else {
+          <p class="datos-persona__vacio">Particular, sin obra social.</p>
+          <p>
+            <a class="datos-persona__enlace" [routerLink]="['/pacientes', ficha.id, 'coberturas']"
+              >Cargar una cobertura</a
+            >
+          </p>
+        }
+      </section>
+    }
   </div>
 
   @if (ficha.esPaciente && ficha.id !== undefined) {

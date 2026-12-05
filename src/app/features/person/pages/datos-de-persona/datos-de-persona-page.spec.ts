@@ -70,6 +70,40 @@ describe('DatosDePersonaPage', () => {
     expect(editar?.getAttribute('href')).toBe('/pacientes?editar=7');
   });
 
+  it('la obra social principal es un enlace a Coberturas', async () => {
+    const fixture = TestBed.createComponent(DatosDePersonaPage);
+    fixture.componentRef.setInput('personaId', '7');
+    fixture.detectChanges();
+    httpMock
+      .expectOne(PERSONA)
+      .flush({ id: 7, apellido: 'Gomez', nombre: 'Ana', estado: 'ACTIVO' });
+    httpMock.expectOne(PERSONA + '/resumen').flush({
+      secciones: [
+        {
+          seccion: 'coberturas',
+          indicadores: [],
+          hitos: [
+            {
+              tipo: 'COBERTURA_PRINCIPAL',
+              cobertura: {
+                tipo: 'OBRA_SOCIAL',
+                financiadorNombre: 'OSDE',
+                planNombre: '310',
+                principal: true,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const enlace = (fixture.nativeElement as HTMLElement).querySelector('.datos-persona__enlace');
+    expect(enlace?.textContent).toContain('OSDE — 310');
+    expect(enlace?.getAttribute('href')).toBe('/pacientes/7/coberturas');
+  });
+
   it('si no puede leer la persona lo dice y deja reintentar', async () => {
     const fixture = TestBed.createComponent(DatosDePersonaPage);
     fixture.componentRef.setInput('personaId', '7');

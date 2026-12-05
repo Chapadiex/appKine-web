@@ -958,6 +958,24 @@
   grid-column: 1 / -1;
 }
 
+.datos-persona > .tarjeta {
+  margin: 0;
+}
+
+.datos-persona__grupo > * + p,
+.datos-persona__grupo > .marca-estado {
+  margin-top: var(--esp-2);
+}
+
+.datos-persona__enlace {
+  color: var(--color-enlace);
+  font-weight: 600;
+}
+
+.datos-persona__extra--renglon {
+  margin-left: 0;
+}
+
 .datos-persona__grupo {
   padding: var(--esp-5) var(--esp-6);
 }

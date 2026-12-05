@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
 import { edadDePersona } from '../../../../core/models/cabecera-de-persona';
@@ -14,6 +15,11 @@ import { PermisoDirective } from '../../../../shared/directives/permiso.directiv
 import { DatosAdministrativosDeHistoria } from '../../components/datos-administrativos-de-historia/datos-administrativos-de-historia';
 import { documentoEnUnaLinea, personaInactiva } from '../../models/etiquetas-de-person';
 import { fechaEnPalabras } from '../../models/etiquetas-de-ficha';
+import {
+  CoberturaDelResumen,
+  SECCION_COBERTURAS,
+  coberturaDelResumen,
+} from '../../models/etiquetas-de-cobertura';
 import { traducirErrorPersona } from '../../models/person-errors';
 import { PersonApi } from '../../services/person-api';
 
@@ -53,6 +59,21 @@ export class DatosDePersonaPage {
   protected readonly persona = signal<PersonaResponse | null>(null);
   protected readonly error = signal<string | null>(null);
 
+  /**
+   * Las coberturas vigentes, del resumen del 360 (05/12/2026). `null` mientras se leen; `'oculta'`
+   * si el resumen las omite por permisos o no se pudo leer: la tarjeta no aparece y las
+   * observaciones toman todo el ancho.
+   */
+  protected readonly coberturas = signal<readonly CoberturaDelResumen[] | 'oculta' | null>(null);
+  protected readonly coberturaPrincipal = computed(() => {
+    const lista = this.coberturas();
+    return Array.isArray(lista) ? (lista.find((c) => c.principal) ?? lista[0] ?? null) : null;
+  });
+  protected readonly otrasCoberturas = computed(() => {
+    const lista = this.coberturas();
+    return Array.isArray(lista) ? Math.max(0, lista.length - 1) : 0;
+  });
+
   protected readonly cabecera = cabeceraDePersona(() => ({
     personaId: this.personaId(),
     persona: this.persona(),
@@ -82,5 +103,15 @@ export class DatosDePersonaPage {
       next: (persona) => this.persona.set(persona),
       error: (e: unknown) => this.error.set(traducirErrorPersona(e).mensaje),
     });
+    this.coberturas.set(null);
+    this.api
+      .resumen(this.personaIdNumerico())
+      .pipe(catchError(() => of(null)))
+      .subscribe((resumen) => {
+        const seccion = resumen?.secciones?.find((s) => s.seccion === SECCION_COBERTURAS);
+        this.coberturas.set(
+          seccion ? (seccion.hitos ?? []).map((hito) => coberturaDelResumen(hito)) : 'oculta',
+        );
+      });
   }
 }
