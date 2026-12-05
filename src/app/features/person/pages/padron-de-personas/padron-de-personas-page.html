@@ -604,8 +604,8 @@
               No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
             </p>
           } @else {
-            <div class="grilla-12">
-              <div class="campo campo--4">
+            <div class="alta-cobertura">
+              <div class="campo">
                 <label for="alta-persona-financiador">Obra social o prepaga</label>
                 <select
                   id="alta-persona-financiador"
@@ -619,7 +619,7 @@
                 </select>
               </div>
               @if (formularioAlta.controls.financiadorId.value !== '') {
-                <div class="campo campo--4">
+                <div class="campo">
                   <label for="alta-persona-plan">Plan</label>
                   <select
                     id="alta-persona-plan"
@@ -636,7 +636,7 @@
                     <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
                   }
                 </div>
-                <div class="campo campo--4">
+                <div class="campo">
                   <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
                   <input
                     id="alta-persona-afiliado"

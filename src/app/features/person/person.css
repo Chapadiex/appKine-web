@@ -817,3 +817,15 @@
   gap: var(--esp-1);
   color: var(--color-aviso-texto);
 }
+
+/* Obra social del alta (05/12/2026): obra social, plan y afiliado en una fila. Grilla propia porque
+   el panel mide menos de 52rem y la grilla de 12 duplica el ancho de cada campo. */
+.alta-cobertura {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0 var(--esp-4);
+}
+
+.alta-cobertura > .ayuda {
+  grid-column: 1 / -1;
+}
