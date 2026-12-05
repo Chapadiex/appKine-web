@@ -131,6 +131,7 @@
               <label class="interruptor portal-servicio">
                 <input
                   type="checkbox"
+                  role="switch"
                   [checked]="f.ofertasReservables.has(o.ofertaId!)"
                   (change)="alternarOferta(o.ofertaId!, $any($event.target).checked)"
                 />
@@ -166,6 +167,7 @@
         <label class="interruptor portal-opcion">
           <input
             type="checkbox"
+            role="switch"
             [checked]="f.habilitado"
             (change)="cambiar('habilitado', $any($event.target).checked)"
           />
@@ -177,6 +179,7 @@
         <label class="interruptor portal-opcion">
           <input
             type="checkbox"
+            role="switch"
             [checked]="f.invitarAlActivar"
             (change)="cambiar('invitarAlActivar', $any($event.target).checked)"
           />
