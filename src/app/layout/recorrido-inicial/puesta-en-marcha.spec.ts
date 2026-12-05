@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -12,6 +12,9 @@ import { ServiciosYOfertasService } from '../../api/generated/api/servicios-y-of
 import { ContratacionStore } from '../../core/services/contratacion.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
 import { PuestaEnMarcha } from './puesta-en-marcha';
+
+@Component({ template: '' })
+class Destino {}
 
 describe('PuestaEnMarcha', () => {
   const calendario = { getCalendarioSede: vi.fn() };
@@ -44,7 +47,7 @@ describe('PuestaEnMarcha', () => {
     TestBed.configureTestingModule({
       imports: [PuestaEnMarcha],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', component: Destino }]),
         { provide: CalendarioDeSedeService, useValue: calendario },
         { provide: ColaboradoresService, useValue: colaboradores },
         { provide: DisponibilidadProfesionalService, useValue: disponibilidad },
