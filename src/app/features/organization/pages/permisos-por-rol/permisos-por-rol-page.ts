@@ -34,11 +34,18 @@ const ROLES: readonly OpcionChip[] = [
   { valor: 'PROFESIONAL', etiqueta: 'Profesional' },
 ];
 
-/** Un grupo de casillas: una pantalla del menú. */
+/** Una pantalla del menú con sus permisos: la hoja del árbol. */
 interface GrupoDePermisos {
   readonly clave: string;
   readonly nombre: string;
   readonly permisos: readonly PermisoDePlantilla[];
+}
+
+/** Un grupo del menú lateral con sus pantallas: el primer nivel del árbol. */
+interface SeccionDePermisos {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly pantallas: readonly GrupoDePermisos[];
 }
 
 /**
@@ -78,17 +85,32 @@ export class PermisosPorRolPage {
   protected readonly plantilla = signal<PlantillaDeRol | null>(null);
   protected readonly marcados = signal<ReadonlySet<string>>(new Set());
 
-  protected readonly grupos = computed<readonly GrupoDePermisos[]>(() => {
-    const grupos: GrupoDePermisos[] = [];
+  /** El árbol del menú: grupo, pantalla y permisos, en el orden en que llegan. */
+  protected readonly arbol = computed<readonly SeccionDePermisos[]>(() => {
+    const secciones: SeccionDePermisos[] = [];
     for (const permiso of this.plantilla()?.permisos ?? []) {
-      const ultimo = grupos.at(-1);
-      if (ultimo?.clave === permiso.grupo) {
-        (ultimo.permisos as PermisoDePlantilla[]).push(permiso);
+      let seccion = secciones.at(-1);
+      if (seccion?.clave !== permiso.seccion) {
+        seccion = { clave: permiso.seccion, nombre: permiso.seccionNombre, pantallas: [] };
+        secciones.push(seccion);
+      }
+      const pantallas = seccion.pantallas as GrupoDePermisos[];
+      const ultima = pantallas.at(-1);
+      if (ultima?.clave === permiso.grupo) {
+        (ultima.permisos as PermisoDePlantilla[]).push(permiso);
       } else {
-        grupos.push({ clave: permiso.grupo, nombre: permiso.grupoNombre, permisos: [permiso] });
+        pantallas.push({ clave: permiso.grupo, nombre: permiso.grupoNombre, permisos: [permiso] });
       }
     }
-    return grupos;
+    return secciones;
+  });
+
+  private readonly claveElegida = signal<string | null>(null);
+
+  /** La pantalla abierta a la derecha; si la elegida ya no está, la primera. */
+  protected readonly pantalla = computed<GrupoDePermisos | null>(() => {
+    const todas = this.arbol().flatMap((s) => s.pantallas);
+    return todas.find((p) => p.clave === this.claveElegida()) ?? todas[0] ?? null;
   });
 
   private readonly guardados = computed(
@@ -143,6 +165,34 @@ export class PermisosPorRolPage {
         this.estado.set('error');
       },
     });
+  }
+
+  protected elegirPantalla(clave: string): void {
+    this.claveElegida.set(clave);
+  }
+
+  protected cuantosMarcados(pantalla: GrupoDePermisos): number {
+    return pantalla.permisos.filter((p) => this.marcados().has(p.codigo)).length;
+  }
+
+  /** Si la pantalla tiene algún permiso cambiado respecto de lo guardado. */
+  protected conCambios(pantalla: GrupoDePermisos): boolean {
+    const guardados = this.guardados();
+    return pantalla.permisos.some((p) => this.marcados().has(p.codigo) !== guardados.has(p.codigo));
+  }
+
+  /** Marca o desmarca todos los permisos de una pantalla, con requisitos y dependientes. */
+  protected marcarTodos(pantalla: GrupoDePermisos, marcar: boolean): void {
+    const todos = this.plantilla()?.permisos ?? [];
+    const siguiente = new Set(this.marcados());
+    for (const permiso of pantalla.permisos) {
+      if (marcar) {
+        agregarConRequisitos(permiso.codigo, todos, siguiente);
+      } else {
+        quitarConDependientes(permiso.codigo, todos, siguiente);
+      }
+    }
+    this.marcados.set(siguiente);
   }
 
   protected marcado(codigo: string): boolean {
