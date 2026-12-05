@@ -7,7 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { CreatePersonaRequest } from '../../../../api/generated/model/create-persona-request';
@@ -63,6 +63,11 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
+import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
+import { CreateCoberturaRequestTipoEnum } from '../../../../api/generated/model/create-cobertura-request';
+import { CoberturasApi } from '../../services/coberturas-api';
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'activar-perfil';
 
@@ -150,6 +155,15 @@ export class PadronDePersonasPage {
   private readonly avisos = inject(AvisosStore);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly coberturas = inject(CoberturasApi);
+  private readonly diaDeLaSede = inject(DiaDeLaSede);
+
+  /**
+   * Obra social o prepaga opcional del alta (04/12/2026). Se piden recién al abrir el bloque: quien
+   * no carga cobertura no paga la lectura. `null` = sin pedir todavía; 403 deja la lista vacía.
+   */
+  protected readonly financiadores = signal<readonly FinanciadorResponse[] | null>(null);
+  protected readonly planesDelAlta = signal<readonly PlanCoberturaResponse[]>([]);
 
   protected readonly permisoManage = PERMISO_PACIENTE_MANAGE;
 
@@ -319,6 +333,9 @@ export class PadronDePersonasPage {
       email: ['', [Validators.email]],
       telefono: [''],
       notas: [''],
+      financiadorId: [''],
+      planId: [''],
+      numeroAfiliado: [''],
     },
     { validators: documentoCompleto },
   );
@@ -462,6 +479,7 @@ export class PadronDePersonasPage {
   protected abrirAlta(): void {
     this.cerrarPaneles();
     this.formularioAlta.reset();
+    this.planesDelAlta.set([]);
     this.altaAbierta.set(true);
   }
 
@@ -503,19 +521,103 @@ export class PadronDePersonasPage {
     this.enviando.set(true);
     this.limpiarAvisos();
 
+    const planId = valores.financiadorId === '' ? '' : valores.planId;
+    if (valores.financiadorId !== '' && planId === '') {
+      this.formularioAlta.controls.planId.markAsTouched();
+      this.enviando.set(false);
+      return;
+    }
+
     this.api.crear(cuerpo).subscribe({
       next: (creada) => {
-        this.enviando.set(false);
-        this.altaAbierta.set(false);
-        this.avisos.exito('Persona registrada correctamente', {
-          descripcion:
-            `${nombreCompleto(creada)}. Todavía no es paciente: si empieza una atención, ` +
-            'activale el perfil desde su fila.',
-        });
-        this.cargar();
+        if (planId === '' || creada.id === undefined) {
+          this.altaTerminada();
+          this.avisos.exito('Persona registrada correctamente', {
+            descripcion:
+              `${nombreCompleto(creada)}. Todavía no es paciente: si empieza una atención, ` +
+              'activale el perfil desde su fila.',
+          });
+          return;
+        }
+        this.cargarCobertura(creada, Number(planId), valores.numeroAfiliado.trim());
       },
       error: (error: unknown) => this.fallo(error),
     });
+  }
+
+  /**
+   * Con obra social: la cobertura es del paciente, así que primero se activa el perfil y después se
+   * agrega la cobertura, vigente desde hoy y principal. La persona ya quedó creada: si este paso
+   * falla no se deshace, se avisa y la cobertura se carga desde su ficha.
+   */
+  private cargarCobertura(creada: PersonaResponse, planId: number, afiliado: string): void {
+    const id = creada.id as number;
+    this.api
+      .activarPerfil(id, 'Alta con obra social o prepaga')
+      .pipe(
+        switchMap(() =>
+          this.coberturas.agregar(id, {
+            tipo: CreateCoberturaRequestTipoEnum.FINANCIADA,
+            planId,
+            numeroAfiliado: afiliado === '' ? undefined : afiliado,
+            principal: true,
+            vigenciaDesde: this.diaDeLaSede.hoy(),
+          }),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.altaTerminada();
+          this.avisos.exito('Paciente registrado con su obra social', {
+            descripcion: `${nombreCompleto(creada)} ya es paciente y tiene la cobertura cargada.`,
+          });
+        },
+        error: () => {
+          this.altaTerminada();
+          this.avisos.advertencia('La persona quedó registrada, pero no su obra social', {
+            descripcion: `Cargale la cobertura a ${nombreCompleto(creada)} desde su ficha, en Coberturas.`,
+          });
+        },
+      });
+  }
+
+  private altaTerminada(): void {
+    this.enviando.set(false);
+    this.altaAbierta.set(false);
+    this.cargar();
+  }
+
+  /** Abre el bloque de obra social: la primera vez pide los financiadores activos. */
+  protected alAbrirCobertura(abierto: boolean): void {
+    if (!abierto || this.financiadores() !== null) {
+      return;
+    }
+    this.coberturas
+      .financiadores()
+      .pipe(catchError(() => of([] as FinanciadorResponse[])))
+      .subscribe((lista) => this.financiadores.set(lista));
+  }
+
+  protected alElegirFinanciador(valor: string): void {
+    this.formularioAlta.patchValue({ financiadorId: valor, planId: '' });
+    this.planesDelAlta.set([]);
+    if (valor === '') {
+      return;
+    }
+    this.coberturas
+      .planes(Number(valor), this.diaDeLaSede.hoy())
+      .pipe(catchError(() => of([] as PlanCoberturaResponse[])))
+      .subscribe((planes) => {
+        this.planesDelAlta.set(planes);
+        if (planes.length === 1 && planes[0].id !== undefined) {
+          this.formularioAlta.patchValue({ planId: String(planes[0].id) });
+        }
+      });
+  }
+
+  protected faltaPlanDelAlta(): boolean {
+    const c = this.formularioAlta.controls;
+    return c.financiadorId.value !== '' && c.planId.value === '' && c.planId.touched;
   }
 
   // -------------------------------------------------------------------------------------

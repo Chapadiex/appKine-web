@@ -596,6 +596,61 @@
         }
       </div>
 
+      <details class="mas-opciones" (toggle)="alAbrirCobertura($any($event.target).open)">
+        <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
+        @if (financiadores(); as lista) {
+          @if (lista.length === 0) {
+            <p class="ayuda ayuda--fija">
+              No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
+            </p>
+          } @else {
+            <div class="campo">
+              <label for="alta-persona-financiador">Obra social o prepaga</label>
+              <select
+                id="alta-persona-financiador"
+                formControlName="financiadorId"
+                (change)="alElegirFinanciador($any($event.target).value)"
+              >
+                <option value="">Sin obra social (particular)</option>
+                @for (f of lista; track f.id) {
+                  <option [value]="f.id">{{ f.nombre }}</option>
+                }
+              </select>
+            </div>
+            @if (formularioAlta.controls.financiadorId.value !== '') {
+              <div class="campo">
+                <label for="alta-persona-plan">Plan</label>
+                <select
+                  id="alta-persona-plan"
+                  formControlName="planId"
+                  [attr.aria-invalid]="faltaPlanDelAlta() ? 'true' : null"
+                  [attr.aria-describedby]="faltaPlanDelAlta() ? 'alta-persona-plan-error' : null"
+                >
+                  <option value="">Elegí el plan</option>
+                  @for (p of planesDelAlta(); track p.id) {
+                    <option [value]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+                @if (faltaPlanDelAlta()) {
+                  <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
+                }
+              </div>
+              <div class="campo">
+                <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
+                <input
+                  id="alta-persona-afiliado"
+                  formControlName="numeroAfiliado"
+                  autocomplete="off"
+                />
+              </div>
+              <p class="ayuda ayuda--fija">Con obra social queda registrada como paciente.</p>
+            }
+          }
+        } @else {
+          <p class="estado estado--cargando">Leyendo las obras sociales…</p>
+        }
+      </details>
+
       <details class="mas-opciones">
         <summary>
           <app-icono nombre="contratacion" />Observaciones: cómo llega, quién la acompaña,
