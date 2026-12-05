@@ -101,7 +101,7 @@ describe('modeloDeCabeceraDePersona', () => {
     expect(noPaciente.marcas[0].texto).toBe('Persona');
   });
 
-  it('la banda suma edad y teléfono cuando están cargados', () => {
+  it('la banda suma la edad y no el teléfono', () => {
     const persona = {
       ...PACIENTE,
       fechaNacimiento: '1990-03-10',
@@ -109,7 +109,7 @@ describe('modeloDeCabeceraDePersona', () => {
     } as PersonaResponse;
     const m = modeloDeCabeceraDePersona({ personaId: '7', persona, actual: 'ficha' }, con());
     expect(m.datos[1]).toBe(edadDePersona(persona));
-    expect(m.datos[2]).toBe('3515550000');
+    expect(m.datos).not.toContain('3515550000');
     expect(edadDePersona(persona, new Date(2026, 2, 9))).toBe('35 años');
     expect(edadDePersona(persona, new Date(2026, 2, 10))).toBe('36 años');
   });

@@ -127,6 +127,33 @@
   display: none;
 }
 
+/*
+ * Ancho (05/12/2026): las pestañas suben al centro, entre quién es y la acción, y la cabecera queda
+ * en una sola banda. Si no entran, vuelven a su fila de abajo.
+ */
+@container cabecera-ficha (min-width: 72rem) {
+  .cabecera-ficha__grilla {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nombre navegacion acciones'
+      'datos navegacion acciones';
+    padding-bottom: var(--esp-3);
+  }
+
+  .cabecera-ficha__navegacion {
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .cabecera-ficha__navegacion > app-pestanas {
+    max-width: 100%;
+  }
+
+  .cabecera-ficha__navegacion > app-pestanas:last-child:not(:first-child) {
+    padding-bottom: 0;
+  }
+}
+
 /* Angosto: la acción baja debajo de los datos. */
 @container cabecera-ficha (max-width: 40rem) {
   .cabecera-ficha__grilla {

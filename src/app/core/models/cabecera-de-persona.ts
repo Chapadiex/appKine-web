@@ -163,7 +163,8 @@ export function modeloDeCabeceraDePersona(
   return {
     titulo: persona ? nombreDePersona(persona) : datos.nombreAlternativo || 'Ficha de la persona',
     rutaTitulo: padron ? rutaFicha : null,
-    datos: [documento, persona ? edadDePersona(persona) : null, persona?.telefono ?? null].filter(
+    // Documento y edad: el teléfono vive en la pestaña "Datos" (05/12/2026).
+    datos: [documento, persona ? edadDePersona(persona) : null].filter(
       (dato): dato is string => !!dato,
     ),
     // Una sola marca (05/12/2026): "Activa" es lo normal y no se dice; la baja si.
