@@ -107,10 +107,28 @@
 }
 
 /* Pestañas de tema: una linea con la actual subrayada, como las de la cabecera de pantalla. */
+/* Pestañas de tema y Guardar en la misma fila (05/12/2026), con la línea de pestañas debajo de las dos. */
+.temas__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+  margin-bottom: var(--esp-6);
+  box-shadow: inset 0 calc(-1 * var(--borde-fino)) 0 var(--color-borde);
+}
+
 .temas__pestanas {
   display: flex;
   gap: var(--esp-6);
-  box-shadow: inset 0 calc(-1 * var(--borde-fino)) 0 var(--color-borde);
+}
+
+.marca__acciones {
+  flex: 1;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  gap: var(--esp-3);
+  margin: 0;
+  padding-block: var(--esp-2);
 }
 
 .temas__pestana {
@@ -149,10 +167,6 @@
   gap: var(--esp-1);
   color: var(--color-aviso-texto);
   font-size: var(--tipo-xs);
-}
-
-.temas__pestanas {
-  margin-bottom: var(--esp-6);
 }
 
 .colores[hidden],
@@ -582,7 +596,7 @@
 
 /* Cambios vistos solo en este navegador hasta guardar. */
 .marca__pendiente {
-  margin: 0 auto 0 0;
+  margin: 0;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
