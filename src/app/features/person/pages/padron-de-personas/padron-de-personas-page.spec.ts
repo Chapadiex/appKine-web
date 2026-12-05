@@ -10,6 +10,9 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { ContratacionStore } from '../../../../core/services/contratacion.store';
+import { ContratacionResponse } from '../../../../api/generated/model/contratacion-response';
+import { WritableSignal } from '@angular/core';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 
@@ -134,6 +137,38 @@ describe('PadronDePersonasPage', () => {
     const filas = fixture.nativeElement.querySelectorAll('tbody tr');
 
     expect((filas[2] as HTMLElement).textContent).toContain('Sin documento');
+  });
+
+  it('con el plan en su tope de pacientes no deja dar de alta y dice por qué', async () => {
+    const fixture = await montar();
+    // El tope sale de la contratación del centro; el store se lee de la sesión real en la app.
+    (
+      TestBed.inject(ContratacionStore) as unknown as {
+        actual: WritableSignal<ContratacionResponse | null>;
+      }
+    ).actual.set({ maxPacientes: 20 });
+
+    abrir(fixture, 'Dar de alta una persona');
+    const conteo = httpMock.expectOne(
+      (p) => p.method === 'GET' && p.url === PERSONAS && p.params.get('perfil') === 'CON_PERFIL',
+    );
+    expect(conteo.request.params.get('size')).toBe('1');
+    conteo.flush({ ...PAGINA, content: [], totalElements: 20 });
+    fixture.detectChanges();
+
+    const panel = fixture.nativeElement as HTMLElement;
+    expect(panel.textContent).toContain('El plan llegó al tope de pacientes');
+    expect(panel.textContent).toContain('Tiene 20 pacientes activos y el plan admite 20');
+    const guardar = panel.querySelector<HTMLButtonElement>(
+      'form.formulario-persona button[type="submit"]',
+    );
+    expect(guardar?.disabled).toBe(true);
+
+    // Ni enviando el formulario a mano sale el alta.
+    escribir(fixture, '#alta-persona-apellido', 'Suarez');
+    escribir(fixture, '#alta-persona-nombre', 'Carla');
+    enviar(fixture);
+    httpMock.expectNone(esAlta());
   });
 
   it('el alta crea la persona y le activa el perfil de paciente en otro pedido', async () => {

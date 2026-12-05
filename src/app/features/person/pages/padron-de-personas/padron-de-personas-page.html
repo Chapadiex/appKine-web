@@ -411,6 +411,14 @@
         Error general del alta (no de un campo): arriba del formulario, a la vista mientras se
         corrige. Al pie lo tapaba la barra de acciones.
       -->
+      @if (topeDePacientes(); as limite) {
+        <app-alerta tipo="error" titulo="El plan llegó al tope de pacientes">
+          <p>
+            Tiene {{ limite.uso }} pacientes activos y el plan admite {{ limite.tope }}. Para dar de
+            alta a otra persona hay que cambiar a un plan mayor, en Suscripción.
+          </p>
+        </app-alerta>
+      }
       @if (
         errorAccion() &&
         causaAccion() !== 'posible-duplicado' &&
@@ -620,7 +628,7 @@
       </details>
 
       <div class="acciones">
-        <button type="submit" class="boton" [disabled]="enviando()">
+        <button type="submit" class="boton" [disabled]="enviando() || topeDePacientes() !== null">
           {{ enviando() ? 'Guardando...' : 'Dar de alta' }}
         </button>
         <button type="button" class="boton boton--secundario" (click)="cerrarAlta()">

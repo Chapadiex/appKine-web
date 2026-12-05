@@ -70,6 +70,7 @@ import { CoberturaResponse } from '../../../../api/generated/model/cobertura-res
 import { PlanCoberturaResponse } from '../../../../api/generated/model/plan-cobertura-response';
 import { CreateCoberturaRequestTipoEnum } from '../../../../api/generated/model/create-cobertura-request';
 import { CoberturasApi } from '../../services/coberturas-api';
+import { ContratacionStore } from '../../../../core/services/contratacion.store';
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'activar-perfil';
 
@@ -160,6 +161,7 @@ export class PadronDePersonasPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly coberturas = inject(CoberturasApi);
   private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly contratacion = inject(ContratacionStore);
 
   /**
    * Obra social o prepaga opcional del alta (04/12/2026). Se piden recién al abrir el bloque: quien
@@ -308,6 +310,16 @@ export class PadronDePersonasPage {
   private readonly original = signal<PersonaResponse | null>(null);
 
   protected readonly enviando = signal(false);
+
+  /**
+   * Tope de pacientes del plan ya alcanzado (05/12/2026): todo alta queda como paciente, así que con
+   * el plan lleno no se deja dar de alta. `null` = hay lugar, sin tope o no se pudo leer (el
+   * servidor rechaza igual con 409 `plan-limit-exceeded`).
+   */
+  protected readonly topeDePacientes = signal<{
+    readonly tope: number;
+    readonly uso: number;
+  } | null>(null);
   protected readonly errorAccion = signal<string | null>(null);
   protected readonly causaAccion = signal<CausaPersona | null>(null);
 
@@ -495,8 +507,25 @@ export class PadronDePersonasPage {
     this.formularioAlta.reset();
     this.reiniciarCobertura();
     this.altaAbierta.set(true);
+    this.verificarTopeDePacientes();
     // El bloque de obra social sale abierto (05/12/2026): se piden los financiadores al abrir el alta.
     this.alAbrirCobertura(true);
+  }
+
+  /** Cuenta los pacientes activos contra el tope del plan; sin tope no pide nada. */
+  private verificarTopeDePacientes(): void {
+    this.topeDePacientes.set(null);
+    const tope = this.contratacion.contratacion()?.maxPacientes;
+    if (tope === undefined || tope === null) {
+      return;
+    }
+    this.api
+      .buscar({ estado: 'ACTIVO', perfil: 'CON_PERFIL', pagina: 0, tamano: 1 })
+      .pipe(catchError(() => of(null)))
+      .subscribe((pagina) => {
+        const uso = pagina?.totalElements;
+        this.topeDePacientes.set(uso !== undefined && uso >= tope ? { tope, uso } : null);
+      });
   }
 
   protected cerrarAlta(): void {
@@ -511,6 +540,9 @@ export class PadronDePersonasPage {
    * declarara que es otra persona. Es la traduccion por interfaz de "hice la busqueda previa".
    */
   protected enviarAlta(confirmando = false): void {
+    if (this.topeDePacientes() !== null) {
+      return;
+    }
     if (this.formularioAlta.invalid) {
       this.formularioAlta.markAllAsTouched();
       return;
