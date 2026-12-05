@@ -274,7 +274,7 @@
     >
       <section class="suscripcion-seccion" aria-labelledby="titulo-pagos">
         <div class="suscripcion-seccion__cabecera">
-          <h2 id="titulo-pagos" tabindex="-1">Pagos</h2>
+          <h2 id="titulo-pagos" class="visualmente-oculto" tabindex="-1">Pagos</h2>
           <p class="ayuda">
             Elegí una de las dos formas: que Mercado Pago cobre solo todos los meses, o pagar por
             adelantado los meses que quieras.
@@ -282,7 +282,16 @@
         </div>
         <app-pago-de-suscripcion [orgId]="org" />
       </section>
+    </div>
 
+    <!-- Cambio de plan y términos, en su propia pestaña (04/12/2026): así cada una entra sin scroll. -->
+    <div
+      id="panel-cambio"
+      class="suscripcion-panel"
+      role="tabpanel"
+      aria-labelledby="pestana-cambio"
+      [hidden]="pestana() !== 'cambio'"
+    >
       <div class="ficha-en-columnas">
         <app-pedido-de-cambio-de-plan [orgId]="org" [catalogo]="catalogo()" [usos]="limites()" />
         <ng-container *ngTemplateOutlet="terminosTpl" />

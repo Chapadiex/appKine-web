@@ -121,7 +121,8 @@ export class SubscriptionPage {
   );
   protected readonly pestanas: readonly PestanaInterna[] = [
     { id: 'plan', etiqueta: 'Plan' },
-    { id: 'pagos', etiqueta: 'Pagos y cambio de plan' },
+    { id: 'pagos', etiqueta: 'Pagos' },
+    { id: 'cambio', etiqueta: 'Cambio de plan' },
   ];
   protected readonly pestana = signal('plan');
 
@@ -347,8 +348,8 @@ export class SubscriptionPage {
 
   /** Lleva a una seccion de la misma pantalla sin tocar la URL (el `<base href>` rompe los `#`). */
   protected irA(id: string): void {
-    // Pagos y cambio de plan viven en la otra pestaña: se abre y se va al título al dibujarse.
-    this.pestana.set('pagos');
+    // Pagos y cambio de plan viven en sus pestañas: se abre la que toca y se va al título.
+    this.pestana.set(id === 'titulo-cambio-de-plan' ? 'cambio' : 'pagos');
     setTimeout(() => {
       const destino = document.getElementById(id);
       destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
