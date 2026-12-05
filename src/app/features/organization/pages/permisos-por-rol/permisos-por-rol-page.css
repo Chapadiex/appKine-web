@@ -65,25 +65,30 @@
   padding: var(--esp-3);
 }
 
+/* Título de grupo (05/12/2026): en negrita, con el color del texto y una línea arriba, para que se lea
+   como separador y no como una pantalla más. Las pantallas van con sangría debajo. */
 .permisos-rol__seccion {
   margin: var(--esp-3) 0 var(--esp-1);
-  padding-inline: var(--esp-2);
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-xs);
-  font-weight: var(--peso-semi);
+  padding: var(--esp-3) var(--esp-2) 0;
+  border-block-start: 1px solid var(--color-borde);
+  color: var(--color-texto);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-fuerte);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .permisos-rol__seccion:first-child {
   margin-block-start: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
 }
 
 .permisos-rol__pantallas {
   display: grid;
   gap: 0.125rem;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 var(--esp-2);
   list-style: none;
 }
 
