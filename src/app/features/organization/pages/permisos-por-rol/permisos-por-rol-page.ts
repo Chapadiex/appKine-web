@@ -1,3 +1,4 @@
+import { Icono } from '../../../../shared/components/icono/icono';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -58,7 +59,7 @@ interface SeccionDePermisos {
  */
 @Component({
   selector: 'app-permisos-por-rol-page',
-  imports: [CabeceraDePagina, Pestanas, Ayuda, Alerta, Segmentado],
+  imports: [CabeceraDePagina, Pestanas, Ayuda, Alerta, Segmentado, Icono],
   templateUrl: './permisos-por-rol-page.html',
   styleUrls: ['../../organization.css', './permisos-por-rol-page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -14,6 +14,19 @@
   gap: var(--esp-3);
 }
 
+/* Qué tiene el administrador, en una línea entre la barra y el árbol. */
+.permisos-rol__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  margin: 0;
+}
+
+.permisos-rol__nota app-icono {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
 .permisos-rol__resumen {
   display: flex;
   align-items: center;

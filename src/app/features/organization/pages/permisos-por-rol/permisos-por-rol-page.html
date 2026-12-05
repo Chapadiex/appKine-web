@@ -110,6 +110,18 @@
     }
   </div>
 
+  <!-- Qué tiene el administrador, siempre a la vista (05/12/2026). -->
+  <p class="ayuda ayuda--fija permisos-rol__nota">
+    <app-icono nombre="info" />
+    <span>
+      El administrador ya tiene todo lo administrativo. Lo clínico (historia clínica y atenciones)
+      lo tiene sólo si además está vinculado como profesional en una sede.
+      @if (rol() === 'ADMINISTRATIVO') {
+        La secretaría nunca lo recibe.
+      }
+    </span>
+  </p>
+
   @if (estado() === 'listo') {
     <!-- Árbol como el menú (04/12/2026): grupo → pantalla a la izquierda, sus permisos a la derecha. -->
     <div class="permisos-rol__cuerpo">
