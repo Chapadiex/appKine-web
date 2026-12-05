@@ -950,8 +950,8 @@
 .datos-persona {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--esp-4);
-  margin-bottom: var(--esp-4);
+  gap: var(--esp-5);
+  margin-bottom: var(--esp-6);
 }
 
 .datos-persona__ancho {
@@ -964,7 +964,7 @@
 
 .datos-persona__grupo > * + p,
 .datos-persona__grupo > .marca-estado {
-  margin-top: var(--esp-2);
+  margin-top: var(--esp-3);
 }
 
 .datos-persona__enlace {
@@ -972,8 +972,9 @@
   font-weight: 600;
 }
 
-.datos-persona__extra--renglon {
-  margin-left: 0;
+.datos-persona__vigencia {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
 }
 
 .datos-persona__grupo {

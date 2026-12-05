@@ -105,13 +105,9 @@
               >{{ cobertura.descripcion }}</a
             >
           </p>
-          <p class="datos-persona__extra datos-persona__extra--renglon">
-            {{ cobertura.afiliado }}
-            @if (cobertura.afiliado && cobertura.vigencia) {
-              ·
-            }
-            {{ cobertura.vigencia }}
-          </p>
+          @if (cobertura.vigencia) {
+            <p class="datos-persona__vigencia">{{ cobertura.vigencia }}</p>
+          }
           @if (cobertura.credencialVencida) {
             <span class="marca-estado marca-estado--revocada">Credencial vencida</span>
           } @else if (otrasCoberturas() > 0) {
