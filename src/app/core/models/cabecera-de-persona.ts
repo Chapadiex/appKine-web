@@ -145,7 +145,10 @@ export function modeloDeCabeceraDePersona(
     : [];
   const pagos: Pestana[] = [];
   if (actual === 'cuenta-corriente' || tiene(PERMISO_COBRO_REGISTER)) {
-    pagos.push({ etiqueta: 'Pagos y saldos', ruta: `${rutaFicha}/cuenta-corriente` });
+    pagos.push(
+      { etiqueta: 'Pagos y saldos', ruta: `${rutaFicha}/cuenta-corriente`, exacta: true },
+      { etiqueta: 'Cobros', ruta: `${rutaFicha}/cuenta-corriente/cobros` },
+    );
   }
   if (actual === 'pases' || tiene(PERMISO_PASE_READ)) {
     pagos.push({ etiqueta: 'Pases', ruta: `${rutaFicha}/pases` });

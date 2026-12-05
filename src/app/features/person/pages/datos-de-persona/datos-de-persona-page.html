@@ -40,6 +40,23 @@
         <dt><app-icono nombre="correo" />Correo de contacto</dt>
         <dd>{{ ficha.email || 'Sin cargar' }}</dd>
       </div>
+      @if (ficha.esPaciente && ficha.perfilActivadoEn) {
+        <div>
+          <dt><app-icono nombre="pacientes" />Paciente desde</dt>
+          <dd>{{ fecha(ficha.perfilActivadoEn) }}</dd>
+        </div>
+      }
+      @if (ficha.estado === 'INACTIVO') {
+        <div class="ficha-datos__ancho">
+          <dt>Dada de baja</dt>
+          <dd>
+            {{ fecha(ficha.deletedAt) }}
+            @if (ficha.deactivationReason) {
+              · {{ ficha.deactivationReason }}
+            }
+          </dd>
+        </div>
+      }
       <div class="ficha-datos__ancho">
         <dt>Observaciones administrativas</dt>
         <dd class="ficha-notas">{{ ficha.notas || 'Sin observaciones' }}</dd>

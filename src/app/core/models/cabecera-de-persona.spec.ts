@@ -119,7 +119,9 @@ describe('modeloDeCabeceraDePersona', () => {
       { personaId: '7', persona: PACIENTE, actual: 'cuenta-corriente' },
       con(),
     );
-    expect(etiquetas(m)).toEqual(['Pagos y saldos']);
+    // Pagos y saldos y Cobros van juntos en la pestaña Pagos.
+    expect(etiquetas(m)).toEqual(['Pagos']);
+    expect(m.subpestanas?.map((p) => p.etiqueta)).toEqual(['Pagos y saldos', 'Cobros']);
     expect(
       migasDePersona({ personaId: '7', persona: PACIENTE, actual: 'cuenta-corriente' }, con()),
     ).toEqual([]);

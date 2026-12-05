@@ -16,14 +16,10 @@
   </app-ayuda>
   <div cabeceraAcciones>
     <!--
-      La lista de cobros es lectura y se ofrece siempre. Cobrar es una MUTACION de dinero y va
+      La lista de cobros es la sub-pestaña "Cobros" (05/12/2026). Cobrar es una MUTACION de dinero y va
       detras del permiso: ofrecerlo a quien no lo tiene seria mandarlo a llenar un formulario
       entero para recibir un 403 al confirmar.
     -->
-    <a class="boton boton--secundario" [routerLink]="rutaCobros()">
-      <app-icono nombre="economia" />
-      Ver los cobros registrados
-    </a>
     <a class="boton" [routerLink]="rutaCobrar()" *akinePermiso="PERMISO_COBRO_REGISTER">
       <app-icono nombre="agregar" />
       Registrar un cobro
