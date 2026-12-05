@@ -5,8 +5,8 @@
       ese rol, en todas las sedes.
     </p>
     <p>
-      Partís de la plantilla por defecto de AKINE. Administrar el centro, el equipo y la auditoría
-      no se configura acá, y la secretaría nunca ve la historia clínica.
+      Partís de la plantilla por defecto de AKINE. Los dos roles ven todos los permisos, también los
+      de la historia clínica y la atención: vos decidís a quién se los das.
     </p>
     <p>
       Para darle algo más a una sola persona, usá <strong>Permisos adicionales</strong> en
@@ -116,9 +116,6 @@
     <span>
       El administrador tiene todo lo administrativo; la historia clínica y las atenciones, sólo si
       además es profesional en una sede.
-      @if (rol() === 'ADMINISTRATIVO') {
-        La secretaría, nunca.
-      }
     </span>
   </p>
 
