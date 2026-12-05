@@ -7,6 +7,8 @@ import { edadDePersona } from '../../../../core/models/cabecera-de-persona';
 import { PERMISO_PACIENTE_MANAGE } from '../../../../core/models/permisos';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
+import { CoberturasApi } from '../../services/coberturas-api';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
@@ -47,6 +49,26 @@ import { PersonApi } from '../../services/person-api';
 export class DatosDePersonaPage {
   private readonly api = inject(PersonApi);
   private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly coberturasApi = inject(CoberturasApi);
+
+  /**
+   * El número de afiliado completo (05/12/2026). El resumen del 360 lo trae enmascarado; el
+   * mostrador lo necesita entero para validar con la obra social, así que se lee de las coberturas
+   * del paciente, como en su pestaña. Si no se puede (sin permiso, no es paciente), queda el
+   * enmascarado.
+   */
+  protected readonly afiliadoCompleto = signal<string | null>(null);
+
+  private leerAfiliado(personaId: number): void {
+    this.afiliadoCompleto.set(null);
+    this.coberturasApi
+      .listar(personaId, 'ACTIVA', this.diaDeLaSede.hoy())
+      .pipe(catchError(() => of([] as CoberturaResponse[])))
+      .subscribe((lista) => {
+        const principal = lista.find((c) => c.principal) ?? lista[0];
+        this.afiliadoCompleto.set(principal?.numeroAfiliado || null);
+      });
+  }
   private readonly tenantContext = inject(TenantContextStore);
 
   readonly personaId = input.required<string>();
@@ -100,7 +122,12 @@ export class DatosDePersonaPage {
   protected cargar(): void {
     this.error.set(null);
     this.api.ver(this.personaIdNumerico()).subscribe({
-      next: (persona) => this.persona.set(persona),
+      next: (persona) => {
+        this.persona.set(persona);
+        if (persona.esPaciente) {
+          this.leerAfiliado(this.personaIdNumerico());
+        }
+      },
       error: (e: unknown) => this.error.set(traducirErrorPersona(e).mensaje),
     });
     this.coberturas.set(null);

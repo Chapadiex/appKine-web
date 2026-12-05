@@ -76,7 +76,7 @@ describe('DatosDePersonaPage', () => {
     fixture.detectChanges();
     httpMock
       .expectOne(PERSONA)
-      .flush({ id: 7, apellido: 'Gomez', nombre: 'Ana', estado: 'ACTIVO' });
+      .flush({ id: 7, apellido: 'Gomez', nombre: 'Ana', estado: 'ACTIVO', esPaciente: true });
     httpMock.expectOne(PERSONA + '/resumen').flush({
       secciones: [
         {
@@ -99,6 +99,12 @@ describe('DatosDePersonaPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    // El afiliado se muestra entero, leído de las coberturas del paciente.
+    httpMock
+      .match((r) => r.url.endsWith('/coberturas'))
+      .forEach((r) => r.flush([{ id: 1, principal: true, numeroAfiliado: '951071802' }]));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('951071802');
     const enlace = (fixture.nativeElement as HTMLElement).querySelector('.datos-persona__enlace');
     expect(enlace?.textContent).toContain('OSDE');
     expect(enlace?.getAttribute('href')).toBe('/pacientes/7/coberturas');

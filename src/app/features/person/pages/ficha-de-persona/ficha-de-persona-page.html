@@ -184,10 +184,10 @@
                   <dd>{{ cobertura.plan }}</dd>
                 </div>
               }
-              @if (cobertura.afiliado) {
+              @if (afiliadoCompleto() || cobertura.afiliado) {
                 <div>
                   <dt>N.º de afiliado</dt>
-                  <dd>{{ cobertura.afiliado.replace('Afiliado ', '') }}</dd>
+                  <dd>{{ afiliadoCompleto() ?? cobertura.afiliado.replace('Afiliado ', '') }}</dd>
                 </div>
               }
               @if (cobertura.desde) {

@@ -115,6 +115,12 @@
                 <dd>{{ cobertura.plan }}</dd>
               </div>
             }
+            @if (afiliadoCompleto() || cobertura.afiliado) {
+              <div>
+                <dt>N.º de afiliado</dt>
+                <dd>{{ afiliadoCompleto() ?? cobertura.afiliado.replace('Afiliado ', '') }}</dd>
+              </div>
+            }
             @if (cobertura.desde) {
               <div>
                 <dt>Vigente desde</dt>

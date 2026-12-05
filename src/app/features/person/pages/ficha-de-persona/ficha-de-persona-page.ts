@@ -5,7 +5,7 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, of } from 'rxjs';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { HitoResponse } from '../../../../api/generated/model/hito-response';
@@ -49,6 +49,8 @@ import {
 } from '../../models/etiquetas-de-ficha';
 import { SECCION_COBERTURAS, coberturaDelResumen } from '../../models/etiquetas-de-cobertura';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
+import { CoberturasApi } from '../../services/coberturas-api';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore, OpcionesDeAviso } from '../../../../core/services/avisos.store';
 
@@ -142,6 +144,26 @@ interface ConteoPorCategoria {
 })
 export class FichaDePersonaPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly coberturasApi = inject(CoberturasApi);
+
+  /**
+   * El número de afiliado completo (05/12/2026). El resumen del 360 lo trae enmascarado; el
+   * mostrador lo necesita entero para validar con la obra social, así que se lee de las coberturas
+   * del paciente, como en su pestaña. Si no se puede (sin permiso, no es paciente), queda el
+   * enmascarado.
+   */
+  protected readonly afiliadoCompleto = signal<string | null>(null);
+
+  private leerAfiliado(personaId: number): void {
+    this.afiliadoCompleto.set(null);
+    this.coberturasApi
+      .listar(personaId, 'ACTIVA', this.diaDeLaSede.hoy())
+      .pipe(catchError(() => of([] as CoberturaResponse[])))
+      .subscribe((lista) => {
+        const principal = lista.find((c) => c.principal) ?? lista[0];
+        this.afiliadoCompleto.set(principal?.numeroAfiliado || null);
+      });
+  }
   private readonly api = inject(PersonApi);
   private readonly turnosDePersona = inject(TurnosDePersonaApi);
   private readonly avisos = inject(AvisosStore);
@@ -393,6 +415,9 @@ export class FichaDePersonaPage {
       next: (resumen) => {
         this.resumen.set(resumen);
         this.cargando.set(false);
+        if (resumen.persona?.esPaciente) {
+          this.leerAfiliado(id);
+        }
       },
       error: (error: unknown) => {
         const traducido = traducirErrorPersona(error);

@@ -158,6 +158,8 @@ describe('FichaDePersonaPage', () => {
     httpMock.match(PROXIMOS);
     // El portal pide su estado al montarse: tiene su propio spec.
     httpMock.match((p) => p.url.includes('/portal'));
+    // El afiliado completo sale de las coberturas del paciente.
+    httpMock.match((p) => p.url.endsWith('/coberturas'));
     // El bloque del portal del paciente tiene su propio spec (acceso-al-portal).
     httpMock.match((p) => /\/personas\/\d+\/portal$/.test(p.url));
     httpMock.verify();
