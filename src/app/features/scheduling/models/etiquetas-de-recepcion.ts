@@ -242,8 +242,10 @@ export interface CobroDeRecepcion {
  * El cobro previo de la fila (contrato 0.202.0), o `null` si no hay nada que decir.
  *
  * <p>Pendiente dice <b>qué se debe</b>: el coseguro o el precio particular con su importe. Cuando el
- * centro lo hizo obligatorio, la marca lo dice con texto, no solo con color. `NO_EXIGIDO` no se
- * rotula. En esta pantalla se habla de cobro, no de prepago ni de anticipo.
+ * centro lo hizo obligatorio, la marca lo dice con texto, no solo con color. `NO_EXIGIDO` sólo se
+ * rotula si trae importe: el centro no cobra antes de atender, pero la recepción igual necesita
+ * saber cuánto le toca pagar al paciente (05/12/2026). En esta pantalla se habla de cobro, no de
+ * prepago ni de anticipo.
  */
 export function cobroDeRecepcion(
   prepago: PrepagoDeRecepcion | undefined,
@@ -272,6 +274,18 @@ export function cobroDeRecepcion(
             : importe === ''
               ? ''
               : 'Falta cobrar.',
+      };
+    }
+    case PrepagoDeRecepcionEstadoEnum.NO_EXIGIDO: {
+      const importe = importeCorto(prepago.importeSugerido, prepago.moneda);
+      if (importe === '') {
+        return null;
+      }
+      const concepto = prepago.concepto === 'COSEGURO' ? 'Coseguro' : 'Particular';
+      return {
+        estado: 'pendiente',
+        marca: `${concepto} ${importe}`,
+        detalle: 'A cobrar; el centro no lo exige antes de atender.',
       };
     }
     case PrepagoDeRecepcionEstadoEnum.REGISTRADO: {
