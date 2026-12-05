@@ -173,7 +173,8 @@ if (matchers.length < PROYECTOS.length || !alcanzado) {
 // filtro de la agenda: el anillo lo dibuja la pastilla entera con `:focus-within`, y el del select
 // quedaria doble adentro. Lo mismo el campo de app-numero-con-pasos (modo tactil): el anillo lo
 // dibuja el control entero, con sus botones - y +, por :focus-within. Y la caja de pregunta del
-// asistente y el buscador del panel de ayuda (23/11/2026): el recuadro entero lleva el anillo.
+// asistente y el buscador del panel de ayuda (23/11/2026): el recuadro entero lleva el anillo. Y el
+// importe de la carga de aranceles (04/12/2026): el recuadro con el signo $ lo dibuja por :focus-within.
 
 const OUTLINE_PERMITIDO = new Set([
   'src/app/app.css::.contenido:focus',
@@ -181,6 +182,7 @@ const OUTLINE_PERMITIDO = new Set([
   'src/app/shared/components/numero-con-pasos/numero-con-pasos.css::.numero-con-pasos__campo:focus-visible',
   'src/app/features/asistente/components/charla-del-asistente/charla-del-asistente.css::.asistente__caja textarea',
   'src/app/features/manual/panel/panel-de-ayuda.css::.ayuda__buscador input',
+  'src/app/features/contracting/pages/carga-de-aranceles/carga-de-aranceles-page.css::.aranceles__importe input:focus-visible',
 ]);
 
 function hojas(directorio) {
