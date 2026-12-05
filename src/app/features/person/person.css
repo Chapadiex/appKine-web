@@ -950,6 +950,31 @@
   white-space: nowrap;
 }
 
+.ficha-dato__renglones {
+  display: grid;
+  gap: var(--esp-1);
+  width: 100%;
+  margin: 0;
+}
+
+.ficha-dato__renglones > div {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+  gap: var(--esp-2);
+  font-size: var(--tipo-sm);
+}
+
+.ficha-dato__renglones dt {
+  color: var(--color-texto-suave);
+}
+
+.ficha-dato__renglones dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+  overflow-wrap: anywhere;
+}
+
 .ficha-dato__marca {
   margin-top: var(--esp-2);
 }

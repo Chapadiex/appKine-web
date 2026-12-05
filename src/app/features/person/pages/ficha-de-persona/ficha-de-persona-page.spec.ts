@@ -219,7 +219,7 @@ describe('FichaDePersonaPage', () => {
 
     expect(tomar).toHaveBeenCalledWith(PERSONA);
     httpMock.expectNone(RESUMEN);
-    expect(texto(fixture)).toContain('OSDE — 310');
+    expect(texto(fixture)).toContain('OSDE');
   });
 
   // -------------------------------------------------------------------------------------
@@ -255,8 +255,8 @@ describe('FichaDePersonaPage', () => {
     );
     const contenido = tarjeta?.textContent ?? '';
 
-    expect(contenido).toContain('OSDE — 310');
-    expect(contenido).toContain('Afiliado ···4567');
+    expect(contenido).toContain('OSDE');
+    expect(contenido).toContain('···4567');
     expect(contenido).toContain('y 1 más');
     expect(tarjeta?.querySelector(`a[href="/pacientes/${PERSONA}/coberturas"]`)).not.toBeNull();
   });
@@ -480,11 +480,11 @@ describe('FichaDePersonaPage', () => {
     TestBed.inject(FlujoDeTurnosStore).notificarCambio();
     fixture.detectChanges();
     // La ficha sigue a la vista mientras llega la relectura: sin el "Cargando" de la entrada.
-    expect(texto(fixture)).toContain('OSDE — 310');
+    expect(texto(fixture)).toContain('OSDE');
     httpMock.expectOne(RESUMEN).flush(RESUMEN_COMPLETO);
     httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('OSDE — 310');
+    expect(texto(fixture)).toContain('OSDE');
   });
 
   // -------------------------------------------------------------------------------------

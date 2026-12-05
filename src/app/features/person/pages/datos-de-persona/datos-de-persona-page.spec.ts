@@ -100,7 +100,7 @@ describe('DatosDePersonaPage', () => {
     fixture.detectChanges();
 
     const enlace = (fixture.nativeElement as HTMLElement).querySelector('.datos-persona__enlace');
-    expect(enlace?.textContent).toContain('OSDE — 310');
+    expect(enlace?.textContent).toContain('OSDE');
     expect(enlace?.getAttribute('href')).toBe('/pacientes/7/coberturas');
   });
 

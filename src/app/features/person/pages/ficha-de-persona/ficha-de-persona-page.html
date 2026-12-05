@@ -173,15 +173,30 @@
         </div>
         <div class="ficha-dato__cuerpo">
           @if (coberturaPrincipal(); as cobertura) {
-            <p class="ficha-dato__valor" [title]="cobertura.descripcion">
-              {{ cobertura.descripcion }}
-            </p>
-            @if (cobertura.afiliado) {
-              <p class="ficha-dato__detalle">{{ cobertura.afiliado }}</p>
-            }
-            @if (cobertura.vigencia) {
-              <p class="ficha-dato__detalle">{{ cobertura.vigencia }}</p>
-            }
+            <dl class="ficha-dato__renglones">
+              <div>
+                <dt>Obra social o prepaga</dt>
+                <dd>{{ cobertura.financiador }}</dd>
+              </div>
+              @if (cobertura.plan) {
+                <div>
+                  <dt>Plan</dt>
+                  <dd>{{ cobertura.plan }}</dd>
+                </div>
+              }
+              @if (cobertura.afiliado) {
+                <div>
+                  <dt>N.º de afiliado</dt>
+                  <dd>{{ cobertura.afiliado.replace('Afiliado ', '') }}</dd>
+                </div>
+              }
+              @if (cobertura.desde) {
+                <div>
+                  <dt>Vigencia</dt>
+                  <dd>{{ cobertura.desde }} → {{ cobertura.hasta || 'sin fin' }}</dd>
+                </div>
+              }
+            </dl>
             @if (cobertura.credencialVencida) {
               <span class="marca-estado marca-estado--revocada ficha-dato__marca"
                 >Credencial vencida</span

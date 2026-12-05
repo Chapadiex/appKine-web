@@ -98,16 +98,36 @@
       <section class="tarjeta datos-persona__grupo" aria-labelledby="titulo-datos-cobertura">
         <h2 id="titulo-datos-cobertura"><app-icono nombre="contratacion" />Obra social</h2>
         @if (coberturaPrincipal(); as cobertura) {
-          <p>
-            <a
-              class="datos-persona__enlace"
-              [routerLink]="['/pacientes', ficha.id, 'coberturas']"
-              >{{ cobertura.descripcion }}</a
-            >
-          </p>
-          @if (cobertura.vigencia) {
-            <p class="datos-persona__vigencia">{{ cobertura.vigencia }}</p>
-          }
+          <dl class="datos-persona__lista">
+            <div>
+              <dt>Obra social o prepaga</dt>
+              <dd>
+                <a
+                  class="datos-persona__enlace"
+                  [routerLink]="['/pacientes', ficha.id, 'coberturas']"
+                  >{{ cobertura.financiador }}</a
+                >
+              </dd>
+            </div>
+            @if (cobertura.plan) {
+              <div>
+                <dt>Plan</dt>
+                <dd>{{ cobertura.plan }}</dd>
+              </div>
+            }
+            @if (cobertura.desde) {
+              <div>
+                <dt>Vigente desde</dt>
+                <dd>{{ cobertura.desde }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Vigente hasta</dt>
+              <dd [class.datos-persona__vacio]="!cobertura.hasta">
+                {{ cobertura.hasta || 'Sin fecha de fin' }}
+              </dd>
+            </div>
+          </dl>
           @if (cobertura.credencialVencida) {
             <span class="marca-estado marca-estado--revocada">Credencial vencida</span>
           } @else if (otrasCoberturas() > 0) {
