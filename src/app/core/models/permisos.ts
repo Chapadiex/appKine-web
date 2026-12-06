@@ -319,3 +319,22 @@ export const PERMISO_DICTADO_USE = 'dictado:use';
  * motivo declarado. Leer el historial también lo pide: sin él la sección no se muestra.
  */
 export const PERMISO_EVOLUCION_SUGERIR = 'evolucion:sugerir';
+
+/**
+ * Lo que habilita cada permiso, en palabras de quien lo va a pedir (auditoría UX del 04/12/2026).
+ * Un aviso de "falta permiso" nombra la tarea; el código queda como dato para soporte.
+ */
+const TAREAS_DE_PERMISO: Readonly<Record<string, string>> = {
+  'turno:read': 'ver la agenda',
+  'sesion:register': 'registrar sesiones',
+  'hc:read': 'leer historia clínica',
+  'cobro:register': 'registrar cobros',
+  'caja:operate': 'operar la caja',
+  'reporte:read': 'ver los reportes de toda la sede',
+  'paciente:manage': 'administrar pacientes',
+};
+
+/** La tarea que habilita un permiso, o `undefined` si no tiene nombre todavía. */
+export function tareaDelPermiso(codigo: string | undefined): string | undefined {
+  return codigo ? TAREAS_DE_PERMISO[codigo] : undefined;
+}

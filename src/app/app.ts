@@ -142,7 +142,9 @@ export class App {
       import('./features/asistente/components/asistente-flotante/asistente-flotante').then(
         (m) => {
           if (!destruido) {
-            this.anclaAsistente().createComponent(m.AsistenteFlotante);
+            this.anclaAsistente().createComponent(m.AsistenteFlotante, {
+              bindings: [inputBinding('menuAbierto', this.menuAbierto)],
+            });
           }
         },
         () => undefined,

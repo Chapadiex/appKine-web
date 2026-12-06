@@ -1662,6 +1662,75 @@ p,
 }
 
 /*
+ * Tabla apilada en el telefono (auditoria UX del 04/12/2026): caja, productos y casos dejaban el
+ * importe, el precio o el estado del otro lado de un desplazamiento lateral que nadie descubria.
+ * Con `.tabla--apilable` cada fila pasa a ser una tarjeta de dos columnas y cada celda lleva su
+ * rotulo (`data-rotulo`). La celda de encabezado de fila y `.tabla__celda--ancha` ocupan todo el
+ * ancho; las columnas secundarias vuelven, porque en la tarjeta si entran.
+ */
+@media (max-width: 39.99rem) {
+  .tabla--apilable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .tabla--apilable,
+  .tabla--apilable tbody {
+    display: block;
+  }
+
+  .tabla--apilable tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--esp-4) var(--esp-6);
+    padding: var(--esp-5) var(--esp-4);
+    border-bottom: 1px solid var(--color-borde-sutil);
+  }
+
+  .tabla.tabla--apilable tbody > tr > * {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla--apilable tbody th,
+  .tabla--apilable .tabla__celda--ancha,
+  .tabla--apilable .tabla__acciones {
+    grid-column: 1 / -1;
+  }
+
+  .tabla--apilable [data-rotulo]::before {
+    content: attr(data-rotulo);
+    display: block;
+    color: var(--color-texto-suave);
+    font-size: var(--tipo-xs);
+    font-weight: var(--peso-medio);
+  }
+
+  /* `width: 1%` encoge la columna de acciones en la tabla; en la tarjeta la dejaria en 3 px. */
+  .tabla.tabla--apilable tbody > tr > .tabla__acciones {
+    width: auto;
+    overflow-wrap: normal;
+  }
+
+  .tabla--apilable .tabla__acciones:empty {
+    display: none;
+  }
+
+  /* Apilada no desborda de costado: sin alto maximo, para no anidar un desplazamiento vertical. */
+  .tabla-scroll:has(> .tabla--apilable) {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/*
  * Casillas e interruptores en toda la aplicacion (23/11/2026). Ninguna casilla queda con el
  * dibujo del navegador: las casillas son un cuadrado con borde de control y tilde en el color de
  * accion; con `role="switch"` son un interruptor (antes solo existia en offering y organization).

@@ -90,6 +90,8 @@ describe('LandingPage', () => {
     expect(raiz.querySelectorAll('.plan__consulta').length).toBe(3);
     expect(raiz.querySelector('.btn--comprar')).toBeNull();
     expect(raiz.querySelector('.cierre__comprar')).toBeNull();
+    // Sin precios el plazo no cambiaria nada a la vista: no se ofrece.
+    expect(raiz.querySelector('input[name="lp-meses"]')).toBeNull();
     // La prueba se puede pedir igual, con las sedes del plan.
     expect(raiz.querySelectorAll('.plan a[href^="/prueba?"]').length).toBe(3);
   });

@@ -214,13 +214,17 @@
     alguien puede preguntarse donde quedo el resto de la prestacion.
   -->
   @if (hayCoseguros()) {
-    <p class="ayuda deuda__nota">
+    <!-- Un solo bloque de texto (auditoría UX 04/12/2026): con cada nodo como ítem del flex, la frase
+      se partía en columnas angostas y el enlace quedaba lejos. -->
+    <p class="deuda__nota">
       <app-icono nombre="info" />
-      En las prestaciones con cobertura acá se ve solo el <b>coseguro</b>, que es lo que paga la
-      persona. La parte de la obra social no se le cobra al paciente: se gestiona en las
-      presentaciones a financiadores.
-      <a *akinePermiso="PERMISO_COBRO_REGISTER" class="enlace" routerLink="/presentaciones"
-        >Ir a presentaciones</a
+      <span
+        >En las prestaciones con cobertura acá se ve solo el <b>coseguro</b>, que es lo que paga la
+        persona. La parte de la obra social no se le cobra al paciente: se gestiona en las
+        presentaciones a financiadores.
+        <a *akinePermiso="PERMISO_COBRO_REGISTER" class="enlace" routerLink="/presentaciones"
+          >Ir a presentaciones</a
+        ></span
       >
     </p>
   }

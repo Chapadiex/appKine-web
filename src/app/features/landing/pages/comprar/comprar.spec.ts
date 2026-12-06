@@ -139,11 +139,12 @@ describe('Comprar', () => {
     expect(raiz.textContent).toContain('La compra en línea no está disponible ahora');
   });
 
-  it('sin tipo de cambio no deja pagar y lo dice', async () => {
+  it('sin tipo de cambio no pide los datos: lo dice y ofrece la prueba', async () => {
     const raiz = await abrir({ ...PRECIOS, tipoDeCambio: undefined });
 
     expect(raiz.textContent).toContain('La compra en línea no está disponible ahora');
-    expect(raiz.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+    expect(raiz.querySelector('form')).toBeNull();
+    expect(raiz.querySelector('.compra__salidas a[href^="/prueba"]')).not.toBeNull();
   });
 
   it('pago no disponible en el servidor: muestra el aviso', async () => {

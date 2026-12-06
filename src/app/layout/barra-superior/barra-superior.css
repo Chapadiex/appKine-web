@@ -88,6 +88,18 @@
   }
 }
 
+/* Telefono angosto: la reserva imita al selector, que muestra solo el icono de la sede. */
+@media (max-width: 29.99rem) {
+  .reserva-sede__nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 .marca {
   color: var(--color-cabecera-texto);
   font-size: var(--tipo-lg);

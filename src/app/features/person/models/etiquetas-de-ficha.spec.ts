@@ -62,9 +62,10 @@ describe('etiquetas de la ficha', () => {
     expect(nombreDeSeccion(undefined)).toBe('Seccion');
   });
 
-  it('la omision nombra el permiso que falta y dice que NO es que no haya datos', () => {
+  it('la omision nombra en palabras lo que falta y dice que NO es que no haya datos', () => {
     const con = omisionEnPalabras({ seccion: 'economia', permisoRequerido: 'cobro:register' });
-    expect(con).toContain('cobro:register');
+    expect(con).toContain('registrar cobros');
+    expect(con).not.toContain('cobro:register');
     expect(con).toContain('No significa que no haya');
 
     // Sin el permiso declarado el aviso sigue siendo util: lo esencial es que la seccion no se

@@ -2,6 +2,7 @@ import { AdjuntoResponse } from '../../../api/generated/model/adjunto-response';
 import { HitoResponse } from '../../../api/generated/model/hito-response';
 import { IndicadorResponse } from '../../../api/generated/model/indicador-response';
 import { SeccionOmitidaResponse } from '../../../api/generated/model/seccion-omitida-response';
+import { tareaDelPermiso } from '../../../core/models/permisos';
 import { formatearFecha } from '../../../shared/utils/instantes';
 import { CategoriaDeAdjunto } from '../services/adjuntos-api';
 
@@ -58,17 +59,21 @@ export function nombreDeSeccion(seccion: string | undefined): string {
  * en realidad dice "no podes ver los turnos", y esa diferencia decide si llama al paciente para
  * confirmarle un turno que existe.
  *
- * <p>Nombra el permiso que falta —el backend lo manda— porque es el dato con el que se pide: sin
- * el, quien administra el centro tiene que adivinar que habilitar.
+ * <p>Nombra lo que el permiso habilita, en palabras de quien lo pide (auditoría UX del 04/12/2026):
+ * el código interno no le dice nada a quien atiende. El código, que es lo que busca quien administra
+ * el centro o soporte, lo muestra la pantalla aparte y en chico.
  */
 export function omisionEnPalabras(omitida: SeccionOmitidaResponse): string {
   const permiso = omitida.permisoRequerido;
   if (permiso === undefined || permiso === '') {
     return 'No tenés permiso para ver esta sección. No es que no haya datos: no se consultaron.';
   }
+  const tarea = tareaDelPermiso(permiso);
   return (
-    'No tenés permiso para ver esta sección, así que no se consulto. No significa que no haya ' +
-    `datos. Hace falta el permiso ${permiso}: pediselo a quien administra el centro.`
+    'No tenés permiso para ver esta sección, así que no se consultó. No significa que no haya ' +
+    (tarea
+      ? `datos. Pedile a quien administra el centro que te deje ${tarea}.`
+      : 'datos. Pedile el permiso a quien administra el centro.')
   );
 }
 
