@@ -149,6 +149,27 @@ async function sembrar(centro: Centro): Promise<Marcadores> {
     );
 
   try {
+    // --- IA del centro ------------------------------------------------------------------------
+    // Asistente, biblioteca y consulta se ocultan del menú (y redirigen) hasta que el centro
+    // acepta el consentimiento y prende cada función. El backend tiene que correr con el perfil `ia`.
+    const rutaIa = `/api/v1/organizations/${centro.organizationId}/ia`;
+    const ia = await api.exigir<{ consentimiento: { aceptado: boolean; exigido: boolean } }>(
+      'GET',
+      rutaIa,
+    );
+    if (ia.consentimiento.exigido && !ia.consentimiento.aceptado) {
+      const { version } = await api.exigir<{ version: string }>('GET', `${rutaIa}/consentimiento`);
+      await api.exigir('POST', `${rutaIa}/consentimiento`, { version });
+    }
+    const { version: versionIa } = await api.exigir<{ version: number }>('GET', rutaIa);
+    await api.exigir('PUT', rutaIa, {
+      asistente: true,
+      biblioteca: true,
+      evolucion: true,
+      sugerencias: true,
+      version: versionIa,
+    });
+
     // --- Catálogo y ofertas -------------------------------------------------------------------
     const practicaId = await asegurar(
       'practicaId',
@@ -171,6 +192,9 @@ async function sembrar(centro: Centro): Promise<Marcadores> {
             requiereProfesional: true,
             requiereEspacio: false,
             admiteObraSocial: true,
+            // Explícito: si se omite hereda el default del servicio, que puede exigir Caso
+            // Clínico, y los turnos de ejemplo se atienden sin caso (409 caso-clinico-requerido).
+            requiereCasoClinico: false,
             precioBase: PRECIO,
             moneda: 'ARS',
           },

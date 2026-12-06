@@ -487,7 +487,11 @@ export async function activarPorMailpit(http: APIRequestContext, email: string):
  * profesional no necesita activarse: nunca ingresa, solo atiende en la agenda.
  */
 export async function sembrarCentro(): Promise<Centro> {
-  const centro = await altaDeCentro('agenda', 'Agenda');
+  // `AKINE_E2E_ZONA_SEDE` mueve la sede (y el navegador, en `playwright.config.ts`) a otra zona.
+  // Sirve para sacar las capturas del manual de noche: la siembra reserva turnos de HOY y en
+  // Córdoba, pasadas las 21, ya no quedan tres horarios futuros (ver `support/centro-de-hoy.ts`).
+  const zona = process.env['AKINE_E2E_ZONA_SEDE'];
+  const centro = await altaDeCentro('agenda', 'Agenda', zona ? { timezone: zona } : {});
   nodeFs.writeFileSync(ARCHIVO_DEL_CENTRO, JSON.stringify(centro));
   return centro;
 }

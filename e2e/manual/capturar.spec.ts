@@ -128,7 +128,15 @@ async function ingresarComoProfesional(page: Page, centro: Centro): Promise<void
     await page.waitForTimeout(espera * 1_000);
   }
   if (/\/seleccionar-contexto/.test(page.url())) {
-    await page.locator('button.opcion', { hasText: centro.nombreCentro }).first().click();
+    // El selector puede entrar solo al último lugar de trabajo usado: se elige el centro sólo si
+    // la pantalla llega a ofrecerlo, sin esperar un botón que nunca va a aparecer.
+    const opcion = page.locator('button.opcion', { hasText: centro.nombreCentro }).first();
+    await expect(async () => {
+      if (await opcion.isVisible()) {
+        await opcion.click();
+      }
+      expect(page.url()).not.toMatch(/\/seleccionar-contexto/);
+    }).toPass({ timeout: 15_000 });
   }
   await expect(page).not.toHaveURL(/\/(auth|seleccionar-contexto)/, { timeout: 15_000 });
 }
