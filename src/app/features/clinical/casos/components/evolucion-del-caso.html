@@ -146,7 +146,7 @@
                 role="region"
                 aria-label="Series de la evolución"
               >
-                <table class="tabla">
+                <table class="tabla tabla--apilable">
                   <caption class="visualmente-oculto">
                     Primer y último valor de cada medida en las sesiones del caso
                   </caption>
@@ -164,17 +164,21 @@
                     @for (fila of series(); track fila.clave) {
                       <tr>
                         <th scope="row">{{ fila.medida }}</th>
-                        <td>{{ fila.lado }}</td>
-                        <td>{{ numero(fila.serie.primero) }} {{ fila.unidad }}</td>
-                        <td>{{ numero(fila.serie.ultimo) }} {{ fila.unidad }}</td>
-                        <td>
+                        <td data-rotulo="Lado">{{ fila.lado }}</td>
+                        <td data-rotulo="Primero">
+                          {{ numero(fila.serie.primero) }} {{ fila.unidad }}
+                        </td>
+                        <td data-rotulo="Último">
+                          {{ numero(fila.serie.ultimo) }} {{ fila.unidad }}
+                        </td>
+                        <td data-rotulo="Diferencia">
                           @if (fila.unidadesDifieren) {
                             Cambió la unidad
                           } @else {
                             {{ diferencia(fila.serie.diferencia) }}
                           }
                         </td>
-                        <td>{{ fila.serie.puntos?.length ?? 0 }}</td>
+                        <td data-rotulo="Sesiones">{{ fila.serie.puntos?.length ?? 0 }}</td>
                       </tr>
                     }
                   </tbody>

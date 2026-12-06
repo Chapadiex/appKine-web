@@ -537,6 +537,12 @@ export class LandingPage {
     });
   });
 
+  /**
+   * Algún plan tiene precio publicado. Sin precios el plazo no cambia nada a la vista ("Consultanos"
+   * en los tres), así que el selector no se ofrece (auditoría UX del 04/12/2026).
+   */
+  protected readonly hayPrecios = computed(() => this.planes().some((p) => p.mensual !== null));
+
   /** Hay pago en línea: los planes muestran "Comprar ahora" y el cierre invita a comprar. */
   protected readonly compraEnLinea = computed(() => this.planes().some((p) => p.compra !== null));
 

@@ -76,7 +76,8 @@
               {{ s.titulo || s.seccion }}
               @if (s.faltaPermiso) {
                 <span class="ayuda">
-                  — no la vas a ver: hace falta {{ permisoEnPalabras(s.permisoRequerido) }}</span
+                  — no la vas a ver: hace falta poder
+                  {{ permisoEnPalabras(s.permisoRequerido) }}</span
                 >
               }
               @if (s.clinica) {

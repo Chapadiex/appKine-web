@@ -248,7 +248,7 @@ describe('AgendaPage', () => {
       expect(texto(fixture)).toContain('No hay turnos para este día');
       expect(texto(fixture)).toContain('ni horarios de atención cargados');
 
-      clic(fixture, 'Crear turno');
+      clic(fixture, 'Nuevo turno');
       expect(TestBed.inject(FlujoDeTurnosStore).solicitud()).toMatchObject({
         tipo: 'nuevo',
         contexto: { origen: 'AGENDA', fecha: FECHA },
@@ -988,7 +988,7 @@ describe('AgendaPage', () => {
       await asentar(fixture);
 
       expect(texto(fixture)).toContain('No hay turnos para este día');
-      expect(botones(fixture)).toContain('Crear turno');
+      expect(botones(fixture).filter((b) => b.endsWith('Nuevo turno')).length).toBeGreaterThan(1);
     });
   });
 

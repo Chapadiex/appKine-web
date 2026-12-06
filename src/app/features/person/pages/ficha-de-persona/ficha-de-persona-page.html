@@ -259,6 +259,11 @@
   @for (omitida of omitidas(); track omitida.seccion) {
     <p class="ayuda ayuda--fija ficha-omitida">
       <b>{{ nombreDeSeccion(omitida.seccion) }}:</b> {{ omisionEnPalabras(omitida) }}
+      @if (omitida.permisoRequerido) {
+        <span class="ficha-omitida__codigo"
+          >Código para soporte: {{ omitida.permisoRequerido }}</span
+        >
+      }
     </p>
   }
 

@@ -113,3 +113,19 @@
     max-width: 9rem;
   }
 }
+
+/*
+ * Telefono angosto (auditoria UX del 04/12/2026): titulo y sede se cortaban los dos ("Recepció…",
+ * "Centro D…"). Gana el titulo: la sede queda con su icono, el nombre sigue en el nombre accesible,
+ * en el globo y en el panel que abre.
+ */
+@media (max-width: 29.99rem) {
+  .sede__nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}

@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
   viewChild,
@@ -45,6 +46,12 @@ export class AsistenteFlotante {
   private readonly tenant = inject(TenantContextStore);
   private readonly pedidos = inject(PreguntaAlAsistenteStore);
   private readonly preferencias = inject(PreferenciasStore);
+
+  /**
+   * Menú lateral abierto en tablet o teléfono (auditoría UX del 04/12/2026): el orbe se esconde para
+   * no tapar el pie del menú. Lo pasa el shell.
+   */
+  readonly menuAbierto = input(false);
 
   protected readonly abierto = signal(false);
   private readonly disparador = viewChild<ElementRef<HTMLButtonElement>>('disparador');

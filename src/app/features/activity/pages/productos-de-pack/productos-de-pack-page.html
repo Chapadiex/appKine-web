@@ -92,13 +92,13 @@
     </app-estado-vacio>
   } @else if (productos() !== null) {
     <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de productos">
-      <table class="tabla">
+      <table class="tabla tabla--apilable">
         <thead>
           <tr>
             <th scope="col" appOrdenable [tabla]="tabla" columna="producto">Producto</th>
             <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
             <th scope="col" appOrdenable [tabla]="tabla" columna="oferta">Actividad</th>
-            <th scope="col" class="tabla__col--secundaria">Creditos</th>
+            <th scope="col" class="tabla__col--secundaria">Créditos</th>
             <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="precio">
               Precio
             </th>
@@ -116,21 +116,25 @@
               [class.fila--revocada]="producto.active === false"
               [class.fila--seleccionada]="(enEdicion() ?? productoEnPanel())?.id === producto.id"
             >
-              <td>
+              <td class="tabla__celda--ancha">
                 {{ producto.nombre }}
                 @if (producto.descripcion) {
                   <div class="ayuda">{{ producto.descripcion }}</div>
                 }
               </td>
-              <td>{{ tipoDeProducto(producto) }}</td>
-              <td>{{ nombreDeOferta(producto) }}</td>
-              <td class="tabla__col--secundaria">{{ creditos(producto.creditos) }}</td>
-              <td class="importe">{{ importe(producto.precio, producto.moneda) }}</td>
-              <td class="tabla__col--secundaria">
+              <td data-rotulo="Tipo">{{ tipoDeProducto(producto) }}</td>
+              <td data-rotulo="Actividad">{{ nombreDeOferta(producto) }}</td>
+              <td class="tabla__col--secundaria" data-rotulo="Créditos">
+                {{ creditos(producto.creditos) }}
+              </td>
+              <td class="importe" data-rotulo="Precio">
+                {{ importe(producto.precio, producto.moneda) }}
+              </td>
+              <td class="tabla__col--secundaria" data-rotulo="Vale">
                 {{ abono(producto) ? 'Periodo de hasta ' : '' }}{{ producto.vigenciaDias }} días
               </td>
-              <td class="tabla__col--secundaria">{{ ventana(producto) }}</td>
-              <td>
+              <td class="tabla__col--secundaria" data-rotulo="Se vende">{{ ventana(producto) }}</td>
+              <td data-rotulo="Estado">
                 @if (producto.active === false) {
                   <span class="marca-estado marca-estado--revocada">Dado de baja</span>
                   @if (producto.deactivationReason) {

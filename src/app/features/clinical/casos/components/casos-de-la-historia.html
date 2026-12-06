@@ -87,7 +87,7 @@
       </app-estado-vacio>
     } @else {
       <div class="tabla-scroll" tabindex="0" role="region" aria-label="Casos de la historia">
-        <table class="tabla">
+        <table class="tabla tabla--apilable">
           <caption class="visualmente-oculto">
             Casos clínicos de la historia, los activos primero, con su diagnóstico presuntivo,
             equipo, fechas y estado.
@@ -120,15 +120,20 @@
                     Caso {{ caso.numeroCaso }} · {{ nombreDeOferta(caso) }}
                   </a>
                 </th>
-                <td class="casos__diagnostico">{{ caso.diagnosticoPresuntivo }}</td>
-                <td class="tabla__col--secundaria">
+                <td
+                  class="casos__diagnostico tabla__celda--ancha"
+                  data-rotulo="Diagnóstico presuntivo"
+                >
+                  {{ caso.diagnosticoPresuntivo }}
+                </td>
+                <td class="tabla__col--secundaria tabla__celda--ancha" data-rotulo="Equipo">
                   {{ caso.estado === 'CERRADO' ? '—' : equipoDe(caso) }}
                 </td>
-                <td>{{ fechaYHora(caso.abiertoEn) }}</td>
-                <td class="tabla__col--secundaria">
+                <td data-rotulo="Abierto">{{ fechaYHora(caso.abiertoEn) }}</td>
+                <td class="tabla__col--secundaria" data-rotulo="Cerrado">
                   {{ caso.cerradoEn ? fechaYHora(caso.cerradoEn) : '—' }}
                 </td>
-                <td>
+                <td data-rotulo="Estado">
                   <span
                     class="marca-estado"
                     [class.marca-estado--activa]="caso.estado !== 'CERRADO'"

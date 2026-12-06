@@ -447,28 +447,30 @@
             </div>
           </fieldset>
 
-          <fieldset class="armador__grupo">
-            <legend>Forma de pago</legend>
-            <div class="seg">
-              @for (opcion of opcionesDeMeses(); track opcion.valor) {
-                <label class="seg__opcion">
-                  <input
-                    type="radio"
-                    name="lp-meses"
-                    [value]="opcion.valor"
-                    [checked]="meses() === opcion.valor"
-                    (change)="elegirMeses(opcion.valor)"
-                  />
-                  <span
-                    >{{ opcion.etiqueta }}
-                    @if (opcion.descuento) {
-                      <em>{{ opcion.descuento }}</em>
-                    }
-                  </span>
-                </label>
-              }
-            </div>
-          </fieldset>
+          @if (hayPrecios()) {
+            <fieldset class="armador__grupo">
+              <legend>Forma de pago</legend>
+              <div class="seg">
+                @for (opcion of opcionesDeMeses(); track opcion.valor) {
+                  <label class="seg__opcion">
+                    <input
+                      type="radio"
+                      name="lp-meses"
+                      [value]="opcion.valor"
+                      [checked]="meses() === opcion.valor"
+                      (change)="elegirMeses(opcion.valor)"
+                    />
+                    <span
+                      >{{ opcion.etiqueta }}
+                      @if (opcion.descuento) {
+                        <em>{{ opcion.descuento }}</em>
+                      }
+                    </span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
 
           <label class="armador__ia">
             <input type="checkbox" [checked]="conIa()" (change)="alternarIa()" />

@@ -154,6 +154,32 @@
 }
 
 /*
+ * Siete pestañas o más (Organización tiene nueve) no entran entre el título y la acción principal:
+ * en 1440 px empujaban la página a 1504 y la última quedaba cortada (auditoría UX del 04/12/2026).
+ * Bajan a su fila, como en los anchos medianos, y ahí pueden partirse en dos líneas.
+ */
+@container cabecera-pagina (min-width: 66.01rem) {
+  .cabecera-pagina .cabecera-pagina__fila:has(.pestanas__lista > li:nth-child(7)) {
+    grid-template-columns:
+      minmax(min(12rem, 40%), max-content) max-content minmax(0, 1fr)
+      minmax(0, max-content);
+    grid-template-areas:
+      'titulo contexto . principal'
+      'pestanas pestanas pestanas pestanas';
+  }
+
+  .cabecera-pagina
+    .cabecera-pagina__fila:has(.pestanas__lista > li:nth-child(7))
+    .cabecera-pagina__pestanas {
+    margin: var(--esp-3) 0 0;
+  }
+
+  .cabecera-pagina__fila:has(.pestanas__lista > li:nth-child(7)) .pestanas__lista {
+    flex-wrap: wrap;
+  }
+}
+
+/*
  * Si no entran en la fila del titulo, las pestañas bajan enteras a la suya antes que partirse en
  * dos lineas. Con controles de contexto la fila se llena antes.
  */

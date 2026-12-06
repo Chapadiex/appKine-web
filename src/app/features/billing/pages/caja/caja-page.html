@@ -278,7 +278,7 @@
         role="region"
         aria-labelledby="titulo-tabla-movimientos"
       >
-        <table class="tabla tabla--densa">
+        <table class="tabla tabla--densa tabla--apilable">
           <thead>
             <tr>
               <th scope="col" appOrdenable [tabla]="tabla" columna="hora">Hora</th>
@@ -305,10 +305,14 @@
                 [class.fila--revocada]="yaRevertido(movimiento)"
                 [class.fila--seleccionada]="revirtiendo() === movimiento.id"
               >
-                <td class="celda-fecha">{{ horaDeLaJornada(movimiento.registradoEn) }}</td>
-                <td>{{ tipoEnPalabras(movimiento.tipo) }}</td>
-                <td class="tabla__col--secundaria">{{ medioEnPalabras(movimiento.medio) }}</td>
-                <td>
+                <td class="celda-fecha" data-rotulo="Hora">
+                  {{ horaDeLaJornada(movimiento.registradoEn) }}
+                </td>
+                <td data-rotulo="Tipo">{{ tipoEnPalabras(movimiento.tipo) }}</td>
+                <td class="tabla__col--secundaria" data-rotulo="Medio">
+                  {{ medioEnPalabras(movimiento.medio) }}
+                </td>
+                <td class="tabla__celda--ancha" data-rotulo="Concepto">
                   {{ movimiento.concepto }}
                   @if (movimiento.motivo) {
                     <span class="celda-nota">({{ movimiento.motivo }})</span>
@@ -316,6 +320,7 @@
                 </td>
                 <td
                   class="importe"
+                  data-rotulo="Importe"
                   [class.importe--suma]="!restaDelSaldo(movimiento.tipo)"
                   [class.importe--resta]="restaDelSaldo(movimiento.tipo)"
                 >

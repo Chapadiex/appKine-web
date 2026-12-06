@@ -277,3 +277,11 @@
     width: 100%;
   }
 }
+
+/* Compra no disponible: las salidas en lugar del formulario (auditoría UX del 04/12/2026). */
+.compra__salidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  margin-top: var(--esp-6);
+}

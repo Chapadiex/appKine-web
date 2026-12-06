@@ -4,6 +4,7 @@
   gap: var(--esp-3);
 }
 .consulta__aviso {
+  margin: calc(-1 * var(--esp-4)) 0 var(--esp-5);
   font-size: var(--tipo-sm);
   color: var(--color-texto-suave);
 }

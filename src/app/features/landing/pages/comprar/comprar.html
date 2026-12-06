@@ -138,10 +138,14 @@
       <section class="panel" aria-labelledby="compra-titulo">
         @let actual = estado();
         <div class="compra__encabezado">
-          <h2 class="compra__titulo" id="compra-titulo">Tus datos</h2>
-          <p class="compra__bajada">
-            Los campos con <span aria-hidden="true">*</span> son obligatorios.
-          </p>
+          <h2 class="compra__titulo" id="compra-titulo">
+            {{ noDisponible() ? 'Por ahora, sin compra en línea' : 'Tus datos' }}
+          </h2>
+          @if (!noDisponible()) {
+            <p class="compra__bajada">
+              Los campos con <span aria-hidden="true">*</span> son obligatorios.
+            </p>
+          }
           <!-- En escritorio el aviso ocupa el lugar de este encabezado: el formulario no se mueve. -->
           @if (noDisponible()) {
             <app-alerta class="compra__aviso" tipo="advertencia" titulo="Compra no disponible">
@@ -163,205 +167,222 @@
           }
         </div>
 
-        <form
-          class="compra"
-          [formGroup]="formulario"
-          (ngSubmit)="pagar()"
-          novalidate
-          aria-labelledby="compra-titulo"
-        >
-          <div class="campo campo--6">
-            <label for="compra-nombre"
-              >Nombre <span class="compra__requerido" aria-hidden="true">*</span></label
+        <!--
+          Sin compra en línea no se piden datos que no se van a poder mandar (auditoría UX del
+          04/12/2026): en lugar del formulario, las dos salidas que sí funcionan.
+        -->
+        @if (noDisponible()) {
+          <div class="compra__salidas">
+            <a class="boton boton--grande" [routerLink]="rutaPrueba">Probar gratis 30 días</a>
+            <a class="boton boton--secundario boton--grande" href="mailto:administracion@akine.com"
+              >Escribinos</a
             >
-            <input
-              id="compra-nombre"
-              name="nombre"
-              required
-              type="text"
-              formControlName="nombre"
-              autocomplete="given-name"
-              [attr.aria-invalid]="mostrarError('nombre')"
-              [attr.aria-describedby]="mostrarError('nombre') ? 'compra-nombre-error' : null"
-            />
-            @if (mostrarError('nombre')) {
-              <p class="campo__error compra__error" id="compra-nombre-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('nombre') ?? 'Escribí tu nombre.' }}
-              </p>
-            }
           </div>
-
-          <div class="campo campo--6">
-            <label for="compra-apellido"
-              >Apellido <span class="compra__requerido" aria-hidden="true">*</span></label
-            >
-            <input
-              id="compra-apellido"
-              name="apellido"
-              required
-              type="text"
-              formControlName="apellido"
-              autocomplete="family-name"
-              [attr.aria-invalid]="mostrarError('apellido')"
-              [attr.aria-describedby]="mostrarError('apellido') ? 'compra-apellido-error' : null"
-            />
-            @if (mostrarError('apellido')) {
-              <p class="campo__error compra__error" id="compra-apellido-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('apellido') ?? 'Escribí tu apellido.' }}
-              </p>
-            }
-          </div>
-
-          <div class="campo campo--8">
-            <label for="compra-email"
-              >Correo electrónico <span class="compra__requerido" aria-hidden="true">*</span></label
-            >
-            <input
-              id="compra-email"
-              name="email"
-              required
-              type="email"
-              formControlName="email"
-              autocomplete="email"
-              autocapitalize="none"
-              autocorrect="off"
-              spellcheck="false"
-              [attr.aria-invalid]="mostrarError('email')"
-              [attr.aria-describedby]="
-                mostrarError('email')
-                  ? 'compra-email-ayuda compra-email-error'
-                  : 'compra-email-ayuda'
-              "
-            />
-            <p class="ayuda ayuda--fija" id="compra-email-ayuda">
-              Ahí te llega el correo para poner tu contraseña.
-            </p>
-            @if (mostrarError('email')) {
-              <p class="campo__error compra__error" id="compra-email-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('email') ?? 'Escribí un correo válido.' }}
-              </p>
-            }
-          </div>
-
-          <div class="campo campo--4">
-            <label for="compra-telefono">Teléfono (opcional)</label>
-            <input
-              id="compra-telefono"
-              name="telefono"
-              type="tel"
-              formControlName="telefono"
-              autocomplete="tel"
-              [attr.aria-invalid]="mostrarError('telefono')"
-              [attr.aria-describedby]="mostrarError('telefono') ? 'compra-telefono-error' : null"
-            />
-            @if (mostrarError('telefono')) {
-              <p class="campo__error compra__error" id="compra-telefono-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('telefono') ?? 'Revisá el teléfono.' }}
-              </p>
-            }
-          </div>
-
-          <div class="campo campo--12">
-            <label for="compra-nombreCentro"
-              >Nombre del centro <span class="compra__requerido" aria-hidden="true">*</span></label
-            >
-            <input
-              id="compra-nombreCentro"
-              name="nombreCentro"
-              required
-              type="text"
-              formControlName="nombreCentro"
-              autocomplete="organization"
-              [attr.aria-invalid]="mostrarError('nombreCentro')"
-              [attr.aria-describedby]="
-                mostrarError('nombreCentro') ? 'compra-nombreCentro-error' : null
-              "
-            />
-            @if (mostrarError('nombreCentro')) {
-              <p class="campo__error compra__error" id="compra-nombreCentro-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('nombreCentro') ?? 'Escribí el nombre del centro.' }}
-              </p>
-            }
-          </div>
-
-          <div class="campo campo--6">
-            <label for="compra-ciudad">Ciudad (opcional)</label>
-            <input
-              id="compra-ciudad"
-              name="ciudad"
-              type="text"
-              formControlName="ciudad"
-              autocomplete="address-level2"
-              [attr.aria-invalid]="mostrarError('ciudad')"
-              [attr.aria-describedby]="mostrarError('ciudad') ? 'compra-ciudad-error' : null"
-            />
-            @if (mostrarError('ciudad')) {
-              <p class="campo__error compra__error" id="compra-ciudad-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('ciudad') ?? 'Revisá la ciudad.' }}
-              </p>
-            }
-          </div>
-
-          <div class="campo campo--6">
-            <label for="compra-provincia"
-              >Provincia <span class="compra__requerido" aria-hidden="true">*</span></label
-            >
-            <select
-              id="compra-provincia"
-              name="provincia"
-              required
-              formControlName="provincia"
-              autocomplete="address-level1"
-              [attr.aria-invalid]="mostrarError('provincia')"
-              [attr.aria-describedby]="mostrarError('provincia') ? 'compra-provincia-error' : null"
-            >
-              @for (provincia of provincias; track provincia.valor) {
-                <option [value]="provincia.valor">{{ provincia.etiqueta }}</option>
+        } @else {
+          <form
+            class="compra"
+            [formGroup]="formulario"
+            (ngSubmit)="pagar()"
+            novalidate
+            aria-labelledby="compra-titulo"
+          >
+            <div class="campo campo--6">
+              <label for="compra-nombre"
+                >Nombre <span class="compra__requerido" aria-hidden="true">*</span></label
+              >
+              <input
+                id="compra-nombre"
+                name="nombre"
+                required
+                type="text"
+                formControlName="nombre"
+                autocomplete="given-name"
+                [attr.aria-invalid]="mostrarError('nombre')"
+                [attr.aria-describedby]="mostrarError('nombre') ? 'compra-nombre-error' : null"
+              />
+              @if (mostrarError('nombre')) {
+                <p class="campo__error compra__error" id="compra-nombre-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('nombre') ?? 'Escribí tu nombre.' }}
+                </p>
               }
-            </select>
-            @if (mostrarError('provincia')) {
-              <p class="campo__error compra__error" id="compra-provincia-error">
-                <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
-                >{{ errorDelServidor('provincia') ?? 'Elegí la provincia.' }}
-              </p>
-            }
-          </div>
+            </div>
 
-          <!-- Campo trampa: una persona no lo ve ni lo alcanza; un robot que llena todo, sí. -->
-          <div class="visualmente-oculto" aria-hidden="true">
-            <label for="compra-sitioWeb">Sitio web</label>
-            <input
-              id="compra-sitioWeb"
-              name="sitioWeb"
-              type="text"
-              formControlName="sitioWeb"
-              tabindex="-1"
-              autocomplete="off"
-            />
-          </div>
-
-          <div class="compra__cierre">
-            <app-terminos-del-alta
-              [terminos]="terminos"
-              prefijo="compra"
-              accion="comprar"
-              [mostrarError]="faltanTerminos()"
-            />
-            <button type="submit" class="boton boton--grande" [disabled]="bloqueado()">
-              @if (pagando()) {
-                Pasando a Mercado Pago&hellip;
-              } @else {
-                Pagar con Mercado Pago
+            <div class="campo campo--6">
+              <label for="compra-apellido"
+                >Apellido <span class="compra__requerido" aria-hidden="true">*</span></label
+              >
+              <input
+                id="compra-apellido"
+                name="apellido"
+                required
+                type="text"
+                formControlName="apellido"
+                autocomplete="family-name"
+                [attr.aria-invalid]="mostrarError('apellido')"
+                [attr.aria-describedby]="mostrarError('apellido') ? 'compra-apellido-error' : null"
+              />
+              @if (mostrarError('apellido')) {
+                <p class="campo__error compra__error" id="compra-apellido-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('apellido') ?? 'Escribí tu apellido.' }}
+                </p>
               }
-            </button>
-          </div>
-        </form>
+            </div>
+
+            <div class="campo campo--8">
+              <label for="compra-email"
+                >Correo electrónico
+                <span class="compra__requerido" aria-hidden="true">*</span></label
+              >
+              <input
+                id="compra-email"
+                name="email"
+                required
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                [attr.aria-invalid]="mostrarError('email')"
+                [attr.aria-describedby]="
+                  mostrarError('email')
+                    ? 'compra-email-ayuda compra-email-error'
+                    : 'compra-email-ayuda'
+                "
+              />
+              <p class="ayuda ayuda--fija" id="compra-email-ayuda">
+                Ahí te llega el correo para poner tu contraseña.
+              </p>
+              @if (mostrarError('email')) {
+                <p class="campo__error compra__error" id="compra-email-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('email') ?? 'Escribí un correo válido.' }}
+                </p>
+              }
+            </div>
+
+            <div class="campo campo--4">
+              <label for="compra-telefono">Teléfono (opcional)</label>
+              <input
+                id="compra-telefono"
+                name="telefono"
+                type="tel"
+                formControlName="telefono"
+                autocomplete="tel"
+                [attr.aria-invalid]="mostrarError('telefono')"
+                [attr.aria-describedby]="mostrarError('telefono') ? 'compra-telefono-error' : null"
+              />
+              @if (mostrarError('telefono')) {
+                <p class="campo__error compra__error" id="compra-telefono-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('telefono') ?? 'Revisá el teléfono.' }}
+                </p>
+              }
+            </div>
+
+            <div class="campo campo--12">
+              <label for="compra-nombreCentro"
+                >Nombre del centro
+                <span class="compra__requerido" aria-hidden="true">*</span></label
+              >
+              <input
+                id="compra-nombreCentro"
+                name="nombreCentro"
+                required
+                type="text"
+                formControlName="nombreCentro"
+                autocomplete="organization"
+                [attr.aria-invalid]="mostrarError('nombreCentro')"
+                [attr.aria-describedby]="
+                  mostrarError('nombreCentro') ? 'compra-nombreCentro-error' : null
+                "
+              />
+              @if (mostrarError('nombreCentro')) {
+                <p class="campo__error compra__error" id="compra-nombreCentro-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('nombreCentro') ?? 'Escribí el nombre del centro.' }}
+                </p>
+              }
+            </div>
+
+            <div class="campo campo--6">
+              <label for="compra-ciudad">Ciudad (opcional)</label>
+              <input
+                id="compra-ciudad"
+                name="ciudad"
+                type="text"
+                formControlName="ciudad"
+                autocomplete="address-level2"
+                [attr.aria-invalid]="mostrarError('ciudad')"
+                [attr.aria-describedby]="mostrarError('ciudad') ? 'compra-ciudad-error' : null"
+              />
+              @if (mostrarError('ciudad')) {
+                <p class="campo__error compra__error" id="compra-ciudad-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('ciudad') ?? 'Revisá la ciudad.' }}
+                </p>
+              }
+            </div>
+
+            <div class="campo campo--6">
+              <label for="compra-provincia"
+                >Provincia <span class="compra__requerido" aria-hidden="true">*</span></label
+              >
+              <select
+                id="compra-provincia"
+                name="provincia"
+                required
+                formControlName="provincia"
+                autocomplete="address-level1"
+                [attr.aria-invalid]="mostrarError('provincia')"
+                [attr.aria-describedby]="
+                  mostrarError('provincia') ? 'compra-provincia-error' : null
+                "
+              >
+                @for (provincia of provincias; track provincia.valor) {
+                  <option [value]="provincia.valor">{{ provincia.etiqueta }}</option>
+                }
+              </select>
+              @if (mostrarError('provincia')) {
+                <p class="campo__error compra__error" id="compra-provincia-error">
+                  <app-icono nombre="error" /><span class="visualmente-oculto">Error: </span
+                  >{{ errorDelServidor('provincia') ?? 'Elegí la provincia.' }}
+                </p>
+              }
+            </div>
+
+            <!-- Campo trampa: una persona no lo ve ni lo alcanza; un robot que llena todo, sí. -->
+            <div class="visualmente-oculto" aria-hidden="true">
+              <label for="compra-sitioWeb">Sitio web</label>
+              <input
+                id="compra-sitioWeb"
+                name="sitioWeb"
+                type="text"
+                formControlName="sitioWeb"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="compra__cierre">
+              <app-terminos-del-alta
+                [terminos]="terminos"
+                prefijo="compra"
+                accion="comprar"
+                [mostrarError]="faltanTerminos()"
+              />
+              <button type="submit" class="boton boton--grande" [disabled]="bloqueado()">
+                @if (pagando()) {
+                  Pasando a Mercado Pago&hellip;
+                } @else {
+                  Pagar con Mercado Pago
+                }
+              </button>
+            </div>
+          </form>
+        }
       </section>
     </div>
   </main>

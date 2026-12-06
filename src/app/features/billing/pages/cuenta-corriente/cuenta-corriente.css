@@ -49,10 +49,22 @@
   color: var(--color-aviso-texto);
 }
 
+/* Banda informativa a todo el ancho, debajo de los cargos (auditoría UX 04/12/2026). */
 .deuda__nota {
   display: flex;
   align-items: flex-start;
-  gap: var(--esp-2);
+  gap: var(--esp-4);
+  margin: var(--esp-5) 0 var(--esp-6);
+  padding: var(--esp-5) var(--esp-6);
+  border: var(--borde-fino) solid var(--color-info);
+  border-radius: var(--radio-md);
+  background: var(--color-info-fondo);
+  color: var(--color-info-texto);
+  font-size: var(--tipo-sm);
+}
+
+.deuda__nota .enlace {
+  color: var(--color-info-texto);
 }
 
 .deuda__nota app-icono,

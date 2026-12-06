@@ -1033,6 +1033,13 @@
   margin: 0 0 var(--esp-1);
 }
 
+/* El código del permiso, para quien administra o soporte: aparte y en chico (auditoría UX 04/12). */
+.ficha-omitida__codigo {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
 /* Padrón (05/12/2026): filtros rápidos y fila que abre la ficha. */
 .padron-rapidos {
   display: flex;

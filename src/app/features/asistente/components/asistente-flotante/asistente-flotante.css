@@ -54,6 +54,11 @@
   z-index: 45;
 }
 
+/* Con el menú lateral abierto (tablet y teléfono) el orbe no se dibuja: tapaba su pie. */
+.flotante--oculto {
+  display: none;
+}
+
 /* ✕ para ocultar: arriba a la derecha del orbe, visible al pasar el mouse o con el foco. */
 .flotante__ocultar {
   position: absolute;

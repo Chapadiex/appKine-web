@@ -36,6 +36,7 @@
   -->
   <div
     class="flotante"
+    [class.flotante--oculto]="menuAbierto()"
     [style.left.px]="posicion()?.left"
     [style.top.px]="posicion()?.top"
     [style.bottom]="posicion() ? 'auto' : null"

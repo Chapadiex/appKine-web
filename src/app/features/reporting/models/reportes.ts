@@ -1,6 +1,7 @@
 import { GenerarReporteRequestParams } from '../../../api/generated/api/reportes.serviceInterface';
 import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
 import { SerieDeIndicadorDeReporte } from '../../../api/generated/model/serie-de-indicador-de-reporte';
+import { tareaDelPermiso } from '../../../core/models/permisos';
 
 /** Codigo de reporte tal como lo tipa el cliente generado. */
 export type CodigoDeReporte = GenerarReporteRequestParams['reporte'];
@@ -25,7 +26,7 @@ export const REPORTES: readonly { readonly codigo: CodigoDeReporte; readonly nom
   { codigo: 'OPERATIVO', nombre: 'Operativo de la sede' },
   { codigo: 'TURNOS', nombre: 'Turnos' },
   { codigo: 'CLINICO', nombre: 'Actividad clínica' },
-  { codigo: 'ECONOMICO', nombre: 'Economico' },
+  { codigo: 'ECONOMICO', nombre: 'Económico' },
   { codigo: 'FINANCIADORES', nombre: 'Financiadores' },
   { codigo: 'CLASES', nombre: 'Clases' },
   { codigo: 'CONTINUIDAD', nombre: 'Continuidad del circuito de salud' },
@@ -41,21 +42,11 @@ export function esCodigoDeReporte(valor: string | undefined): valor is CodigoDeR
   return REPORTES.some((r) => r.codigo === valor);
 }
 
-/** Los permisos que una seccion puede pedir, en palabras de quien los va a pedir. */
-const PERMISOS_EN_PALABRAS: Readonly<Record<string, string>> = {
-  'turno:read': 'ver la agenda',
-  'sesion:register': 'registrar sesiones',
-  'hc:read': 'leer historia clínica',
-  'cobro:register': 'cobros',
-  'caja:operate': 'operar la caja',
-  'reporte:read': 'reportes de toda la sede',
-};
-
 export function permisoEnPalabras(codigo: string | undefined): string {
   if (!codigo) {
     return '';
   }
-  const palabras = PERMISOS_EN_PALABRAS[codigo];
+  const palabras = tareaDelPermiso(codigo);
   return palabras ? `${palabras} (${codigo})` : codigo;
 }
 

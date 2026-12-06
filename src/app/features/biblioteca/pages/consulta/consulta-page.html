@@ -9,13 +9,15 @@
       pantalla.
     </p>
   </app-ayuda>
-  <span class="consulta__aviso">{{ aviso }}</span>
   <div cabeceraAcciones class="acciones-fila">
     <button type="button" class="boton boton--secundario" (click)="nuevaCharla()">
       Nueva charla
     </button>
   </div>
 </app-cabecera-de-pagina>
+
+<!-- Fuera de la cabecera (auditoría UX 04/12/2026): pegado al título no se partía y ensanchaba la página. -->
+<p class="consulta__aviso">{{ aviso }}</p>
 
 <section class="tarjeta consulta" aria-label="Charla con la biblioteca">
   <div #lista class="consulta__lista">
