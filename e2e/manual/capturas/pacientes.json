@@ -279,13 +279,8 @@
     "nombre": "evaluacion",
     "cuenta": "profesional",
     "ruta": "/atencion/turnos/:turnoEnCursoId",
-    "preparacion": "Turno de un paciente sin casos activos (la atención arranca sola) y atención en curso; pestaña 'Evaluación' activa.",
+    "preparacion": "Turno de un paciente sin casos activos (la atención arranca sola) y atención en curso. La atención es una sola pantalla: Guardar está en la fila del título.",
     "pasos": [
-      {
-        "accion": "click",
-        "selector": "#pestana-evaluacion",
-        "opcional": true
-      },
       {
         "accion": "esperar",
         "selector": "#panel-evaluacion app-escala"
@@ -302,7 +297,7 @@
         "numero": 2
       },
       {
-        "selector": "#panel-evaluacion .pie-tarjeta button",
+        "selector": ".atencion__acciones-cabecera .atencion__guardar",
         "numero": 4
       }
     ]
@@ -312,19 +307,15 @@
     "nombre": "cerrar-atencion",
     "cuenta": "profesional",
     "ruta": "/atencion/turnos/:turnoEnCursoId",
-    "preparacion": "Atención en curso. Tocar la pestaña 'Cierre' (#pestana-cierre) y elegir 'Vino a la sesión' para que aparezca la nota de cierre.",
+    "preparacion": "Atención en curso. El cierre está debajo de las notas: se elige Vino a la sesión.",
     "pasos": [
-      {
-        "accion": "click",
-        "selector": "#pestana-cierre"
-      },
       {
         "accion": "click",
         "selector": "#panel-cierre label:has-text(\"Vino a la sesión\")"
       },
       {
         "accion": "esperar",
-        "selector": "#cierre-nota"
+        "selector": "#panel-cierre .pie-tarjeta button"
       }
     ],
     "recorte": "#panel-cierre",
@@ -332,10 +323,6 @@
       {
         "selector": "#panel-cierre app-segmentado",
         "numero": 2
-      },
-      {
-        "selector": "#cierre-nota",
-        "numero": 3
       },
       {
         "selector": "#panel-cierre .pie-tarjeta button",

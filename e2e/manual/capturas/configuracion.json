@@ -6,7 +6,7 @@
     "recorte": "section[aria-labelledby=\"titulo-organizacion\"]",
     "marcas": [
       {
-        "selector": "section[aria-labelledby=\"titulo-organizacion\"] p.acciones--ficha:has(+ app-contacto-del-centro) button",
+        "selector": ".contacto__cabecera:has(#titulo-fiscal) button",
         "numero": 2
       }
     ]
@@ -26,7 +26,7 @@
         "numero": 3
       },
       {
-        "selector": "form.marca > .acciones button[type=\"submit\"]",
+        "selector": "form.marca .marca__acciones button[type=\"submit\"]",
         "numero": 4
       }
     ]
