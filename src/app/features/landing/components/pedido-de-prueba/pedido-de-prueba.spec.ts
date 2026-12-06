@@ -64,7 +64,7 @@ describe('PedidoDePrueba', () => {
   it('envía el cuerpo con lo elegido en el armador, la clave de intento y muestra el éxito', async () => {
     eleccion.sedes.set('hasta-tres');
     eleccion.servicios.set('ambos');
-    eleccion.ia.set('si');
+    eleccion.ia.set('integrada');
     const fixture = crear();
     const raiz = fixture.nativeElement as HTMLElement;
 
@@ -94,6 +94,7 @@ describe('PedidoDePrueba', () => {
       sitioWeb: '',
       aceptaTerminos: true,
       versionTerminos: VERSION_TERMINOS,
+      nivelIa: 'INTEGRADA',
     });
     expect(raiz.querySelector('button[type="submit"]')!.textContent).toContain('Enviando');
 

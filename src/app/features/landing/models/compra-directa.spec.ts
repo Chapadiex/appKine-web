@@ -1,5 +1,6 @@
 import {
   SELECCION_POR_DEFECTO,
+  adicionalesDeLaIa,
   almacenDeLaCompra,
   leerSeleccion,
   olvidarSeleccion,
@@ -49,24 +50,41 @@ describe('leerSeleccion', () => {
   });
 
   it('respeta una selección válida', () => {
-    const valida = { plan: 'red', servicios: 'ambos', ia: 'si', meses: '12' };
+    const valida = { plan: 'red', servicios: 'ambos', ia: 'propia', meses: '12' };
     expect(leerSeleccion((k) => valida[k as keyof typeof valida])).toEqual({
       plan: 'red',
       servicios: 'ambos',
-      ia: 'si',
+      ia: 'propia',
       meses: 12,
     });
+  });
+
+  it('el ia=si de los enlaces viejos es la IA integrada', () => {
+    expect(leerSeleccion((k) => (k === 'ia' ? 'si' : null)).ia).toBe('integrada');
+  });
+});
+
+describe('adicionalesDeLaIa', () => {
+  it('cada nivel pide su adicional', () => {
+    expect(adicionalesDeLaIa('no')).toEqual([]);
+    expect(adicionalesDeLaIa('propia')).toEqual(['IA_PROPIA']);
+    expect(adicionalesDeLaIa('integrada')).toEqual(['IA']);
   });
 });
 
 describe('selección recordada', () => {
   it('guarda, lee y olvida', () => {
     const almacen = almacenFalso();
-    recordarSeleccion(almacen, { plan: 'crecimiento', servicios: 'ambos', ia: 'si', meses: 3 });
+    recordarSeleccion(almacen, {
+      plan: 'crecimiento',
+      servicios: 'ambos',
+      ia: 'integrada',
+      meses: 3,
+    });
     expect(seleccionRecordada(almacen)).toEqual({
       plan: 'crecimiento',
       servicios: 'ambos',
-      ia: 'si',
+      ia: 'integrada',
       meses: '3',
     });
     olvidarSeleccion(almacen);

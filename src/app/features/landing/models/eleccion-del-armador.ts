@@ -20,3 +20,15 @@ export const SEDES_DEL_PEDIDO: Record<CantidadDeSedes, SolicitudDePruebaRequestS
   'hasta-tres': SolicitudDePruebaRequestSedesEnum.HASTA_TRES,
   'mas-de-tres': SolicitudDePruebaRequestSedesEnum.MAS_DE_TRES,
 };
+
+/**
+ * `nivelIa` del pedido de prueba (contrato 0.218.0). Todavía no está en el cliente generado: se
+ * declara acá como texto hasta regenerarlo.
+ */
+export type NivelIaDelPedido = 'NINGUNA' | 'PROPIA' | 'INTEGRADA';
+
+export const NIVEL_IA_DEL_PEDIDO: Record<ConIa, NivelIaDelPedido> = {
+  no: 'NINGUNA',
+  propia: 'PROPIA',
+  integrada: 'INTEGRADA',
+};

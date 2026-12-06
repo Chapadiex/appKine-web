@@ -19,7 +19,13 @@ import { PreciosVigentesResponse } from '../../api/generated/model/precios-vigen
 import { SIN_AVISO_DE_SERVICIO } from '../../core/interceptors/error.interceptor';
 import { RUTA_LOGIN } from '../../core/models/rutas';
 import { Icono, NombreDeIcono } from '../../shared/components/icono/icono';
-import { CantidadDeSedes, CodigoDePlan, PLANES, ServiciosElegidos } from './models/armador-de-plan';
+import {
+  CantidadDeSedes,
+  CodigoDePlan,
+  ConIa,
+  PLANES,
+  ServiciosElegidos,
+} from './models/armador-de-plan';
 import { RUTA_COMPRAR, seleccionEnLaDireccion } from './models/compra-directa';
 import { publicarMetadatosDeLanding } from './models/metadatos-de-landing';
 import {
@@ -30,6 +36,14 @@ import {
 } from './models/precios-del-armador';
 import { RUTA_PRUEBA } from './models/rutas-de-landing';
 import { RUTA_PRIVACIDAD, RUTA_TERMINOS } from './models/rutas-legales';
+
+/** Qué significa cada nivel de IA, en una línea debajo del selector. */
+const AYUDA_DE_IA: Record<ConIa, string> = {
+  no: 'Sin IA. La podés sumar más adelante desde tu centro.',
+  propia:
+    'Usás la API key de tu proveedor (Anthropic u OpenAI compatible); el consumo lo pagás vos.',
+  integrada: 'Usás la IA de AKINE, sin configurar nada.',
+};
 
 /** Correo de contacto de la landing. */
 const CONTACTO = 'administracion@akine.com';
@@ -141,7 +155,7 @@ export class LandingPage {
   protected readonly preguntaAbierta = signal<number | null>(0);
   protected readonly servicios = signal<ServiciosElegidos>('kinesiologia');
   protected readonly meses = signal(1);
-  protected readonly conIa = signal(false);
+  protected readonly ia = signal<ConIa>('no');
   private readonly precios = signal<PreciosVigentesResponse | null>(null);
 
   // --- Contenido ------------------------------------------------------------------------
@@ -463,7 +477,8 @@ export class LandingPage {
       respuesta:
         'No decide: responde, propone y avisa, y el profesional elige. Sólo ve lo que puede ver ' +
         'el rol de quien pregunta, y los datos de tu centro no se comparten con otros centros. ' +
-        'Antes de usarla, el administrador del centro acepta sus condiciones de uso.',
+        'Antes de usarla, el administrador del centro acepta sus condiciones de uso. Podés usar ' +
+        'la IA de AKINE o cargar la API key de tu proveedor y pagar vos el consumo.',
     },
     {
       pregunta: '¿Necesito instalar algo?',
@@ -488,16 +503,25 @@ export class LandingPage {
     });
   });
 
-  /** Lo que suma la IA por mes, o `null` sin precios. */
-  protected readonly precioDeLaIa = computed(() => {
+  /** Los tres niveles de IA con lo que suma cada uno por mes ("Tu key +US$ 5"); sin precios, sin monto. */
+  protected readonly opcionesDeIa = computed(() => {
     const precios = this.precios();
-    if (!precios) return null;
-    const sin = cotizar(precios, 'base', 'kinesiologia', 'no', 1);
-    const con = cotizar(precios, 'base', 'kinesiologia', 'si', 1);
-    return sin && con && con.mensual > sin.mensual
-      ? formatearDolares(con.mensual - sin.mensual)
-      : null;
+    const sin = precios ? cotizar(precios, 'base', 'kinesiologia', 'no', 1) : null;
+    const suma = (ia: ConIa): string | null => {
+      const con = precios ? cotizar(precios, 'base', 'kinesiologia', ia, 1) : null;
+      return sin && con && con.mensual > sin.mensual
+        ? formatearDolares(con.mensual - sin.mensual)
+        : null;
+    };
+    return [
+      { valor: 'no' as ConIa, etiqueta: 'Sin IA', suma: null },
+      { valor: 'propia' as ConIa, etiqueta: 'Tu key', suma: suma('propia') },
+      { valor: 'integrada' as ConIa, etiqueta: 'Integrada', suma: suma('integrada') },
+    ];
   });
+
+  /** Una línea debajo del selector de IA: qué significa el nivel elegido. */
+  protected readonly ayudaDeIa = computed(() => AYUDA_DE_IA[this.ia()]);
 
   /** Filas de la lista de cada plan: las mismas para los tres, alineadas. */
   protected readonly incluye = computed(() => {
@@ -506,14 +530,15 @@ export class LandingPage {
     if (s !== 'actividades') filas.push('Historia clínica y obras sociales');
     if (s !== 'kinesiologia') filas.push('Clases, pases y abonos');
     filas.push('Permisos por sede y marca propia');
-    if (this.conIa()) filas.push('Asistente de IA y dictado por voz');
+    if (this.ia() === 'integrada') filas.push('Asistente de IA y dictado por voz');
+    if (this.ia() === 'propia') filas.push('Asistente de IA y dictado, con tu key');
     return filas;
   });
 
   protected readonly planes = computed(() => {
     const precios = this.precios();
     const servicios = this.servicios();
-    const ia = this.conIa() ? 'si' : 'no';
+    const ia = this.ia();
     const meses = this.meses();
     return PLANES.map((plan) => {
       const c = cotizar(precios, plan.codigo, servicios, ia, meses);
@@ -608,7 +633,7 @@ export class LandingPage {
     this.meses.set(meses);
   }
 
-  protected alternarIa(): void {
-    this.conIa.update((con) => !con);
+  protected elegirIa(ia: ConIa): void {
+    this.ia.set(ia);
   }
 }

@@ -24,6 +24,7 @@ import {
   TOPES_EN_UNA_LINEA,
   recomendarPlan,
 } from '../../models/armador-de-plan';
+import { leerNivelDeIa } from '../../models/compra-directa';
 import { EleccionDelArmador } from '../../models/eleccion-del-armador';
 import { cotizar, formatearDolares } from '../../models/precios-del-armador';
 
@@ -48,7 +49,12 @@ const OPCIONES_DE_SERVICIOS: readonly Opcion<ServiciosElegidos>[] = [
 
 const OPCIONES_DE_IA: readonly Opcion<ConIa>[] = [
   { valor: 'no', nombre: 'Sin IA' },
-  { valor: 'si', nombre: 'Con IA' },
+  {
+    valor: 'propia',
+    nombre: 'Tu key',
+    detalle: 'Con la API key de tu proveedor; el consumo lo pagás vos.',
+  },
+  { valor: 'integrada', nombre: 'Integrada', detalle: 'La IA de AKINE, sin configurar nada.' },
 ];
 
 const es = <T extends string>(valor: string | null, opciones: readonly Opcion<T>[]): valor is T =>
@@ -56,7 +62,7 @@ const es = <T extends string>(valor: string | null, opciones: readonly Opcion<T>
 
 /**
  * Pedir la prueba gratis, en `/prueba`. La tarjeta de la izquierda arma el plan —cuántas sedes,
- * qué servicios y si suma IA— y el formulario de la derecha pide sólo los datos de la persona y
+ * qué servicios y qué IA— y el formulario de la derecha pide sólo los datos de la persona y
  * del centro: toda la página entra en una pantalla. Lo elegido llega de la portada en la dirección
  * (`?sedes=…&servicios=…&ia=…`), se puede cambiar acá y la dirección lo refleja; sin nada en la
  * dirección arranca con una sede, kinesiología y sin IA.
@@ -115,10 +121,10 @@ export class Prueba {
     const parametros = inject(ActivatedRoute).snapshot.queryParamMap;
     const sedes = parametros.get('sedes');
     const servicios = parametros.get('servicios');
-    const ia = parametros.get('ia');
+    const ia = leerNivelDeIa(parametros.get('ia'));
     if (es(sedes, OPCIONES_DE_SEDES)) this.eleccion.sedes.set(sedes);
     if (es(servicios, OPCIONES_DE_SERVICIOS)) this.eleccion.servicios.set(servicios);
-    if (es(ia, OPCIONES_DE_IA)) this.eleccion.ia.set(ia);
+    if (ia !== null) this.eleccion.ia.set(ia);
 
     inject(PagosService)
       // Un 503 no levanta el aviso global: la tarjeta se ve sin el precio y listo.

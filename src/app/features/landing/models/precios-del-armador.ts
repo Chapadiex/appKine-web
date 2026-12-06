@@ -16,6 +16,15 @@ const COMBINACION_EN_EL_BACKEND: Record<ServiciosElegidos, string> = {
   ambos: 'AMBOS',
 };
 
+/**
+ * Código del adicional en `/public/precios` por nivel de IA. `IA_PROPIA` (contrato 0.218.0) todavía
+ * no está en el enum `Adicional` del cliente generado: se compara como texto.
+ */
+export const CODIGO_DE_LA_IA: Record<Exclude<ConIa, 'no'>, string> = {
+  propia: 'IA_PROPIA',
+  integrada: 'IA',
+};
+
 export interface CotizacionDelArmador {
   /** Plan según la combinación de servicios + IA, en US$ por mes, con IVA. */
   readonly mensual: number;
@@ -50,7 +59,7 @@ function enPesos(centavosUsd: number, arsPorUsd: number): number {
 }
 
 /**
- * Misma fórmula que el backend (`cotizar`): mensual US$ = precio(PLAN, plan, combinación) + IA,
+ * Misma fórmula que el backend (`cotizar`): mensual US$ = precio(PLAN, plan, combinación) + IA o IA_PROPIA,
  * total US$ = mensual × meses × (1 − descuento) con el escalón de mayor `mesesDesde` que no supere
  * los meses, y pesos = total US$ × tipo de cambio. Devuelve `null` si faltan los precios: el armador
  * se ve sin montos.
@@ -72,12 +81,12 @@ export function cotizar(
     return null;
   }
   let mensual = delPlan;
-  if (ia === 'si') {
-    const delIa = lista.find((p) => String(p.concepto) === 'ADICIONAL' && p.codigo === 'IA');
-    if (delIa?.montoMensual === undefined || delIa.montoMensual === null) {
+  if (ia !== 'no') {
+    const delIa = montoDelAdicional(lista, CODIGO_DE_LA_IA[ia]);
+    if (delIa === null) {
       return null;
     }
-    mensual += Number(delIa.montoMensual);
+    mensual += delIa;
   }
 
   let mesesDelEscalon = -1;
@@ -117,6 +126,16 @@ function montoDelPlan(
     : Number(precio.montoMensual);
 }
 
+function montoDelAdicional(
+  lista: NonNullable<PreciosVigentesResponse['precios']>,
+  codigo: string,
+): number | null {
+  const precio = lista.find((p) => String(p.concepto) === 'ADICIONAL' && p.codigo === codigo);
+  return precio?.montoMensual === undefined || precio.montoMensual === null
+    ? null
+    : Number(precio.montoMensual);
+}
+
 export interface FilaDeLaMatriz {
   readonly etiqueta: string;
   /** Un monto por plan, en el orden Inicial / Consultorio / Centro; `null` si no está cargado. */
@@ -133,8 +152,10 @@ export const PLANES_DE_LA_MATRIZ: readonly CodigoDePlan[] = ['base', 'crecimient
 
 export interface MatrizDePrecios {
   readonly filas: readonly FilaDeLaMatriz[];
-  /** Adicional de la IA en US$ por mes, o `null` si no está cargado. */
+  /** Adicional de la IA integrada en US$ por mes, o `null` si no está cargado. */
   readonly ia: number | null;
+  /** Adicional de la IA con la key del centro en US$ por mes, o `null` si no está cargado. */
+  readonly iaPropia: number | null;
 }
 
 /** La matriz que se muestra en la landing; `null` si no hay ningún precio de plan cargado. */
@@ -149,10 +170,10 @@ export function matrizDePrecios(precios: PreciosVigentesResponse | null): Matriz
   if (filas.every((f) => f.montos.every((m) => m === null))) {
     return null;
   }
-  const ia = lista.find((p) => String(p.concepto) === 'ADICIONAL' && p.codigo === 'IA');
   return {
     filas,
-    ia: ia?.montoMensual === undefined || ia.montoMensual === null ? null : Number(ia.montoMensual),
+    ia: montoDelAdicional(lista, CODIGO_DE_LA_IA.integrada),
+    iaPropia: montoDelAdicional(lista, CODIGO_DE_LA_IA.propia),
   };
 }
 
