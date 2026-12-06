@@ -15,6 +15,10 @@ import { TurnoPrevioRequest } from './turno-previo-request';
  */
 export interface ConsultaAsistenteRequest { 
     /**
+     * Id que el cliente elige para seguir el progreso de esta consulta con `getProgresoDeConsultaAsistente` mientras espera la respuesta. Opcional
+     */
+    consultaId?: string;
+    /**
      * Turnos previos, del mas viejo al mas nuevo; el servidor usa los ultimos tres
      */
     historial?: Array<TurnoPrevioRequest>;

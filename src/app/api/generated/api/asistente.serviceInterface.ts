@@ -14,6 +14,7 @@ import { Observable }                                        from 'rxjs';
 import { ConfirmarAccion } from '../model/models';
 import { ConsultaAsistenteRequest } from '../model/models';
 import { ProblemDetail } from '../model/models';
+import { ProgresoDeConsultaResponse } from '../model/models';
 import { RespuestaAsistenteResponse } from '../model/models';
 import { ResultadoDeAccion } from '../model/models';
 
@@ -37,6 +38,11 @@ export interface DescartarAccionDelAsistenteRequestParams {
     accionId: number;
 }
 
+export interface GetProgresoDeConsultaAsistenteRequestParams {
+    consultorioId: number;
+    consultaId: string;
+}
+
 
 export interface AsistenteServiceInterface {
     defaultHeaders: HttpHeaders;
@@ -52,7 +58,7 @@ export interface AsistenteServiceInterface {
 
     /**
      * Preguntarle al asistente de datos
-     * Responde una pregunta sobre los datos de la sede: turnos y asistencia, sesiones, pacientes, coberturas, practicas y precios, deudas y cobros, clases, reportes y como se usa AKINE. Requiere &#x60;asistente:use&#x60; y el interruptor &#x60;akine.asistente.enabled&#x60;.  Un modelo de lenguaje responde como **agente**: pide herramientas de solo lectura, cada una ejecutada con los permisos del usuario, y redacta el texto con sus resultados. Los resultados de las herramientas viajan al proveedor del modelo. &#x60;herramientas&#x60; lista las que llamo, con su entrada. Lo que el usuario no puede ver vuelve como &#x60;sin_permiso&#x60; al modelo; si todo fue rechazado, &#x60;resultado&#x60; es SIN_PERMISO, con 200.  Si el modelo necesita saber de que persona se habla, &#x60;resultado&#x60; es ACLARACION y &#x60;opciones&#x60; trae hasta cinco: el cliente reenvia la misma pregunta con el &#x60;personaId&#x60; elegido. El servidor no guarda la conversacion: &#x60;historial&#x60; lleva cada pregunta anterior con el texto que se respondio y los ids de las personas nombradas; &#x60;interpretacion&#x60; esta deprecada y se ignora.  Con &#x60;akine.asistente.acciones.enabled&#x60; y &#x60;asistente:acciones&#x60;, una frase que cuenta o pide algo (\&quot;vinieron todos menos Maria\&quot;, \&quot;Juan pago 15.000 en efectivo\&quot;) no se responde: &#x60;resultado&#x60; es PROPUESTA y &#x60;accion&#x60; trae una tarjeta para revisar. **Nada se graba** hasta &#x60;confirmarAccionDelAsistente&#x60;.
+     * Responde una pregunta sobre los datos de la sede: turnos y asistencia, sesiones, pacientes, coberturas, practicas y precios, deudas y cobros, clases, reportes y como se usa AKINE. Requiere &#x60;asistente:use&#x60; y el interruptor &#x60;akine.asistente.enabled&#x60;.  Un modelo de lenguaje responde como **agente**: pide herramientas de solo lectura, cada una ejecutada con los permisos del usuario, y redacta el texto con sus resultados. Los resultados de las herramientas viajan al proveedor del modelo. &#x60;herramientas&#x60; lista las que llamo, con su entrada. Lo que el usuario no puede ver vuelve como &#x60;sin_permiso&#x60; al modelo; si todo fue rechazado, &#x60;resultado&#x60; es SIN_PERMISO, con 200.  Si el modelo necesita saber de que persona se habla, &#x60;resultado&#x60; es ACLARACION y &#x60;opciones&#x60; trae hasta cinco: el cliente reenvia la misma pregunta con el &#x60;personaId&#x60; elegido. El servidor no guarda la conversacion: &#x60;historial&#x60; lleva cada pregunta anterior con el texto que se respondio y los ids de las personas nombradas; &#x60;interpretacion&#x60; esta deprecada y se ignora.  Con &#x60;akine.asistente.acciones.enabled&#x60; y &#x60;asistente:acciones&#x60;, una frase que cuenta o pide algo (\&quot;vinieron todos menos Maria\&quot;, \&quot;Juan pago 15.000 en efectivo\&quot;) no se responde: &#x60;resultado&#x60; es PROPUESTA y &#x60;accion&#x60; trae una tarjeta para revisar. **Nada se graba** hasta &#x60;confirmarAccionDelAsistente&#x60;.  Con &#x60;consultaId&#x60;, lo que el asistente va haciendo se puede seguir con &#x60;getProgresoDeConsultaAsistente&#x60; mientras se espera la respuesta.
      * @endpoint post /api/v1/consultorios/{consultorioId}/asistente/consultas
 * @param requestParameters
      */
@@ -65,5 +71,13 @@ export interface AsistenteServiceInterface {
 * @param requestParameters
      */
     descartarAccionDelAsistente(requestParameters: DescartarAccionDelAsistenteRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
+     * Ver qué está haciendo el asistente
+     * Los pasos de una consulta en curso, para mostrarlos mientras se espera la respuesta: \&quot;Buscando a Juan Pérez entre las personas de la sede\&quot;, \&quot;Revisando la agenda\&quot;, \&quot;Controlando que cada dato coincida con lo registrado\&quot;. Cada paso se avisa cuando ocurre.  Solo ve los pasos la cuenta que hizo la consulta, en la misma sede. Una consulta que no existe, que todavia no empezo o que es de otra cuenta vuelve sin pasos, con 200. Se conservan unos minutos y solo en la instancia que respondio.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/asistente/consultas/{consultaId}/progreso
+* @param requestParameters
+     */
+    getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, extraHttpRequestParams?: any): Observable<ProgresoDeConsultaResponse>;
 
 }

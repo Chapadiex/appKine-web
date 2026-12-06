@@ -29,6 +29,7 @@ import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/i
 import { formatearInstante } from '../../../../shared/utils/instantes';
 import { rutaDePantalla } from '../../../../shared/utils/ruta-de-pantalla';
 import { traducirErrorAsistente } from '../../models/asistente-errors';
+import { nuevoIdDeConsulta } from '../../models/espera-del-asistente';
 import { TurnoPrevioRequest } from '../../../../api/generated/model/turno-previo-request';
 import {
   idDePersonaEnRuta,
@@ -36,6 +37,7 @@ import {
   personasEnlazadas,
 } from '../../models/texto-del-agente';
 import { AsistenteApi } from '../../services/asistente-api';
+import { EsperaDelAsistente } from '../espera-del-asistente/espera-del-asistente';
 import { TextoDelAgente } from '../texto-del-agente/texto-del-agente';
 import { Dictado } from '../../../../shared/dictado/dictado.directive';
 import { TarjetaDeAccion } from '../tarjeta-de-accion/tarjeta-de-accion';
@@ -187,6 +189,8 @@ export interface MensajeDelAsistente {
   readonly tabla?: TablaDeDatos;
   /** Las herramientas que llamó el agente, para "Ver cómo lo resolví". */
   readonly pasos?: readonly PasoDelAgente[];
+  /** La consulta en curso, para seguir su progreso mientras se espera. */
+  readonly espera?: { consultorioId: number; consultaId: string };
 }
 
 /**
@@ -198,6 +202,7 @@ export interface MensajeDelAsistente {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Dictado,
+    EsperaDelAsistente,
     EstadoVacio,
     Icono,
     MarkdownSeguro,
@@ -355,21 +360,43 @@ export class CharlaDelAsistente {
     this.texto.set('');
   }
 
+  /** La persona dejó de esperar: se corta la consulta y queda el aviso, sin respuesta ni historial. */
+  protected dejarDeEsperar(): void {
+    if (!this.enCurso()) {
+      return;
+    }
+    this.abortar();
+    this.cambiarUltimo((m) => ({
+      ...m,
+      estado: 'listo',
+      texto: 'Dejé de esperar la respuesta. Podés volver a preguntar cuando quieras.',
+      espera: undefined,
+    }));
+    this.anuncio.set('Consulta cancelada');
+  }
+
   private preguntar(pregunta: string, visible: string, personaId?: number): void {
     const sede = this.tenantContext.consultorioId();
     if (sede === null) {
       return;
     }
+    const consultaId = nuevoIdDeConsulta();
     const historial = this.historial();
     this.mensajes.update((ms) => [
       ...ms,
       { rol: 'usuario', texto: visible, estado: 'listo' },
-      { rol: 'asistente', texto: '', estado: 'esperando', pregunta },
+      {
+        rol: 'asistente',
+        texto: '',
+        estado: 'esperando',
+        pregunta,
+        espera: { consultorioId: sede, consultaId },
+      },
     ]);
-    this.anuncio.set('Buscando…');
+    this.anuncio.set('Trabajando en tu consulta');
     this.abortar();
     this.suscripcion = this.api
-      .consultar(sede, pregunta, historial, personaId, rutaDePantalla(this.router.url))
+      .consultar(sede, pregunta, historial, personaId, rutaDePantalla(this.router.url), consultaId)
       .subscribe({
         next: (respuesta) => {
           const tabla =
