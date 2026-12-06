@@ -1669,12 +1669,9 @@ p,
  * ancho; las columnas secundarias vuelven, porque en la tarjeta si entran.
  */
 @media (max-width: 39.99rem) {
+  /* Cada celda ya lleva su rotulo; un encabezado recortado igual ocuparia lugar fuera de la pantalla. */
   .tabla--apilable thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    display: none;
   }
 
   .tabla--apilable,
