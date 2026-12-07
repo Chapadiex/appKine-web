@@ -19,6 +19,14 @@
           <th scope="row">− {{ cobertura() || 'Obra social o prepaga' }}</th>
           <td>− {{ textoCobertura() }}</td>
         </tr>
+      } @else if (textoTotal() && !esCoseguro()) {
+        <tr>
+          <th scope="row">
+            − Particular
+            <span class="flujo__secundario">Sin obra social ni prepaga</span>
+          </th>
+          <td>{{ textoCero() }}</td>
+        </tr>
       }
       <tr class="cuenta-del-turno__resultado">
         <th scope="row">{{ esCoseguro() ? '= Coseguro' : '= Total a pagar' }}</th>

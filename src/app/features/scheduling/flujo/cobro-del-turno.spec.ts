@@ -140,6 +140,24 @@ describe('CobroDelTurno', () => {
     expect(texto(fixture)).toContain('OSDE 210 cubre esta prestación completa.');
   });
 
+  it('particular: la cuenta dice Particular en $ 0 y el total es el costo', () => {
+    const fixture = montar(
+      turno({
+        prepago: {
+          estado: 'NO_EXIGIDO',
+          concepto: 'PARTICULAR',
+          importeSugerido: 24000,
+          importeTotal: 24000,
+          moneda: 'ARS',
+          obligatorio: false,
+        },
+      }),
+      '',
+    );
+    expect(texto(fixture)).toMatch(/− Particular\s*Sin obra social ni prepaga\s*\$\s0/);
+    expect(texto(fixture)).toMatch(/= Total a pagar\s*\$\s24\.000/);
+  });
+
   it('con la caja cerrada lo dice y lleva a la caja', () => {
     const fixture = montar(turno());
     boton(fixture, 'Registrar cobro').click();
