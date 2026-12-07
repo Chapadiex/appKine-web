@@ -171,7 +171,7 @@ describe('CajaPage', () => {
     const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
       'a[href="/movimientos"]',
     );
-    expect(enlace?.textContent).toContain('Registrar en Movimientos');
+    expect(enlace?.getAttribute('aria-label')).toBe('Registrar en Movimientos');
   });
 
   it('revertir exige motivo y lo manda', async () => {
