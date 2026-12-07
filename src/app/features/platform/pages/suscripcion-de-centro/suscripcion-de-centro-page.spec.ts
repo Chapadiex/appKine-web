@@ -354,6 +354,15 @@ describe('SuscripcionDeCentroPage', () => {
     ).toBe('ACTIVA');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('CE');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA, ver consumo');
+    const botonIa = fixture.nativeElement.querySelector(
+      'tbody tr:nth-child(2) .marca-ia--boton',
+    ) as HTMLButtonElement;
+    botonIa.click();
+    await estabilizar(fixture);
+    expect(fixture.nativeElement.querySelector('.fila-consumo')).not.toBeNull();
+    botonIa.click();
+    await estabilizar(fixture);
+    expect(fixture.nativeElement.querySelector('.fila-consumo')).toBeNull();
 
     escribir(fixture, '  norte ');
     enviar(fixture, 0);

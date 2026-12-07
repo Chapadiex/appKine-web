@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { PlataformaService } from '../../../../api/generated';
@@ -12,7 +12,13 @@ const ORG = {
   timezone: 'America/Argentina/Cordoba',
   version: 3,
 };
-const SEDE = { id: 11, name: 'Sede Centro', timezone: 'America/Argentina/Cordoba', version: 1 };
+const SEDE = {
+  id: 11,
+  name: 'Sede Centro',
+  timezone: 'America/Argentina/Cordoba',
+  version: 1,
+  active: true,
+};
 const INVITACION = { id: 21, email: 'admin@ejemplo.test', expiresAt: '2026-12-20T12:00:00Z' };
 
 function crear(parte: 'datos' | 'administradores' | 'sedes') {
@@ -100,5 +106,76 @@ describe('DatosDeCentro (pestañas del panel de plataforma)', () => {
       expect.objectContaining({ orgId: 7, consultorioId: 11 }),
     );
     expect(c.etiquetaDeZona('America/Argentina/Cordoba')).toBeTruthy();
+  });
+  it('maneja invitaciones y sedes desde los botones de la plantilla', () => {
+    const admins = crear('administradores');
+    const raiz = admins.fixture.nativeElement as HTMLElement;
+    const pulsar = (texto: string) => {
+      [...raiz.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto)!.click();
+      admins.fixture.detectChanges();
+    };
+    const enviar = (selector: string) => {
+      raiz.querySelector(selector)!.dispatchEvent(new Event('submit'));
+      admins.fixture.detectChanges();
+    };
+
+    pulsar('Reenviar');
+    expect(admins.plataforma.reenviarInvitacionDeAdministradorEnPlataforma).toHaveBeenCalled();
+
+    pulsar('Cambiar correo');
+    pulsar('Volver');
+    pulsar('Cambiar correo');
+    admins.c.correoCorregido.setValue('otro@ejemplo.test');
+    enviar('.lista__edicion');
+    expect(
+      admins.plataforma.cambiarCorreoDeInvitacionDeAdministradorEnPlataforma,
+    ).toHaveBeenCalled();
+
+    pulsar('Cancelar');
+    pulsar('Volver');
+    pulsar('Cancelar');
+    admins.c.motivoDeCancelacion.setValue('Se equivocaron de correo');
+    enviar('.lista__edicion');
+    expect(admins.plataforma.cancelarInvitacionDeAdministradorEnPlataforma).toHaveBeenCalled();
+
+    admins.c.correoNuevo.setValue('nuevo@ejemplo.test');
+    enviar('form.invitar');
+    expect(admins.plataforma.invitarAdministradorEnPlataforma).toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const sedes = crear('sedes');
+    const raizSedes = sedes.fixture.nativeElement as HTMLElement;
+    const pulsarEnSedes = (texto: string) => {
+      [...raizSedes.querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === texto)!
+        .click();
+      sedes.fixture.detectChanges();
+    };
+    pulsarEnSedes('Editar');
+    pulsarEnSedes('Volver');
+    pulsarEnSedes('Editar');
+    sedes.c.formSede.controls.name.setValue('Sede Norte');
+    raizSedes.querySelector('.lista__edicion')!.dispatchEvent(new Event('submit'));
+    expect(sedes.plataforma.editarSedeDeCentroEnPlataforma).toHaveBeenCalled();
+  });
+
+  it('guarda los datos desde el formulario y reintenta si la lectura falla', () => {
+    const { fixture, plataforma, c } = crear('datos');
+    const raiz = fixture.nativeElement as HTMLElement;
+    c.formDatos.controls.name.setValue('Centro Dos');
+    c.formDatos.markAsDirty();
+    raiz.querySelector('form.datos__form')!.dispatchEvent(new Event('submit'));
+    expect(plataforma.editarDatosDeCentroEnPlataforma).toHaveBeenCalled();
+
+    plataforma.getDatosDeCentroEnPlataforma.mockReturnValue(throwError(() => new Error('caída')));
+    c.leer();
+    fixture.detectChanges();
+    const reintentar = [...raiz.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Reintentar',
+    );
+    expect(reintentar).toBeTruthy();
+    plataforma.getDatosDeCentroEnPlataforma.mockReturnValue(of(ORG));
+    reintentar!.click();
+    expect(plataforma.getDatosDeCentroEnPlataforma).toHaveBeenCalledTimes(3);
   });
 });

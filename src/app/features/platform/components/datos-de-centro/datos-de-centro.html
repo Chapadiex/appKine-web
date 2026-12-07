@@ -124,7 +124,10 @@
               </button>
             </span>
             @if (corrigiendo() === invitacion.id) {
-              <form class="lista__edicion" (ngSubmit)="corregirCorreo(invitacion)">
+              <form
+                class="lista__edicion"
+                (submit)="$event.preventDefault(); corregirCorreo(invitacion)"
+              >
                 <div class="campo">
                   <label [for]="'correo-' + invitacion.id">Correo correcto</label>
                   <input
@@ -144,7 +147,7 @@
               </form>
             }
             @if (cancelando() === invitacion.id) {
-              <form class="lista__edicion" (ngSubmit)="cancelar(invitacion)">
+              <form class="lista__edicion" (submit)="$event.preventDefault(); cancelar(invitacion)">
                 <div class="campo">
                   <label [for]="'motivo-' + invitacion.id">Motivo de la cancelación</label>
                   <input [id]="'motivo-' + invitacion.id" [formControl]="motivoDeCancelacion" />
@@ -167,7 +170,7 @@
           </li>
         }
       </ul>
-      <form class="invitar" (ngSubmit)="invitar()">
+      <form class="invitar" (submit)="$event.preventDefault(); invitar()">
         <div class="campo">
           <label for="admin-nuevo">Agregar administrador</label>
           <input
