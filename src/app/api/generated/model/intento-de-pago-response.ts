@@ -87,7 +87,8 @@ export interface IntentoDePagoResponse {
     totalUsd?: number;
 }
 export enum IntentoDePagoResponseAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum IntentoDePagoResponseEstadoEnum {
     CREADO = 'CREADO',

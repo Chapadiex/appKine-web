@@ -39,7 +39,11 @@ import { TerminosDelAlta } from '../../../../shared/components/terminos-del-alta
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { crearEsperaPorLimite } from '../../../../shared/utils/espera-por-limite';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
-import { EleccionDelArmador, SEDES_DEL_PEDIDO } from '../../models/eleccion-del-armador';
+import {
+  EleccionDelArmador,
+  NIVEL_IA_DEL_PEDIDO,
+  SEDES_DEL_PEDIDO,
+} from '../../models/eleccion-del-armador';
 
 /** Los campos que el backend puede marcar en un 400, en el orden en que se enfoca el primero. */
 const CAMPOS = [
@@ -169,7 +173,7 @@ export class PedidoDePrueba {
       effect(() => {
         const sedes = SEDES_DEL_PEDIDO[eleccion.sedes()];
         const servicios = eleccion.servicios();
-        const ia = eleccion.ia() === 'si';
+        const ia = eleccion.ia() !== 'no';
         untracked(() => this.precargar(sedes, servicios, ia));
       });
     }
@@ -314,6 +318,8 @@ export class PedidoDePrueba {
   private armarCuerpo(): SolicitudDePruebaRequest {
     const v = this.formulario.getRawValue();
     const opcional = (texto: string): string | undefined => texto.trim() || undefined;
+    // Con el armador manda el nivel elegido ahí; sin él, la casilla pide la IA integrada.
+    const nivelIa = NIVEL_IA_DEL_PEDIDO[this.eleccion?.ia() ?? (v.interesaIa ? 'integrada' : 'no')];
     return {
       nombre: v.nombre.trim(),
       apellido: v.apellido.trim(),
@@ -324,10 +330,11 @@ export class PedidoDePrueba {
       kinesiologia: v.servicios.kinesiologia,
       actividades: v.servicios.actividades,
       sedes: v.sedes as SolicitudDePruebaRequestSedesEnum,
-      interesaIa: v.interesaIa,
+      interesaIa: nivelIa !== 'NINGUNA',
       comentario: opcional(v.comentario),
       sitioWeb: v.sitioWeb,
       ...this.terminos.campos(),
+      nivelIa,
     };
   }
 

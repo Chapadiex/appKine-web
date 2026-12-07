@@ -23,6 +23,7 @@ const PRECIOS = {
     { concepto: 'PLAN', codigo: 'RED', servicios: 'KINESIOLOGIA', montoMensual: 100 },
     { concepto: 'PLAN', codigo: 'RED', servicios: 'AMBOS', montoMensual: 120 },
     { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 15 },
+    { concepto: 'ADICIONAL', codigo: 'IA_PROPIA', montoMensual: 5 },
   ],
   escalones: [
     { mesesDesde: 3, porcentaje: 5 },
@@ -106,10 +107,16 @@ describe('LandingPage', () => {
     expect(precioDe(raiz)).toEqual(['US$ 20', 'US$ 65', 'US$ 120']);
     expect(raiz.querySelector('.plan__incluye')?.textContent).toContain('Clases, pases y abonos');
 
-    raiz.querySelector<HTMLInputElement>('.armador__ia input')!.click();
+    expect(texto(raiz.querySelector('.armador__grupo--ia'))).toContain('Tu key +US$ 5');
+    elegir(raiz, 'lp-ia', 'propia');
+    fixture.detectChanges();
+    expect(precioDe(raiz)).toEqual(['US$ 25', 'US$ 70', 'US$ 125']);
+    expect(raiz.querySelector('#lp-ia-ayuda')?.textContent).toContain('API key de tu proveedor');
+
+    elegir(raiz, 'lp-ia', 'integrada');
     fixture.detectChanges();
     expect(precioDe(raiz)).toEqual(['US$ 35', 'US$ 80', 'US$ 135']);
-    expect(texto(raiz.querySelector('.armador__ia'))).toContain('+US$ 15 por mes');
+    expect(texto(raiz.querySelector('.armador__grupo--ia'))).toContain('Integrada +US$ 15');
     expect(raiz.querySelector('.plan__incluye')?.textContent).toContain('Asistente de IA');
 
     elegir(raiz, 'lp-meses', '12');
@@ -202,7 +209,11 @@ describe('recomendarPlan', () => {
   });
 
   it('dos o tres sedes con los dos servicios e IA: Consultorio con toda la IA', () => {
-    const { plan, incluye } = recomendarPlan({ sedes: 'hasta-tres', servicios: 'ambos', ia: 'si' });
+    const { plan, incluye } = recomendarPlan({
+      sedes: 'hasta-tres',
+      servicios: 'ambos',
+      ia: 'integrada',
+    });
 
     expect(plan.codigo).toBe('crecimiento');
     const ia = incluye.find((g) => g.titulo === 'Adicional de IA');
@@ -213,11 +224,22 @@ describe('recomendarPlan', () => {
     const { plan, incluye } = recomendarPlan({
       sedes: 'mas-de-tres',
       servicios: 'actividades',
-      ia: 'si',
+      ia: 'integrada',
     });
 
     expect(plan.codigo).toBe('red');
     const ia = incluye.find((g) => g.titulo === 'Adicional de IA');
     expect(ia?.items).toEqual(['Asistente de datos', 'Dictado por voz']);
+  });
+
+  it('con la key propia: las mismas funciones y la key del proveedor', () => {
+    const { incluye } = recomendarPlan({ sedes: 'una', servicios: 'actividades', ia: 'propia' });
+
+    const ia = incluye.find((g) => g.titulo === 'IA con tu key');
+    expect(ia?.items).toEqual([
+      'Con la API key de tu proveedor',
+      'Asistente de datos',
+      'Dictado por voz',
+    ]);
   });
 });

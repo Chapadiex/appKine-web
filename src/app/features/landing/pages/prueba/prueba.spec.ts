@@ -66,7 +66,7 @@ describe('Prueba', () => {
     expect(elegidas(raiz)).toEqual([
       'prueba-sedes=hasta-tres',
       'prueba-servicios=ambos',
-      'prueba-ia=si',
+      'prueba-ia=integrada',
     ]);
     expect(texto(raiz.querySelector('.elegir__nota'))).toContain('Plan Consultorio');
     // El número grande es lo que se paga por mes al terminar: 65 del plan con los dos servicios + 15 de la IA.
@@ -97,7 +97,7 @@ describe('Prueba', () => {
       .querySelector<HTMLInputElement>('input[name="prueba-sedes"][value="mas-de-tres"]')!
       .click();
     raiz.querySelector<HTMLInputElement>('input[name="prueba-servicios"][value="ambos"]')!.click();
-    raiz.querySelector<HTMLInputElement>('input[name="prueba-ia"][value="si"]')!.click();
+    raiz.querySelector<HTMLInputElement>('input[name="prueba-ia"][value="propia"]')!.click();
     harness.detectChanges();
     await harness.fixture.whenStable();
 
@@ -105,7 +105,7 @@ describe('Prueba', () => {
     const url = TestBed.inject(Router).url;
     expect(url).toContain('sedes=mas-de-tres');
     expect(url).toContain('servicios=ambos');
-    expect(url).toContain('ia=si');
+    expect(url).toContain('ia=propia');
   });
 
   it('sin precios no promete un monto para después', async () => {

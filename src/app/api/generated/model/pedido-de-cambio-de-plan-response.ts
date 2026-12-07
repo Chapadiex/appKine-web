@@ -61,10 +61,12 @@ export interface PedidoDeCambioDePlanResponse {
     version?: number;
 }
 export enum PedidoDeCambioDePlanResponseAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum PedidoDeCambioDePlanResponseAdicionalesAnterioresEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum PedidoDeCambioDePlanResponseEstadoEnum {
     PENDIENTE = 'PENDIENTE',

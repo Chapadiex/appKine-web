@@ -49,6 +49,7 @@ import {
 } from '../../models/armador-de-plan';
 import {
   SeleccionDeCompra,
+  adicionalesDeLaIa,
   almacenDeLaCompra,
   leerSeleccion,
   recordarSeleccion,
@@ -132,6 +133,13 @@ const zonaDeLaProvincia = (provincia: string): string =>
   PROVINCIAS.find((p) => p.valor === provincia)?.zona ?? 'America/Argentina/Cordoba';
 
 /** Una opción de los grupos del resumen: valor, nombre y un dato chico (precio o descuento). */
+const AYUDA_DE_IA: Record<ConIa, string | null> = {
+  no: null,
+  propia:
+    'Usás la API key de tu proveedor (Anthropic u OpenAI compatible); el consumo lo pagás vos.',
+  integrada: 'Usás la IA de AKINE, sin configurar nada.',
+};
+
 interface OpcionDeCompra<T extends string> {
   readonly valor: T;
   readonly nombre: string;
@@ -205,22 +213,28 @@ export class Comprar {
     });
   });
 
-  /** Sin IA o con IA, con lo que suma por mes. */
+  /** Sin IA, con la key del centro o integrada, con lo que suma cada una por mes. */
   protected readonly opcionesDeIa = computed((): readonly OpcionDeCompra<ConIa>[] => {
     const precios = this.precios();
     const s = this.seleccion();
     const sin = precios ? cotizar(precios, s.plan, s.servicios, 'no', 1) : null;
-    const con = precios ? cotizar(precios, s.plan, s.servicios, 'si', 1) : null;
-    const suma = sin && con && con.mensual > sin.mensual ? con.mensual - sin.mensual : null;
+    const suma = (ia: ConIa): string | undefined => {
+      const con = precios ? cotizar(precios, s.plan, s.servicios, ia, 1) : null;
+      return sin && con && con.mensual > sin.mensual
+        ? `+${formatearDolares(con.mensual - sin.mensual)}/mes`
+        : undefined;
+    };
     return [
       { valor: 'no', nombre: 'Sin IA' },
-      {
-        valor: 'si',
-        nombre: 'Con IA',
-        detalle: suma !== null ? `+${formatearDolares(suma)}/mes` : undefined,
-      },
+      { valor: 'propia', nombre: 'Tu key', detalle: suma('propia') },
+      { valor: 'integrada', nombre: 'Integrada', detalle: suma('integrada') },
     ];
   });
+
+  /** Qué significa un nivel de IA: en el globo de la opción y para el lector de pantalla. */
+  protected ayudaDeIa(ia: ConIa): string | null {
+    return AYUDA_DE_IA[ia];
+  }
 
   /** Los meses con el descuento que corresponde a cada uno. */
   protected readonly opcionesDeMeses = computed((): readonly OpcionDeCompra<string>[] => {
@@ -408,7 +422,7 @@ export class Comprar {
       servicios.push(CompraDirectaRequestServiciosEnum.KINESIOLOGIA);
     if (s.servicios !== 'kinesiologia')
       servicios.push(CompraDirectaRequestServiciosEnum.ACTIVIDADES);
-    const adicionales = s.ia === 'si' ? [CompraDirectaRequestAdicionalesEnum.IA] : [];
+    const adicionales = adicionalesDeLaIa(s.ia) as CompraDirectaRequestAdicionalesEnum[];
     return {
       planCode: CODIGO_EN_EL_BACKEND[s.plan],
       servicios,

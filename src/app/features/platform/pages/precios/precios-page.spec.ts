@@ -44,6 +44,7 @@ const VIGENTES = {
       })),
     ),
     { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 15, vigenteDesde: DESDE },
+    { concepto: 'ADICIONAL', codigo: 'IA_PROPIA', montoMensual: 5, vigenteDesde: DESDE },
   ],
   escalones: [{ mesesDesde: 3, porcentaje: 5, vigenteDesde: DESDE }],
 };
@@ -143,6 +144,11 @@ describe('PreciosPage', () => {
       concepto: 'ADICIONAL',
       codigo: 'IA',
       montoMensual: 15,
+    });
+    expect(cuerpo.precios).toContainEqual({
+      concepto: 'ADICIONAL',
+      codigo: 'IA_PROPIA',
+      montoMensual: 5,
     });
     expect(cuerpo.escalones).toEqual([
       { mesesDesde: 3, porcentaje: 5 },
@@ -373,7 +379,7 @@ describe('PreciosPage', () => {
     const pagina = fixture.componentInstance as unknown as Pagina;
 
     expect(pagina['resumenDe'](VIGENTES)).toBe(
-      'Planes de US$ 10 a US$ 120 · IA +US$ 15 · 1 descuento',
+      'Planes de US$ 10 a US$ 120 · IA +US$ 15 · IA con su key +US$ 5 · 1 descuento',
     );
     expect(pagina['resumenDe'](sinDescuentos)).toContain('sin descuentos');
     expect(pagina['resumenDe'](vacia)).toBe('2 descuentos');

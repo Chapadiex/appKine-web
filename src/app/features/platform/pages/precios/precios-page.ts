@@ -44,8 +44,11 @@ export const FILAS_DE_SERVICIOS: readonly FilaDeServicios[] = [
   { servicios: 'AMBOS', rotulo: 'Ambos servicios' },
 ];
 
-const ROTULO_IA = 'Inteligencia artificial';
+const ROTULO_IA = 'IA integrada';
 const CODIGO_IA = 'IA';
+/** IA con la key del centro (06/12/2026): el centro paga su proveedor; AKINE cobra menos. */
+const ROTULO_IA_PROPIA = 'IA con su key';
+const CODIGO_IA_PROPIA = 'IA_PROPIA';
 
 /** Una columna de la matriz: un plan ofrecido con sus topes para el rótulo chico. */
 interface Columna {
@@ -136,6 +139,7 @@ export class PreciosPage {
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly filasDeServicios = FILAS_DE_SERVICIOS;
   protected readonly rotuloIa = ROTULO_IA;
+  protected readonly rotuloIaPropia = ROTULO_IA_PROPIA;
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   protected readonly editando = signal(false);
@@ -146,6 +150,7 @@ export class PreciosPage {
   /** Montos tipeados por celda (`plan|servicios`) y el de la IA. */
   protected readonly celdas = signal<Readonly<Record<string, string>>>({});
   protected readonly montoIa = signal('');
+  protected readonly montoIaPropia = signal('');
   protected readonly filasDeEscalon = signal<readonly FilaDeEscalon[]>([]);
   protected readonly vigenteDesde = signal('');
 
@@ -251,8 +256,8 @@ export class PreciosPage {
     )?.montoMensual;
   }
 
-  protected montoIaDe(tanda: PreciosVigentesResponse): number | undefined {
-    return tanda.precios?.find((p) => p.concepto === 'ADICIONAL' && p.codigo === CODIGO_IA)
+  protected montoIaDe(tanda: PreciosVigentesResponse, codigo = CODIGO_IA): number | undefined {
+    return tanda.precios?.find((p) => p.concepto === 'ADICIONAL' && p.codigo === codigo)
       ?.montoMensual;
   }
 
@@ -281,6 +286,7 @@ export class PreciosPage {
     }
     this.celdas.set(celdas);
     this.montoIa.set(this.aCampo(this.montoIaDe(listo.vigentes)));
+    this.montoIaPropia.set(this.aCampo(this.montoIaDe(listo.vigentes, CODIGO_IA_PROPIA)));
     this.filasDeEscalon.set(
       (listo.vigentes.escalones ?? []).map((e) => ({
         mesesDesde: String(e.mesesDesde ?? ''),
@@ -316,10 +322,14 @@ export class PreciosPage {
     if (numero !== null) this.cambiarCelda(plan, servicios, DOLARES.format(numero));
   }
 
-  protected formatearIa(): void {
-    const numero = leerImporte(this.montoIa());
-    if (numero !== null) this.montoIa.set(DOLARES.format(numero));
+  protected formatearIa(propia = false): void {
+    const campo = propia ? this.montoIaPropia : this.montoIa;
+    const numero = leerImporte(campo());
+    if (numero !== null) campo.set(DOLARES.format(numero));
   }
+
+  /** El código del adicional de IA con key propia, para la plantilla. */
+  protected readonly codigoIaPropia = CODIGO_IA_PROPIA;
 
   /** Marca la celda inválida sólo después del primer intento de guardar. */
   protected celdaInvalida(plan: string, servicios: Servicios): boolean {
@@ -328,8 +338,9 @@ export class PreciosPage {
     );
   }
 
-  protected iaInvalida(): boolean {
-    return this.intentoDeGuardar() && montoValido(this.montoIa(), MAXIMO_PRECIO) === null;
+  protected iaInvalida(propia = false): boolean {
+    const campo = propia ? this.montoIaPropia : this.montoIa;
+    return this.intentoDeGuardar() && montoValido(campo(), MAXIMO_PRECIO) === null;
   }
 
   // ---- Escalones --------------------------------------------------------------------------
@@ -411,6 +422,13 @@ export class PreciosPage {
       concepto: PrecioACargarConceptoEnum.ADICIONAL,
       codigo: CODIGO_IA,
       montoMensual: ia ?? 0,
+    });
+    const iaPropia = montoValido(this.montoIaPropia(), MAXIMO_PRECIO);
+    if (iaPropia === null) incompletos = true;
+    precios.push({
+      concepto: PrecioACargarConceptoEnum.ADICIONAL,
+      codigo: CODIGO_IA_PROPIA,
+      montoMensual: iaPropia ?? 0,
     });
 
     if (incompletos) {
@@ -574,6 +592,8 @@ export class PreciosPage {
     }
     const ia = this.montoIaDe(tanda);
     if (ia !== undefined) partes.push(`IA +${this.dolares(ia)}`);
+    const iaPropia = this.montoIaDe(tanda, CODIGO_IA_PROPIA);
+    if (iaPropia !== undefined) partes.push(`IA con su key +${this.dolares(iaPropia)}`);
     const escalones = (tanda.escalones ?? []).filter((e) => (e.porcentaje ?? 0) > 0).length;
     partes.push(
       escalones === 0

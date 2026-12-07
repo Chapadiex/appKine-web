@@ -405,8 +405,8 @@
             <div>
               <h3>IA, como adicional</h3>
               <p>
-                Se suma a cualquier servicio y a cualquier plan: asistente de datos, avisos de
-                evolución y dictado por voz.
+                Se suma a cualquier plan, integrada o con la API key de tu proveedor: asistente de
+                datos, avisos de evolución y dictado por voz.
               </p>
             </div>
             <a class="btn btn--secundario" href="/#ia" (click)="irA('ia', $event)">Ver la IA</a>
@@ -472,16 +472,32 @@
             </fieldset>
           }
 
-          <label class="armador__ia">
-            <input type="checkbox" [checked]="conIa()" (change)="alternarIa()" />
-            <span class="armador__interruptor" aria-hidden="true"></span>
-            <span>
-              <b>Sumar IA</b>
-              @if (precioDeLaIa(); as precio) {
-                <small>+{{ precio }} por mes</small>
+          <fieldset class="armador__grupo armador__grupo--ia" aria-describedby="lp-ia-ayuda">
+            <legend>IA</legend>
+            <div class="seg">
+              @for (opcion of opcionesDeIa(); track opcion.valor) {
+                <label class="seg__opcion">
+                  <input
+                    type="radio"
+                    name="lp-ia"
+                    [value]="opcion.valor"
+                    [checked]="ia() === opcion.valor"
+                    (change)="elegirIa(opcion.valor)"
+                  />
+                  <span>
+                    @if (opcion.valor === 'propia') {
+                      <app-icono nombre="llave" />
+                    }
+                    {{ opcion.etiqueta }}
+                    @if (opcion.suma) {
+                      <em>+{{ opcion.suma }}</em>
+                    }
+                  </span>
+                </label>
               }
-            </span>
-          </label>
+            </div>
+            <p class="armador__ayuda" id="lp-ia-ayuda" aria-live="polite">{{ ayudaDeIa() }}</p>
+          </fieldset>
         </div>
 
         <div class="planes" aria-live="polite">

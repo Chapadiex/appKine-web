@@ -43,7 +43,8 @@ export interface UpdateContratacionRequest {
     version: number;
 }
 export enum UpdateContratacionRequestAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum UpdateContratacionRequestServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',

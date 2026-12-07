@@ -20,6 +20,7 @@ const precios = {
     plan('RED', 'KINESIOLOGIA', 100),
     plan('RED', 'AMBOS', 120),
     { concepto: 'ADICIONAL', codigo: 'IA', montoMensual: 15 },
+    { concepto: 'ADICIONAL', codigo: 'IA_PROPIA', montoMensual: 5 },
   ],
   escalones: [
     { mesesDesde: 3, porcentaje: 5 },
@@ -31,14 +32,18 @@ const precios = {
 
 describe('cotizar', () => {
   it('Consultorio, ambos servicios e IA por 12 meses: US$ 80 por mes y US$ 816 en total', () => {
-    const c = cotizar(precios, 'crecimiento', 'ambos', 'si', 12);
+    const c = cotizar(precios, 'crecimiento', 'ambos', 'integrada', 12);
     expect(c?.mensual).toBe(80);
     expect(c?.total).toBe(816);
     expect(c?.porcentajeDescuento).toBe(15);
   });
 
+  it('con la key propia suma el adicional IA_PROPIA: US$ 50 + 5 por mes', () => {
+    expect(cotizar(precios, 'crecimiento', 'kinesiologia', 'propia', 1)?.mensual).toBe(55);
+  });
+
   it('con tipo de cambio 1200 el total son $ 979.200 y el mensual $ 96.000', () => {
-    const c = cotizar(precios, 'crecimiento', 'ambos', 'si', 12);
+    const c = cotizar(precios, 'crecimiento', 'ambos', 'integrada', 12);
     expect(c?.arsPorUsd).toBe(1200);
     expect(c?.totalArs).toBe(979200);
     expect(c?.mensualArs).toBe(96000);
@@ -57,7 +62,7 @@ describe('cotizar', () => {
   });
 
   it('sin precios no hay montos', () => {
-    expect(cotizar(null, 'base', 'ambos', 'si', 3)).toBeNull();
+    expect(cotizar(null, 'base', 'ambos', 'integrada', 3)).toBeNull();
     expect(cotizar({}, 'crecimiento', 'kinesiologia', 'no', 3)).toBeNull();
   });
 
@@ -75,7 +80,8 @@ describe('cotizar', () => {
       ...precios,
       precios: precios.precios!.filter((p) => String(p.concepto) !== 'ADICIONAL'),
     };
-    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'si', 1)).toBeNull();
+    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'integrada', 1)).toBeNull();
+    expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'propia', 1)).toBeNull();
     expect(cotizar(sinIa, 'crecimiento', 'kinesiologia', 'no', 1)?.total).toBe(50);
   });
 });
@@ -115,6 +121,7 @@ describe('matrizDePrecios', () => {
       [20, 65, 120],
     ]);
     expect(m?.ia).toBe(15);
+    expect(m?.iaPropia).toBe(5);
   });
 
   it('sin precios no hay matriz', () => {

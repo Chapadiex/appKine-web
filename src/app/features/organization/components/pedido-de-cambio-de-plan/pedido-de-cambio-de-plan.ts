@@ -91,11 +91,18 @@ export class PedidoDeCambioDePlan {
     { control: 'ia', etiqueta: 'Inteligencia artificial', icono: 'chispa', clave: 'IA' },
   ];
 
+  /** El centro tiene la IA con su propia key (IA_PROPIA): el pedido la conserva en ese nivel. */
+  protected readonly iaPropia = computed(() =>
+    ((this.contratacion.contratacion()?.adicionales ?? []) as readonly string[]).includes(
+      'IA_PROPIA',
+    ),
+  );
+
   /** Lo tiene y lo deja (quita), no lo tiene y lo pide (suma), o queda igual. */
   protected estadoDe(s: TarjetaDeServicio): 'suma' | 'quita' | 'tiene' | 'no' {
     const c = this.contratacion.contratacion();
     const actuales = [...(c?.servicios ?? []), ...(c?.adicionales ?? [])] as readonly string[];
-    const tenia = actuales.includes(s.clave);
+    const tenia = actuales.includes(s.clave) || (s.control === 'ia' && this.iaPropia());
     const marcado = this.valores()[s.control];
     if (marcado) return tenia ? 'tiene' : 'suma';
     return tenia ? 'quita' : 'no';
@@ -138,7 +145,7 @@ export class PedidoDeCambioDePlan {
         lineas.push(`Deja ${NOMBRE_DEL_SERVICIO[clave]}`);
       }
     }
-    const teniaIa = ((c.adicionales ?? []) as readonly string[]).includes('IA');
+    const teniaIa = tieneIa(c.adicionales);
     if (v.ia !== teniaIa) {
       lineas.push(v.ia ? 'Suma la inteligencia artificial' : 'Deja la inteligencia artificial');
     }
@@ -200,7 +207,7 @@ export class PedidoDeCambioDePlan {
       plan: c?.planCode ?? '',
       kinesiologia: servicios.includes('KINESIOLOGIA'),
       actividades: servicios.includes('ACTIVIDADES'),
-      ia: ((c?.adicionales ?? []) as readonly string[]).includes('IA'),
+      ia: tieneIa(c?.adicionales),
       comentario: '',
     });
     this.valores.set(this.formulario.getRawValue());
@@ -228,7 +235,13 @@ export class PedidoDeCambioDePlan {
         pedidoDeCambioDePlanRequest: {
           planCode: v.plan,
           servicios,
-          adicionales: v.ia ? [PedidoDeCambioDePlanRequestAdicionalesEnum.IA] : [],
+          adicionales: v.ia
+            ? [
+                this.iaPropia()
+                  ? PedidoDeCambioDePlanRequestAdicionalesEnum.IA_PROPIA
+                  : PedidoDeCambioDePlanRequestAdicionalesEnum.IA,
+              ]
+            : [],
           comentario: v.comentario.trim() || undefined,
         },
       })
@@ -276,9 +289,12 @@ export class PedidoDeCambioDePlan {
   /** Texto de lo pedido: plan y servicios, para la tarjeta. */
   protected descripcion(p: PedidoDeCambioDePlanResponse): string {
     const servicios = (p.servicios ?? []).map((s) => NOMBRE_DEL_SERVICIO[s] ?? s);
-    const ia = (p.adicionales ?? []).includes(PedidoDeCambioDePlanResponseAdicionalesEnum.IA)
-      ? ['inteligencia artificial']
-      : [];
+    const adicionales = p.adicionales ?? [];
+    const ia = adicionales.includes(PedidoDeCambioDePlanResponseAdicionalesEnum.IA_PROPIA)
+      ? ['inteligencia artificial con su key']
+      : adicionales.includes(PedidoDeCambioDePlanResponseAdicionalesEnum.IA)
+        ? ['inteligencia artificial']
+        : [];
     return `${p.planNombre ?? p.planCode} · ${[...servicios, ...ia].join(', ')}`;
   }
 
@@ -332,4 +348,9 @@ function mensaje(e: unknown): string {
     return e.message;
   }
   return 'No pudimos enviar el pedido.';
+}
+
+/** Tiene IA contratada, integrada o con su propia key. */
+function tieneIa(adicionales: readonly string[] | undefined): boolean {
+  return (adicionales ?? []).some((a) => a === 'IA' || a === 'IA_PROPIA');
 }

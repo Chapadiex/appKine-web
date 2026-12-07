@@ -86,7 +86,9 @@ export function etiquetaDeLinea(
     return combinacion ? `${plan} · ${combinacion}` : plan;
   }
   if (concepto === 'ADICIONAL') {
-    return codigo === 'IA' ? 'Inteligencia artificial' : `Adicional${codigo ? ' · ' + codigo : ''}`;
+    if (codigo === 'IA') return 'Inteligencia artificial';
+    if (codigo === 'IA_PROPIA') return 'Inteligencia artificial con su key';
+    return `Adicional${codigo ? ' · ' + codigo : ''}`;
   }
   return 'Concepto';
 }

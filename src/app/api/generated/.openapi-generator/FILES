@@ -342,6 +342,7 @@ model/contexto-de-proxima-sesion.ts
 model/contratacion-response.ts
 model/convenio-aplicado.ts
 model/convenio-response.ts
+model/correo-de-invitacion-request.ts
 model/cotizacion-response.ts
 model/crear-pago-request.ts
 model/crear-plan-tratamiento-request.ts
@@ -415,6 +416,7 @@ model/disponibilidad-efectiva-response.ts
 model/documento-de-prestacion.ts
 model/duracion-propia-pedida.ts
 model/duracion-propia.ts
+model/edicion-de-sede-desde-plataforma-request.ts
 model/editar-caso-clinico-request.ts
 model/editar-egreso.ts
 model/editar-producto.ts

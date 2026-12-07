@@ -54,6 +54,7 @@ const TRAZOS = {
   contratacion: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   calendario: rectangulo(4, 5, 16, 15, 2) + 'M8 3v4M16 3v4M4 10h16',
   candado: rectangulo(5, 11, 14, 9, 2) + 'M8 11V8a4 4 0 0 1 8 0v3',
+  llave: circulo(8, 15.5, 4) + 'M11 12.5 20 3.5M16.5 7l3 3M14 9.5l2 2',
   horarios: circulo(12, 12, 9) + 'M12 7v5l3 2',
   correo: 'M4 6h16v12H4zM4 7l8 6 8-6',
   salir: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',

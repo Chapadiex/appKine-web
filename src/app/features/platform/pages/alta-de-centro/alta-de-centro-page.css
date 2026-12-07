@@ -343,6 +343,19 @@
   outline-offset: 2px;
 }
 
+/* "Sin IA" como opción del grupo de IA: misma caja que las insignias, en neutro. */
+.alta-sin-ia {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+  white-space: nowrap;
+}
+
 .alta__resumen-eleccion {
   margin: 0 0 var(--esp-4);
   color: var(--color-texto-suave);

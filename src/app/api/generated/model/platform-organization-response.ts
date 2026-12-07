@@ -30,9 +30,13 @@ export interface PlatformOrganizationResponse {
      */
     debitoConProblema?: boolean;
     /**
-     * Tiene el adicional de IA contratado
+     * Tiene IA contratada, integrada o con su propia key
      */
     ia?: boolean;
+    /**
+     * La IA del centro es con su propia key (IA_PROPIA, 06/12/2026); ia tambien es true
+     */
+    iaPropia?: boolean;
     /**
      * Identificador de la organizacion
      */

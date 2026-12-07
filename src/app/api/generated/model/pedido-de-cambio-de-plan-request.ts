@@ -31,7 +31,8 @@ export interface PedidoDeCambioDePlanRequest {
     servicios: Array<PedidoDeCambioDePlanRequestServiciosEnum>;
 }
 export enum PedidoDeCambioDePlanRequestAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum PedidoDeCambioDePlanRequestServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',

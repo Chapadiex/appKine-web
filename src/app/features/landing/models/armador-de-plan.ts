@@ -9,7 +9,11 @@
 
 export type CantidadDeSedes = 'una' | 'hasta-tres' | 'mas-de-tres';
 export type ServiciosElegidos = 'kinesiologia' | 'actividades' | 'ambos';
-export type ConIa = 'si' | 'no';
+/**
+ * Nivel de IA: sin IA, con la API key del proveedor del centro (Anthropic u OpenAI compatible; el
+ * consumo lo paga el centro) o integrada (la IA de AKINE).
+ */
+export type ConIa = 'no' | 'propia' | 'integrada';
 
 export type CodigoDePlan = 'base' | 'crecimiento' | 'red';
 
@@ -142,11 +146,13 @@ export function recomendarPlan(opciones: OpcionesDelArmador): Recomendacion {
   if (conActividades) {
     incluye.push({ titulo: 'Actividades', items: ACTIVIDADES });
   }
-  if (opciones.ia === 'si') {
-    incluye.push({
-      titulo: 'Adicional de IA',
-      items: conKine ? [...IA_PARA_TODOS, ...IA_CLINICA] : IA_PARA_TODOS,
-    });
+  if (opciones.ia !== 'no') {
+    const funciones = conKine ? [...IA_PARA_TODOS, ...IA_CLINICA] : IA_PARA_TODOS;
+    incluye.push(
+      opciones.ia === 'propia'
+        ? { titulo: 'IA con tu key', items: ['Con la API key de tu proveedor', ...funciones] }
+        : { titulo: 'Adicional de IA', items: funciones },
+    );
   }
 
   return { plan, incluye };

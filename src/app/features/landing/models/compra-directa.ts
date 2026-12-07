@@ -29,7 +29,20 @@ export const SELECCION_POR_DEFECTO: SeleccionDeCompra = {
 
 const PLANES: readonly CodigoDePlan[] = ['base', 'crecimiento', 'red'];
 const SERVICIOS: readonly ServiciosElegidos[] = ['kinesiologia', 'actividades', 'ambos'];
-const IA: readonly ConIa[] = ['si', 'no'];
+const IA: readonly ConIa[] = ['no', 'propia', 'integrada'];
+
+/** Lee el nivel de IA de la dirección; el `ia=si` de los enlaces viejos es la IA integrada. */
+export function leerNivelDeIa(valor: string | null): ConIa | null {
+  if (valor === 'si') return 'integrada';
+  return IA.find((nivel) => nivel === valor) ?? null;
+}
+
+/** Los adicionales de la compra por nivel de IA: `IA` integrada o `IA_PROPIA` con la key del centro. */
+export function adicionalesDeLaIa(ia: ConIa): string[] {
+  if (ia === 'integrada') return ['IA'];
+  if (ia === 'propia') return ['IA_PROPIA'];
+  return [];
+}
 
 /** Los query params de `/comprar` (todos strings, como los arma el router). */
 export function seleccionEnLaDireccion(s: SeleccionDeCompra): Record<string, string> {
@@ -43,7 +56,7 @@ export function seleccionEnLaDireccion(s: SeleccionDeCompra): Record<string, str
 export function leerSeleccion(get: (clave: string) => string | null): SeleccionDeCompra {
   const plan = get('plan') as CodigoDePlan | null;
   const servicios = get('servicios') as ServiciosElegidos | null;
-  const ia = get('ia') as ConIa | null;
+  const ia = leerNivelDeIa(get('ia'));
   const meses = Number(get('meses'));
   return {
     plan: plan !== null && PLANES.includes(plan) ? plan : SELECCION_POR_DEFECTO.plan,
@@ -51,7 +64,7 @@ export function leerSeleccion(get: (clave: string) => string | null): SeleccionD
       servicios !== null && SERVICIOS.includes(servicios)
         ? servicios
         : SELECCION_POR_DEFECTO.servicios,
-    ia: ia !== null && IA.includes(ia) ? ia : SELECCION_POR_DEFECTO.ia,
+    ia: ia ?? SELECCION_POR_DEFECTO.ia,
     meses: MESES_DEL_ARMADOR.includes(meses) ? meses : SELECCION_POR_DEFECTO.meses,
   };
 }

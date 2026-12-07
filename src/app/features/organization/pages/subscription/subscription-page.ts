@@ -174,6 +174,8 @@ export class SubscriptionPage {
     const plan = this.catalogo().find((p) => p.code === suscripcion.planCode);
     const funciones = (plan?.features ?? []) as readonly string[];
     const items: ItemDelPlan[] = [];
+    const adicionales = (contratacion?.adicionales ?? []) as readonly string[];
+    const iaPropia = adicionales.includes('IA_PROPIA');
     if (contratacion) {
       items.push(
         {
@@ -186,11 +188,13 @@ export class SubscriptionPage {
           incluido: servicios.includes('ACTIVIDADES'),
           icono: 'actividades',
         },
-        {
-          texto: 'Inteligencia artificial',
-          incluido: ((contratacion.adicionales ?? []) as readonly string[]).includes('IA'),
-          icono: 'capas',
-        },
+        iaPropia
+          ? { texto: 'Inteligencia artificial con su key', incluido: true, icono: 'llave' }
+          : {
+              texto: 'Inteligencia artificial',
+              incluido: adicionales.includes('IA'),
+              icono: 'capas',
+            },
       );
     }
     if (plan) {

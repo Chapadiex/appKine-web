@@ -8,5 +8,5 @@
 export const environment = {
   production: true,
   apiBaseUrl: '',
-  contractVersion: '0.219.0',
+  contractVersion: '0.220.0',
 } as const;

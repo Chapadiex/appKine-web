@@ -19,15 +19,29 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { AnularCobroRequest } from '../model/anular-cobro-request';
 // @ts-ignore
+import { CancelInvitacionRequest } from '../model/cancel-invitacion-request';
+// @ts-ignore
 import { CobroDeSuscripcionResponse } from '../model/cobro-de-suscripcion-response';
 // @ts-ignore
+import { ConsultorioResponse } from '../model/consultorio-response';
+// @ts-ignore
+import { CorreoDeInvitacionRequest } from '../model/correo-de-invitacion-request';
+// @ts-ignore
 import { CuentasDePlataformaResponse } from '../model/cuentas-de-plataforma-response';
+// @ts-ignore
+import { EdicionDeSedeDesdePlataformaRequest } from '../model/edicion-de-sede-desde-plataforma-request';
 // @ts-ignore
 import { GrantPlatformRoleRequest } from '../model/grant-platform-role-request';
 // @ts-ignore
 import { GrantSupportAccessRequest } from '../model/grant-support-access-request';
 // @ts-ignore
+import { InvitacionResponse } from '../model/invitacion-response';
+// @ts-ignore
+import { MembershipResponse } from '../model/membership-response';
+// @ts-ignore
 import { MovimientosDePlataformaResponse } from '../model/movimientos-de-plataforma-response';
+// @ts-ignore
+import { OrganizationResponse } from '../model/organization-response';
 // @ts-ignore
 import { PanelDePlataformaResponse } from '../model/panel-de-plataforma-response';
 // @ts-ignore
@@ -44,6 +58,8 @@ import { RegistrarCobroRequest } from '../model/registrar-cobro-request';
 import { ReportePlataformaResponse } from '../model/reporte-plataforma-response';
 // @ts-ignore
 import { SupportAccessResponse } from '../model/support-access-response';
+// @ts-ignore
+import { UpdateOrganizationRequest } from '../model/update-organization-request';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -52,14 +68,24 @@ import { BaseService } from '../api.base.service';
 import {
     PlataformaServiceInterface,
     AnularCobroDeSuscripcionRequestParams,
+    CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams,
+    CancelarInvitacionDeAdministradorEnPlataformaRequestParams,
+    EditarDatosDeCentroEnPlataformaRequestParams,
+    EditarSedeDeCentroEnPlataformaRequestParams,
+    GetDatosDeCentroEnPlataformaRequestParams,
     GetPlatformSubscriptionRequestParams,
     GetReporteDePlataformaRequestParams,
     GrantPlatformRoleRequestParams,
     GrantSupportAccessRequestParams,
+    InvitarAdministradorEnPlataformaRequestParams,
+    ListAdministradoresDeCentroEnPlataformaRequestParams,
     ListCobrosDeSuscripcionRequestParams,
+    ListInvitacionesDeAdministradorEnPlataformaRequestParams,
     ListMovimientosDePlataformaRequestParams,
     ListPlatformOrganizationsRequestParams,
+    ListSedesDeCentroEnPlataformaRequestParams,
     ListSupportAccessRequestParams,
+    ReenviarInvitacionDeAdministradorEnPlataformaRequestParams,
     RegistrarCobroDeSuscripcionRequestParams,
     RevokePlatformRoleRequestParams,
     RevokeSupportAccessRequestParams
@@ -157,6 +183,322 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Corregir el correo de una invitacion de administrador
+     * Cancela la invitacion pendiente y emite una nueva al correo correcto, todo o nada. Devuelve la invitacion nueva.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/correo
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cambiarCorreoDeInvitacionDeAdministradorEnPlataforma(requestParameters: CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvitacionResponse>;
+    public cambiarCorreoDeInvitacionDeAdministradorEnPlataforma(requestParameters: CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvitacionResponse>>;
+    public cambiarCorreoDeInvitacionDeAdministradorEnPlataforma(requestParameters: CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvitacionResponse>>;
+    public cambiarCorreoDeInvitacionDeAdministradorEnPlataforma(requestParameters: CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling cambiarCorreoDeInvitacionDeAdministradorEnPlataforma.');
+        }
+        const invitacionId = requestParameters?.invitacionId;
+        if (invitacionId === null || invitacionId === undefined) {
+            throw new Error('Required parameter invitacionId was null or undefined when calling cambiarCorreoDeInvitacionDeAdministradorEnPlataforma.');
+        }
+        const correoDeInvitacionRequest = requestParameters?.correoDeInvitacionRequest;
+        if (correoDeInvitacionRequest === null || correoDeInvitacionRequest === undefined) {
+            throw new Error('Required parameter correoDeInvitacionRequest was null or undefined when calling cambiarCorreoDeInvitacionDeAdministradorEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/invitaciones-de-administrador/${this.configuration.encodeParam({name: "invitacionId", value: invitacionId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/correo`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<InvitacionResponse>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: correoDeInvitacionRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Cancelar una invitacion de administrador
+     * Motivo obligatorio. El enlace deja de servir.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/cancelacion
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvitacionResponse>;
+    public cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvitacionResponse>>;
+    public cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvitacionResponse>>;
+    public cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling cancelarInvitacionDeAdministradorEnPlataforma.');
+        }
+        const invitacionId = requestParameters?.invitacionId;
+        if (invitacionId === null || invitacionId === undefined) {
+            throw new Error('Required parameter invitacionId was null or undefined when calling cancelarInvitacionDeAdministradorEnPlataforma.');
+        }
+        const cancelInvitacionRequest = requestParameters?.cancelInvitacionRequest;
+        if (cancelInvitacionRequest === null || cancelInvitacionRequest === undefined) {
+            throw new Error('Required parameter cancelInvitacionRequest was null or undefined when calling cancelarInvitacionDeAdministradorEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/invitaciones-de-administrador/${this.configuration.encodeParam({name: "invitacionId", value: invitacionId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/cancelacion`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<InvitacionResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: cancelInvitacionRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Editar los datos de un centro desde la plataforma
+     * Nombre, razon social, identificacion fiscal (un CUIT se valida con su digito verificador), domicilio fiscal y zona horaria IANA. El slug no se cambia. Los campos omitidos quedan como estan; la cadena vacia borra un dato fiscal. Version vieja: 409 concurrent-modification. Auditado con la cuenta de plataforma.
+     * @endpoint patch /api/v1/platform/organizations/{orgId}/datos
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public editarDatosDeCentroEnPlataforma(requestParameters: EditarDatosDeCentroEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<OrganizationResponse>;
+    public editarDatosDeCentroEnPlataforma(requestParameters: EditarDatosDeCentroEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<OrganizationResponse>>;
+    public editarDatosDeCentroEnPlataforma(requestParameters: EditarDatosDeCentroEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<OrganizationResponse>>;
+    public editarDatosDeCentroEnPlataforma(requestParameters: EditarDatosDeCentroEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling editarDatosDeCentroEnPlataforma.');
+        }
+        const updateOrganizationRequest = requestParameters?.updateOrganizationRequest;
+        if (updateOrganizationRequest === null || updateOrganizationRequest === undefined) {
+            throw new Error('Required parameter updateOrganizationRequest was null or undefined when calling editarDatosDeCentroEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/datos`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<OrganizationResponse>('patch', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: updateOrganizationRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Corregir nombre y zona horaria de una sede desde la plataforma
+     * Version vieja: 409 concurrent-modification. Nombre repetido entre las sedes vigentes: 409. Sede dada de baja: 409. Auditado con la cuenta de plataforma.
+     * @endpoint patch /api/v1/platform/organizations/{orgId}/sedes/{consultorioId}
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ConsultorioResponse>;
+    public editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ConsultorioResponse>>;
+    public editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ConsultorioResponse>>;
+    public editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling editarSedeDeCentroEnPlataforma.');
+        }
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling editarSedeDeCentroEnPlataforma.');
+        }
+        const edicionDeSedeDesdePlataformaRequest = requestParameters?.edicionDeSedeDesdePlataformaRequest;
+        if (edicionDeSedeDesdePlataformaRequest === null || edicionDeSedeDesdePlataformaRequest === undefined) {
+            throw new Error('Required parameter edicionDeSedeDesdePlataformaRequest was null or undefined when calling editarSedeDeCentroEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/sedes/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ConsultorioResponse>('patch', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: edicionDeSedeDesdePlataformaRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Cuentas por estado
      * Cuentas vigentes activas, pendientes de activar y bloqueadas. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/resumen/cuentas
@@ -201,6 +543,68 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         let localVarPath = `/api/v1/platform/resumen/cuentas`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<CuentasDePlataformaResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Datos de un centro, para la plataforma
+     * Nombre, slug, datos fiscales, zona horaria y version del centro. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/datos
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getDatosDeCentroEnPlataforma(requestParameters: GetDatosDeCentroEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<OrganizationResponse>;
+    public getDatosDeCentroEnPlataforma(requestParameters: GetDatosDeCentroEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<OrganizationResponse>>;
+    public getDatosDeCentroEnPlataforma(requestParameters: GetDatosDeCentroEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<OrganizationResponse>>;
+    public getDatosDeCentroEnPlataforma(requestParameters: GetDatosDeCentroEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling getDatosDeCentroEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/datos`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<OrganizationResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -592,6 +996,144 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Invitar a un administrador del centro
+     * Manda la invitacion como ORG_ADMIN de toda la organizacion. Ya es miembro o ya tiene una invitacion pendiente: 409.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public invitarAdministradorEnPlataforma(requestParameters: InvitarAdministradorEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvitacionResponse>;
+    public invitarAdministradorEnPlataforma(requestParameters: InvitarAdministradorEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvitacionResponse>>;
+    public invitarAdministradorEnPlataforma(requestParameters: InvitarAdministradorEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvitacionResponse>>;
+    public invitarAdministradorEnPlataforma(requestParameters: InvitarAdministradorEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling invitarAdministradorEnPlataforma.');
+        }
+        const correoDeInvitacionRequest = requestParameters?.correoDeInvitacionRequest;
+        if (correoDeInvitacionRequest === null || correoDeInvitacionRequest === undefined) {
+            throw new Error('Required parameter correoDeInvitacionRequest was null or undefined when calling invitarAdministradorEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/invitaciones-de-administrador`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<InvitacionResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: correoDeInvitacionRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Administradores vigentes de un centro, para la plataforma
+     * Memberships activas con rol ORG_ADMIN, con nombre y correo de la cuenta. Las invitaciones pendientes van por su propia ruta.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/administradores
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listAdministradoresDeCentroEnPlataforma(requestParameters: ListAdministradoresDeCentroEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<MembershipResponse>>;
+    public listAdministradoresDeCentroEnPlataforma(requestParameters: ListAdministradoresDeCentroEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<MembershipResponse>>>;
+    public listAdministradoresDeCentroEnPlataforma(requestParameters: ListAdministradoresDeCentroEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<MembershipResponse>>>;
+    public listAdministradoresDeCentroEnPlataforma(requestParameters: ListAdministradoresDeCentroEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling listAdministradoresDeCentroEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/administradores`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<MembershipResponse>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Historial de cobros de la suscripcion de un centro
      * Todos los cobros registrados al centro, el mas nuevo primero. El vencimiento vigente es el periodoHasta del primero, y tambien viaja como pagadoHasta en el listado de centros y en la contratacion. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/organizations/{orgId}/cobros
@@ -641,6 +1183,68 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/cobros`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<Array<CobroDeSuscripcionResponse>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Invitaciones de administrador pendientes de un centro
+     * Las mas nuevas primero. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listInvitacionesDeAdministradorEnPlataforma(requestParameters: ListInvitacionesDeAdministradorEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<InvitacionResponse>>;
+    public listInvitacionesDeAdministradorEnPlataforma(requestParameters: ListInvitacionesDeAdministradorEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<InvitacionResponse>>>;
+    public listInvitacionesDeAdministradorEnPlataforma(requestParameters: ListInvitacionesDeAdministradorEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<InvitacionResponse>>>;
+    public listInvitacionesDeAdministradorEnPlataforma(requestParameters: ListInvitacionesDeAdministradorEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling listInvitacionesDeAdministradorEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/invitaciones-de-administrador`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<InvitacionResponse>>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -993,6 +1597,68 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Sedes de un centro, para la plataforma
+     * Todas las sedes del centro, vigentes y dadas de baja, ordenadas por nombre.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/sedes
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listSedesDeCentroEnPlataforma(requestParameters: ListSedesDeCentroEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<ConsultorioResponse>>;
+    public listSedesDeCentroEnPlataforma(requestParameters: ListSedesDeCentroEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<ConsultorioResponse>>>;
+    public listSedesDeCentroEnPlataforma(requestParameters: ListSedesDeCentroEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<ConsultorioResponse>>>;
+    public listSedesDeCentroEnPlataforma(requestParameters: ListSedesDeCentroEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling listSedesDeCentroEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/sedes`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<ConsultorioResponse>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Accesos de soporte vigentes sobre una organizacion
      * Reservado a la administracion de plataforma. Devuelve los accesos vigentes; los cerrados quedan en la fila para la auditoria.  La misma informacion le llega al tenant por SU propia auditoria, que es donde tiene sentido para el: un cliente tiene derecho a ver quien entro a sus datos y por que, sin pedirselo a nadie.
      * @endpoint get /api/v1/platform/organizations/{orgId}/support-access
@@ -1042,6 +1708,72 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/support-access`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<Array<SupportAccessResponse>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Reenviar una invitacion de administrador
+     * Rota el enlace y vuelve a mandar el correo; el enlace anterior deja de servir.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/reenvio
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public reenviarInvitacionDeAdministradorEnPlataforma(requestParameters: ReenviarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<InvitacionResponse>;
+    public reenviarInvitacionDeAdministradorEnPlataforma(requestParameters: ReenviarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<InvitacionResponse>>;
+    public reenviarInvitacionDeAdministradorEnPlataforma(requestParameters: ReenviarInvitacionDeAdministradorEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<InvitacionResponse>>;
+    public reenviarInvitacionDeAdministradorEnPlataforma(requestParameters: ReenviarInvitacionDeAdministradorEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling reenviarInvitacionDeAdministradorEnPlataforma.');
+        }
+        const invitacionId = requestParameters?.invitacionId;
+        if (invitacionId === null || invitacionId === undefined) {
+            throw new Error('Required parameter invitacionId was null or undefined when calling reenviarInvitacionDeAdministradorEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/invitaciones-de-administrador/${this.configuration.encodeParam({name: "invitacionId", value: invitacionId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/reenvio`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<InvitacionResponse>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

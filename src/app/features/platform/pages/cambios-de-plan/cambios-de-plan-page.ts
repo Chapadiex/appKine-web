@@ -23,7 +23,7 @@ import {
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { formatearInstante } from '../../../../shared/utils/instantes';
-import { serviciosEnTexto } from '../../models/contratacion';
+import { TEXTO_NIVEL_DE_IA, nivelDeIa, serviciosEnTexto, tieneIa } from '../../models/contratacion';
 import { ErrorContratacion, traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
@@ -202,7 +202,8 @@ export class CambiosDePlanPage {
     servicios: readonly string[] | undefined,
     adicionales: readonly string[] | undefined,
   ): string {
-    const ia = (adicionales ?? []).includes('IA') ? ' · con IA' : '';
+    const nivel = nivelDeIa(adicionales);
+    const ia = nivel === 'no' ? '' : ` · ${TEXTO_NIVEL_DE_IA[nivel]}`;
     return `${plan ?? 'Sin plan'} · ${serviciosEnTexto(servicios)}${ia}`;
   }
 
@@ -302,7 +303,9 @@ export class CambiosDePlanPage {
     return 'horarios';
   }
 
+  protected readonly nivelDeIa = nivelDeIa;
+
   protected tieneIaPedido(adicionales: readonly string[] | undefined): boolean {
-    return (adicionales ?? []).includes('IA');
+    return tieneIa(adicionales);
   }
 }

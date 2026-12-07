@@ -67,9 +67,13 @@
 
         <fieldset class="elegir">
           <legend class="elegir__pregunta">Inteligencia artificial</legend>
-          <div class="elegir__opciones elegir__opciones--2">
+          <div class="elegir__opciones elegir__opciones--3">
             @for (opcion of opcionesDeIa; track opcion.valor) {
-              <label class="opcion" [class.opcion--ia]="opcion.valor === 'si'">
+              <label
+                class="opcion"
+                [class.opcion--ia]="opcion.valor !== 'no'"
+                [attr.title]="opcion.detalle ?? null"
+              >
                 <input
                   class="opcion__radio"
                   type="radio"
@@ -78,7 +82,15 @@
                   [checked]="opcion.valor === eleccion.ia()"
                   (change)="elegirIa(opcion.valor)"
                 />
-                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+                <span class="opcion__nombre">
+                  @if (opcion.valor === 'propia') {
+                    <app-icono nombre="llave" />
+                  }
+                  {{ opcion.nombre }}</span
+                >
+                @if (opcion.detalle) {
+                  <span class="visualmente-oculto">{{ opcion.detalle }}</span>
+                }
               </label>
             }
           </div>

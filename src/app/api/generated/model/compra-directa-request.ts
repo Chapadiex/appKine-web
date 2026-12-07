@@ -71,7 +71,8 @@ export interface CompraDirectaRequest {
     zonaHoraria?: string;
 }
 export enum CompraDirectaRequestAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum CompraDirectaRequestServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',

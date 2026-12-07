@@ -77,6 +77,24 @@
   font-weight: var(--peso-fuerte);
 }
 
+/* IA con la key del centro: borde punteado además del texto "IA key". */
+.marca-ia--propia {
+  border-style: dashed;
+}
+
+/* "Sin IA" como opción del grupo de IA del panel. */
+.contratacion-sin-ia {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+  white-space: nowrap;
+}
+
 /* El globo lo dibuja el servicio global de globos de ayuda (data-globo): acá no se repite. */
 .marca-plan[data-globo],
 .marca-ia[data-globo] {
@@ -663,4 +681,10 @@
 .cargo__fecha,
 .cargo__nota {
   color: var(--color-texto-suave);
+}
+
+/* Consumo de IA desplegado debajo de la fila de la organización. */
+.fila-consumo > td {
+  padding: var(--esp-3) var(--esp-5) var(--esp-5);
+  background: var(--color-fondo-sutil, var(--color-superficie-2, transparent));
 }
