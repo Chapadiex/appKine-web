@@ -39,7 +39,7 @@ export interface MovimientoDeCaja {
      */
     movimientoOrigenId?: number;
     /**
-     * Id del hecho dentro de su origen: el cobro, o el movimiento revertido.
+     * Id del hecho dentro de su origen: el cobro, el reintegro, el pago de la obra social, el pago del egreso, o el movimiento revertido.
      */
     referenciaOrigen?: number;
     registradoEn?: string;
@@ -69,7 +69,10 @@ export enum MovimientoDeCajaTipoEnum {
 export enum MovimientoDeCajaTipoOrigenEnum {
     COBRO = 'COBRO',
     MANUAL = 'MANUAL',
-    REVERSION = 'REVERSION'
+    REVERSION = 'REVERSION',
+    PAGO_EGRESO = 'PAGO_EGRESO',
+    PAGO_FINANCIADOR = 'PAGO_FINANCIADOR',
+    REINTEGRO = 'REINTEGRO'
 };
 
 
