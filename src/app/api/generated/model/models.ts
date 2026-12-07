@@ -484,6 +484,7 @@ export * from './profesional-de-agenda';
 export * from './profesional-habilitado';
 export * from './programar-clase';
 export * from './programar-serie-de-clases';
+export * from './progreso-de-consulta-response';
 export * from './proponer-evaluacion-dictada';
 export * from './propuesta-de-evaluacion-dictada';
 export * from './proveedor-alternativo-response';

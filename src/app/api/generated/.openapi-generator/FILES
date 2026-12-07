@@ -662,6 +662,7 @@ model/profesional-de-agenda.ts
 model/profesional-habilitado.ts
 model/programar-clase.ts
 model/programar-serie-de-clases.ts
+model/progreso-de-consulta-response.ts
 model/proponer-evaluacion-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
 model/proveedor-alternativo-response.ts

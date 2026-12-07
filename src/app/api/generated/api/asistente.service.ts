@@ -23,6 +23,8 @@ import { ConsultaAsistenteRequest } from '../model/consulta-asistente-request';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
+import { ProgresoDeConsultaResponse } from '../model/progreso-de-consulta-response';
+// @ts-ignore
 import { RespuestaAsistenteResponse } from '../model/respuesta-asistente-response';
 // @ts-ignore
 import { ResultadoDeAccion } from '../model/resultado-de-accion';
@@ -35,7 +37,8 @@ import {
     AsistenteServiceInterface,
     ConfirmarAccionDelAsistenteRequestParams,
     ConsultarAsistenteRequestParams,
-    DescartarAccionDelAsistenteRequestParams
+    DescartarAccionDelAsistenteRequestParams,
+    GetProgresoDeConsultaAsistenteRequestParams
 } from './asistente.serviceInterface';
 
 
@@ -131,7 +134,7 @@ export class AsistenteService extends BaseService implements AsistenteServiceInt
 
     /**
      * Preguntarle al asistente de datos
-     * Responde una pregunta sobre los datos de la sede: turnos y asistencia, sesiones, pacientes, coberturas, practicas y precios, deudas y cobros, clases, reportes y como se usa AKINE. Requiere &#x60;asistente:use&#x60; y el interruptor &#x60;akine.asistente.enabled&#x60;.  Un modelo de lenguaje responde como **agente**: pide herramientas de solo lectura, cada una ejecutada con los permisos del usuario, y redacta el texto con sus resultados. Los resultados de las herramientas viajan al proveedor del modelo. &#x60;herramientas&#x60; lista las que llamo, con su entrada. Lo que el usuario no puede ver vuelve como &#x60;sin_permiso&#x60; al modelo; si todo fue rechazado, &#x60;resultado&#x60; es SIN_PERMISO, con 200.  Si el modelo necesita saber de que persona se habla, &#x60;resultado&#x60; es ACLARACION y &#x60;opciones&#x60; trae hasta cinco: el cliente reenvia la misma pregunta con el &#x60;personaId&#x60; elegido. El servidor no guarda la conversacion: &#x60;historial&#x60; lleva cada pregunta anterior con el texto que se respondio y los ids de las personas nombradas; &#x60;interpretacion&#x60; esta deprecada y se ignora.  Con &#x60;akine.asistente.acciones.enabled&#x60; y &#x60;asistente:acciones&#x60;, una frase que cuenta o pide algo (\&quot;vinieron todos menos Maria\&quot;, \&quot;Juan pago 15.000 en efectivo\&quot;) no se responde: &#x60;resultado&#x60; es PROPUESTA y &#x60;accion&#x60; trae una tarjeta para revisar. **Nada se graba** hasta &#x60;confirmarAccionDelAsistente&#x60;.
+     * Responde una pregunta sobre los datos de la sede: turnos y asistencia, sesiones, pacientes, coberturas, practicas y precios, deudas y cobros, clases, reportes y como se usa AKINE. Requiere &#x60;asistente:use&#x60; y el interruptor &#x60;akine.asistente.enabled&#x60;.  Un modelo de lenguaje responde como **agente**: pide herramientas de solo lectura, cada una ejecutada con los permisos del usuario, y redacta el texto con sus resultados. Los resultados de las herramientas viajan al proveedor del modelo. &#x60;herramientas&#x60; lista las que llamo, con su entrada. Lo que el usuario no puede ver vuelve como &#x60;sin_permiso&#x60; al modelo; si todo fue rechazado, &#x60;resultado&#x60; es SIN_PERMISO, con 200.  Si el modelo necesita saber de que persona se habla, &#x60;resultado&#x60; es ACLARACION y &#x60;opciones&#x60; trae hasta cinco: el cliente reenvia la misma pregunta con el &#x60;personaId&#x60; elegido. El servidor no guarda la conversacion: &#x60;historial&#x60; lleva cada pregunta anterior con el texto que se respondio y los ids de las personas nombradas; &#x60;interpretacion&#x60; esta deprecada y se ignora.  Con &#x60;akine.asistente.acciones.enabled&#x60; y &#x60;asistente:acciones&#x60;, una frase que cuenta o pide algo (\&quot;vinieron todos menos Maria\&quot;, \&quot;Juan pago 15.000 en efectivo\&quot;) no se responde: &#x60;resultado&#x60; es PROPUESTA y &#x60;accion&#x60; trae una tarjeta para revisar. **Nada se graba** hasta &#x60;confirmarAccionDelAsistente&#x60;.  Con &#x60;consultaId&#x60;, lo que el asistente va haciendo se puede seguir con &#x60;getProgresoDeConsultaAsistente&#x60; mientras se espera la respuesta.
      * @endpoint post /api/v1/consultorios/{consultorioId}/asistente/consultas
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -259,6 +262,72 @@ export class AsistenteService extends BaseService implements AsistenteServiceInt
         let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/asistente/acciones/${this.configuration.encodeParam({name: "accionId", value: accionId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/descarte`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<any>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Ver qué está haciendo el asistente
+     * Los pasos de una consulta en curso, para mostrarlos mientras se espera la respuesta: \&quot;Buscando a Juan Pérez entre las personas de la sede\&quot;, \&quot;Revisando la agenda\&quot;, \&quot;Controlando que cada dato coincida con lo registrado\&quot;. Cada paso se avisa cuando ocurre.  Solo ve los pasos la cuenta que hizo la consulta, en la misma sede. Una consulta que no existe, que todavia no empezo o que es de otra cuenta vuelve sin pasos, con 200. Se conservan unos minutos y solo en la instancia que respondio.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/asistente/consultas/{consultaId}/progreso
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ProgresoDeConsultaResponse>;
+    public getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ProgresoDeConsultaResponse>>;
+    public getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ProgresoDeConsultaResponse>>;
+    public getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling getProgresoDeConsultaAsistente.');
+        }
+        const consultaId = requestParameters?.consultaId;
+        if (consultaId === null || consultaId === undefined) {
+            throw new Error('Required parameter consultaId was null or undefined when calling getProgresoDeConsultaAsistente.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/asistente/consultas/${this.configuration.encodeParam({name: "consultaId", value: consultaId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/progreso`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ProgresoDeConsultaResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
