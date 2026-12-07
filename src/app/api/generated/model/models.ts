@@ -14,6 +14,7 @@ export * from './activar-debito-request';
 export * from './activar-perfil-paciente-request';
 export * from './activate-account-request';
 export * from './active-work-context';
+export * from './actualizacion-de-tipo-de-cambio-response';
 export * from './actualizar-observaciones-de-turno';
 export * from './actualizar-resumen-request';
 export * from './adjunto-clinico-page-response';
