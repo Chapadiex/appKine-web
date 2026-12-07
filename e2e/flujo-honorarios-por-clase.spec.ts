@@ -244,7 +244,7 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     const concepto = `Insumos E2E ${sufijo}`;
 
     await navegar(page, '/egresos');
-    await expect(page.getByRole('heading', { name: 'Egresos', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Egresos por pagar', level: 1 })).toBeVisible();
     // El alta vive en un panel lateral que se abre desde el encabezado (refactor UX/UI).
     await page.getByRole('button', { name: 'Registrar egreso' }).click();
     const colaborador = page.getByLabel('Colaborador', { exact: true });

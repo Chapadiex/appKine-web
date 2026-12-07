@@ -1,0 +1,340 @@
+import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { MovimientosPage } from './movimientos-page';
+import { provideApi } from '../../../../api/generated/provide-api';
+import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { AvisosStore } from '../../../../core/services/avisos.store';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
+import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+
+const CONSULTORIO = 3;
+const BASE = `/api/v1/consultorios/${CONSULTORIO}`;
+
+const DE_COBRO = {
+  movimiento: {
+    id: 1,
+    tipo: 'INGRESO',
+    tipoOrigen: 'COBRO',
+    medio: 'TARJETA_DEBITO',
+    importe: 2000,
+    moneda: 'ARS',
+    concepto: 'Cobro N.º 14',
+    fechaNegocio: '2026-10-07',
+    registradoEn: '2026-10-07T12:00:00Z',
+  },
+  contraparte: { tipo: 'PACIENTE', id: 40, nombre: 'Pérez, Ana' },
+};
+
+const GASTO = {
+  movimiento: {
+    id: 2,
+    tipo: 'EGRESO',
+    tipoOrigen: 'MANUAL',
+    medio: 'EFECTIVO',
+    importe: 300,
+    moneda: 'ARS',
+    concepto: 'Insumos de limpieza',
+    fechaNegocio: '2026-10-06',
+    registradoEn: '2026-10-06T10:00:00Z',
+  },
+};
+
+const RESUMEN = {
+  desde: '2026-10-05',
+  hasta: '2026-10-07',
+  ingresos: 2000,
+  egresos: 300,
+  neto: 1700,
+  porMedio: [],
+};
+
+/**
+ * Spec de Movimientos: la lista única del período con quién pagó o cobró, y el registro de un
+ * ingreso suelto, que es lo único que esta pantalla escribe por sí misma.
+ */
+describe('MovimientosPage', () => {
+  let httpMock: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [MovimientosPage],
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideApi(''),
+      ],
+    }).compileComponents();
+    httpMock = TestBed.inject(HttpTestingController);
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: CONSULTORIO,
+      consultorioName: 'Sede Centro',
+    });
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('lista todo lo que movió plata con quién y enlaza a su cuenta', async () => {
+    const fixture = await montar([DE_COBRO, GASTO]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    const filas = raiz.querySelectorAll('tbody tr');
+    expect(filas).toHaveLength(2);
+    expect(filas[0].textContent).toContain('Cobro a paciente');
+    expect(filas[0].textContent).toContain('+ $');
+    expect(raiz.querySelector('a[href="/pacientes/40/cuenta-corriente"]')?.textContent).toContain(
+      'Pérez, Ana',
+    );
+    expect(filas[1].textContent).toContain('Insumos de limpieza');
+    expect(filas[1].textContent).toContain('− $');
+    expect((raiz.textContent ?? '').replace(/\s+/g, '')).toContain('Neto$1.700,00');
+  });
+
+  it('registra otro ingreso con clave de idempotencia y relee la lista', async () => {
+    const fixture = await montar([]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    boton(raiz, 'Registrar').click();
+    fixture.detectChanges();
+    const opcion = raiz.querySelector<HTMLInputElement>('input[value="OTRO_INGRESO"]')!;
+    opcion.checked = true;
+    opcion.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === `${BASE}/caja/jornadas`)
+      .flush([{ id: 77, estado: 'ABIERTA', moneda: 'ARS' }]);
+    await estabilizar(fixture);
+
+    tipear(fixture, '#manual-importe', '150');
+    tipear(fixture, '#manual-concepto', 'Cambio para el día');
+    boton(raiz.querySelector('app-panel-lateral')!, 'Registrar').click();
+    fixture.detectChanges();
+
+    const pedido = httpMock.expectOne(
+      (p) => p.method === 'POST' && p.url === `${BASE}/caja/movimientos`,
+    );
+    const cuerpo = pedido.request.body as Record<string, unknown>;
+    expect(cuerpo['tipo']).toBe('INGRESO');
+    expect(cuerpo['importe']).toBe(150);
+    expect(cuerpo['concepto']).toBe('Cambio para el día');
+    expect(typeof cuerpo['idempotencyKey']).toBe('string');
+    pedido.flush({ id: 9 });
+
+    responder([]);
+    await estabilizar(fixture);
+    expect(raiz.querySelector('app-panel-lateral')).toBeNull();
+    expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Ingreso registrado');
+  });
+
+  it('busca, filtra y limpia sobre la lista del período', async () => {
+    const fixture = await montar([DE_COBRO, GASTO]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    tipear(fixture, '#movimientos-q', 'limpieza');
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(1);
+
+    tipear(fixture, '#movimientos-q', 'no existe');
+    expect(raiz.textContent).toContain('No hay movimientos con esos filtros');
+    boton(raiz, 'Limpiar filtros').click();
+    fixture.detectChanges();
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(2);
+
+    elegirOpcion(fixture, '#movimientos-tipo', 'EGRESO');
+    elegirOpcion(fixture, '#movimientos-origen', 'MANUAL');
+    elegirOpcion(fixture, '#movimientos-medio', 'EFECTIVO');
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
+  it('un cambio de fechas cancela la lectura anterior y la última manda', async () => {
+    const fixture = await montar([]);
+
+    cambiarFecha(fixture, '#movimientos-desde', '2026-09-01');
+    cambiarFecha(fixture, '#movimientos-desde', '2026-08-01');
+    const pedidos = httpMock.match((p) => p.method === 'GET' && p.url === `${BASE}/movimientos`);
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos[0].cancelled).toBe(true);
+    expect(pedidos[1].request.params.get('desde')).toBe('2026-08-01');
+    pedidos[1].flush([DE_COBRO]);
+    httpMock
+      .match((p) => p.method === 'GET' && p.url === `${BASE}/movimientos/resumen`)
+      .filter((p) => !p.cancelled)
+      .forEach((p) => p.flush(RESUMEN));
+    await estabilizar(fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).toHaveLength(1);
+
+    cambiarFecha(fixture, '#movimientos-hasta', '2026-07-01');
+    expect(fixture.nativeElement.textContent).toContain('no puede ser posterior');
+  });
+
+  it('el pago de una obra social trae sus liquidaciones con saldo para repartir', async () => {
+    const fixture = await montar([], ['cobro:register']);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    boton(raiz, 'Registrar').click();
+    fixture.detectChanges();
+    elegirClase(fixture, 'OBRA_SOCIAL');
+    httpMock.expectOne('/api/v1/financiadores').flush([{ id: 5, nombre: 'Obra Social Demo' }]);
+    await estabilizar(fixture);
+
+    elegirOpcion(fixture, '#registrar-financiador', '5');
+    const cuenta = `${BASE}/financiadores/5/estado-de-cuenta`;
+    httpMock.expectOne(cuenta).flush(null, { status: 500, statusText: 'Error' });
+    await estabilizar(fixture);
+    boton(raiz, 'Reintentar').click();
+    httpMock.expectOne(cuenta).flush({
+      saldo: 1000,
+      tramos: [],
+      liquidaciones: [{ presentacionId: 8, numero: 3, saldo: 1000 }],
+    });
+    await estabilizar(fixture);
+    expect(raiz.querySelector('app-reparto-de-ingreso')).not.toBeNull();
+
+    elegirOpcion(fixture, '#registrar-financiador', '');
+    expect(raiz.querySelector('app-reparto-de-ingreso')).toBeNull();
+  });
+
+  it('el cobro a un paciente busca personas y lleva a su cobro', async () => {
+    const fixture = await montar([], ['cobro:register', 'paciente:read']);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    boton(raiz, 'Registrar').click();
+    fixture.detectChanges();
+    elegirClase(fixture, 'PACIENTE');
+    tipear(fixture, '#registrar-paciente', 'Perez');
+    raiz.querySelector('#registrar-paciente')!.closest('form')!.dispatchEvent(new Event('submit'));
+    const busqueda = httpMock.expectOne((p) => p.method === 'GET' && p.url === '/api/v1/personas');
+    expect(busqueda.request.params.get('q')).toBe('Perez');
+    expect(busqueda.request.params.get('perfil')).toBeNull();
+    busqueda.flush({ content: [{ id: 40, apellido: 'Pérez', nombre: 'Ana' }] });
+    await estabilizar(fixture);
+
+    const enlace = raiz.querySelector<HTMLAnchorElement>('.resultados-de-paciente a')!;
+    expect(enlace.getAttribute('href')).toBe('/pacientes/40/cuenta-corriente/cobrar');
+    expect(enlace.textContent).toContain('Pérez, Ana');
+  });
+
+  it('un egreso ofrece cargar la factura o un gasto, y avisa si la caja está cerrada', async () => {
+    const fixture = await montar([]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    boton(raiz, 'Registrar').click();
+    fixture.detectChanges();
+    boton(raiz, 'Egreso').click();
+    fixture.detectChanges();
+    elegirClase(fixture, 'FACTURA');
+    expect(raiz.querySelector('a[href="/egresos?registrar=1"]')).not.toBeNull();
+
+    elegirClase(fixture, 'GASTO_EN_EL_ACTO');
+    httpMock.expectOne((p) => p.method === 'GET' && p.url === `${BASE}/caja/jornadas`).flush([]);
+    await estabilizar(fixture);
+    expect(raiz.textContent).toContain('La caja está cerrada');
+    elegirOpcion(fixture, '#manual-medio', 'TRANSFERENCIA');
+
+    boton(raiz, 'Ingreso').click();
+    fixture.detectChanges();
+    elegirClase(fixture, 'OTRO_INGRESO');
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === `${BASE}/caja/jornadas`)
+      .flush([{ id: 77, estado: 'ABIERTA', moneda: 'ARS', fechaNegocio: '2020-01-02' }]);
+    await estabilizar(fixture);
+    expect(raiz.textContent).toContain('La caja abierta es del');
+
+    boton(raiz, 'Cancelar').click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('app-panel-lateral')).toBeNull();
+  });
+
+  async function montar(
+    filas: object[],
+    otorgados: string[] = [],
+  ): Promise<ComponentFixture<MovimientosPage>> {
+    if (otorgados.length > 0) {
+      TestBed.inject(PermissionsStore).cargar().subscribe();
+      httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: otorgados });
+    }
+    const fixture = TestBed.createComponent(MovimientosPage);
+    fixture.detectChanges();
+    responder(filas);
+    await estabilizar(fixture);
+    return fixture;
+  }
+
+  function responder(filas: object[]): void {
+    httpMock
+      .expectOne(
+        (p: HttpRequest<unknown>) =>
+          p.method === 'GET' && p.url === `${BASE}/movimientos` && p.params.get('limite') === '200',
+      )
+      .flush(filas);
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === `${BASE}/movimientos/resumen`)
+      .flush(RESUMEN);
+  }
+
+  async function estabilizar(fixture: ComponentFixture<MovimientosPage>): Promise<void> {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  function boton(raiz: Element, rotulo: string): HTMLButtonElement {
+    const encontrado = Array.from(raiz.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent?.trim() === rotulo,
+    );
+    if (!encontrado) {
+      throw new Error(`No hay botón "${rotulo}"`);
+    }
+    return encontrado;
+  }
+
+  function elegirClase(fixture: ComponentFixture<MovimientosPage>, clase: string): void {
+    const opcion = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      `input[value="${clase}"]`,
+    )!;
+    opcion.checked = true;
+    opcion.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function elegirOpcion(
+    fixture: ComponentFixture<MovimientosPage>,
+    selector: string,
+    valor: string,
+  ): void {
+    const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      selector,
+    )!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function cambiarFecha(
+    fixture: ComponentFixture<MovimientosPage>,
+    selector: string,
+    valor: string,
+  ): void {
+    const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(selector)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function tipear(
+    fixture: ComponentFixture<MovimientosPage>,
+    selector: string,
+    valor: string,
+  ): void {
+    const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(selector)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+});

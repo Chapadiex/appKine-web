@@ -22,7 +22,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [contextGuard, permissionGuard(PERMISO_CAJA_OPERATE)],
     loadComponent: () => import('./pages/egresos/egresos-page').then((m) => m.EgresosPage),
-    title: 'AKINE - Egresos',
+    title: 'AKINE - Egresos por pagar',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {

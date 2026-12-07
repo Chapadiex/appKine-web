@@ -15,8 +15,10 @@ import { AbrirCaja } from '../model/models';
 import { CerrarCaja } from '../model/models';
 import { JornadaCaja } from '../model/models';
 import { MovimientoDeCaja } from '../model/models';
+import { MovimientoDelPeriodo } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { RegistrarMovimientoDeCaja } from '../model/models';
+import { ResumenDeMovimientos } from '../model/models';
 import { RevertirMovimientoDeCaja } from '../model/models';
 
 
@@ -43,6 +45,16 @@ export interface JornadasRequestParams {
     desplazamiento?: number;
 }
 
+export interface ListarMovimientosDelPeriodoRequestParams {
+    consultorioId: number;
+    desde?: string;
+    hasta?: string;
+    tipo?: 'INGRESO' | 'EGRESO' | 'REVERSION_DE_INGRESO' | 'REVERSION_DE_EGRESO';
+    origen?: Set<'COBRO' | 'MANUAL' | 'PAGO_EGRESO' | 'REVERSION' | 'PAGO_FINANCIADOR' | 'REINTEGRO'>;
+    limite?: number;
+    desplazamiento?: number;
+}
+
 export interface MovimientosRequestParams {
     consultorioId: number;
     jornadaId?: number;
@@ -55,6 +67,12 @@ export interface MovimientosRequestParams {
 export interface RegistrarMovimientoRequestParams {
     consultorioId: number;
     registrarMovimientoDeCaja: RegistrarMovimientoDeCaja;
+}
+
+export interface ResumenDeMovimientosRequestParams {
+    consultorioId: number;
+    desde: string;
+    hasta: string;
 }
 
 export interface RevertirMovimientoRequestParams {
@@ -98,6 +116,14 @@ export interface CajaServiceInterface {
     jornadas(requestParameters: JornadasRequestParams, extraHttpRequestParams?: any): Observable<Array<JornadaCaja>>;
 
     /**
+     * Movimientos de la sede en un periodo
+     * Por fecha de negocio de la sede, mas reciente primero. Cada fila trae su contraparte (paciente, obra social o egreso). Exige &#x60;caja:operate&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/movimientos
+* @param requestParameters
+     */
+    listarMovimientosDelPeriodo(requestParameters: ListarMovimientosDelPeriodoRequestParams, extraHttpRequestParams?: any): Observable<Array<MovimientoDelPeriodo>>;
+
+    /**
      * Consultar movimientos
      * Lista y filtra la operatoria (RF-M20-004). **Filtrar por &#x60;fechaNegocio&#x60; y no solo por jornada es lo que hace visibles los movimientos sin jornada** —los que no son en efectivo y llegaron sin caja abierta—, que de otro modo no aparecerian en ninguna vista y la operatoria del dia quedaria incompleta.
      * @endpoint get /api/v1/consultorios/{consultorioId}/caja/movimientos
@@ -112,6 +138,14 @@ export interface CajaServiceInterface {
 * @param requestParameters
      */
     registrarMovimiento(requestParameters: RegistrarMovimientoRequestParams, extraHttpRequestParams?: any): Observable<MovimientoDeCaja>;
+
+    /**
+     * Totales de ingresos y egresos de un periodo
+     * Netos de reversiones, en total y por medio de pago. Exige &#x60;caja:operate&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/movimientos/resumen
+* @param requestParameters
+     */
+    resumenDeMovimientos(requestParameters: ResumenDeMovimientosRequestParams, extraHttpRequestParams?: any): Observable<ResumenDeMovimientos>;
 
     /**
      * Revertir un movimiento

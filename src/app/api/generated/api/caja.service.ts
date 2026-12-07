@@ -25,9 +25,13 @@ import { JornadaCaja } from '../model/jornada-caja';
 // @ts-ignore
 import { MovimientoDeCaja } from '../model/movimiento-de-caja';
 // @ts-ignore
+import { MovimientoDelPeriodo } from '../model/movimiento-del-periodo';
+// @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { RegistrarMovimientoDeCaja } from '../model/registrar-movimiento-de-caja';
+// @ts-ignore
+import { ResumenDeMovimientos } from '../model/resumen-de-movimientos';
 // @ts-ignore
 import { RevertirMovimientoDeCaja } from '../model/revertir-movimiento-de-caja';
 
@@ -40,8 +44,10 @@ import {
     AbrirRequestParams,
     CerrarCajaRequestParams,
     JornadasRequestParams,
+    ListarMovimientosDelPeriodoRequestParams,
     MovimientosRequestParams,
     RegistrarMovimientoRequestParams,
+    ResumenDeMovimientosRequestParams,
     RevertirMovimientoRequestParams,
     VerJornadaRequestParams
 } from './caja.serviceInterface';
@@ -329,6 +335,131 @@ export class CajaService extends BaseService implements CajaServiceInterface {
     }
 
     /**
+     * Movimientos de la sede en un periodo
+     * Por fecha de negocio de la sede, mas reciente primero. Cada fila trae su contraparte (paciente, obra social o egreso). Exige &#x60;caja:operate&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/movimientos
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listarMovimientosDelPeriodo(requestParameters: ListarMovimientosDelPeriodoRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<MovimientoDelPeriodo>>;
+    public listarMovimientosDelPeriodo(requestParameters: ListarMovimientosDelPeriodoRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<MovimientoDelPeriodo>>>;
+    public listarMovimientosDelPeriodo(requestParameters: ListarMovimientosDelPeriodoRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<MovimientoDelPeriodo>>>;
+    public listarMovimientosDelPeriodo(requestParameters: ListarMovimientosDelPeriodoRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling listarMovimientosDelPeriodo.');
+        }
+        const desde = requestParameters?.desde;
+        const hasta = requestParameters?.hasta;
+        const tipo = requestParameters?.tipo;
+        const origen = requestParameters?.origen;
+        const limite = requestParameters?.limite;
+        const desplazamiento = requestParameters?.desplazamiento;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'tipo',
+            <any>tipo,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'origen',
+            <any>origen,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'limite',
+            <any>limite,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desplazamiento',
+            <any>desplazamiento,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/movimientos`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<MovimientoDelPeriodo>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Consultar movimientos
      * Lista y filtra la operatoria (RF-M20-004). **Filtrar por &#x60;fechaNegocio&#x60; y no solo por jornada es lo que hace visibles los movimientos sin jornada** —los que no son en efectivo y llegaron sin caja abierta—, que de otro modo no aparecerian en ninguna vista y la operatoria del dia quedaria incompleta.
      * @endpoint get /api/v1/consultorios/{consultorioId}/caja/movimientos
@@ -509,6 +640,97 @@ export class CajaService extends BaseService implements CajaServiceInterface {
             {
                 context: localVarHttpContext,
                 body: registrarMovimientoDeCaja,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Totales de ingresos y egresos de un periodo
+     * Netos de reversiones, en total y por medio de pago. Exige &#x60;caja:operate&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/movimientos/resumen
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public resumenDeMovimientos(requestParameters: ResumenDeMovimientosRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ResumenDeMovimientos>;
+    public resumenDeMovimientos(requestParameters: ResumenDeMovimientosRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ResumenDeMovimientos>>;
+    public resumenDeMovimientos(requestParameters: ResumenDeMovimientosRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ResumenDeMovimientos>>;
+    public resumenDeMovimientos(requestParameters: ResumenDeMovimientosRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling resumenDeMovimientos.');
+        }
+        const desde = requestParameters?.desde;
+        if (desde === null || desde === undefined) {
+            throw new Error('Required parameter desde was null or undefined when calling resumenDeMovimientos.');
+        }
+        const hasta = requestParameters?.hasta;
+        if (hasta === null || hasta === undefined) {
+            throw new Error('Required parameter hasta was null or undefined when calling resumenDeMovimientos.');
+        }
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'desde',
+            <any>desde,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'hasta',
+            <any>hasta,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/movimientos/resumen`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ResumenDeMovimientos>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

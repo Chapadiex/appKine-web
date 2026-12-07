@@ -25,6 +25,7 @@ import { routes as rutasScheduling } from './features/scheduling/scheduling.rout
 import { routes as rutasCaja } from './features/billing/caja.routes';
 import { routes as rutasPresentaciones } from './features/billing/presentaciones.routes';
 import { routes as rutasEgresos } from './features/billing/egresos.routes';
+import { routes as rutasMovimientos } from './features/billing/movimientos.routes';
 import { routes as rutasReporting } from './features/reporting/reporting.routes';
 import { routes as rutasActivity } from './features/activity/activity.routes';
 import { SEGMENTO_CLASES } from './features/activity/models/rutas-de-clases';
@@ -477,6 +478,14 @@ export const routes: Routes = conPrimerosPasos([
     path: 'egresos',
     canActivate: [authGuard],
     children: rutasEgresos,
+  },
+
+  // Movimientos de la sede: lista unica de lo que movio plata y registro de ingresos y egresos.
+  // `contextGuard` y `permissionGuard(caja:operate)` los pone `movimientos.routes.ts`.
+  {
+    path: 'movimientos',
+    canActivate: [authGuard],
+    children: rutasMovimientos,
   },
 
   // Reportes de la sede (M23, AKINE-07.06 y G-8). `contextGuard` y `permissionGuard(reporte:read)`

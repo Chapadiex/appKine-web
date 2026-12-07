@@ -1,0 +1,524 @@
+<app-cabecera-de-pagina titulo="Movimientos">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos de
+      egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
+      transferencia también figura.
+    </p>
+    <p>
+      Para registrar algo nuevo usá <b>Registrar</b>: elegís si es un ingreso o un egreso y qué es,
+      y el formulario pide lo que corresponde.
+    </p>
+  </app-ayuda>
+  <div cabeceraAcciones>
+    <button type="button" class="boton" (click)="abrirPanel()">
+      <app-icono nombre="agregar" />
+      Registrar
+    </button>
+  </div>
+
+  <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
+</app-cabecera-de-pagina>
+
+<!-- ============================= Totales del período ============================= -->
+
+@if (resumen(); as r) {
+  <section aria-labelledby="titulo-resumen-movimientos">
+    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+      <h2 id="titulo-resumen-movimientos">
+        Del período
+        <span class="titulo-periodo">({{ fecha(r.desde) }} al {{ fecha(r.hasta) }})</span>
+      </h2>
+      <app-ayuda titulo="Totales del período">
+        <p>
+          Suman todo lo que entró y salió entre las dos fechas, por cualquier medio. No cambian con
+          la búsqueda ni con los filtros de la lista. Una reversión resta de lo que revierte.
+        </p>
+      </app-ayuda>
+    </div>
+    <dl class="cifras">
+      <div>
+        <dt>Entró</dt>
+        <dd class="importe">{{ importe(r.ingresos) }}</dd>
+      </div>
+      <div>
+        <dt>Salió</dt>
+        <dd class="importe">{{ importe(r.egresos) }}</dd>
+      </div>
+      <div>
+        <dt>Neto</dt>
+        <dd class="importe">
+          {{ importe(r.neto) }}
+          @if ((r.porMedio?.length ?? 0) > 0) {
+            <span class="cifras__nota">
+              @for (m of r.porMedio; track m.medio; let ultimo = $last) {
+                {{ medioEnPalabras(m.medio) }} {{ importe(m.neto) }}{{ ultimo ? '' : ' · ' }}
+              }
+            </span>
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+}
+
+<!-- ================================== Listado ================================== -->
+
+<section class="tarjeta" aria-label="Movimientos de la sede">
+  <app-filtros
+    [activos]="filtrosActivos()"
+    [resultados]="carga().tipo === 'listo' ? filas().length : null"
+    [unidad]="['movimiento', 'movimientos']"
+    limpiable
+    (limpiar)="limpiarFiltros()"
+  >
+    <div class="campo" filtro-principal>
+      <label class="visualmente-oculto" for="movimientos-q">Concepto o quién pagó o cobró</label>
+      <div class="campo-busqueda">
+        <app-icono class="campo-busqueda__icono" nombre="buscar" />
+        <input
+          id="movimientos-q"
+          type="search"
+          autocomplete="off"
+          maxlength="100"
+          placeholder="Buscar por concepto, paciente, obra social o egreso"
+          [value]="busqueda()"
+          (input)="busqueda.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+    <div class="campo" filtro-frecuente>
+      <label for="movimientos-desde">Desde</label>
+      <input
+        id="movimientos-desde"
+        type="date"
+        [value]="desde()"
+        (change)="cambiarDesde($any($event.target).value)"
+      />
+    </div>
+    <div class="campo" filtro-frecuente>
+      <label for="movimientos-hasta">Hasta</label>
+      <input
+        id="movimientos-hasta"
+        type="date"
+        [value]="hasta()"
+        (change)="cambiarHasta($any($event.target).value)"
+      />
+    </div>
+
+    <div class="campo">
+      <label for="movimientos-tipo">Tipo</label>
+      <select id="movimientos-tipo" (change)="filtroTipo.set($any($event.target).value)">
+        <option value="" [selected]="filtroTipo() === ''">Todos</option>
+        @for (t of tipos; track t) {
+          <option [value]="t" [selected]="filtroTipo() === t">{{ tipoEnPalabras(t) }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="movimientos-origen">Origen</label>
+      <select id="movimientos-origen" (change)="filtroOrigen.set($any($event.target).value)">
+        <option value="" [selected]="filtroOrigen() === ''">Todos</option>
+        @for (o of origenes; track o) {
+          <option [value]="o" [selected]="filtroOrigen() === o">{{ origenEnPalabras(o) }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="movimientos-medio">Medio</label>
+      <select id="movimientos-medio" (change)="filtroMedio.set($any($event.target).value)">
+        <option value="" [selected]="filtroMedio() === ''">Todos</option>
+        @for (m of medios; track m) {
+          <option [value]="m" [selected]="filtroMedio() === m">{{ medioEnPalabras(m) }}</option>
+        }
+      </select>
+    </div>
+  </app-filtros>
+
+  @if (carga(); as estado) {
+    @if (estado.tipo === 'cargando') {
+      <p class="estado estado--cargando" role="status">Cargando los movimientos…</p>
+    } @else if (estado.tipo === 'error') {
+      <app-alerta tipo="error" titulo="No se pudieron cargar los movimientos">
+        <p>{{ estado.mensaje }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            Reintentar
+          </button>
+        </p>
+      </app-alerta>
+    } @else if (filas().length === 0) {
+      @if (filtrosActivos() > 0 || busqueda() !== '') {
+        <app-estado-vacio
+          titulo="No hay movimientos con esos filtros"
+          texto="Probá con otra búsqueda o limpiá los filtros."
+        >
+          <button type="button" class="boton boton--secundario" (click)="limpiarFiltros()">
+            Limpiar filtros
+          </button>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio
+          titulo="En estas fechas no se movió plata"
+          texto="Probá con otro período o registrá un ingreso o un egreso."
+        >
+          <button type="button" class="boton boton--secundario" (click)="abrirPanel()">
+            Registrar
+          </button>
+        </app-estado-vacio>
+      }
+    } @else {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de movimientos">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col" appOrdenable [tabla]="tabla" columna="fecha">Fecha</th>
+              <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
+              <th
+                scope="col"
+                class="tabla__col--secundaria"
+                appOrdenable
+                [tabla]="tabla"
+                columna="origen"
+              >
+                Origen
+              </th>
+              <th scope="col" appOrdenable [tabla]="tabla" columna="quien">Quién y concepto</th>
+              <th
+                scope="col"
+                class="tabla__col--secundaria"
+                appOrdenable
+                [tabla]="tabla"
+                columna="medio"
+              >
+                Medio
+              </th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="importe">
+                Importe
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of tabla.visibles(); track fila.movimiento?.id) {
+              <tr>
+                <td class="celda-fecha">{{ fecha(fila.movimiento?.fechaNegocio) }}</td>
+                <td>{{ tipoEnPalabras(fila.movimiento?.tipo) }}</td>
+                <td class="tabla__col--secundaria">
+                  {{ origenEnPalabras(fila.movimiento?.tipoOrigen) }}
+                </td>
+                <td>
+                  @if (fila.contraparte?.nombre; as nombre) {
+                    @if (enlaceDe(fila); as enlace) {
+                      <a class="celda-principal" [routerLink]="enlace">{{ nombre }}</a>
+                    } @else {
+                      <span class="celda-principal">{{ nombre }}</span>
+                    }
+                    <span class="celda-secundaria">{{ fila.movimiento?.concepto }}</span>
+                  } @else {
+                    <span class="celda-principal">{{ fila.movimiento?.concepto }}</span>
+                  }
+                  @if (fila.movimiento?.motivo) {
+                    <span class="celda-secundaria">Motivo: {{ fila.movimiento?.motivo }}</span>
+                  }
+                </td>
+                <td class="tabla__col--secundaria">
+                  {{ medioEnPalabras(fila.movimiento?.medio) }}
+                </td>
+                <td
+                  class="importe"
+                  [class.importe--suma]="!restaDelSaldo(fila.movimiento?.tipo)"
+                  [class.importe--resta]="restaDelSaldo(fila.movimiento?.tipo)"
+                >
+                  {{ importeConSigno(fila.movimiento) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de movimientos" />
+      @if (recortado()) {
+        <p class="ayuda ayuda--fija">
+          Se muestran los 200 movimientos más recientes del período. Acortá las fechas para ver el
+          resto.
+        </p>
+      }
+    }
+  }
+</section>
+
+<!-- ================================== Registrar ================================== -->
+
+@if (panelAbierto()) {
+  <app-panel-lateral
+    titulo="Registrar un movimiento"
+    subtitulo="Elegí si entra o sale plata y qué es."
+    [ancho]="clase() === 'OBRA_SOCIAL' ? 'grande' : 'normal'"
+    (cerrar)="cerrarPanel()"
+  >
+    <div class="campo campo--ancho">
+      <span class="campo__rotulo" id="registrar-sentido-rotulo">¿Entra o sale plata?</span>
+      <div class="segmento" role="group" aria-labelledby="registrar-sentido-rotulo">
+        <button
+          type="button"
+          class="segmento__ingreso"
+          [attr.aria-pressed]="sentido() === 'INGRESO'"
+          (click)="elegirSentido('INGRESO')"
+        >
+          <app-icono nombre="agregar" /> Ingreso
+        </button>
+        <button
+          type="button"
+          class="segmento__egreso"
+          [attr.aria-pressed]="sentido() === 'EGRESO'"
+          (click)="elegirSentido('EGRESO')"
+        >
+          <app-icono nombre="menos" /> Egreso
+        </button>
+      </div>
+    </div>
+
+    <fieldset class="campo campo--ancho clases-de-registro">
+      <legend class="campo__rotulo">¿Qué es?</legend>
+      @for (opcion of opcionesDeClase(); track opcion.clase) {
+        <label class="opcion-radio">
+          <input
+            type="radio"
+            name="clase-de-registro"
+            [value]="opcion.clase"
+            [checked]="clase() === opcion.clase"
+            (change)="elegirClase(opcion.clase)"
+          />
+          <span>
+            <span class="celda-principal">{{ opcion.etiqueta }}</span>
+            <span class="celda-secundaria">{{ opcion.descripcion }}</span>
+          </span>
+        </label>
+      }
+    </fieldset>
+
+    @switch (clase()) {
+      <!-- ------------------------------ Obra social ------------------------------ -->
+      @case ('OBRA_SOCIAL') {
+        <div class="campo campo--ancho">
+          <label for="registrar-financiador">Obra social</label>
+          <select
+            id="registrar-financiador"
+            (change)="elegirFinanciador($any($event.target).value)"
+          >
+            <option value="" [selected]="financiadorId() === null">Elegí la obra social</option>
+            @for (f of financiadores(); track f.id) {
+              <option [value]="f.id" [selected]="financiadorId() === f.id">{{ f.nombre }}</option>
+            }
+          </select>
+        </div>
+        @if (cargaDeFinanciador(); as estado) {
+          @if (estado.tipo === 'cargando') {
+            <p class="estado estado--cargando" role="status">Buscando sus liquidaciones…</p>
+          } @else if (estado.tipo === 'error') {
+            <app-alerta tipo="error" titulo="No pudimos leer sus liquidaciones">
+              <p>{{ estado.mensaje }}</p>
+              <p class="alerta__acciones">
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="cargarCuentaDeFinanciador()"
+                >
+                  Reintentar
+                </button>
+              </p>
+            </app-alerta>
+          } @else if (cuentaDeFinanciador(); as cuenta) {
+            @if ((cuenta.liquidaciones?.length ?? 0) === 0) {
+              <app-estado-vacio
+                titulo="No tiene liquidaciones presentadas con saldo"
+                texto="Un pago de obra social se imputa a una liquidación presentada."
+              >
+                <a class="boton boton--secundario" routerLink="/presentaciones"
+                  >Ir a las liquidaciones</a
+                >
+              </app-estado-vacio>
+            } @else {
+              <app-reparto-de-ingreso
+                [financiadorId]="financiadorId()"
+                [liquidaciones]="cuenta.liquidaciones ?? []"
+                (registrado)="ingresoDeFinanciadorRegistrado()"
+              />
+            }
+          }
+        }
+      }
+
+      <!-- ------------------------------ Paciente ------------------------------ -->
+      @case ('PACIENTE') {
+        @if (puedeBuscarPacientes()) {
+          <form class="campo campo--ancho" (submit)="buscarPaciente($event)">
+            <label for="registrar-paciente">Paciente</label>
+            <div class="campo-busqueda-paciente">
+              <input
+                id="registrar-paciente"
+                type="search"
+                autocomplete="off"
+                maxlength="100"
+                placeholder="Apellido, nombre o documento"
+                [value]="textoPaciente()"
+                (input)="textoPaciente.set($any($event.target).value)"
+              />
+              <button
+                type="submit"
+                class="boton boton--secundario"
+                [disabled]="textoPaciente().trim().length < 2 || buscandoPaciente()"
+              >
+                {{ buscandoPaciente() ? 'Buscando…' : 'Buscar' }}
+              </button>
+            </div>
+            <p class="ayuda ayuda--fija">
+              Elegí al paciente y se abre su cobro, con lo que debe a la vista.
+            </p>
+          </form>
+          @if (errorPaciente(); as mensaje) {
+            <app-alerta tipo="error" titulo="No pudimos buscar">
+              <p>{{ mensaje }}</p>
+            </app-alerta>
+          }
+          @if (pacientes(); as lista) {
+            @if (lista.length === 0) {
+              <p class="estado estado--vacio">No encontramos pacientes con ese texto.</p>
+            } @else {
+              <ul class="resultados-de-paciente" aria-label="Pacientes encontrados">
+                @for (p of lista; track p.id) {
+                  <li>
+                    <a [routerLink]="['/pacientes', p.id, 'cuenta-corriente', 'cobrar']">
+                      <span class="celda-principal">{{ nombreDe(p) }}</span>
+                      @if (p.numeroDocumento) {
+                        <span class="celda-secundaria">{{ p.numeroDocumento }}</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        } @else {
+          <p class="ayuda ayuda--fija">
+            El cobro a un paciente se registra desde su ficha, en <b>Pagos y saldos</b>.
+          </p>
+        }
+      }
+
+      <!-- ------------------------------ Factura ------------------------------ -->
+      @case ('FACTURA') {
+        <p class="ayuda ayuda--fija">
+          Una factura o deuda se carga como egreso: queda en borrador hasta confirmarla con su
+          comprobante, y después se paga una o más veces. Sólo el pago en efectivo sale del cajón.
+        </p>
+        <div class="acciones">
+          <a class="boton" routerLink="/egresos" [queryParams]="{ registrar: 1 }">
+            <app-icono nombre="agregar" />
+            Cargar la factura
+          </a>
+        </div>
+      }
+
+      <!-- ------------------------- Otro ingreso o gasto ------------------------- -->
+      @case ('OTRO_INGRESO') {
+        <ng-container [ngTemplateOutlet]="manual" />
+      }
+      @case ('GASTO_EN_EL_ACTO') {
+        <ng-container [ngTemplateOutlet]="manual" />
+      }
+    }
+  </app-panel-lateral>
+}
+
+<ng-template #manual>
+  @if (cajaAbierta() === false) {
+    <app-alerta tipo="advertencia" titulo="La caja está cerrada">
+      <p>Un ingreso o un gasto suelto se asienta en la caja del día. Abrila para registrarlo.</p>
+      <p class="alerta__acciones">
+        <a class="boton boton--secundario" routerLink="/caja">Ir a la caja</a>
+      </p>
+    </app-alerta>
+  }
+  @if (cajaDeOtroDia(); as fechaDeCaja) {
+    <app-alerta tipo="advertencia" titulo="La caja abierta es del {{ fecha(fechaDeCaja) }}">
+      <p>
+        Lo que registres queda en ese día y no en el período de hoy. Si ya terminó, cerrala y abrí
+        la de hoy.
+      </p>
+      <p class="alerta__acciones">
+        <a class="boton boton--secundario" routerLink="/caja">Ir a la caja</a>
+      </p>
+    </app-alerta>
+  }
+  @if (errorManual(); as mensaje) {
+    <app-alerta tipo="error" titulo="No pudimos registrarlo">
+      <p>{{ mensaje }}</p>
+    </app-alerta>
+  }
+  <form (submit)="registrarManual($event)">
+    <div class="campo campo--3">
+      <label for="manual-importe">Importe</label>
+      <div class="campo-importe">
+        <span class="campo-importe__signo" aria-hidden="true">$</span>
+        <input
+          id="manual-importe"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0,00"
+          aria-describedby="manual-importe-ayuda"
+          [attr.aria-invalid]="importeManualInvalido() ? 'true' : null"
+          [value]="importeManual()"
+          (input)="cambiarImporteManual($any($event.target).value)"
+          (blur)="cambiarImporteManual(importeConDecimales(importeManual()))"
+        />
+      </div>
+      @if (importeManualInvalido()) {
+        <p class="campo__error" id="manual-importe-ayuda" role="alert">
+          Escribí un importe mayor a cero, por ejemplo 1500 o 1500,50.
+        </p>
+      } @else {
+        <p class="ayuda ayuda--fija" id="manual-importe-ayuda">En pesos, con centavos.</p>
+      }
+    </div>
+    <div class="campo campo--3">
+      <label for="manual-medio">Medio</label>
+      <select id="manual-medio" (change)="cambiarMedioManual($any($event.target).value)">
+        @for (m of medios; track m) {
+          <option [value]="m" [selected]="m === medioManual()">{{ medioEnPalabras(m) }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo campo--ancho">
+      <label for="manual-concepto">Concepto</label>
+      <input
+        id="manual-concepto"
+        type="text"
+        autocomplete="off"
+        maxlength="200"
+        aria-required="true"
+        [placeholder]="
+          clase() === 'GASTO_EN_EL_ACTO'
+            ? 'Por ejemplo: compra de insumos, un envío'
+            : 'Por ejemplo: cambio para el día'
+        "
+        [value]="conceptoManual()"
+        (input)="cambiarConceptoManual($any($event.target).value)"
+      />
+    </div>
+    <div class="acciones">
+      <button
+        type="submit"
+        class="boton"
+        [disabled]="!manualValido() || cajaAbierta() === false || enviandoManual()"
+      >
+        <app-icono nombre="tilde" />
+        {{ enviandoManual() ? 'Registrando…' : 'Registrar' }}
+      </button>
+      <button type="button" class="boton boton--secundario" (click)="cerrarPanel()">
+        Cancelar
+      </button>
+    </div>
+  </form>
+</ng-template>

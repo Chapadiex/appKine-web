@@ -339,6 +339,7 @@ model/consultorio-response.ts
 model/consumo-de-credito.ts
 model/contexto-de-agenda.ts
 model/contexto-de-proxima-sesion.ts
+model/contraparte-de-movimiento.ts
 model/contratacion-response.ts
 model/convenio-aplicado.ts
 model/convenio-response.ts
@@ -568,6 +569,7 @@ model/modificar-plan-tratamiento-request.ts
 model/motivo-de-rechazo.ts
 model/movimiento-de-caja.ts
 model/movimiento-de-plataforma-response.ts
+model/movimiento-del-periodo.ts
 model/movimiento-pase.ts
 model/movimiento-response.ts
 model/movimientos-de-plataforma-response.ts
@@ -744,6 +746,7 @@ model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
 model/resumen-de-honorarios.ts
 model/resumen-de-jornada-caja.ts
+model/resumen-de-movimientos.ts
 model/resumen-de-persona-response.ts
 model/retirar-recepcion.ts
 model/revertir-consumo-request.ts
@@ -798,6 +801,7 @@ model/timeline-response.ts
 model/tipo-de-cambio-de-plataforma-response.ts
 model/tipo-de-cambio-response.ts
 model/tipo-de-cambio-vigente-response.ts
+model/total-de-movimientos-por-medio.ts
 model/total-por-medio-de-caja.ts
 model/totales-de-egresos-por-categoria.ts
 model/totales-de-egresos.ts
