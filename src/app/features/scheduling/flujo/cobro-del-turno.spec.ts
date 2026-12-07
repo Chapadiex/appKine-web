@@ -91,8 +91,8 @@ describe('CobroDelTurno', () => {
     );
     expect(lineas).toEqual([
       'Costo de la sesión Rehabilitación deportiva $ 24.000',
-      '− OSDE 210 Lo paga la cobertura − $ 18.000',
-      '= Coseguro $ 6.000',
+      'OSDE 210 Lo paga la cobertura − $ 18.000',
+      'Coseguro $ 6.000',
     ]);
 
     boton(fixture, 'Cobrar $ 6.000').click();
@@ -144,7 +144,7 @@ describe('CobroDelTurno', () => {
       }),
     );
     expect(texto(fixture)).toContain('No hay nada para cobrar');
-    expect(texto(fixture)).toMatch(/= Coseguro\s*\$\s0/);
+    expect(texto(fixture)).toMatch(/Coseguro\s*\$\s0/);
     expect(texto(fixture)).toContain('OSDE 210 cubre esta prestación completa.');
   });
 
@@ -162,8 +162,38 @@ describe('CobroDelTurno', () => {
       }),
       '',
     );
-    expect(texto(fixture)).toMatch(/− Particular\s*Sin obra social ni prepaga\s*\$\s0/);
-    expect(texto(fixture)).toMatch(/= Total a pagar\s*\$\s24\.000/);
+    expect(texto(fixture)).toMatch(/Particular\s*Sin obra social ni prepaga\s*\$\s0/);
+    expect(texto(fixture)).toMatch(/Total a pagar\s*\$\s24\.000/);
+  });
+
+  it('con otro medio pide referencia, Modificar vuelve a los campos y Volver sale', () => {
+    const fixture = montar(turno());
+    const raiz = fixture.nativeElement as HTMLElement;
+    let volvio = false;
+    fixture.componentInstance.volver.subscribe(() => (volvio = true));
+
+    const medio = raiz.querySelector('#cobro-del-turno-medio') as HTMLSelectElement;
+    medio.value = 'TRANSFERENCIA';
+    medio.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const referencia = raiz.querySelector('#cobro-del-turno-referencia') as HTMLInputElement;
+    referencia.value = '4521';
+    referencia.dispatchEvent(new Event('input'));
+    const importe = raiz.querySelector('#cobro-del-turno-importe') as HTMLInputElement;
+    importe.value = '5000';
+    importe.dispatchEvent(new Event('input'));
+    importe.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+
+    boton(fixture, 'Cobrar $ 5.000').click();
+    fixture.detectChanges();
+    expect(texto(fixture)).toMatch(/Transferencia\s*· ref\. 4521/);
+    boton(fixture, 'Modificar').click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('#cobro-del-turno-importe')).not.toBeNull();
+
+    boton(fixture, 'Volver').click();
+    expect(volvio).toBe(true);
   });
 
   it('con la caja cerrada lo dice y lleva a la caja', () => {

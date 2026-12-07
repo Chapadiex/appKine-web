@@ -14,7 +14,7 @@
       @if (textoCobertura()) {
         <div class="cuenta-del-turno__linea cuenta-del-turno__linea--cobertura">
           <dt>
-            − {{ nombreCobertura() || 'Obra social o prepaga' }}
+            {{ nombreCobertura() || 'Obra social o prepaga' }}
             <span class="cuenta-del-turno__detalle">Lo paga la cobertura</span>
           </dt>
           <dd>− {{ textoCobertura() }}</dd>
@@ -22,7 +22,7 @@
       } @else if (textoTotal() && !esCoseguro()) {
         <div class="cuenta-del-turno__linea">
           <dt>
-            − Particular
+            Particular
             <span class="cuenta-del-turno__detalle">Sin obra social ni prepaga</span>
           </dt>
           <dd>{{ textoCero() }}</dd>
@@ -30,7 +30,7 @@
       }
     </dl>
     <p class="cuenta-del-turno__total">
-      <span>{{ esCoseguro() ? '= Coseguro' : '= Total a pagar' }}</span>
+      <span>{{ esCoseguro() ? 'Coseguro' : 'Total a pagar' }}</span>
       <strong>{{ textoSugerido() || textoCero() }}</strong>
     </p>
   </div>
