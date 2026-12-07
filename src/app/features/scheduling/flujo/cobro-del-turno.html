@@ -16,7 +16,7 @@
       }
       @if (textoCobertura()) {
         <tr>
-          <th scope="row">− {{ cobertura() || 'Obra social o prepaga' }}</th>
+          <th scope="row">− {{ nombreCobertura() || 'Obra social o prepaga' }}</th>
           <td>− {{ textoCobertura() }}</td>
         </tr>
       } @else if (textoTotal() && !esCoseguro()) {
@@ -51,13 +51,19 @@
     <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
   </div>
 } @else if (faltaValidar()) {
-  <!-- Sin validar, el servidor cotiza como particular: cobrar ese importe sería cobrar de más. -->
-  <app-alerta tipo="advertencia" titulo="Falta validar la cobertura">
-    <p>
-      Tiene {{ cobertura() || 'obra social o prepaga' }}. Validala para calcular el coseguro: si la
-      cobertura paga todo, no hay nada que cobrar.
+  <!-- Sin validar, el servidor cotiza como particular: al abrir se valida sola (validarAlAbrir). -->
+  @if (enviando()) {
+    <p class="ayuda" role="status">
+      Validando {{ nombreCobertura() || 'la cobertura' }} para calcular el coseguro…
     </p>
-  </app-alerta>
+  } @else if (!puedeValidar()) {
+    <app-alerta tipo="advertencia" titulo="Falta validar la cobertura">
+      <p>
+        Tiene {{ nombreCobertura() || 'obra social o prepaga' }}. Hay que validarla para calcular el
+        coseguro.
+      </p>
+    </app-alerta>
+  }
   @if (fallo(); as error) {
     <app-alerta tipo="error" titulo="No pudimos validar la cobertura">
       <p>{{ error.mensaje }}</p>
@@ -66,9 +72,11 @@
   <div class="acciones acciones--pie">
     <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
     @if (puedeValidar()) {
-      <button type="button" class="boton" [disabled]="enviando()" (click)="validar()">
-        {{ enviando() ? 'Validando…' : 'Validar cobertura' }}
-      </button>
+      @if (fallo()) {
+        <button type="button" class="boton" [disabled]="enviando()" (click)="validar()">
+          Reintentar
+        </button>
+      }
     } @else {
       <p class="ayuda">Validarla necesita permiso de gestión de turnos en esta sede.</p>
     }
@@ -95,49 +103,51 @@
     <h3 id="cobro-del-turno-concepto" class="visualmente-oculto">Lo que paga el paciente</h3>
     <ng-container [ngTemplateOutlet]="cuenta" />
 
-    <div class="campo">
-      <label for="cobro-del-turno-importe">Importe cobrado</label>
-      <input
-        id="cobro-del-turno-importe"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        aria-describedby="cobro-del-turno-importe-ayuda"
-        [attr.aria-invalid]="importeValido() === null ? 'true' : null"
-        [value]="importe()"
-        (input)="cambiarImporte($any($event.target).value)"
-        (blur)="salirDelImporte()"
-      />
-      <p id="cobro-del-turno-importe-ayuda" class="ayuda">
-        Viene calculado; cambialo si cobrás otra cosa.
-      </p>
-    </div>
-
-    <div class="campo">
-      <label for="cobro-del-turno-medio">Medio de pago</label>
-      <select id="cobro-del-turno-medio" (change)="medio.set($any($event.target).value)">
-        @for (opcion of MEDIOS; track opcion.valor) {
-          <option [value]="opcion.valor" [selected]="opcion.valor === medio()">
-            {{ opcion.rotulo }}
-          </option>
-        }
-      </select>
-    </div>
-
-    @if (medio() !== 'EFECTIVO') {
-      <div class="campo">
-        <label for="cobro-del-turno-referencia">Referencia (opcional)</label>
+    <div class="flujo__campos">
+      <div class="campo campo--mitad">
+        <label for="cobro-del-turno-importe">Importe cobrado</label>
         <input
-          id="cobro-del-turno-referencia"
+          id="cobro-del-turno-importe"
           type="text"
-          maxlength="100"
+          inputmode="decimal"
           autocomplete="off"
-          placeholder="N.º de operación o últimos dígitos"
-          [value]="referencia()"
-          (input)="referencia.set($any($event.target).value)"
+          aria-describedby="cobro-del-turno-importe-ayuda"
+          [attr.aria-invalid]="importeValido() === null ? 'true' : null"
+          [value]="importe()"
+          (input)="cambiarImporte($any($event.target).value)"
+          (blur)="salirDelImporte()"
         />
+        <p id="cobro-del-turno-importe-ayuda" class="ayuda">
+          Viene calculado; cambialo si cobrás otra cosa.
+        </p>
       </div>
-    }
+
+      <div class="campo campo--mitad">
+        <label for="cobro-del-turno-medio">Medio de pago</label>
+        <select id="cobro-del-turno-medio" (change)="cambiarMedio($any($event.target).value)">
+          @for (opcion of MEDIOS; track opcion.valor) {
+            <option [value]="opcion.valor" [selected]="opcion.valor === medio()">
+              {{ opcion.rotulo }}
+            </option>
+          }
+        </select>
+      </div>
+
+      @if (medio() !== 'EFECTIVO') {
+        <div class="campo">
+          <label for="cobro-del-turno-referencia">Referencia (opcional)</label>
+          <input
+            id="cobro-del-turno-referencia"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            placeholder="N.º de operación o últimos dígitos"
+            [value]="referencia()"
+            (input)="referencia.set($any($event.target).value)"
+          />
+        </div>
+      }
+    </div>
   </section>
 
   @if (fallo(); as error) {
@@ -153,15 +163,37 @@
     </app-alerta>
   }
 
-  <div class="acciones acciones--pie">
-    <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
-    <button
-      type="button"
-      class="boton"
-      [disabled]="enviando() || importeValido() === null"
-      (click)="cobrar()"
-    >
-      {{ enviando() ? 'Registrando…' : 'Registrar cobro' }}
-    </button>
-  </div>
+  @if (confirmando()) {
+    <app-alerta tipo="advertencia" titulo="¿Registrar el cobro?">
+      <p>
+        Se registran {{ textoImporte() }} en {{ rotuloMedio() | lowercase }} y entran en la caja de
+        hoy.
+      </p>
+    </app-alerta>
+    <div class="acciones acciones--pie">
+      <button
+        type="button"
+        class="boton boton--secundario"
+        [disabled]="enviando()"
+        (click)="confirmando.set(false)"
+      >
+        Cancelar
+      </button>
+      <button type="button" class="boton" [disabled]="enviando()" (click)="cobrar()">
+        {{ enviando() ? 'Registrando…' : 'Confirmar cobro' }}
+      </button>
+    </div>
+  } @else {
+    <div class="acciones acciones--pie">
+      <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
+      <button
+        type="button"
+        class="boton"
+        [disabled]="importeValido() === null"
+        (click)="pedirConfirmacion()"
+      >
+        Registrar cobro
+      </button>
+    </div>
+  }
 }

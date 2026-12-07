@@ -2,13 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { MedioDeCobroMedioEnum } from '../../../api/generated/model/medio-de-cobro';
@@ -58,7 +60,7 @@ interface FalloDeCobro {
  */
 @Component({
   selector: 'app-cobro-del-turno',
-  imports: [Alerta, NgTemplateOutlet, RouterLink],
+  imports: [Alerta, LowerCasePipe, NgTemplateOutlet, RouterLink],
   templateUrl: './cobro-del-turno.html',
   styleUrl: './flujo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +68,18 @@ interface FalloDeCobro {
 export class CobroDelTurno {
   private readonly api = inject(SchedulingApi);
   private readonly tenant = inject(TenantContextStore);
+
+  /**
+   * Abrir el cobro con la cobertura sin validar la valida una vez, sola: sin eso el servidor cotiza
+   * como particular, y validarla es el primer paso de cobrar. Si falla, queda el botón para reintentar.
+   */
+  private validacionAutomatica = false;
+  private readonly validarAlAbrir = effect(() => {
+    if (this.faltaValidar() && this.puedeValidar() && !this.validacionAutomatica) {
+      this.validacionAutomatica = true;
+      untracked(() => this.validar());
+    }
+  });
 
   readonly turno = input.required<TurnoDelDia>();
   /** Nombre de la cobertura elegida en el turno, para decir de qué es el coseguro. */
@@ -83,6 +97,8 @@ export class CobroDelTurno {
   protected readonly medio = signal<MedioDeCobroMedioEnum>(MedioDeCobroMedioEnum.EFECTIVO);
   protected readonly referencia = signal('');
   protected readonly enviando = signal(false);
+  /** Registrar pide confirmar: el cobro mueve la caja y no se deshace desde acá. */
+  protected readonly confirmando = signal(false);
   protected readonly fallo = signal<FalloDeCobro | null>(null);
 
   protected readonly prepago = computed(() => this.turno().prepago);
@@ -117,6 +133,17 @@ export class CobroDelTurno {
   /** "$ 0", para cuando la cobertura paga todo. */
   protected readonly textoCero = computed(() => importeCorto(0, this.prepago()?.moneda));
 
+  /** El financiador y el plan, sin la marca de cobertura principal: en la cuenta no aporta. */
+  protected readonly nombreCobertura = computed(() =>
+    this.cobertura().replace(/\s*\(principal\)\s*$/, ''),
+  );
+  protected readonly textoImporte = computed(() =>
+    importeCorto(this.importeValido() ?? undefined, this.prepago()?.moneda),
+  );
+  protected readonly rotuloMedio = computed(
+    () => MEDIOS.find((m) => m.valor === this.medio())?.rotulo ?? '',
+  );
+
   protected readonly textoSugerido = computed(() =>
     importeCorto(this.sugerido(), this.prepago()?.moneda),
   );
@@ -142,6 +169,19 @@ export class CobroDelTurno {
       this.clave.set(crypto.randomUUID());
     }
     this.importe.set(valor);
+    this.confirmando.set(false);
+  }
+
+  protected cambiarMedio(valor: MedioDeCobroMedioEnum): void {
+    this.medio.set(valor);
+    this.confirmando.set(false);
+  }
+
+  protected pedirConfirmacion(): void {
+    if (this.importeValido() !== null) {
+      this.fallo.set(null);
+      this.confirmando.set(true);
+    }
   }
 
   protected salirDelImporte(): void {
@@ -209,11 +249,13 @@ export class CobroDelTurno {
       .subscribe({
         next: () => {
           this.enviando.set(false);
+          this.confirmando.set(false);
           this.clave.set(crypto.randomUUID());
           this.cambio.emit(`Cobro registrado: ${importeCorto(importe, this.prepago()?.moneda)}.`);
         },
         error: (error: unknown) => {
           this.enviando.set(false);
+          this.confirmando.set(false);
           this.fallo.set(this.falloDeCobro(error));
         },
       });

@@ -92,6 +92,11 @@ describe('CobroDelTurno', () => {
     ]);
 
     boton(fixture, 'Registrar cobro').click();
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('¿Registrar el cobro?');
+    expect(texto(fixture)).toMatch(/Se registran \$\s6\.000 en efectivo/);
+    httpMock.expectNone(`${SEDE}/cobros`);
+    boton(fixture, 'Confirmar cobro').click();
     const pedido = httpMock.expectOne(`${SEDE}/cobros`);
     expect(pedido.request.body).toMatchObject({
       personaId: 12,
@@ -105,7 +110,7 @@ describe('CobroDelTurno', () => {
     expect(cambios[0]).toMatch(/^Cobro registrado: \$\s6\.000\.$/);
   });
 
-  it('con cobertura sin validar pide validarla antes de cobrar, y relee', () => {
+  it('con cobertura sin validar la valida sola al abrir, y relee', () => {
     const fixture = montar(
       turno({
         coberturaId: 46,
@@ -113,10 +118,9 @@ describe('CobroDelTurno', () => {
         prepago: { estado: 'NO_EXIGIDO', concepto: 'PARTICULAR', importeSugerido: 24000 },
       }),
     );
-    expect(texto(fixture)).toContain('Falta validar la cobertura');
+    expect(texto(fixture)).toContain('Validando OSDE 210 para calcular el coseguro');
     expect(boton(fixture, 'Registrar cobro')).toBeUndefined();
 
-    boton(fixture, 'Validar cobertura').click();
     const pedido = httpMock.expectOne(`${SEDE}/turnos/7/recepcion/validacion`);
     expect(pedido.request.body).toMatchObject({ expectedVersion: 2, coberturaId: 46 });
     pedido.flush({ id: 1, estado: 'VALIDADA' });
@@ -161,6 +165,8 @@ describe('CobroDelTurno', () => {
   it('con la caja cerrada lo dice y lleva a la caja', () => {
     const fixture = montar(turno());
     boton(fixture, 'Registrar cobro').click();
+    fixture.detectChanges();
+    boton(fixture, 'Confirmar cobro').click();
     httpMock
       .expectOne(`${SEDE}/cobros`)
       .flush(
