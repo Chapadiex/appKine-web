@@ -674,3 +674,124 @@ a.flujo__secundario {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-offset);
 }
+
+/* Cuenta del turno como un recibo: costo − cobertura = lo que paga el paciente, importes alineados. */
+.cuenta-del-turno {
+  padding: var(--esp-6) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie-sutil);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta-del-turno__lineas {
+  display: grid;
+  gap: var(--esp-5);
+  margin: 0;
+}
+
+.cuenta-del-turno__linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-6);
+}
+
+.cuenta-del-turno__linea dt {
+  color: var(--color-texto);
+}
+
+.cuenta-del-turno__linea dd {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.cuenta-del-turno__linea--cobertura dd {
+  color: var(--color-exito-texto);
+}
+
+.cuenta-del-turno__detalle {
+  display: block;
+  margin-top: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.cuenta-del-turno__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-6);
+  margin: var(--esp-6) 0 0;
+  padding-top: var(--esp-6);
+  border-top: var(--borde-fino) dashed var(--color-borde);
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-md);
+  font-weight: var(--peso-semi);
+}
+
+.cuenta-del-turno__total strong {
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* El importe con su signo adentro del campo, como se escribe a mano. */
+.campo-importe {
+  position: relative;
+}
+
+.campo-importe__signo {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--esp-6);
+  display: grid;
+  place-items: center;
+  color: var(--color-texto-suave);
+  pointer-events: none;
+}
+
+.campo-importe input {
+  padding-inline-start: calc(var(--esp-6) + 1.25ch);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--peso-medio);
+}
+
+/* Confirmar el cobro: lo que se registra, grande y sin campos, antes del botón final. */
+.cobro-a-confirmar {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-7);
+  border: var(--borde-fino) solid var(--color-accion-fondo);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.cobro-a-confirmar p {
+  margin: 0;
+}
+
+.cobro-a-confirmar__titulo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cobro-a-confirmar__importe {
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.cobro-a-confirmar__detalle {
+  color: var(--color-texto);
+}

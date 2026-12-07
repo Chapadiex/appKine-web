@@ -30,9 +30,17 @@ export interface PrepagoDeRecepcion {
      */
     importe?: number;
     /**
+     * Lo que paga la obra social o prepaga, cotizado con la cobertura validada en la recepcion y la misma regla que el cierre devenga como obligacion del financiador (lo que despues se presenta). Viaja tambien cuando paga todo, con importeSugerido nulo. Nulo si se atiende como particular.
+     */
+    importeCobertura?: number;
+    /**
      * Lo que le toca pagar al paciente: el precio particular o, validada con cobertura, el coseguro. Viaja cuando esta PENDIENTE y tambien en NO_EXIGIDO si el centro tiene el cobro previo apagado y el paciente ya llego: ahi es informativo. El importe lo decide quien cobra.
      */
     importeSugerido?: number;
+    /**
+     * La cuenta de la atencion, para mostrarla: lo que vale (lo que paga la cobertura mas lo que paga el paciente). Particular: el precio del centro. Viaja aunque la cobertura pague todo. Nulo si no se puede cotizar.
+     */
+    importeTotal?: number;
     /**
      * Moneda ISO 4217 del importe sugerido o del anticipo
      */

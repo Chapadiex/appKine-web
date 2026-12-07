@@ -345,6 +345,18 @@
                 <app-icono nombre="pacientes" />
                 Ver paciente
               </button>
+              <!-- Cobrar al paciente que llegó o ya se atendió, sin salir del panel: particular o coseguro. -->
+              @if (enElCentro() || enAtencion() || atendido()) {
+                <button
+                  *akinePermiso="PERMISO_COBRO_REGISTER"
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="abrir('cobrar')"
+                >
+                  <app-icono nombre="economia" />
+                  Cobrar
+                </button>
+              }
               @if (operativo()?.casoId) {
                 <button
                   *akinePermiso="PERMISO_HC_READ"
@@ -764,6 +776,17 @@
               Registrar la ausencia
             </button>
           </div>
+        }
+
+        @case ('cobrar') {
+          <app-cobro-del-turno
+            [turno]="actual"
+            [cobertura]="cobertura()"
+            [atendido]="atendido()"
+            [puedeValidar]="puedeOperar()"
+            (cambio)="trasCobro($event)"
+            (volver)="volver()"
+          />
         }
 
         @case ('historial') {
