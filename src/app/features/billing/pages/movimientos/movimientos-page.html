@@ -440,6 +440,17 @@
       </p>
     </app-alerta>
   }
+  @if (cajaDeOtroDia(); as fechaDeCaja) {
+    <app-alerta tipo="advertencia" titulo="La caja abierta es del {{ fecha(fechaDeCaja) }}">
+      <p>
+        Lo que registres queda en ese día y no en el período de hoy. Si ya terminó, cerrala y abrí
+        la de hoy.
+      </p>
+      <p class="alerta__acciones">
+        <a class="boton boton--secundario" routerLink="/caja">Ir a la caja</a>
+      </p>
+    </app-alerta>
+  }
   @if (errorManual(); as mensaje) {
     <app-alerta tipo="error" titulo="No pudimos registrarlo">
       <p>{{ mensaje }}</p>

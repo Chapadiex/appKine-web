@@ -69,10 +69,10 @@ export class BillingApi {
     return this.personas.verPersona({ personaId });
   }
 
-  /** Pacientes de la organización que coinciden con el texto (nombre, apellido o documento). */
+  /** Personas activas de la organización que coinciden con el texto. Sin filtro de perfil: se cobra a quien tenga deuda, aunque no tenga perfil de paciente. */
   buscarPacientes(q: string): Observable<readonly PersonaResponse[]> {
     return this.personas
-      .buscarPersonas({ q, perfil: 'CON_PERFIL', estado: 'ACTIVO', size: 8 })
+      .buscarPersonas({ q, estado: 'ACTIVO', size: 8 })
       .pipe(map((pagina) => pagina.content ?? []));
   }
 

@@ -243,6 +243,12 @@ export class MovimientosPage {
 
   // Manual (otro ingreso o gasto en el acto)
   protected readonly cajaAbierta = signal<boolean | null>(null);
+  /** Día de negocio de la caja abierta: si no es hoy, lo que se registre queda en ese día. */
+  protected readonly fechaDeLaCajaAbierta = signal<string | null>(null);
+  protected readonly cajaDeOtroDia = computed(() => {
+    const fecha = this.fechaDeLaCajaAbierta();
+    return fecha !== null && fecha !== this.dia.hoy() ? fecha : null;
+  });
   protected readonly importeManual = signal('');
   protected readonly medioManual = signal<string>(RegistrarMovimientoDeCajaMedioEnum.EFECTIVO);
   protected readonly conceptoManual = signal('');
@@ -475,8 +481,12 @@ export class MovimientosPage {
       return;
     }
     this.cajaAbierta.set(null);
+    this.fechaDeLaCajaAbierta.set(null);
     this.caja.jornadaAbierta(consultorioId).subscribe({
-      next: (jornadas) => this.cajaAbierta.set(jornadas.length > 0),
+      next: (jornadas) => {
+        this.cajaAbierta.set(jornadas.length > 0);
+        this.fechaDeLaCajaAbierta.set(jornadas[0]?.fechaNegocio ?? null);
+      },
       // Si no se pudo leer, se deja intentar: el servidor dirá si la caja está cerrada.
       error: () => this.cajaAbierta.set(true),
     });
