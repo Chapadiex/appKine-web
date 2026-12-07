@@ -19,6 +19,8 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { ActivarDebitoRequest } from '../model/activar-debito-request';
 // @ts-ignore
+import { ActualizacionDeTipoDeCambioResponse } from '../model/actualizacion-de-tipo-de-cambio-response';
+// @ts-ignore
 import { CargarPreciosRequest } from '../model/cargar-precios-request';
 // @ts-ignore
 import { CargarTipoDeCambioRequest } from '../model/cargar-tipo-de-cambio-request';
@@ -1424,6 +1426,63 @@ export class PagosService extends BaseService implements PagosServiceInterface {
             {
                 context: localVarHttpContext,
                 body: resolverPagoRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Traer el tipo de cambio de internet
+     * Consulta el dolar oficial del Banco Nacion, precio de venta (dolarapi.com), y si es distinto del vigente lo carga desde ahora con origen AUTOMATICO. Si es igual no carga nada y responde actualizado falso. El backend hace lo mismo solo cada pocas horas. 503 tipo-de-cambio-no-disponible si la fuente no responde o la consulta esta apagada: se puede cargar a mano. Queda auditado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/tipo-de-cambio/desde-internet
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public traerTipoDeCambioDeInternet(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ActualizacionDeTipoDeCambioResponse>;
+    public traerTipoDeCambioDeInternet(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ActualizacionDeTipoDeCambioResponse>>;
+    public traerTipoDeCambioDeInternet(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ActualizacionDeTipoDeCambioResponse>>;
+    public traerTipoDeCambioDeInternet(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/tipo-de-cambio/desde-internet`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ActualizacionDeTipoDeCambioResponse>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

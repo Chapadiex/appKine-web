@@ -332,12 +332,25 @@
       <div class="tarjeta__cabecera">
         <h2 id="cambio-titulo">Tipo de cambio</h2>
         @if (cambioListo() && !cargandoCambio()) {
-          <button type="button" class="boton boton--secundario" (click)="abrirCambio()">
-            <app-icono nombre="agregar" />
-            Cargar tipo de cambio
-          </button>
+          <div class="precios__acciones-cambio">
+            <button
+              type="button"
+              class="boton"
+              [disabled]="trayendoCambio()"
+              (click)="traerCambioDeInternet()"
+            >
+              {{ trayendoCambio() ? 'Consultando…' : 'Traer dólar oficial' }}
+            </button>
+            <button type="button" class="boton boton--secundario" (click)="abrirCambio()">
+              <app-icono nombre="agregar" />
+              Cargar a mano
+            </button>
+          </div>
         }
       </div>
+      <p class="precios__nota">
+        Se trae solo cada 6 horas: dólar oficial del Banco Nación, precio de venta.
+      </p>
 
       @switch (cambio().tipo) {
         @case ('cargando') {
@@ -357,7 +370,9 @@
         @if (c.vigente; as vigente) {
           <p class="precios__cambio">
             <span class="precios__cambio-valor">1 US$ = {{ pesos(vigente.arsPorUsd) }}</span>
-            <span class="precios__nota-inline">desde {{ fecha(vigente.vigenteDesde) }}</span>
+            <span class="precios__nota-inline"
+              >desde {{ fecha(vigente.vigenteDesde) }} · {{ origen(vigente.origen) }}</span
+            >
           </p>
         } @else {
           <app-alerta tipo="advertencia" titulo="Sin tipo de cambio">
@@ -432,6 +447,7 @@
               <thead>
                 <tr>
                   <th scope="col">Rige desde</th>
+                  <th scope="col">Origen</th>
                   <th scope="col" class="precios__num">Pesos por dólar</th>
                 </tr>
               </thead>
@@ -439,6 +455,7 @@
                 @for (fila of c.historial; track $index) {
                   <tr>
                     <th scope="row">{{ fecha(fila.vigenteDesde) }}</th>
+                    <td>{{ origen(fila.origen) }}</td>
                     <td class="precios__num">{{ pesos(fila.arsPorUsd) }}</td>
                   </tr>
                 }

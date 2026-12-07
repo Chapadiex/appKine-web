@@ -191,6 +191,7 @@ model/activar-debito-request.ts
 model/activar-perfil-paciente-request.ts
 model/activate-account-request.ts
 model/active-work-context.ts
+model/actualizacion-de-tipo-de-cambio-response.ts
 model/actualizar-observaciones-de-turno.ts
 model/actualizar-resumen-request.ts
 model/adjunto-clinico-page-response.ts
@@ -663,6 +664,7 @@ model/profesional-de-agenda.ts
 model/profesional-habilitado.ts
 model/programar-clase.ts
 model/programar-serie-de-clases.ts
+model/progreso-de-consulta-response.ts
 model/proponer-evaluacion-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
 model/proveedor-alternativo-response.ts

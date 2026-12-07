@@ -269,3 +269,9 @@
     grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr);
   }
 }
+
+.precios__acciones-cambio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}

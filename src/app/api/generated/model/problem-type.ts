@@ -100,6 +100,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_GEOCODIFICADOR_NO_DISPONIBLE = 'https://akine.app/problems/geocodificador-no-disponible',
 
+    HTTPS___AKINE_APP_PROBLEMS_TIPO_DE_CAMBIO_NO_DISPONIBLE = 'https://akine.app/problems/tipo-de-cambio-no-disponible',
+
     HTTPS___AKINE_APP_PROBLEMS_ESPACIO_NAME_TAKEN = 'https://akine.app/problems/espacio-name-taken',
 
     HTTPS___AKINE_APP_PROBLEMS_ESPACIO_INACTIVE = 'https://akine.app/problems/espacio-inactive',

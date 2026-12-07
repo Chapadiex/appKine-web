@@ -192,6 +192,76 @@ describe('PreciosPage', () => {
     expect(el.textContent).toContain('1 US$ = $ 1.200,00');
   });
 
+  it('trae el dólar oficial: actualizado, ya al día y fuente caída', async () => {
+    const { fixture, pagina } = await abrir({
+      arsPorUsd: 1645,
+      vigenteDesde: DESDE,
+      origen: 'AUTOMATICO',
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Dólar oficial BNA');
+    const desdeInternet = (r: { url: string; method: string }) =>
+      r.url === `${CAMBIO}/desde-internet` && r.method === 'POST';
+
+    pagina['traerCambioDeInternet']();
+    pagina['traerCambioDeInternet']();
+    httpMock.expectOne(desdeInternet).flush({ actualizado: true, publicado: 1700, vigente: {} });
+    responderCambio({ arsPorUsd: 1700, vigenteDesde: DESDE, origen: 'AUTOMATICO' });
+
+    pagina['traerCambioDeInternet']();
+    httpMock.expectOne(desdeInternet).flush({ actualizado: false, publicado: 1700, vigente: {} });
+    responderCambio({ arsPorUsd: 1700, vigenteDesde: DESDE, origen: 'MANUAL' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Cargado a mano');
+
+    pagina['traerCambioDeInternet']();
+    httpMock
+      .expectOne(desdeInternet)
+      .flush(
+        { type: 'https://akine.app/problems/tipo-de-cambio-no-disponible', status: 503 },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    expect(pagina['trayendoCambio']()).toBe(false);
+  });
+
+  it('los botones de la pantalla responden: editar, descuentos, tandas y tipo de cambio', async () => {
+    const { fixture } = await abrir({ arsPorUsd: 1645, vigenteDesde: DESDE });
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = (texto: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.includes(texto),
+      );
+    const clic = (texto: string) => {
+      const b = boton(texto);
+      expect(b, texto).toBeDefined();
+      b!.click();
+      fixture.detectChanges();
+    };
+
+    clic('Ver matriz');
+    clic('Ocultar');
+    clic('Editar precios');
+    clic('Agregar descuento');
+    const filas = el.querySelectorAll('input[type="number"], input[inputmode]');
+    filas.forEach((campo) => campo.dispatchEvent(new Event('input')));
+    fixture.detectChanges();
+    clic('Quitar');
+    clic('Cancelar');
+
+    clic('Cargar a mano');
+    el.querySelector('#cambio-ars')?.dispatchEvent(new Event('input'));
+    el.querySelectorAll('section[aria-labelledby="cambio-titulo"] input').forEach((c) =>
+      c.dispatchEvent(new Event('input')),
+    );
+    clic('Cancelar');
+
+    clic('Traer dólar oficial');
+    httpMock
+      .expectOne((r) => r.url === `${CAMBIO}/desde-internet`)
+      .flush({ actualizado: false, publicado: 1645, vigente: {} });
+    responderCambio({ arsPorUsd: 1645, vigenteDesde: DESDE });
+  });
+
   it('sin precios cargados la matriz arranca en edición', async () => {
     const fixture = TestBed.createComponent(PreciosPage);
     fixture.detectChanges();
