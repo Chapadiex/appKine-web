@@ -26,6 +26,10 @@ export interface SolicitudDePruebaResponse {
      * Motivo, si se descarto
      */
     motivoDescarte?: string;
+    /**
+     * Nivel de IA que le interesa; nulo en pedidos anteriores a 0.220.0
+     */
+    nivelIa?: SolicitudDePruebaResponseNivelIaEnum;
     nombre?: string;
     nombreCentro?: string;
     /**
@@ -48,6 +52,11 @@ export enum SolicitudDePruebaResponseEstadoEnum {
     PENDIENTE = 'PENDIENTE',
     APROBADA = 'APROBADA',
     DESCARTADA = 'DESCARTADA'
+};
+export enum SolicitudDePruebaResponseNivelIaEnum {
+    NINGUNA = 'NINGUNA',
+    PROPIA = 'PROPIA',
+    INTEGRADA = 'INTEGRADA'
 };
 export enum SolicitudDePruebaResponseSedesEnum {
     UNA = 'UNA',

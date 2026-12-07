@@ -143,8 +143,12 @@
             >
               <input type="checkbox" class="visualmente-oculto" [formControlName]="s.control" />
               <span class="tarjeta-opcion__cabeza">
-                <app-icono [nombre]="s.icono" />
-                <span class="tarjeta-opcion__nombre">{{ s.etiqueta }}</span>
+                <app-icono [nombre]="s.control === 'ia' && iaPropia() ? 'llave' : s.icono" />
+                <span class="tarjeta-opcion__nombre">{{
+                  s.control === 'ia' && iaPropia()
+                    ? 'Inteligencia artificial con su key'
+                    : s.etiqueta
+                }}</span>
               </span>
               <span class="tarjeta-opcion__detalle">
                 @switch (estadoDe(s)) {

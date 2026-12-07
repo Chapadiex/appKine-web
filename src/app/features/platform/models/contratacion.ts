@@ -156,10 +156,47 @@ export function marcaDePedido(estado: SolicitudDePruebaResponse['estado']): Marc
   }
 }
 
-/** Si la lista de adicionales trae la IA. */
+/** Si la lista de adicionales trae la IA, integrada o con la key del centro. */
 export function tieneIa(adicionales: readonly string[] | undefined): boolean {
-  return (adicionales ?? []).includes('IA');
+  return nivelDeIa(adicionales) !== 'no';
 }
+
+/** Los tres niveles de IA que se venden (06/12/2026): sin IA, con la key del centro o la de AKINE. */
+export type NivelDeIa = 'no' | 'propia' | 'integrada';
+
+export function nivelDeIa(adicionales: readonly string[] | undefined): NivelDeIa {
+  const lista = adicionales ?? [];
+  if (lista.includes('IA_PROPIA')) return 'propia';
+  return lista.includes('IA') ? 'integrada' : 'no';
+}
+
+/** Los adicionales que corresponden a un nivel; son excluyentes. */
+export function adicionalesDeNivel(nivel: NivelDeIa): ('IA' | 'IA_PROPIA')[] {
+  if (nivel === 'propia') return ['IA_PROPIA'];
+  return nivel === 'integrada' ? ['IA'] : [];
+}
+
+/** El nivel en palabras, para resúmenes: "sin IA", "con IA (su key)", "con IA". */
+export const TEXTO_NIVEL_DE_IA: Readonly<Record<NivelDeIa, string>> = {
+  no: 'sin IA',
+  propia: 'con IA (su key)',
+  integrada: 'con IA',
+};
+
+/** El nivel que pidió quien completó el pedido de prueba; un pedido viejo solo trae interesaIa. */
+export function nivelDeIaDelPedido(pedido: { nivelIa?: string; interesaIa?: boolean }): NivelDeIa {
+  if (pedido.nivelIa === 'PROPIA') return 'propia';
+  if (pedido.nivelIa === 'INTEGRADA') return 'integrada';
+  if (pedido.nivelIa === 'NINGUNA') return 'no';
+  return pedido.interesaIa === true ? 'integrada' : 'no';
+}
+
+/** Los niveles en orden, con la etiqueta de su opción en los formularios de la consola. */
+export const NIVELES_DE_IA: readonly { valor: NivelDeIa; etiqueta: string }[] = [
+  { valor: 'no', etiqueta: 'Sin IA' },
+  { valor: 'propia', etiqueta: 'IA con su key' },
+  { valor: 'integrada', etiqueta: 'IA integrada' },
+];
 
 /** Insignia de un plan en un listado: sigla, nombre y la clase de color (texto + color, nunca solo color). */
 export interface MarcaDePlan {
@@ -232,7 +269,9 @@ export const DETALLE_DE_SERVICIO: Readonly<Record<string, string>> = {
   KINESIOLOGIA:
     'Kinesiología y rehabilitación: historia clínica, casos, sesiones, coberturas, convenios y presentaciones a obras sociales.',
   ACTIVIDADES: 'Actividades: clases, inscripciones, asistencia, pases y abonos.',
-  IA: 'Adicional de IA: asistente de datos, dictado por voz, análisis de la evolución y biblioteca.',
+  IA: 'IA integrada: asistente de datos, dictado por voz, análisis de la evolución y biblioteca, con la IA de AKINE.',
+  IA_PROPIA:
+    'IA con su key: las mismas funciones de IA usando la cuenta del centro en su proveedor (Anthropic o compatible con OpenAI).',
 };
 
 /** Los servicios contratados, siempre en el mismo orden: Kinesiologia y despues Actividades. */

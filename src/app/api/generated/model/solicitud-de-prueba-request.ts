@@ -46,6 +46,10 @@ export interface SolicitudDePruebaRequest {
      */
     kinesiologia?: boolean;
     /**
+     * Nivel de IA que le interesa: NINGUNA, PROPIA (con su key) o INTEGRADA. Opcional; si viene, manda sobre interesaIa
+     */
+    nivelIa?: SolicitudDePruebaRequestNivelIaEnum;
+    /**
      * Nombre de quien pide
      */
     nombre: string;
@@ -70,6 +74,11 @@ export interface SolicitudDePruebaRequest {
      */
     versionTerminos?: string;
 }
+export enum SolicitudDePruebaRequestNivelIaEnum {
+    NINGUNA = 'NINGUNA',
+    PROPIA = 'PROPIA',
+    INTEGRADA = 'INTEGRADA'
+};
 export enum SolicitudDePruebaRequestSedesEnum {
     UNA = 'UNA',
     HASTA_TRES = 'HASTA_TRES',

@@ -422,7 +422,6 @@ export class Comprar {
       servicios.push(CompraDirectaRequestServiciosEnum.KINESIOLOGIA);
     if (s.servicios !== 'kinesiologia')
       servicios.push(CompraDirectaRequestServiciosEnum.ACTIVIDADES);
-    // IA_PROPIA (contrato 0.218.0) todavía no está en el enum del cliente generado.
     const adicionales = adicionalesDeLaIa(s.ia) as CompraDirectaRequestAdicionalesEnum[];
     return {
       planCode: CODIGO_EN_EL_BACKEND[s.plan],

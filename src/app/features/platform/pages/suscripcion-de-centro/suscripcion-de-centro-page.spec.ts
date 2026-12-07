@@ -344,7 +344,7 @@ describe('SuscripcionDeCentroPage', () => {
       25,
     );
     // El total en la barra, el estado a la vista (sin embudo ni boton de buscar) y el pie estandar.
-    expect(texto(fixture, '.barra-centros__total')).toBe('25 centros');
+    expect(texto(fixture, '.barra-centros__total')).toBe('25 organizaciones');
     expect(texto(fixture, '.paginacion-pie__resumen')).toBe('Mostrando 1–10 de 25');
     expect(fixture.nativeElement.querySelector('app-filtros')).toBeNull();
     expect(texto(fixture, 'form')).not.toContain('Buscar centros');
@@ -353,7 +353,7 @@ describe('SuscripcionDeCentroPage', () => {
         .value,
     ).toBe('ACTIVA');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('CE');
-    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA');
+    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA, ver consumo');
 
     escribir(fixture, '  norte ');
     enviar(fixture, 0);

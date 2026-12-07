@@ -334,8 +334,7 @@ export class PedidoDePrueba {
       comentario: opcional(v.comentario),
       sitioWeb: v.sitioWeb,
       ...this.terminos.campos(),
-      // `nivelIa` (contrato 0.218.0) todavía no está en el cliente generado: viaja aparte.
-      ...({ nivelIa } as Partial<SolicitudDePruebaRequest>),
+      nivelIa,
     };
   }
 

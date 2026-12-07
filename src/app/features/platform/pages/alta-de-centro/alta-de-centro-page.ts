@@ -37,7 +37,12 @@ import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { traducirErrorContratacion } from '../../models/contratacion-errors';
 import {
   DETALLE_DE_SERVICIO,
+  NIVELES_DE_IA,
+  NivelDeIa,
+  TEXTO_NIVEL_DE_IA,
+  adicionalesDeNivel,
   marcaDePlan,
+  nivelDeIaDelPedido,
   nombreVisibleDePlan as nombreDePlanVisible,
   topesDelPlan as topesDePlan,
 } from '../../models/contratacion';
@@ -64,7 +69,7 @@ export const ZONA_POR_DEFECTO = 'America/Argentina/Cordoba';
  * Zonas de Argentina para el alta. No se importa el helper de zonas de `organization` (un feature no
  * importa de otro): el dueño la ajusta despues desde Organización si hace falta.
  */
-const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = [
+export const ZONAS: readonly { readonly valor: string; readonly etiqueta: string }[] = [
   { valor: 'America/Argentina/Cordoba', etiqueta: 'Córdoba' },
   { valor: 'America/Argentina/Buenos_Aires', etiqueta: 'Buenos Aires' },
   { valor: 'America/Argentina/Mendoza', etiqueta: 'Mendoza' },
@@ -135,6 +140,7 @@ export class AltaDeCentroPage implements OnInit {
   protected readonly zonas = ZONAS;
   protected readonly servicios = SERVICIOS;
   protected readonly detalleDeServicio = DETALLE_DE_SERVICIO;
+  protected readonly nivelesDeIa = NIVELES_DE_IA;
   protected readonly marcaDePlan = marcaDePlan;
   protected readonly topesDelPlan = topesDePlan;
 
@@ -148,7 +154,7 @@ export class AltaDeCentroPage implements OnInit {
     const valor = this.formulario.getRawValue() as {
       planCode?: string;
       servicios?: Record<string, boolean>;
-      ia?: boolean;
+      ia?: NivelDeIa;
     };
     const plan = this.planes().find((p) => p.code === valor.planCode);
     const servicios = this.servicios
@@ -158,7 +164,7 @@ export class AltaDeCentroPage implements OnInit {
     return [
       plan ? nombreDePlanVisible(plan.code, plan.name) : '',
       servicios || 'sin servicios',
-      valor.ia ? 'con IA' : 'sin IA',
+      TEXTO_NIVEL_DE_IA[valor.ia ?? 'no'],
     ]
       .filter(Boolean)
       .join(' · ');
@@ -194,7 +200,7 @@ export class AltaDeCentroPage implements OnInit {
       },
       { validators: algunServicio },
     ),
-    ia: new FormControl(false, { nonNullable: true }),
+    ia: new FormControl<NivelDeIa>('no', { nonNullable: true }),
     prueba: new FormControl(true, { nonNullable: true }),
   });
 
@@ -330,7 +336,7 @@ export class AltaDeCentroPage implements OnInit {
       servicios: SERVICIOS.filter((s) => valor.servicios[s.valor]).map(
         (s) => s.valor as AltaDeCentroRequestServiciosEnum,
       ),
-      adicionales: valor.ia ? [AltaDeCentroRequestAdicionalesEnum.IA] : [],
+      adicionales: adicionalesDeNivel(valor.ia) as AltaDeCentroRequestAdicionalesEnum[],
       prueba: valor.prueba,
       ...(pedido?.id === undefined ? {} : { solicitudId: pedido.id }),
     };
@@ -346,7 +352,7 @@ export class AltaDeCentroPage implements OnInit {
         KINESIOLOGIA: servicios.length === 0 || servicios.includes('KINESIOLOGIA'),
         ACTIVIDADES: servicios.includes('ACTIVIDADES'),
       },
-      ia: pedido.interesaIa === true,
+      ia: nivelDeIaDelPedido(pedido),
       prueba: true,
       ...(pedido.sedes ? { planCode: PLAN_SUGERIDO[pedido.sedes] } : {}),
     });

@@ -139,6 +139,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'grant-already-active',
   'honorario-de-clase-inactivo',
   'honorario-de-clase-solapado',
+  'ia-niveles-excluyentes',
   'idempotency-key-conflict',
   'importacion-aranceles-rechazada',
   'inscripcion-transicion-no-permitida',

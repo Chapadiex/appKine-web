@@ -39,7 +39,8 @@ export interface CambioProgramadoResponse {
     servicios?: Array<CambioProgramadoResponseServiciosEnum>;
 }
 export enum CambioProgramadoResponseAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum CambioProgramadoResponseServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',

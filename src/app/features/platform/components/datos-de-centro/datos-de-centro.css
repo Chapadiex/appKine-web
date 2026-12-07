@@ -1,0 +1,143 @@
+:host {
+  display: grid;
+  gap: var(--esp-4);
+  padding-block: var(--esp-3);
+}
+
+.bloque {
+  display: grid;
+  gap: var(--esp-3);
+  padding-block-end: var(--esp-4);
+  border-block-end: 1px solid var(--color-borde-sutil);
+}
+
+.bloque:last-child {
+  border-block-end: 0;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.opcional,
+.suave {
+  color: var(--color-texto-suave);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.campo__etiqueta {
+  font-weight: 600;
+}
+
+.campo__fijo {
+  margin: 0;
+  padding-block: var(--esp-2);
+  color: var(--color-texto-suave);
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+}
+
+.pie-motivo {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.lista {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista__fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: 0.5rem;
+}
+
+.lista__fila--pendiente {
+  border-style: dashed;
+}
+
+.lista__texto {
+  display: grid;
+  flex: 1;
+  min-inline-size: 12rem;
+}
+
+.lista__acciones {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+.lista__edicion {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  flex-basis: 100%;
+  padding-block-start: var(--esp-2);
+}
+
+.lista__edicion .campo {
+  flex: 1;
+  min-inline-size: 12rem;
+}
+
+.invitar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+.invitar .campo {
+  flex: 1;
+  min-inline-size: 14rem;
+}
+
+/* Los campos de este panel no llevan el margen grande de la página: la separación es el gap. */
+.campo {
+  margin-bottom: 0;
+}
+
+/*
+ * Formulario de datos: dos o más campos por fila. La grilla global duplica el ancho de cada campo
+ * en un contenedor de menos de 52rem, y en el panel eso dejaba un campo por fila.
+ */
+.datos__form {
+  row-gap: 0;
+}
+
+/* Cada campo ocupa cinco subfilas (subgrid global): la separación va como margen, no como gap. */
+.datos__form > .campo {
+  grid-column: span var(--ancho-campo, 3);
+  margin-bottom: var(--esp-4);
+}
+
+@container (max-width: 30rem) {
+  .datos__form > .campo {
+    grid-column: 1 / -1;
+  }
+}
+
+.datos__acciones {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-3);
+}

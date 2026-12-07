@@ -51,7 +51,8 @@ export interface AltaDeCentroRequest {
     zonaHoraria?: string;
 }
 export enum AltaDeCentroRequestAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum AltaDeCentroRequestServiciosEnum {
     KINESIOLOGIA = 'KINESIOLOGIA',

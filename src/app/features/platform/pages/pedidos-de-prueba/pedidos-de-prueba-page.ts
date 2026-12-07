@@ -28,6 +28,7 @@ import {
   PLAN_SUGERIDO,
   nombreVisibleDePlan,
   marcaDePedido,
+  nivelDeIaDelPedido,
   serviciosDelPedido,
   serviciosEnTexto,
 } from '../../models/contratacion';
@@ -93,6 +94,7 @@ export class PedidosDePruebaPage {
   private readonly avisos = inject(AvisosStore);
 
   protected readonly pestanasDePlataforma = PESTANAS_DE_PENDIENTES;
+  protected readonly nivelDeIaDelPedido = nivelDeIaDelPedido;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly rutaAlta = RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA;
   protected readonly marcaDePedido = marcaDePedido;

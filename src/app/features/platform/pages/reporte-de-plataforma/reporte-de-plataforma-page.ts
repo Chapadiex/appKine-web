@@ -32,7 +32,8 @@ const ROTULOS: Readonly<Record<string, string>> = {
   KINESIOLOGIA: 'Kinesiología',
   ACTIVIDADES: 'Actividades',
   AMBOS: 'Ambos servicios',
-  CON_IA: 'Con IA',
+  CON_IA: 'Con IA integrada',
+  CON_IA_PROPIA: 'Con IA (su key)',
   SIN_IA: 'Sin IA',
 };
 

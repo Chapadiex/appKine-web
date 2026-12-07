@@ -82,7 +82,12 @@
                   [checked]="opcion.valor === eleccion.ia()"
                   (change)="elegirIa(opcion.valor)"
                 />
-                <span class="opcion__nombre">{{ opcion.nombre }}</span>
+                <span class="opcion__nombre">
+                  @if (opcion.valor === 'propia') {
+                    <app-icono nombre="llave" />
+                  }
+                  {{ opcion.nombre }}</span
+                >
                 @if (opcion.detalle) {
                   <span class="visualmente-oculto">{{ opcion.detalle }}</span>
                 }

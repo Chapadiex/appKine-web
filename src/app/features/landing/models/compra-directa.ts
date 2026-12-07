@@ -37,10 +37,7 @@ export function leerNivelDeIa(valor: string | null): ConIa | null {
   return IA.find((nivel) => nivel === valor) ?? null;
 }
 
-/**
- * Los adicionales de la compra por nivel de IA. `IA_PROPIA` (contrato 0.218.0) todavía no está en el
- * enum del cliente generado: viaja como texto hasta regenerarlo.
- */
+/** Los adicionales de la compra por nivel de IA: `IA` integrada o `IA_PROPIA` con la key del centro. */
 export function adicionalesDeLaIa(ia: ConIa): string[] {
   if (ia === 'integrada') return ['IA'];
   if (ia === 'propia') return ['IA_PROPIA'];

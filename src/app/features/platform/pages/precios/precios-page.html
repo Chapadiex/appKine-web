@@ -148,6 +148,37 @@
                   }
                 </td>
               </tr>
+              <tr class="precios__fila-ia">
+                <th scope="row">
+                  {{ rotuloIaPropia }}
+                  <span class="precios__plan-topes"
+                    >El centro usa la key de su proveedor de IA</span
+                  >
+                </th>
+                <td class="precios__num" [attr.colspan]="l.columnas.length || 1">
+                  @if (enEdicion()) {
+                    <label class="visualmente-oculto" for="precio-ia-propia">
+                      Precio adicional de {{ rotuloIaPropia }}, en dólares, para todos los planes
+                    </label>
+                    <span class="campo-importe precios__campo precios__campo--ia">
+                      <span class="campo-importe__signo" aria-hidden="true">+US$</span>
+                      <input
+                        id="precio-ia-propia"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder="0"
+                        [value]="montoIaPropia()"
+                        [attr.aria-invalid]="iaInvalida(true)"
+                        (input)="montoIaPropia.set($any($event.target).value)"
+                        (blur)="formatearIa(true)"
+                      />
+                    </span>
+                  } @else {
+                    +{{ dolares(montoIaDe(l.vigentes, codigoIaPropia)) }}
+                  }
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -487,6 +518,12 @@
                             <th scope="row">{{ rotuloIa }}</th>
                             <td class="precios__num" [attr.colspan]="l.columnas.length || 1">
                               +{{ dolares(montoIaDe(item.tanda)) }}
+                            </td>
+                          </tr>
+                          <tr>
+                            <th scope="row">{{ rotuloIaPropia }}</th>
+                            <td class="precios__num" [attr.colspan]="l.columnas.length || 1">
+                              +{{ dolares(montoIaDe(item.tanda, codigoIaPropia)) }}
                             </td>
                           </tr>
                         </tbody>

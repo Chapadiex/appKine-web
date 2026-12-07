@@ -61,6 +61,11 @@ import {
   serviciosEnTexto,
   tieneIa,
   topesDelPlan,
+  NIVELES_DE_IA,
+  NivelDeIa,
+  TEXTO_NIVEL_DE_IA,
+  adicionalesDeNivel,
+  nivelDeIa,
   rotuloDePacientes,
   rotuloDeProfesionales,
 } from '../../models/contratacion';
@@ -68,6 +73,8 @@ import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-platafo
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { DatosDeCentro } from '../../components/datos-de-centro/datos-de-centro';
+import { ConsumoDeIaDeCentro } from '../../components/consumo-de-ia-de-centro/consumo-de-ia-de-centro';
 
 type Estado =
   | { readonly tipo: 'inicial' }
@@ -139,6 +146,8 @@ interface OpcionDeFiltro {
     EstadoVacio,
     Alerta,
     RouterLink,
+    DatosDeCentro,
+    ConsumoDeIaDeCentro,
   ],
   templateUrl: './suscripcion-de-centro-page.html',
   styleUrl: './suscripcion-de-centro-page.css',
@@ -164,6 +173,9 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly rotuloDeProfesionales = rotuloDeProfesionales;
   protected readonly rotuloDePacientes = rotuloDePacientes;
   protected readonly tieneIa = tieneIa;
+  protected readonly nivelDeIa = nivelDeIa;
+  protected readonly nivelesDeIa = NIVELES_DE_IA;
+  protected readonly textoNivelDeIa = TEXTO_NIVEL_DE_IA;
   protected readonly rotuloDeTope = rotuloDeTope;
   protected readonly marcasDeServicios = marcasDeServicios;
   protected readonly marcaDePlan = marcaDePlan;
@@ -212,7 +224,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   // Lo que se esta editando en el panel, inicializado con la ultima lectura.
   protected readonly planElegido = signal('');
   protected readonly serviciosElegidos = signal<readonly Servicio[]>([]);
-  protected readonly iaElegida = signal(false);
+  protected readonly iaElegida = signal<NivelDeIa>('no');
 
   protected readonly enviando = signal(false);
   /** Rechazo del ultimo cambio: va arriba del formulario, dentro del panel (UX-12). */
@@ -235,7 +247,11 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly costoElegido = signal<string | null>(null);
 
   /** Precio mensual en dólares de un plan, sus servicios y la IA; null si falta algún precio. */
-  protected precioMensual(plan: string, servicios: readonly string[], ia: boolean): number | null {
+  protected precioMensual(
+    plan: string,
+    servicios: readonly string[],
+    ia: NivelDeIa,
+  ): number | null {
     const tanda = this.precios();
     if (!tanda || servicios.length === 0) return null;
     const clave =
@@ -248,9 +264,10 @@ export class SuscripcionDeCentroPage implements OnInit {
       (p) => p.concepto === 'PLAN' && p.codigo === plan && p.servicios === clave,
     )?.montoMensual;
     if (base === undefined || base === null) return null;
-    if (!ia) return base;
+    if (ia === 'no') return base;
+    const codigo = ia === 'propia' ? 'IA_PROPIA' : 'IA';
     const adicional = tanda.precios?.find(
-      (p) => p.concepto === 'ADICIONAL' && p.codigo === 'IA',
+      (p) => p.concepto === 'ADICIONAL' && p.codigo === codigo,
     )?.montoMensual;
     return adicional === undefined || adicional === null ? null : base + adicional;
   }
@@ -263,7 +280,7 @@ export class SuscripcionDeCentroPage implements OnInit {
       actual: this.precioMensual(
         planEquivalente(c.planCode),
         c.servicios ?? [],
-        tieneIa(c.adicionales),
+        nivelDeIa(c.adicionales),
       ),
       nuevo: this.precioMensual(this.planElegido(), this.serviciosElegidos(), this.iaElegida()),
     };
@@ -394,7 +411,9 @@ export class SuscripcionDeCentroPage implements OnInit {
   );
 
   /** Pestaña del panel: la suscripción, o el historial de cobros en tabla. */
-  protected readonly pestanaDelPanel = signal<'suscripcion' | 'cobros'>('suscripcion');
+  protected readonly pestanaDelPanel = signal<
+    'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'ia'
+  >('suscripcion');
   protected readonly COBROS_POR_PAGINA = 10;
   protected readonly paginaDeCobros = signal(0);
   protected readonly totalPaginasDeCobros = computed(() =>
@@ -404,6 +423,14 @@ export class SuscripcionDeCentroPage implements OnInit {
     const desde = this.paginaDeCobros() * this.COBROS_POR_PAGINA;
     return (this.cobros() ?? []).slice(desde, desde + this.COBROS_POR_PAGINA);
   });
+
+  /** Datos (06/12/2026): un cambio de nombre se refleja en la cabecera del panel y en la fila. */
+  protected alRenombrar(nombre: string): void {
+    const actual = this.centro();
+    if (actual) this.centro.set({ ...actual, name: nombre });
+    const listado = this.listado();
+    this.listar(listado.tipo === 'listo' ? listado.pagina : 0);
+  }
 
   protected verCobros(): void {
     this.paginaDeCobros.set(0);
@@ -418,7 +445,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly precioMensualVigente = computed(() => {
     const c = this.contratacion();
     return c
-      ? this.precioMensual(planEquivalente(c.planCode), c.servicios ?? [], tieneIa(c.adicionales))
+      ? this.precioMensual(planEquivalente(c.planCode), c.servicios ?? [], nivelDeIa(c.adicionales))
       : null;
   });
 
@@ -650,7 +677,7 @@ export class SuscripcionDeCentroPage implements OnInit {
     return (
       this.planElegido() === planEquivalente(c.planCode) &&
       leidos === elegidos &&
-      this.iaElegida() === tieneIa(c.adicionales)
+      this.iaElegida() === nivelDeIa(c.adicionales)
     );
   });
 
@@ -671,9 +698,10 @@ export class SuscripcionDeCentroPage implements OnInit {
       if (!antes.has(s.valor) && despues.has(s.valor)) cambios.push(`Se agrega ${s.etiqueta}`);
       if (antes.has(s.valor) && !despues.has(s.valor)) cambios.push(`Se quita ${s.etiqueta}`);
     }
-    const teniaIa = tieneIa(c.adicionales);
-    if (!teniaIa && this.iaElegida()) cambios.push('Se agrega el adicional de IA');
-    if (teniaIa && !this.iaElegida()) cambios.push('Se quita el adicional de IA');
+    const iaAntes = nivelDeIa(c.adicionales);
+    if (iaAntes !== this.iaElegida()) {
+      cambios.push(`IA: ${TEXTO_NIVEL_DE_IA[iaAntes]} → ${TEXTO_NIVEL_DE_IA[this.iaElegida()]}`);
+    }
     return cambios;
   });
   protected readonly hoy = formatearFecha(new Date().toISOString());
@@ -764,6 +792,14 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.limpiarCobro();
     this.leer();
     this.leerDebito(centro.id);
+  }
+
+  /** Organización con la tabla de consumo de IA desplegada debajo de su fila (una a la vez). */
+  protected readonly consumoAbierto = signal<number | null>(null);
+
+  protected alternarConsumo(orgId: number | undefined): void {
+    if (orgId === undefined) return;
+    this.consumoAbierto.update((actual) => (actual === orgId ? null : orgId));
   }
 
   protected importe(monto: number | undefined): string {
@@ -943,7 +979,9 @@ export class SuscripcionDeCentroPage implements OnInit {
           servicios: SERVICIOS.filter((s) => this.servicioElegido(s.valor)).map(
             (s) => s.valor as UpdateContratacionRequestServiciosEnum,
           ),
-          adicionales: this.iaElegida() ? [UpdateContratacionRequestAdicionalesEnum.IA] : [],
+          adicionales: adicionalesDeNivel(
+            this.iaElegida(),
+          ) as UpdateContratacionRequestAdicionalesEnum[],
           contratar,
           version: c.version,
           ...(this.rigeHoy()
@@ -1119,7 +1157,7 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.estado.set({ tipo: 'listo', contratacion });
     this.planElegido.set(planEquivalente(contratacion.planCode));
     this.serviciosElegidos.set([...(contratacion.servicios ?? [])]);
-    this.iaElegida.set(tieneIa(contratacion.adicionales));
+    this.iaElegida.set(nivelDeIa(contratacion.adicionales));
     this.rigeDesdeElegido.set(null);
     this.costoElegido.set(null);
     const orgId = this.centro()?.id;

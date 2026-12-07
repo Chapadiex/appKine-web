@@ -27,7 +27,7 @@
   <form class="barra-centros" role="search" (submit)="$event.preventDefault(); buscar()">
     <div class="campo barra-centros__busqueda">
       <label class="visualmente-oculto" for="suscripcion-busqueda"
-        >Nombre o identificador del centro</label
+        >Nombre o identificador de la organización</label
       >
       <div class="campo-busqueda">
         <app-icono class="campo-busqueda__icono" nombre="buscar" />
@@ -35,7 +35,7 @@
           id="suscripcion-busqueda"
           type="search"
           autocomplete="off"
-          placeholder="Buscar por nombre o identificador del centro"
+          placeholder="Buscar por nombre o identificador de la organización"
           aria-describedby="suscripcion-busqueda-ayuda"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)"
@@ -101,7 +101,7 @@
     </div>
     @if (paginaDeCentros(); as p) {
       <p class="barra-centros__total" aria-live="polite">
-        {{ p.total }} {{ p.total === 1 ? 'centro' : 'centros' }}
+        {{ p.total }} {{ p.total === 1 ? 'organización' : 'organizaciones' }}
       </p>
     }
   </form>
@@ -141,7 +141,7 @@
             </caption>
             <thead>
               <tr>
-                <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Centro</th>
+                <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Organización</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
                 <th scope="col" class="tabla__num" appOrdenable [tabla]="orden" columna="meses">
                   Meses
@@ -170,7 +170,12 @@
                       [planNombre]="planDeFila(c).texto"
                       [servicios]="c.servicios ?? []"
                       [ia]="!!c.ia"
+                      [iaPropia]="!!c.iaPropia"
                       [globoDelPlan]="globoDePlanDeFila(c)"
+                      [iaDesplegable]="true"
+                      [iaAbierta]="consumoAbierto() === c.id"
+                      [idDelDetalle]="'consumo-' + c.id"
+                      (alternarIa)="alternarConsumo(c.id)"
                     />
                   </td>
                   <td class="tabla__num">
@@ -216,6 +221,13 @@
                     </button>
                   </td>
                 </tr>
+                @if (consumoAbierto() === c.id) {
+                  <tr class="fila-consumo" [id]="'consumo-' + c.id">
+                    <td colspan="7">
+                      <app-consumo-de-ia-de-centro [orgId]="c.id" />
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -244,7 +256,7 @@
     [class.panel-vence-cerca]="urgenciaDelPanel() === 'cerca'"
     [titulo]="elegido.name ?? 'Contratación del centro'"
     [subtitulo]="elegido.slug ?? null"
-    ancho="amplio"
+    ancho="grande"
     (cerrar)="cerrarSuscripcion()"
   >
     @switch (estado().tipo) {
@@ -279,6 +291,7 @@
               [planNombre]="c.planNombre ?? nombreDePlan(c.planCode)"
               [servicios]="c.servicios ?? []"
               [ia]="tieneIa(c.adicionales)"
+              [iaPropia]="nivelDeIa(c.adicionales) === 'propia'"
               [mostrarSinIa]="true"
               [globoDelPlan]="
                 globoDePlan(
@@ -429,7 +442,7 @@
               <span class="resumen__extra"
                 >Plan {{ programado.planNombre ?? programado.planCode }} ·
                 {{ serviciosEnTexto(programado.servicios) }} ·
-                {{ tieneIa(programado.adicionales) ? 'con IA' : 'sin IA' }}
+                {{ textoNivelDeIa[nivelDeIa(programado.adicionales)] }}
                 @if (programado.costo) {
                   · costo {{ dolares(programado.costo) }}
                 }
@@ -478,6 +491,46 @@
           @if (cargosPendientes() > 0) {
             <span class="marca-estado marca-estado--suspendida">{{ textoDeCargos() }}</span>
           }
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          data-testid="pestana-datos"
+          [attr.aria-selected]="pestanaDelPanel() === 'datos'"
+          (click)="pestanaDelPanel.set('datos')"
+        >
+          Datos de la organización
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          data-testid="pestana-administradores"
+          [attr.aria-selected]="pestanaDelPanel() === 'administradores'"
+          (click)="pestanaDelPanel.set('administradores')"
+        >
+          Administradores
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          data-testid="pestana-sedes"
+          [attr.aria-selected]="pestanaDelPanel() === 'sedes'"
+          (click)="pestanaDelPanel.set('sedes')"
+        >
+          Sedes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
+          data-testid="pestana-ia"
+          [attr.aria-selected]="pestanaDelPanel() === 'ia'"
+          (click)="pestanaDelPanel.set('ia')"
+        >
+          Consumo de IA
         </button>
       </div>
 
@@ -680,17 +733,37 @@
               </fieldset>
 
               <fieldset class="contratacion-nueva__grupo">
-                <legend class="visualmente-oculto">Adicionales</legend>
-                <label class="elegible" [attr.data-globo]="detalleDeServicio['IA']">
-                  <input
-                    class="visualmente-oculto"
-                    type="checkbox"
-                    [checked]="iaElegida()"
-                    (change)="iaElegida.set($any($event.target).checked)"
-                  />
-                  <span class="marca-ia">IA</span>
-                  <span class="visualmente-oculto">Adicional de IA</span>
-                </label>
+                <legend class="visualmente-oculto">Inteligencia artificial</legend>
+                @for (nivel of nivelesDeIa; track nivel.valor) {
+                  <label
+                    class="elegible"
+                    [attr.data-globo]="
+                      nivel.valor === 'no'
+                        ? null
+                        : detalleDeServicio[nivel.valor === 'propia' ? 'IA_PROPIA' : 'IA']
+                    "
+                  >
+                    <input
+                      class="visualmente-oculto"
+                      type="radio"
+                      name="suscripcion-nivel-ia"
+                      [value]="nivel.valor"
+                      [checked]="iaElegida() === nivel.valor"
+                      (change)="iaElegida.set(nivel.valor)"
+                    />
+                    @if (nivel.valor === 'no') {
+                      <span class="contratacion-sin-ia">Sin IA</span>
+                    } @else {
+                      <span class="marca-ia" [class.marca-ia--propia]="nivel.valor === 'propia'">
+                        @if (nivel.valor === 'propia') {
+                          <app-icono nombre="llave" />
+                        }
+                        IA</span
+                      >
+                    }
+                    <span class="visualmente-oculto">{{ nivel.etiqueta }}</span>
+                  </label>
+                }
               </fieldset>
             </div>
             @if (planNoOfrecido()) {
@@ -816,7 +889,7 @@
             </div>
           </form>
         }
-      } @else {
+      } @else if (pestanaDelPanel() === 'cobros') {
         @if ((ajustes()?.cargos ?? []).length > 0) {
           <h4 class="cobro__subtitulo">Cargos de ajuste</h4>
           <ul class="cargos" data-testid="cargos">
@@ -1012,6 +1085,14 @@
         } @else {
           <p class="estado estado--cargando" role="status">Leyendo el historial…</p>
         }
+      } @else if (pestanaDelPanel() === 'datos') {
+        <app-datos-de-centro [orgId]="elegido.id" (renombrado)="alRenombrar($event)" />
+      } @else if (pestanaDelPanel() === 'administradores') {
+        <app-datos-de-centro [orgId]="elegido.id" parte="administradores" />
+      } @else if (pestanaDelPanel() === 'sedes') {
+        <app-datos-de-centro [orgId]="elegido.id" parte="sedes" />
+      } @else {
+        <app-consumo-de-ia-de-centro [orgId]="elegido.id" />
       }
     }
   </app-panel-lateral>

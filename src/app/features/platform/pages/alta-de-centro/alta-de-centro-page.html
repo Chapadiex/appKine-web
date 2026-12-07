@@ -198,12 +198,30 @@
           </fieldset>
 
           <fieldset class="contratacion-nueva__grupo">
-            <legend class="visualmente-oculto">Adicional de IA</legend>
-            <label class="elegible" [attr.data-globo]="detalleDeServicio['IA']">
-              <input type="checkbox" formControlName="ia" />
-              <span class="marca-ia">IA</span>
-              <span class="visualmente-oculto">Sumar inteligencia artificial</span>
-            </label>
+            <legend class="visualmente-oculto">Inteligencia artificial</legend>
+            @for (nivel of nivelesDeIa; track nivel.valor) {
+              <label
+                class="elegible"
+                [attr.data-globo]="
+                  nivel.valor === 'no'
+                    ? null
+                    : detalleDeServicio[nivel.valor === 'propia' ? 'IA_PROPIA' : 'IA']
+                "
+              >
+                <input type="radio" name="ia" formControlName="ia" [value]="nivel.valor" />
+                @if (nivel.valor === 'no') {
+                  <span class="alta-sin-ia">Sin IA</span>
+                } @else {
+                  <span class="marca-ia" [class.marca-ia--propia]="nivel.valor === 'propia'">
+                    @if (nivel.valor === 'propia') {
+                      <app-icono nombre="llave" />
+                    }
+                    IA</span
+                  >
+                }
+                <span class="visualmente-oculto">{{ nivel.etiqueta }}</span>
+              </label>
+            }
           </fieldset>
         </div>
         @if (errorDe('planCode'); as error) {

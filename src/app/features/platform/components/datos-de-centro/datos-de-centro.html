@@ -1,0 +1,260 @@
+@if (cargando() && !datos()) {
+  <p class="estado estado--cargando" role="status">Leyendo los datos de la organización…</p>
+} @else if (errorDeLectura(); as error) {
+  <app-alerta tipo="error" titulo="No pudimos leer los datos de la organización">
+    <p>{{ error }}</p>
+    <p class="alerta__acciones">
+      <button type="button" class="boton" (click)="leer()">Reintentar</button>
+    </p>
+  </app-alerta>
+} @else {
+  <!-- Datos de la organización -->
+  @if (parte() === 'datos') {
+    <section class="bloque" aria-labelledby="datos-titulo" data-testid="datos-del-centro">
+      <h3 id="datos-titulo">Datos de la organización</h3>
+      @if (errorDeDatos(); as error) {
+        <app-alerta tipo="error" titulo="No se guardaron los datos">
+          <p>{{ error }}</p>
+        </app-alerta>
+      }
+      <form class="datos__form" [formGroup]="formDatos" (ngSubmit)="guardarDatos()">
+        <div class="campo campo--6">
+          <label for="datos-nombre">Nombre de la organización</label>
+          <input
+            id="datos-nombre"
+            formControlName="name"
+            autocomplete="organization"
+            [attr.aria-invalid]="formDatos.controls.name.touched && formDatos.controls.name.invalid"
+          />
+          @if (formDatos.controls.name.touched && formDatos.controls.name.invalid) {
+            <p class="campo__error">Indicá el nombre de la organización.</p>
+          }
+        </div>
+        <div class="campo campo--6">
+          <label for="datos-razon">Razón social <span class="opcional">opcional</span></label>
+          <input id="datos-razon" formControlName="legalName" />
+        </div>
+        <div class="campo campo--4">
+          <label for="datos-cuit">CUIT <span class="opcional">opcional</span></label>
+          <input id="datos-cuit" formControlName="taxId" inputmode="numeric" />
+        </div>
+        <div class="campo campo--8">
+          <label for="datos-domicilio"
+            >Domicilio fiscal <span class="opcional">opcional</span></label
+          >
+          <input
+            id="datos-domicilio"
+            formControlName="fiscalAddressLine"
+            autocomplete="street-address"
+          />
+        </div>
+        <div class="campo campo--6">
+          <label for="datos-zona">Zona horaria</label>
+          <select id="datos-zona" formControlName="timezone">
+            @if (!zonas.some((z) => z.valor === formDatos.controls.timezone.value)) {
+              <option [value]="formDatos.controls.timezone.value">
+                {{ formDatos.controls.timezone.value }}
+              </option>
+            }
+            @for (zona of zonas; track zona.valor) {
+              <option [value]="zona.valor">{{ zona.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo campo--6">
+          <span class="campo__etiqueta">Identificador</span>
+          <p class="campo__fijo">{{ datos()?.slug }}</p>
+        </div>
+        <div class="datos__acciones">
+          <button
+            type="submit"
+            class="boton"
+            [disabled]="formDatos.pristine || guardandoDatos()"
+            data-testid="guardar-datos"
+          >
+            {{ guardandoDatos() ? 'Guardando…' : 'Guardar datos' }}
+          </button>
+          @if (formDatos.pristine) {
+            <span class="pie-motivo">Sin cambios para guardar.</span>
+          }
+        </div>
+      </form>
+    </section>
+  }
+
+  <!-- Administradores -->
+  @if (parte() === 'administradores') {
+    <section class="bloque" aria-labelledby="admins-titulo" data-testid="administradores">
+      <h3 id="admins-titulo">Administradores</h3>
+      @if (errorDeAdministradores(); as error) {
+        <app-alerta tipo="error" titulo="No se pudo completar">
+          <p>{{ error }}</p>
+        </app-alerta>
+      }
+      <ul class="lista">
+        @for (admin of administradores(); track admin.id) {
+          <li class="lista__fila">
+            <app-icono nombre="perfil" />
+            <span class="lista__texto">
+              <b>{{ admin.accountName || admin.accountEmail }}</b>
+              <span class="suave">{{ admin.accountEmail }}</span>
+            </span>
+            <span class="marca-estado marca-estado--activa">
+              {{ admin.founder ? 'Dueño' : 'Activo' }}
+            </span>
+          </li>
+        }
+        @for (invitacion of invitaciones(); track invitacion.id) {
+          <li class="lista__fila lista__fila--pendiente">
+            <app-icono nombre="correo" />
+            <span class="lista__texto">
+              <b>{{ invitacion.email }}</b>
+              <span class="suave">{{ vence(invitacion) }}</span>
+            </span>
+            <span class="marca-estado marca-estado--suspendida">Invitación pendiente</span>
+            <span class="lista__acciones">
+              <button type="button" class="boton-texto" (click)="reenviar(invitacion)">
+                Reenviar
+              </button>
+              <button type="button" class="boton-texto" (click)="empezarCorreccion(invitacion)">
+                Cambiar correo
+              </button>
+              <button type="button" class="boton-texto" (click)="empezarCancelacion(invitacion)">
+                Cancelar
+              </button>
+            </span>
+            @if (corrigiendo() === invitacion.id) {
+              <form class="lista__edicion" (ngSubmit)="corregirCorreo(invitacion)">
+                <div class="campo">
+                  <label [for]="'correo-' + invitacion.id">Correo correcto</label>
+                  <input
+                    [id]="'correo-' + invitacion.id"
+                    type="email"
+                    [formControl]="correoCorregido"
+                  />
+                </div>
+                <button type="submit" class="boton">Reenviar al correo nuevo</button>
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="corrigiendo.set(null)"
+                >
+                  Volver
+                </button>
+              </form>
+            }
+            @if (cancelando() === invitacion.id) {
+              <form class="lista__edicion" (ngSubmit)="cancelar(invitacion)">
+                <div class="campo">
+                  <label [for]="'motivo-' + invitacion.id">Motivo de la cancelación</label>
+                  <input [id]="'motivo-' + invitacion.id" [formControl]="motivoDeCancelacion" />
+                </div>
+                <button type="submit" class="boton">Cancelar invitación</button>
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="cancelando.set(null)"
+                >
+                  Volver
+                </button>
+              </form>
+            }
+          </li>
+        }
+        @if (administradores().length === 0 && invitaciones().length === 0) {
+          <li class="suave">
+            La organización no tiene administradores ni invitaciones pendientes.
+          </li>
+        }
+      </ul>
+      <form class="invitar" (ngSubmit)="invitar()">
+        <div class="campo">
+          <label for="admin-nuevo">Agregar administrador</label>
+          <input
+            id="admin-nuevo"
+            type="email"
+            placeholder="correo@organizacion.com"
+            autocomplete="email"
+            [formControl]="correoNuevo"
+            [attr.aria-invalid]="correoNuevo.touched && correoNuevo.invalid"
+          />
+          @if (correoNuevo.touched && correoNuevo.invalid) {
+            <p class="campo__error">Indicá un correo válido.</p>
+          }
+        </div>
+        <button
+          type="submit"
+          class="boton boton--secundario"
+          [disabled]="invitando()"
+          data-testid="invitar-admin"
+        >
+          {{ invitando() ? 'Enviando…' : 'Enviar invitación' }}
+        </button>
+      </form>
+      <p class="suave">
+        El correo de una cuenta activa no se cambia acá: es el usuario con el que la persona entra a
+        todas sus organizaciones.
+      </p>
+    </section>
+  }
+
+  <!-- Sedes -->
+  @if (parte() === 'sedes') {
+    <section class="bloque" aria-labelledby="sedes-titulo" data-testid="sedes">
+      <h3 id="sedes-titulo">Sedes</h3>
+      @if (errorDeSede(); as error) {
+        <app-alerta tipo="error" titulo="No se guardó la sede">
+          <p>{{ error }}</p>
+        </app-alerta>
+      }
+      <ul class="lista">
+        @for (sede of sedes(); track sede.id) {
+          <li class="lista__fila">
+            <app-icono nombre="sede" />
+            <span class="lista__texto">
+              <b>{{ sede.name }}</b>
+              <span class="suave">{{ etiquetaDeZona(sede.timezone) }}</span>
+            </span>
+            @if (sede.active) {
+              <span class="marca-estado marca-estado--activa">Vigente</span>
+              <span class="lista__acciones">
+                <button type="button" class="boton-texto" (click)="editarSede(sede)">Editar</button>
+              </span>
+            } @else {
+              <span class="marca-estado marca-estado--neutra">Dada de baja</span>
+            }
+            @if (editandoSede() === sede.id) {
+              <form class="lista__edicion" [formGroup]="formSede" (ngSubmit)="guardarSede(sede)">
+                <div class="campo">
+                  <label [for]="'sede-nombre-' + sede.id">Nombre</label>
+                  <input [id]="'sede-nombre-' + sede.id" formControlName="name" />
+                </div>
+                <div class="campo">
+                  <label [for]="'sede-zona-' + sede.id">Zona horaria</label>
+                  <select [id]="'sede-zona-' + sede.id" formControlName="timezone">
+                    @if (!zonas.some((z) => z.valor === formSede.controls.timezone.value)) {
+                      <option [value]="formSede.controls.timezone.value">
+                        {{ formSede.controls.timezone.value }}
+                      </option>
+                    }
+                    @for (zona of zonas; track zona.valor) {
+                      <option [value]="zona.valor">{{ zona.etiqueta }}</option>
+                    }
+                  </select>
+                </div>
+                <button type="submit" class="boton">Guardar sede</button>
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="editandoSede.set(null)"
+                >
+                  Volver
+                </button>
+              </form>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

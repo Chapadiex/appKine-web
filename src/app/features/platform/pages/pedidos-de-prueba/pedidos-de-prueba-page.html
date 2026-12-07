@@ -131,7 +131,8 @@
                       [planCode]="planSugerido(pedido.sedes)"
                       [globoDelPlan]="globoDelPlanSugerido(pedido.sedes)"
                       [servicios]="serviciosPedidos(pedido)"
-                      [ia]="!!pedido.interesaIa"
+                      [ia]="nivelDeIaDelPedido(pedido) !== 'no'"
+                      [iaPropia]="nivelDeIaDelPedido(pedido) === 'propia'"
                     />
                     <span
                       class="marca-sedes"
@@ -240,7 +241,8 @@
           [planCode]="planSugerido(pedido.sedes)"
           [globoDelPlan]="globoDelPlanSugerido(pedido.sedes)"
           [servicios]="serviciosPedidos(pedido)"
-          [ia]="!!pedido.interesaIa"
+          [ia]="nivelDeIaDelPedido(pedido) !== 'no'"
+          [iaPropia]="nivelDeIaDelPedido(pedido) === 'propia'"
           [mostrarSinIa]="true"
         />
         <span

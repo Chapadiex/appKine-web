@@ -1,6 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 
-import { SolicitudDePruebaRequestSedesEnum } from '../../../api/generated/model/solicitud-de-prueba-request';
+import {
+  SolicitudDePruebaRequestNivelIaEnum,
+  SolicitudDePruebaRequestSedesEnum,
+} from '../../../api/generated/model/solicitud-de-prueba-request';
 import { CantidadDeSedes, ConIa, ServiciosElegidos } from './armador-de-plan';
 
 /**
@@ -21,14 +24,9 @@ export const SEDES_DEL_PEDIDO: Record<CantidadDeSedes, SolicitudDePruebaRequestS
   'mas-de-tres': SolicitudDePruebaRequestSedesEnum.MAS_DE_TRES,
 };
 
-/**
- * `nivelIa` del pedido de prueba (contrato 0.218.0). Todavía no está en el cliente generado: se
- * declara acá como texto hasta regenerarlo.
- */
-export type NivelIaDelPedido = 'NINGUNA' | 'PROPIA' | 'INTEGRADA';
-
-export const NIVEL_IA_DEL_PEDIDO: Record<ConIa, NivelIaDelPedido> = {
-  no: 'NINGUNA',
-  propia: 'PROPIA',
-  integrada: 'INTEGRADA',
+/** `nivelIa` del pedido de prueba por nivel elegido en la landing. */
+export const NIVEL_IA_DEL_PEDIDO: Record<ConIa, SolicitudDePruebaRequestNivelIaEnum> = {
+  no: SolicitudDePruebaRequestNivelIaEnum.NINGUNA,
+  propia: SolicitudDePruebaRequestNivelIaEnum.PROPIA,
+  integrada: SolicitudDePruebaRequestNivelIaEnum.INTEGRADA,
 };

@@ -87,7 +87,8 @@ export interface ContratacionResponse {
     version?: number;
 }
 export enum ContratacionResponseAdicionalesEnum {
-    IA = 'IA'
+    IA = 'IA',
+    IA_PROPIA = 'IA_PROPIA'
 };
 export enum ContratacionResponseDebitoAutomaticoEnum {
     NINGUNO = 'NINGUNO',

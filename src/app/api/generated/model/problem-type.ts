@@ -558,6 +558,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_PORTAL_CANCELACION_FUERA_DE_PLAZO = 'https://akine.app/problems/portal-cancelacion-fuera-de-plazo',
 
-    HTTPS___AKINE_APP_PROBLEMS_PORTAL_PLAN_SIN_SESIONES = 'https://akine.app/problems/portal-plan-sin-sesiones'
+    HTTPS___AKINE_APP_PROBLEMS_PORTAL_PLAN_SIN_SESIONES = 'https://akine.app/problems/portal-plan-sin-sesiones',
+
+    HTTPS___AKINE_APP_PROBLEMS_IA_NIVELES_EXCLUYENTES = 'https://akine.app/problems/ia-niveles-excluyentes'
 }
 

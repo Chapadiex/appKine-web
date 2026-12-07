@@ -16,10 +16,7 @@ const COMBINACION_EN_EL_BACKEND: Record<ServiciosElegidos, string> = {
   ambos: 'AMBOS',
 };
 
-/**
- * Código del adicional en `/public/precios` por nivel de IA. `IA_PROPIA` (contrato 0.218.0) todavía
- * no está en el enum `Adicional` del cliente generado: se compara como texto.
- */
+/** Código del adicional en `/public/precios` por nivel de IA. */
 export const CODIGO_DE_LA_IA: Record<Exclude<ConIa, 'no'>, string> = {
   propia: 'IA_PROPIA',
   integrada: 'IA',

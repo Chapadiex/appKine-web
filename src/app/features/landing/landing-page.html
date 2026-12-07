@@ -484,8 +484,11 @@
                     [checked]="ia() === opcion.valor"
                     (change)="elegirIa(opcion.valor)"
                   />
-                  <span
-                    >{{ opcion.etiqueta }}
+                  <span>
+                    @if (opcion.valor === 'propia') {
+                      <app-icono nombre="llave" />
+                    }
+                    {{ opcion.etiqueta }}
                     @if (opcion.suma) {
                       <em>+{{ opcion.suma }}</em>
                     }

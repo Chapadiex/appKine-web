@@ -12,11 +12,18 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { AnularCobroRequest } from '../model/models';
+import { CancelInvitacionRequest } from '../model/models';
 import { CobroDeSuscripcionResponse } from '../model/models';
+import { ConsultorioResponse } from '../model/models';
+import { CorreoDeInvitacionRequest } from '../model/models';
 import { CuentasDePlataformaResponse } from '../model/models';
+import { EdicionDeSedeDesdePlataformaRequest } from '../model/models';
 import { GrantPlatformRoleRequest } from '../model/models';
 import { GrantSupportAccessRequest } from '../model/models';
+import { InvitacionResponse } from '../model/models';
+import { MembershipResponse } from '../model/models';
 import { MovimientosDePlataformaResponse } from '../model/models';
+import { OrganizationResponse } from '../model/models';
 import { PanelDePlataformaResponse } from '../model/models';
 import { PlatformOrganizationPageResponse } from '../model/models';
 import { PlatformRoleResponse } from '../model/models';
@@ -25,6 +32,7 @@ import { ProblemDetail } from '../model/models';
 import { RegistrarCobroRequest } from '../model/models';
 import { ReportePlataformaResponse } from '../model/models';
 import { SupportAccessResponse } from '../model/models';
+import { UpdateOrganizationRequest } from '../model/models';
 
 
 import { Configuration }                                     from '../configuration';
@@ -34,6 +42,33 @@ export interface AnularCobroDeSuscripcionRequestParams {
     orgId: number;
     cobroId: number;
     anularCobroRequest: AnularCobroRequest;
+}
+
+export interface CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams {
+    orgId: number;
+    invitacionId: number;
+    correoDeInvitacionRequest: CorreoDeInvitacionRequest;
+}
+
+export interface CancelarInvitacionDeAdministradorEnPlataformaRequestParams {
+    orgId: number;
+    invitacionId: number;
+    cancelInvitacionRequest: CancelInvitacionRequest;
+}
+
+export interface EditarDatosDeCentroEnPlataformaRequestParams {
+    orgId: number;
+    updateOrganizationRequest: UpdateOrganizationRequest;
+}
+
+export interface EditarSedeDeCentroEnPlataformaRequestParams {
+    orgId: number;
+    consultorioId: number;
+    edicionDeSedeDesdePlataformaRequest: EdicionDeSedeDesdePlataformaRequest;
+}
+
+export interface GetDatosDeCentroEnPlataformaRequestParams {
+    orgId: number;
 }
 
 export interface GetPlatformSubscriptionRequestParams {
@@ -57,7 +92,20 @@ export interface GrantSupportAccessRequestParams {
     grantSupportAccessRequest: GrantSupportAccessRequest;
 }
 
+export interface InvitarAdministradorEnPlataformaRequestParams {
+    orgId: number;
+    correoDeInvitacionRequest: CorreoDeInvitacionRequest;
+}
+
+export interface ListAdministradoresDeCentroEnPlataformaRequestParams {
+    orgId: number;
+}
+
 export interface ListCobrosDeSuscripcionRequestParams {
+    orgId: number;
+}
+
+export interface ListInvitacionesDeAdministradorEnPlataformaRequestParams {
     orgId: number;
 }
 
@@ -83,8 +131,17 @@ export interface ListPlatformOrganizationsRequestParams {
     sort?: 'nombre,asc' | 'nombre,desc' | 'slug,asc' | 'slug,desc' | 'creadaEn,asc' | 'creadaEn,desc' | 'plan,asc' | 'plan,desc' | 'estado,asc' | 'estado,desc' | 'vence,asc' | 'vence,desc' | 'periodo,asc' | 'periodo,desc' | 'meses,asc' | 'meses,desc';
 }
 
+export interface ListSedesDeCentroEnPlataformaRequestParams {
+    orgId: number;
+}
+
 export interface ListSupportAccessRequestParams {
     orgId: number;
+}
+
+export interface ReenviarInvitacionDeAdministradorEnPlataformaRequestParams {
+    orgId: number;
+    invitacionId: number;
 }
 
 export interface RegistrarCobroDeSuscripcionRequestParams {
@@ -115,11 +172,51 @@ export interface PlataformaServiceInterface {
     anularCobroDeSuscripcion(requestParameters: AnularCobroDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<CobroDeSuscripcionResponse>;
 
     /**
+     * Corregir el correo de una invitacion de administrador
+     * Cancela la invitacion pendiente y emite una nueva al correo correcto, todo o nada. Devuelve la invitacion nueva.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/correo
+* @param requestParameters
+     */
+    cambiarCorreoDeInvitacionDeAdministradorEnPlataforma(requestParameters: CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<InvitacionResponse>;
+
+    /**
+     * Cancelar una invitacion de administrador
+     * Motivo obligatorio. El enlace deja de servir.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/cancelacion
+* @param requestParameters
+     */
+    cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<InvitacionResponse>;
+
+    /**
+     * Editar los datos de un centro desde la plataforma
+     * Nombre, razon social, identificacion fiscal (un CUIT se valida con su digito verificador), domicilio fiscal y zona horaria IANA. El slug no se cambia. Los campos omitidos quedan como estan; la cadena vacia borra un dato fiscal. Version vieja: 409 concurrent-modification. Auditado con la cuenta de plataforma.
+     * @endpoint patch /api/v1/platform/organizations/{orgId}/datos
+* @param requestParameters
+     */
+    editarDatosDeCentroEnPlataforma(requestParameters: EditarDatosDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<OrganizationResponse>;
+
+    /**
+     * Corregir nombre y zona horaria de una sede desde la plataforma
+     * Version vieja: 409 concurrent-modification. Nombre repetido entre las sedes vigentes: 409. Sede dada de baja: 409. Auditado con la cuenta de plataforma.
+     * @endpoint patch /api/v1/platform/organizations/{orgId}/sedes/{consultorioId}
+* @param requestParameters
+     */
+    editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<ConsultorioResponse>;
+
+    /**
      * Cuentas por estado
      * Cuentas vigentes activas, pendientes de activar y bloqueadas. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/resumen/cuentas
 */
     getCuentasDePlataforma(extraHttpRequestParams?: any): Observable<CuentasDePlataformaResponse>;
+
+    /**
+     * Datos de un centro, para la plataforma
+     * Nombre, slug, datos fiscales, zona horaria y version del centro. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/datos
+* @param requestParameters
+     */
+    getDatosDeCentroEnPlataforma(requestParameters: GetDatosDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<OrganizationResponse>;
 
     /**
      * Estado general de la plataforma
@@ -161,12 +258,36 @@ export interface PlataformaServiceInterface {
     grantSupportAccess(requestParameters: GrantSupportAccessRequestParams, extraHttpRequestParams?: any): Observable<SupportAccessResponse>;
 
     /**
+     * Invitar a un administrador del centro
+     * Manda la invitacion como ORG_ADMIN de toda la organizacion. Ya es miembro o ya tiene una invitacion pendiente: 409.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador
+* @param requestParameters
+     */
+    invitarAdministradorEnPlataforma(requestParameters: InvitarAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<InvitacionResponse>;
+
+    /**
+     * Administradores vigentes de un centro, para la plataforma
+     * Memberships activas con rol ORG_ADMIN, con nombre y correo de la cuenta. Las invitaciones pendientes van por su propia ruta.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/administradores
+* @param requestParameters
+     */
+    listAdministradoresDeCentroEnPlataforma(requestParameters: ListAdministradoresDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<Array<MembershipResponse>>;
+
+    /**
      * Historial de cobros de la suscripcion de un centro
      * Todos los cobros registrados al centro, el mas nuevo primero. El vencimiento vigente es el periodoHasta del primero, y tambien viaja como pagadoHasta en el listado de centros y en la contratacion. Reservado a la administracion de plataforma.
      * @endpoint get /api/v1/platform/organizations/{orgId}/cobros
 * @param requestParameters
      */
     listCobrosDeSuscripcion(requestParameters: ListCobrosDeSuscripcionRequestParams, extraHttpRequestParams?: any): Observable<Array<CobroDeSuscripcionResponse>>;
+
+    /**
+     * Invitaciones de administrador pendientes de un centro
+     * Las mas nuevas primero. Reservado a la administracion de plataforma.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador
+* @param requestParameters
+     */
+    listInvitacionesDeAdministradorEnPlataforma(requestParameters: ListInvitacionesDeAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<Array<InvitacionResponse>>;
 
     /**
      * Registro de pagos: cobros y cargos de todos los centros
@@ -192,12 +313,28 @@ export interface PlataformaServiceInterface {
     listPlatformRoles(extraHttpRequestParams?: any): Observable<Array<PlatformRoleResponse>>;
 
     /**
+     * Sedes de un centro, para la plataforma
+     * Todas las sedes del centro, vigentes y dadas de baja, ordenadas por nombre.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/sedes
+* @param requestParameters
+     */
+    listSedesDeCentroEnPlataforma(requestParameters: ListSedesDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<Array<ConsultorioResponse>>;
+
+    /**
      * Accesos de soporte vigentes sobre una organizacion
      * Reservado a la administracion de plataforma. Devuelve los accesos vigentes; los cerrados quedan en la fila para la auditoria.  La misma informacion le llega al tenant por SU propia auditoria, que es donde tiene sentido para el: un cliente tiene derecho a ver quien entro a sus datos y por que, sin pedirselo a nadie.
      * @endpoint get /api/v1/platform/organizations/{orgId}/support-access
 * @param requestParameters
      */
     listSupportAccess(requestParameters: ListSupportAccessRequestParams, extraHttpRequestParams?: any): Observable<Array<SupportAccessResponse>>;
+
+    /**
+     * Reenviar una invitacion de administrador
+     * Rota el enlace y vuelve a mandar el correo; el enlace anterior deja de servir.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/reenvio
+* @param requestParameters
+     */
+    reenviarInvitacionDeAdministradorEnPlataforma(requestParameters: ReenviarInvitacionDeAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<InvitacionResponse>;
 
     /**
      * Registrar un cobro de la suscripcion de un centro
