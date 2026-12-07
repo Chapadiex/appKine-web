@@ -1,39 +1,39 @@
 <ng-template #cuenta>
-  <!-- La cuenta de la atención: práctica − cobertura = lo que paga el paciente. -->
-  <table class="cuenta-del-turno">
-    <caption class="visualmente-oculto">
-      Cuenta de la atención
-    </caption>
-    <tbody>
+  <!-- La cuenta de la atención, como un recibo: costo − cobertura = lo que paga el paciente. -->
+  <div class="cuenta-del-turno" role="group" aria-label="Cuenta de la atención">
+    <dl class="cuenta-del-turno__lineas">
       @if (textoTotal()) {
-        <tr>
-          <th scope="row">
+        <div class="cuenta-del-turno__linea">
+          <dt>
             Costo de la sesión
-            <span class="flujo__secundario">{{ practica() }}</span>
-          </th>
-          <td>{{ textoTotal() }}</td>
-        </tr>
+            <span class="cuenta-del-turno__detalle">{{ practica() }}</span>
+          </dt>
+          <dd>{{ textoTotal() }}</dd>
+        </div>
       }
       @if (textoCobertura()) {
-        <tr>
-          <th scope="row">− {{ nombreCobertura() || 'Obra social o prepaga' }}</th>
-          <td>− {{ textoCobertura() }}</td>
-        </tr>
+        <div class="cuenta-del-turno__linea cuenta-del-turno__linea--cobertura">
+          <dt>
+            − {{ nombreCobertura() || 'Obra social o prepaga' }}
+            <span class="cuenta-del-turno__detalle">Lo paga la cobertura</span>
+          </dt>
+          <dd>− {{ textoCobertura() }}</dd>
+        </div>
       } @else if (textoTotal() && !esCoseguro()) {
-        <tr>
-          <th scope="row">
+        <div class="cuenta-del-turno__linea">
+          <dt>
             − Particular
-            <span class="flujo__secundario">Sin obra social ni prepaga</span>
-          </th>
-          <td>{{ textoCero() }}</td>
-        </tr>
+            <span class="cuenta-del-turno__detalle">Sin obra social ni prepaga</span>
+          </dt>
+          <dd>{{ textoCero() }}</dd>
+        </div>
       }
-      <tr class="cuenta-del-turno__resultado">
-        <th scope="row">{{ esCoseguro() ? '= Coseguro' : '= Total a pagar' }}</th>
-        <td>{{ textoSugerido() || textoCero() }}</td>
-      </tr>
-    </tbody>
-  </table>
+    </dl>
+    <p class="cuenta-del-turno__total">
+      <span>{{ esCoseguro() ? '= Coseguro' : '= Total a pagar' }}</span>
+      <strong>{{ textoSugerido() || textoCero() }}</strong>
+    </p>
+  </div>
 </ng-template>
 
 @if (atendido()) {
@@ -103,51 +103,69 @@
     <h3 id="cobro-del-turno-concepto" class="visualmente-oculto">Lo que paga el paciente</h3>
     <ng-container [ngTemplateOutlet]="cuenta" />
 
-    <div class="flujo__campos">
-      <div class="campo campo--mitad">
-        <label for="cobro-del-turno-importe">Importe cobrado</label>
-        <input
-          id="cobro-del-turno-importe"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          aria-describedby="cobro-del-turno-importe-ayuda"
-          [attr.aria-invalid]="importeValido() === null ? 'true' : null"
-          [value]="importe()"
-          (input)="cambiarImporte($any($event.target).value)"
-          (blur)="salirDelImporte()"
-        />
-        <p id="cobro-del-turno-importe-ayuda" class="ayuda">
-          Viene calculado; cambialo si cobrás otra cosa.
+    @if (confirmando()) {
+      <!-- El paso de confirmar: un resumen grande de lo que se registra, sin campos editables. -->
+      <div class="cobro-a-confirmar" role="status">
+        <p class="cobro-a-confirmar__titulo">Confirmá el cobro</p>
+        <p class="cobro-a-confirmar__importe">{{ textoImporte() }}</p>
+        <p class="cobro-a-confirmar__detalle">
+          {{ rotuloMedio() }}
+          @if (referencia().trim()) {
+            · ref. {{ referencia().trim() }}
+          }
+          · entra en la caja de hoy
         </p>
       </div>
-
-      <div class="campo campo--mitad">
-        <label for="cobro-del-turno-medio">Medio de pago</label>
-        <select id="cobro-del-turno-medio" (change)="cambiarMedio($any($event.target).value)">
-          @for (opcion of MEDIOS; track opcion.valor) {
-            <option [value]="opcion.valor" [selected]="opcion.valor === medio()">
-              {{ opcion.rotulo }}
-            </option>
-          }
-        </select>
-      </div>
-
-      @if (medio() !== 'EFECTIVO') {
-        <div class="campo">
-          <label for="cobro-del-turno-referencia">Referencia (opcional)</label>
-          <input
-            id="cobro-del-turno-referencia"
-            type="text"
-            maxlength="100"
-            autocomplete="off"
-            placeholder="N.º de operación o últimos dígitos"
-            [value]="referencia()"
-            (input)="referencia.set($any($event.target).value)"
-          />
+    } @else {
+      <div class="flujo__campos">
+        <div class="campo campo--mitad">
+          <label for="cobro-del-turno-importe">Importe a cobrar</label>
+          <div class="campo-importe">
+            <span class="campo-importe__signo" aria-hidden="true">$</span>
+            <input
+              id="cobro-del-turno-importe"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              aria-describedby="cobro-del-turno-importe-ayuda"
+              [attr.aria-invalid]="importeValido() === null ? 'true' : null"
+              [value]="importe()"
+              (input)="cambiarImporte($any($event.target).value)"
+              (blur)="salirDelImporte()"
+            />
+          </div>
+          <p id="cobro-del-turno-importe-ayuda" class="ayuda">
+            Calculado. Cambialo si cobrás otro importe.
+          </p>
         </div>
-      }
-    </div>
+
+        <div class="campo campo--mitad">
+          <label for="cobro-del-turno-medio">Medio de pago</label>
+          <select id="cobro-del-turno-medio" (change)="cambiarMedio($any($event.target).value)">
+            @for (opcion of MEDIOS; track opcion.valor) {
+              <option [value]="opcion.valor" [selected]="opcion.valor === medio()">
+                {{ opcion.rotulo }}
+              </option>
+            }
+          </select>
+        </div>
+
+        @if (medio() !== 'EFECTIVO') {
+          <div class="campo">
+            <label for="cobro-del-turno-referencia">Referencia (opcional)</label>
+            <input
+              id="cobro-del-turno-referencia"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              placeholder="N.º de operación o últimos dígitos"
+              [value]="referencia()"
+              (input)="referencia.set($any($event.target).value)"
+            />
+          </div>
+        }
+      </div>
+    }
   </section>
 
   @if (fallo(); as error) {
@@ -163,28 +181,20 @@
     </app-alerta>
   }
 
-  @if (confirmando()) {
-    <app-alerta tipo="advertencia" titulo="¿Registrar el cobro?">
-      <p>
-        Se registran {{ textoImporte() }} en {{ rotuloMedio() | lowercase }} y entran en la caja de
-        hoy.
-      </p>
-    </app-alerta>
-    <div class="acciones acciones--pie">
+  <div class="acciones acciones--pie">
+    @if (confirmando()) {
       <button
         type="button"
         class="boton boton--secundario"
         [disabled]="enviando()"
         (click)="confirmando.set(false)"
       >
-        Cancelar
+        Modificar
       </button>
       <button type="button" class="boton" [disabled]="enviando()" (click)="cobrar()">
         {{ enviando() ? 'Registrando…' : 'Confirmar cobro' }}
       </button>
-    </div>
-  } @else {
-    <div class="acciones acciones--pie">
+    } @else {
       <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
       <button
         type="button"
@@ -192,8 +202,8 @@
         [disabled]="importeValido() === null"
         (click)="pedirConfirmacion()"
       >
-        Registrar cobro
+        {{ importeValido() === null ? 'Cobrar' : 'Cobrar ' + textoImporte() }}
       </button>
-    </div>
-  }
+    }
+  </div>
 }

@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { LowerCasePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { MedioDeCobroMedioEnum } from '../../../api/generated/model/medio-de-cobro';
@@ -60,7 +60,7 @@ interface FalloDeCobro {
  */
 @Component({
   selector: 'app-cobro-del-turno',
-  imports: [Alerta, LowerCasePipe, NgTemplateOutlet, RouterLink],
+  imports: [Alerta, NgTemplateOutlet, RouterLink],
   templateUrl: './cobro-del-turno.html',
   styleUrl: './flujo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

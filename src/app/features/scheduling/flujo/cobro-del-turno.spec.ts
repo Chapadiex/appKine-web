@@ -74,27 +74,31 @@ describe('CobroDelTurno', () => {
 
   const boton = (fixture: ComponentFixture<CobroDelTurno>, rotulo: string): HTMLButtonElement =>
     [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === rotulo,
+      (b) => b.textContent?.replace(/\s+/g, ' ').trim() === rotulo,
     ) as HTMLButtonElement;
 
   it('cobra el coseguro como anticipo atado al turno, con el importe calculado', () => {
     const fixture = montar(turno());
-    // La cuenta: práctica − obra social = coseguro a pagar.
-    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr')].map((tr) =>
-      [...tr.children]
-        .map((celda) => (celda.textContent ?? '').replace(/\s+/g, ' ').trim())
+    // La cuenta: costo − obra social = coseguro a pagar.
+    const lineas = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.cuenta-del-turno__linea, .cuenta-del-turno__total',
+      ),
+    ].map((linea) =>
+      [...linea.children]
+        .map((parte) => (parte.textContent ?? '').replace(/\s+/g, ' ').trim())
         .join(' '),
     );
-    expect(filas).toEqual([
-      expect.stringMatching(/^Costo de la sesión Rehabilitación deportiva \$ 24\.000$/),
-      expect.stringMatching(/^− OSDE 210 − \$ 18\.000$/),
-      expect.stringMatching(/^= Coseguro \$ 6\.000$/),
+    expect(lineas).toEqual([
+      'Costo de la sesión Rehabilitación deportiva $ 24.000',
+      '− OSDE 210 Lo paga la cobertura − $ 18.000',
+      '= Coseguro $ 6.000',
     ]);
 
-    boton(fixture, 'Registrar cobro').click();
+    boton(fixture, 'Cobrar $ 6.000').click();
     fixture.detectChanges();
-    expect(texto(fixture)).toContain('¿Registrar el cobro?');
-    expect(texto(fixture)).toMatch(/Se registran \$\s6\.000 en efectivo/);
+    expect(texto(fixture)).toContain('Confirmá el cobro');
+    expect(texto(fixture)).toMatch(/Efectivo\s*· entra en la caja de hoy/);
     httpMock.expectNone(`${SEDE}/cobros`);
     boton(fixture, 'Confirmar cobro').click();
     const pedido = httpMock.expectOne(`${SEDE}/cobros`);
@@ -119,7 +123,7 @@ describe('CobroDelTurno', () => {
       }),
     );
     expect(texto(fixture)).toContain('Validando OSDE 210 para calcular el coseguro');
-    expect(boton(fixture, 'Registrar cobro')).toBeUndefined();
+    expect(boton(fixture, 'Cobrar $ 24.000')).toBeUndefined();
 
     const pedido = httpMock.expectOne(`${SEDE}/turnos/7/recepcion/validacion`);
     expect(pedido.request.body).toMatchObject({ expectedVersion: 2, coberturaId: 46 });
@@ -164,7 +168,7 @@ describe('CobroDelTurno', () => {
 
   it('con la caja cerrada lo dice y lleva a la caja', () => {
     const fixture = montar(turno());
-    boton(fixture, 'Registrar cobro').click();
+    boton(fixture, 'Cobrar $ 6.000').click();
     fixture.detectChanges();
     boton(fixture, 'Confirmar cobro').click();
     httpMock
