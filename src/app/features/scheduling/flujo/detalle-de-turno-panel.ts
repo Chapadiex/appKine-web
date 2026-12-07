@@ -49,7 +49,7 @@ import {
   nombreDeSede,
   traducirErrorAgenda,
 } from '../models/agenda-errors';
-import { fechaEnPalabras, horaEnZona } from '../models/etiquetas-de-agenda';
+import { horaEnZona } from '../models/etiquetas-de-agenda';
 import {
   llegadaVigente,
   nombreDeEstadoDeRecepcion,
@@ -81,6 +81,13 @@ type Vista =
 
 /** El motivo que solo no dice nada: con este, la observacion deja de ser opcional (DP-04). */
 const MOTIVO_OTRO = 'Otro';
+
+/** El tipo de financiador en palabras (copia corta de la de `contracting`: un feature no importa de otro). */
+const TIPO_DE_FINANCIADOR: Readonly<Record<string, string>> = {
+  OBRA_SOCIAL: 'Obra social',
+  PREPAGA: 'Prepaga',
+  ART: 'ART',
+};
 
 /** Un rechazo con alguna de estas salidas dice que lo que se ve, aca y atras, quedo viejo. */
 const QUEDO_VIEJO: ReadonlySet<AccionSugerida> = new Set<AccionSugerida>([
@@ -242,10 +249,15 @@ export class DetalleDeTurnoPanel implements OnInit {
   protected readonly errorDeBusqueda = signal<ErrorAgenda | null>(null);
   /** Vacia si no se eligio o no se pudo leer: es un dato de mas, no una condicion. */
   protected readonly cobertura = signal('');
-  /** La cobertura en el detalle, sin la marca "(principal)": acá no aporta. */
-  protected readonly coberturaSinMarca = computed(() =>
-    this.cobertura().replace(/ \(principal\)$/, ''),
-  );
+  /** Cómo se atiende, para la cabecera: Particular, Obra social, Prepaga o ART. */
+  protected readonly tipoDeCobertura = signal('');
+  /** "Obra social · Obra Social Demo Salud — Plan 210", o "Particular". */
+  protected readonly coberturaDeCabecera = computed(() => {
+    // El nombre ya dice si es obra social o prepaga: el tipo queda en el globo del chip.
+    const tipo = this.tipoDeCobertura();
+    const nombre = this.cobertura().replace(/ \(principal\)$/, '');
+    return tipo === 'Particular' || nombre === '' ? tipo : nombre;
+  });
   private pedidoDeDestinos: Subscription | null = null;
   protected readonly truncado = signal(false);
   protected readonly limite = signal(12);
@@ -404,6 +416,15 @@ export class DetalleDeTurnoPanel implements OnInit {
     });
   });
 
+  /** Registrado es un hecho (verde); pendiente o para reintegrar, algo que mirar (amarillo). */
+  protected readonly tipoDeAvisoDePrepago = computed(() => {
+    const turno = this.turno();
+    return turno?.prepago?.estado === PrepagoDeRecepcionEstadoEnum.REGISTRADO &&
+      !esTerminal(turno.estado ?? '')
+      ? 'exito'
+      : 'advertencia';
+  });
+
   /** "Otro" solo no es un motivo: DP-04 pide saber por que, asi que hay que escribirlo. */
   protected readonly motivoEsOtro = computed(() => {
     const vista = this.vista();
@@ -455,14 +476,24 @@ export class DetalleDeTurnoPanel implements OnInit {
     return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
   });
 
-  protected readonly cuando = computed(() => {
+  /** El día del turno en DD/MM/AAAA, en la zona de la sede. */
+  protected readonly fecha = computed(() => {
+    const turno = this.turno();
+    if (turno === null) {
+      return '';
+    }
+    const [anio, mes, dia] = diaEnZona(turno.inicio, this.timezone()).split('-');
+    return `${dia}/${mes}/${anio}`;
+  });
+
+  /** La franja en horas de 24 ("08:45 a 09:30"), en la zona de la sede. */
+  protected readonly hora = computed(() => {
     const turno = this.turno();
     const zona = this.timezone();
     if (turno === null) {
       return '';
     }
     return (
-      `${fechaEnPalabras(diaEnZona(turno.inicio, zona))} · ` +
       `${horaEnZona(turno.inicio, zona)} a ${horaEnZona(turno.fin, zona)}` +
       // Sin zona las horas salen en UTC: se rotula, porque la del navegador mentiria sin que nada falle.
       (zona === '' ? ' (UTC)' : '')
@@ -552,12 +583,17 @@ export class DetalleDeTurnoPanel implements OnInit {
     this.cobertura.set('');
     const { personaId, coberturaId, inicio } = turno;
     if (personaId === undefined || coberturaId === undefined || coberturaId === null) {
+      this.tipoDeCobertura.set('Particular');
       return;
     }
+    this.tipoDeCobertura.set('Cobertura');
     this.api.coberturasElegibles(personaId, diaEnZona(inicio, this.timezone())).subscribe({
       next: (lista) => {
         const elegida = lista.find((c) => c.id === coberturaId);
         this.cobertura.set(elegida ? coberturaParaReservar(elegida) : '');
+        this.tipoDeCobertura.set(
+          TIPO_DE_FINANCIADOR[elegida?.financiadorTipo ?? ''] ?? 'Cobertura',
+        );
       },
       error: () => this.cobertura.set(''),
     });

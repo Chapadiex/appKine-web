@@ -226,9 +226,9 @@ describe('DetalleDeTurnoPanel', () => {
 
     it('el documento acompaña al nombre: desambigua homónimos', async () => {
       const fixture = await abierto(turno('RESERVADO', { documento: 'DNI 27888999' }));
-      expect(raiz(fixture).querySelector('.panel-lateral__subtitulo')?.textContent).toBe(
-        'Perez, Ana · DNI 27888999',
-      );
+      expect(
+        raiz(fixture).querySelector('.flujo__paciente')?.textContent?.replace(/\s+/g, ' ').trim(),
+      ).toBe('Perez, Ana · DNI 27888999');
     });
 
     it('muestra el motivo de una cancelación y de un sobreturno', async () => {
@@ -673,8 +673,7 @@ describe('DetalleDeTurnoPanel', () => {
 
     it('si todavía no se conoce lo rotula UTC, y se corrige sola cuando llega', async () => {
       const fixture = await abierto(turno('RESERVADO'));
-      const titulo = (): string =>
-        raiz(fixture).querySelector('.flujo__resumen-titulo')?.textContent ?? '';
+      const titulo = (): string => raiz(fixture).querySelector('.flujo__datos')?.textContent ?? '';
       expect(titulo()).toContain('12:00 a 12:45 (UTC)');
 
       // Entrando por la direccion del turno la zona llega despues de abrir el panel.
@@ -1520,9 +1519,7 @@ describe('DetalleDeTurnoPanel', () => {
     it('se editan con la versión leída, avisan y releen', async () => {
       const fixture = await abierto(conObservaciones('Trae estudios'));
       expect(
-        raiz(fixture)
-          .querySelector('[aria-labelledby="flujo-observaciones-titulo"] .flujo__dato')
-          ?.textContent?.trim(),
+        raiz(fixture).querySelector('.flujo__desplegable .flujo__dato')?.textContent?.trim(),
       ).toBe('Trae estudios');
 
       clic(fixture, 'Editar observaciones');
@@ -1546,9 +1543,7 @@ describe('DetalleDeTurnoPanel', () => {
       expect(avisos()).toEqual(['Observaciones guardadas.']);
       expect(raiz(fixture).querySelector('#flujo-observaciones')).toBeNull();
       expect(
-        raiz(fixture)
-          .querySelector('[aria-labelledby="flujo-observaciones-titulo"] .flujo__dato')
-          ?.textContent?.trim(),
+        raiz(fixture).querySelector('.flujo__desplegable .flujo__dato')?.textContent?.trim(),
       ).toBe('Trae estudios y la orden');
     });
 

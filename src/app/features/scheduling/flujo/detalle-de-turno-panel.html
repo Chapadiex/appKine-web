@@ -1,16 +1,23 @@
-<app-panel-lateral
-  ancho="amplio"
-  [titulo]="titulo()"
-  [subtitulo]="subtitulo()"
-  (cerrar)="cerrar.emit()"
->
+<app-panel-lateral ancho="amplio" [titulo]="titulo()" (cerrar)="cerrar.emit()">
   <!-- El estado, en la cabecera: es lo primero que se lee del turno (rediseño del 08/11/2026). -->
-  @if (turno() !== null) {
+  @if (turno(); as cabecera) {
+    <p panel-subtitulo class="flujo__paciente">
+      <strong>{{ cabecera.personaNombre }}</strong>
+      @if (cabecera.documento) {
+        <span class="flujo__secundario"> · {{ cabecera.documento }}</span>
+      }
+    </p>
     <p panel-subtitulo class="flujo__estado-cabecera estado-turno">
       <span [class]="'marca-estado marca-turno ' + claseDeTonoOperativo(estado())"
         ><app-icono [nombre]="iconoDeEstadoOperativo(estado())" />
         {{ nombreDeEstadoOperativo(estado()) }}</span
       >
+      @if (coberturaDeCabecera(); as atencion) {
+        <span class="marca-estado flujo__cobertura-cabecera" [title]="tipoDeCobertura()">
+          <app-icono [nombre]="tipoDeCobertura() === 'Particular' ? 'perfil' : 'contratacion'" />
+          {{ atencion }}
+        </span>
+      }
     </p>
   }
   <div class="flujo">
@@ -61,91 +68,108 @@
 
     @if (turno(); as actual) {
       <!--
-        Los datos del turno en tarjetas con icono y etiqueta: cuando (a todo el ancho, con los
-        enlaces del calendario), que, con quien, donde y el caso. En dos columnas si hay lugar.
+        Los datos del turno en dos columnas de rótulo y dato: cuándo, hora y prestación a la
+        izquierda; sede, profesional y caso a la derecha. Los enlaces del calendario, abajo a la
+        derecha del bloque.
       -->
-      <dl class="flujo__datos">
-        <div class="flujo__grupo flujo__grupo--ancho">
-          <dt><app-icono nombre="calendario" /><span class="visualmente-oculto">Cuándo</span></dt>
-          <dd>
-            <span class="flujo__resumen-titulo">{{ cuando() }}</span>
-            @if (duracion(); as minutos) {
-              <span class="flujo__secundario">{{ minutos }}</span>
+      <div class="flujo__datos">
+        <dl class="flujo__columna">
+          <div class="flujo__par">
+            <dt><app-icono nombre="calendario" />Cuándo</dt>
+            <dd>{{ fecha() }}</dd>
+          </div>
+          <div class="flujo__par">
+            <dt><app-icono nombre="horarios" />Hora</dt>
+            <dd>
+              {{ hora() }}
+              @if (duracion(); as minutos) {
+                <span class="flujo__secundario">({{ minutos }})</span>
+              }
+            </dd>
+          </div>
+          <div class="flujo__par">
+            <dt><app-icono nombre="servicios" />Prestación</dt>
+            <dd>{{ actual.ofertaNombre }}</dd>
+          </div>
+        </dl>
+        <div class="flujo__columna">
+          <dl class="flujo__columna">
+            @if (sede(); as nombreDeSede) {
+              <div class="flujo__par">
+                <dt><app-icono nombre="sede" />Sede</dt>
+                <dd>
+                  {{ nombreDeSede }}
+                  @if (comoLlegar(); as llegar) {
+                    @if (llegar.direccion) {
+                      <span class="flujo__secundario flujo__debajo">{{ llegar.direccion }}</span>
+                    }
+                    @if (llegar.enlace) {
+                      <a
+                        class="flujo__secundario flujo__debajo"
+                        [href]="llegar.enlace"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        Cómo llegar<span class="visualmente-oculto">
+                          (se abre en otra pestaña)</span
+                        >
+                      </a>
+                    }
+                  }
+                </dd>
+              </div>
             }
-            @if (enlaceDeCalendario(); as calendario) {
-              <span class="flujo__secundario flujo__enlaces">
-                <a class="flujo__enlace" [href]="calendario" target="_blank" rel="noopener">
-                  Agregar a Google Calendar<span class="visualmente-oculto">
-                    (se abre en otra pestaña)</span
-                  >
-                </a>
-                ·
-                <button type="button" class="flujo__enlace" (click)="copiarEnlaceDeCalendario()">
-                  Copiar enlace para el paciente
-                </button>
-              </span>
+            @if (operativo()?.profesionalNombre || operativo()?.espacioNombre) {
+              <div class="flujo__par">
+                <dt><app-icono nombre="perfil" />Profesional</dt>
+                <dd>
+                  {{ operativo()?.profesionalNombre }}
+                  @if (operativo()?.espacioNombre; as espacio) {
+                    <span class="flujo__secundario">· {{ espacio }}</span>
+                  }
+                </dd>
+              </div>
             }
-          </dd>
+            @if (operativo()?.numeroCaso; as caso) {
+              <div class="flujo__par">
+                <dt><app-icono nombre="capas" />Caso</dt>
+                <dd>
+                  {{ caso }}
+                  @if (operativo()?.sesionNumero; as numero) {
+                    <span class="flujo__secundario"
+                      >· Sesión {{ numero }}/{{ operativo()?.sesionesPlanificadas }}</span
+                    >
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (enlaceDeCalendario(); as calendario) {
+            <p class="flujo__enlaces">
+              <a
+                class="flujo__enlace"
+                [href]="calendario"
+                target="_blank"
+                rel="noopener"
+                title="Agregar a Google Calendar"
+              >
+                <app-icono nombre="calendario" /><span class="visualmente-oculto">Agregar a </span
+                >Google Calendar<span class="visualmente-oculto"> (se abre en otra pestaña)</span>
+              </a>
+              <button
+                type="button"
+                class="flujo__enlace"
+                title="Copiar el enlace del calendario para mandarle al paciente"
+                (click)="copiarEnlaceDeCalendario()"
+              >
+                <app-icono nombre="capas" />Copiar enlace<span class="visualmente-oculto">
+                  para el paciente</span
+                >
+              </button>
+            </p>
+          }
         </div>
-        <div class="flujo__grupo">
-          <dt>
-            <app-icono nombre="servicios" /><span class="visualmente-oculto">Prestación</span>
-          </dt>
-          <dd>
-            {{ actual.ofertaNombre }}
-            @if (coberturaSinMarca(); as elegida) {
-              <span class="flujo__secundario">{{ elegida }}</span>
-            }
-          </dd>
-        </div>
-        @if (operativo()?.profesionalNombre || operativo()?.espacioNombre) {
-          <div class="flujo__grupo">
-            <dt>
-              <app-icono nombre="perfil" /><span class="visualmente-oculto">Profesional</span>
-            </dt>
-            <dd>
-              {{ operativo()?.profesionalNombre }}
-              @if (operativo()?.espacioNombre; as espacio) {
-                <span class="flujo__secundario">{{ espacio }}</span>
-              }
-            </dd>
-          </div>
-        }
-        @if (sede(); as nombreDeSede) {
-          <div class="flujo__grupo">
-            <dt><app-icono nombre="sede" /><span class="visualmente-oculto">Sede</span></dt>
-            <dd>
-              {{ nombreDeSede }}
-              @if (comoLlegar(); as llegar) {
-                @if (llegar.direccion) {
-                  <span class="flujo__secundario">{{ llegar.direccion }}</span>
-                }
-                @if (llegar.enlace) {
-                  <a
-                    class="flujo__secundario"
-                    [href]="llegar.enlace"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    Cómo llegar<span class="visualmente-oculto"> (se abre en otra pestaña)</span>
-                  </a>
-                }
-              }
-            </dd>
-          </div>
-        }
-        @if (operativo()?.numeroCaso; as caso) {
-          <div class="flujo__grupo">
-            <dt><app-icono nombre="capas" /><span class="visualmente-oculto">Caso</span></dt>
-            <dd>
-              Caso {{ caso }}
-              @if (operativo()?.sesionNumero; as numero) {
-                · Sesión {{ numero }}/{{ operativo()?.sesionesPlanificadas }}
-              }
-            </dd>
-          </div>
-        }
-      </dl>
+      </div>
 
       @switch (vista()) {
         @case ('resumen') {
@@ -179,16 +203,19 @@
             <p class="flujo__dato"><b>Trasladado desde</b> el turno #{{ origen }}</p>
           }
 
-          <!-- Observaciones: su seccion, con el editar a la derecha del titulo. -->
-          <section class="flujo__seccion" aria-labelledby="flujo-observaciones-titulo">
-            <div class="flujo__seccion-cabecera">
+          <!--
+            Observaciones: desplegable, cerrado por defecto. Si hay una, la insignia lo avisa sin
+            abrirla; editar la deja abierta.
+          -->
+          <details class="flujo__seccion flujo__desplegable" [open]="editandoObservaciones()">
+            <summary class="flujo__seccion-cabecera">
               <h3 id="flujo-observaciones-titulo" class="flujo__seccion-titulo">Observaciones</h3>
-              @if (!editandoObservaciones() && puedeOperar() && actual.version !== undefined) {
-                <button type="button" class="boton-texto" (click)="editarObservaciones()">
-                  Editar<span class="visualmente-oculto"> observaciones</span>
-                </button>
+              @if (operativo()?.observaciones) {
+                <span class="flujo__insignia" aria-hidden="true">1</span>
+                <span class="visualmente-oculto">: hay una observación</span>
               }
-            </div>
+              <app-icono class="flujo__chevron" nombre="flecha-abajo" />
+            </summary>
             @if (editandoObservaciones()) {
               <div class="campo">
                 <label for="flujo-observaciones">Observaciones</label>
@@ -218,15 +245,24 @@
                 </button>
               </div>
             } @else {
-              <p class="flujo__dato" [class.flujo__vacio]="!operativo()?.observaciones">
-                {{ operativo()?.observaciones || 'Sin observaciones' }}
-              </p>
+              <div class="flujo__seccion-cabecera">
+                <p class="flujo__dato" [class.flujo__vacio]="!operativo()?.observaciones">
+                  {{ operativo()?.observaciones || 'Sin observaciones' }}
+                </p>
+                @if (puedeOperar() && actual.version !== undefined) {
+                  <button type="button" class="boton-texto" (click)="editarObservaciones()">
+                    Editar<span class="visualmente-oculto"> observaciones</span>
+                  </button>
+                }
+              </div>
             }
-          </section>
+          </details>
 
           @if (avisoDePrepago(); as prepago) {
             <!-- E-8: se ve antes de la llegada. Avisa y no bloquea ninguna transicion (DP-06). -->
-            <p class="flujo__dato">{{ prepago }}</p>
+            <app-alerta [tipo]="tipoDeAvisoDePrepago()" titulo="Prepago">
+              <p>{{ prepago }}</p>
+            </app-alerta>
           }
           @if (esAjeno()) {
             <p class="ayuda">

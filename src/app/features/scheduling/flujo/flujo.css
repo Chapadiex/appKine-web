@@ -99,69 +99,88 @@ summary {
  * seguimiento, gestion y cancelacion. Una sola columna de scroll, la del panel.
  */
 
-/* El estado, debajo del nombre en la cabecera del panel. */
-.flujo__estado-cabecera {
-  margin: var(--esp-3) 0 0;
+/* El paciente, bajo el título: el nombre es lo que se busca primero. */
+.flujo__paciente {
+  margin: var(--esp-2) 0 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-lg);
 }
 
-/* Los datos del turno, compactos: un bloque, dos columnas, cuándo en la primera fila entera. */
+.flujo__paciente strong {
+  font-weight: var(--peso-fuerte);
+}
+
+/* El estado, debajo del nombre en la cabecera del panel. */
+.flujo__estado-cabecera {
+  margin: var(--esp-3) 0 var(--esp-6);
+}
+
+/* Los datos del turno: dos columnas de rótulo y dato, y los enlaces del calendario abajo, alineados con la columna derecha. */
 .flujo__datos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--esp-5) var(--esp-7);
-  margin: 0;
+  gap: var(--esp-4) var(--esp-8);
   padding: var(--esp-5) var(--esp-6);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie-sutil);
 }
 
-.flujo__grupo {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
-  align-items: start;
+.flujo__enlaces {
+  margin: 0;
+  color: var(--color-texto-suave);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--esp-2) var(--esp-5);
+  font-size: var(--tipo-sm);
+}
+
+.flujo__enlaces .flujo__enlace,
+.flujo__par dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.flujo__columna {
+  display: flex;
+  flex-direction: column;
   gap: var(--esp-4);
   min-width: 0;
+  margin: 0;
 }
 
-.flujo__grupo--ancho {
-  grid-column: 1 / -1;
+.flujo__par {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--esp-4);
 }
 
-.flujo__grupo dt {
-  display: flex;
-  padding-top: 0.125rem;
+.flujo__par dt {
   color: var(--color-texto-suave);
 }
 
-.flujo__grupo dd {
-  display: flex;
-  flex-direction: column;
+.flujo__par dd {
   min-width: 0;
   margin: 0;
   color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
   overflow-wrap: anywhere;
 }
 
-/* Cuándo en una línea: fecha y hora, duración y, a la derecha, los enlaces del calendario. */
-.flujo__grupo--ancho dd {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--esp-2) var(--esp-4);
+.flujo__par dd .flujo__secundario {
+  font-weight: var(--peso-normal);
 }
 
-.flujo__enlaces {
-  margin-inline-start: auto;
+.flujo__debajo {
+  display: block;
 }
 
 @media (max-width: 40rem) {
   .flujo__datos {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .flujo__enlaces {
-    margin-inline-start: 0;
   }
 }
 
@@ -709,7 +728,7 @@ a.flujo__secundario {
 
 /* Cuenta del turno como un recibo: costo − cobertura = lo que paga el paciente, importes alineados. */
 .cuenta-del-turno {
-  padding: var(--esp-6) var(--esp-7);
+  padding: var(--esp-4) var(--esp-6);
   border: var(--borde-fino) solid var(--color-borde-sutil);
   border-radius: var(--radio-lg);
   background: var(--color-superficie-sutil);
@@ -718,7 +737,7 @@ a.flujo__secundario {
 
 .cuenta-del-turno__lineas {
   display: grid;
-  gap: var(--esp-5);
+  gap: var(--esp-2);
   margin: 0;
 }
 
@@ -745,8 +764,7 @@ a.flujo__secundario {
 }
 
 .cuenta-del-turno__detalle {
-  display: block;
-  margin-top: var(--esp-1);
+  margin-left: var(--esp-2);
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
@@ -756,8 +774,8 @@ a.flujo__secundario {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--esp-6);
-  margin: var(--esp-6) 0 0;
-  padding-top: var(--esp-6);
+  margin: var(--esp-3) 0 0;
+  padding-top: var(--esp-3);
   border-top: var(--borde-fino) dashed var(--color-borde);
   color: var(--color-texto-fuerte);
   font-size: var(--tipo-md);
@@ -765,7 +783,7 @@ a.flujo__secundario {
 }
 
 .cuenta-del-turno__total strong {
-  font-size: var(--tipo-2xl);
+  font-size: var(--tipo-xl);
   font-weight: var(--peso-fuerte);
   line-height: 1;
   white-space: nowrap;
@@ -826,4 +844,43 @@ a.flujo__secundario {
 
 .cobro-a-confirmar__detalle {
   color: var(--color-texto);
+}
+
+/* Observaciones como desplegable: cerrado por defecto, la insignia avisa si hay una. */
+.flujo__desplegable > summary {
+  justify-content: flex-start;
+  cursor: pointer;
+  list-style: none;
+}
+
+.flujo__desplegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.flujo__desplegable[open] > summary {
+  margin-bottom: var(--esp-3);
+}
+
+.flujo__chevron {
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  transition: transform 0.15s ease;
+}
+
+.flujo__desplegable[open] .flujo__chevron {
+  transform: rotate(180deg);
+}
+
+.flujo__insignia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--esp-1);
+  border-radius: 999px;
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
 }
