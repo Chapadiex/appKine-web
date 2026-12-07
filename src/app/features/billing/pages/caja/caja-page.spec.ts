@@ -165,55 +165,13 @@ describe('CajaPage', () => {
     expect(horas[1]).toContain('08/10/2026');
   });
 
-  it('registra un movimiento manual con clave de idempotencia y relee la caja', async () => {
+  it('lleva a Movimientos para registrar un ingreso o un gasto suelto', async () => {
     const fixture = await montarAbierta([]);
 
-    apretar(fixture, 'Registrar movimiento');
-    apretar(fixture, 'Egreso');
-    tipear(fixture, '#movimiento-importe', '100');
-    tipear(fixture, '#movimiento-concepto', 'Articulos de limpieza');
-    apretar(fixture, 'Registrar el movimiento');
-
-    const pedido = httpMock.expectOne(
-      (p) => p.method === 'POST' && p.url === `${BASE}/movimientos`,
+    const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'a[href="/movimientos"]',
     );
-    const cuerpo = pedido.request.body as Record<string, unknown>;
-    expect(cuerpo['tipo']).toBe('EGRESO');
-    expect(cuerpo['medio']).toBe('EFECTIVO');
-    expect(cuerpo['importe']).toBe(100);
-    expect(cuerpo['concepto']).toBe('Articulos de limpieza');
-    expect(typeof cuerpo['idempotencyKey']).toBe('string');
-    pedido.flush({ ...MANUAL, id: 600, tipo: 'EGRESO' });
-
-    await recargarAbierta(fixture, []);
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
-    const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('Movimiento registrado');
-    expect(aviso?.descripcion).toContain('Articulos de limpieza');
-  });
-
-  it('un egreso que deja el cajon en negativo muestra el rechazo y no relee', async () => {
-    const fixture = await montarAbierta([]);
-
-    apretar(fixture, 'Registrar movimiento');
-    tipear(fixture, '#movimiento-importe', '99999');
-    tipear(fixture, '#movimiento-concepto', 'Retiro');
-    apretar(fixture, 'Registrar el movimiento');
-
-    httpMock
-      .expectOne((p) => p.method === 'POST' && p.url === `${BASE}/movimientos`)
-      .flush(
-        { type: 'https://akine.app/problems/caja-saldo-insuficiente', status: 409 },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await estabilizar(fixture);
-
-    // En el panel del movimiento, arriba de sus campos: es donde se corrige el importe.
-    const alerta = (fixture.nativeElement as HTMLElement).querySelector(
-      'app-panel-lateral app-alerta',
-    );
-    expect(alerta?.textContent).toContain('No pudimos registrar el movimiento');
-    expect(alerta?.textContent).toContain('deja el cajon en negativo');
+    expect(enlace?.textContent).toContain('Registrar en Movimientos');
   });
 
   it('revertir exige motivo y lo manda', async () => {

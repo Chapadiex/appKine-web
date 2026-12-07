@@ -74,34 +74,38 @@ test.describe('Caja diaria contra el backend real', () => {
     await expect(page.getByRole('heading', { name: 'Caja abierta' })).toBeVisible();
     await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.000,00');
 
-    // Ingreso manual en efectivo: suma al teorico. El formulario vive en un panel (UX-15).
+    // Ingreso manual en efectivo: se registra en Movimientos y suma al teorico de la caja.
     const panel = page.getByRole('dialog');
     await cerrarAvisos(page);
-    await page.getByRole('button', { name: 'Registrar movimiento' }).click();
+    await page.getByRole('link', { name: 'Registrar en Movimientos' }).click();
+    await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Registrar', exact: true }).click();
     await panel.getByRole('button', { name: 'Ingreso' }).click();
-    await page.getByLabel('Medio').selectOption({ label: 'Efectivo' });
-    await page.getByLabel('Importe').fill('250');
-    await page.getByLabel('Concepto').fill(concepto);
-    await page.getByRole('button', { name: 'Registrar el movimiento' }).click();
-    await expect(avisos.getByText('Movimiento registrado', { exact: true })).toBeVisible();
-    await expect(movimiento(page, concepto)).toContainText('+ $');
-    await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.250,00');
+    await panel.getByLabel('Otro ingreso').check();
+    await panel.getByLabel('Medio').selectOption({ label: 'Efectivo' });
+    await panel.getByLabel('Importe').fill('250');
+    await panel.getByLabel('Concepto').fill(concepto);
+    await panel.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await expect(avisos.getByText('Ingreso registrado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: concepto })).toContainText('+ $');
 
-    // Un egreso que deja el cajon en negativo lo rechaza el servidor, con su tipo.
+    // Un gasto que deja el cajon en negativo lo rechaza el servidor, con su tipo.
     await cerrarAvisos(page);
-    await page.getByRole('button', { name: 'Registrar movimiento' }).click();
+    await page.getByRole('button', { name: 'Registrar', exact: true }).click();
     await panel.getByRole('button', { name: 'Egreso' }).click();
-    await page.getByLabel('Importe').fill('5000');
-    await page.getByLabel('Concepto').fill(`Retiro imposible ${sufijo}`);
+    await panel.getByLabel('Gasto pagado en el acto').check();
+    await panel.getByLabel('Importe').fill('5000');
+    await panel.getByLabel('Concepto').fill(`Retiro imposible ${sufijo}`);
     const rechazoEgreso = respuestaDe(page, 'POST', /\/caja\/movimientos$/);
-    await page.getByRole('button', { name: 'Registrar el movimiento' }).click();
+    await panel.getByRole('button', { name: 'Registrar', exact: true }).click();
     const egreso = await rechazoEgreso;
     expect(egreso.status()).toBe(409);
     expect((await problemaDe(egreso)).type).toBe(uriDeProblema('caja-saldo-insuficiente'));
-    await expect(page.getByText(/deja el cajon en negativo/)).toBeVisible();
-    await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.250,00');
-
+    await expect(panel.getByText(/deja el cajon en negativo/)).toBeVisible();
     await panel.getByRole('button', { name: 'Cancelar' }).click();
+
+    await page.goto('/caja');
+    await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.250,00');
 
     // Revertir no borra: asienta el opuesto y deja el original marcado.
     await movimiento(page, concepto).getByRole('button', { name: 'Revertir' }).click();
@@ -274,7 +278,7 @@ test.describe('Egreso pagado en efectivo contra el backend real', () => {
 
     // Alta de un borrador a nombre de un colaborador, con su comprobante.
     await navegar(page, '/egresos');
-    await expect(page.getByRole('heading', { name: 'Egresos', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Egresos por pagar', level: 1 })).toBeVisible();
     // El alta vive en un panel lateral que se abre desde el encabezado (refactor UX/UI).
     await page.getByRole('button', { name: 'Registrar egreso' }).click();
     const colaborador = page.getByLabel('Colaborador', { exact: true });

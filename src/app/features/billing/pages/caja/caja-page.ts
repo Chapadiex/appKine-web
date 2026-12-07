@@ -19,19 +19,11 @@ import {
   MovimientoDeCaja,
   MovimientoDeCajaTipoOrigenEnum,
 } from '../../../../api/generated/model/movimiento-de-caja';
-import {
-  RegistrarMovimientoDeCajaMedioEnum,
-  RegistrarMovimientoDeCajaTipoEnum,
-} from '../../../../api/generated/model/registrar-movimiento-de-caja';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ErrorCaja, traducirErrorCaja } from '../../models/caja-errors';
 import { aCentavos, centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
 import { restaDelSaldo, tipoDeMovimientoEnPalabras } from '../../models/etiquetas-de-caja';
-import {
-  MEDIOS_DE_COBRO,
-  instanteEnPalabras,
-  medioEnPalabras,
-} from '../../models/etiquetas-de-cobro';
+import { instanteEnPalabras, medioEnPalabras } from '../../models/etiquetas-de-cobro';
 import { fechaEnPalabras, importeEnPalabras } from '../../models/etiquetas-de-obligacion';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
@@ -53,12 +45,12 @@ import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 
 /** Seccion de la pantalla donde se hizo una operacion: su rechazo se muestra ahi. */
-type OperacionDeCaja = 'abrir' | 'movimiento' | 'reversion' | 'cierre';
+type OperacionDeCaja = 'abrir' | 'reversion' | 'cierre';
 
 type FalloDeCaja = ErrorCaja & { readonly en: OperacionDeCaja };
 
 /** Lo que se abre a pedido desde la cabecera (UX-15). La reversion lleva su propio estado. */
-type PanelDeCaja = 'movimiento' | 'arqueo' | 'medios';
+type PanelDeCaja = 'arqueo' | 'medios';
 
 type EstadoCaja =
   | { readonly tipo: 'cargando' }
@@ -137,9 +129,6 @@ export class CajaPage {
     instanteEnPalabras(valor, this.diaDeLaSede.zona());
   protected readonly fechaEnPalabras = (valor: string | undefined): string =>
     fechaEnPalabras(valor, this.diaDeLaSede.zona());
-  protected readonly mediosDisponibles = MEDIOS_DE_COBRO;
-  protected readonly tipoIngreso = RegistrarMovimientoDeCajaTipoEnum.INGRESO;
-  protected readonly tipoEgreso = RegistrarMovimientoDeCajaTipoEnum.EGRESO;
 
   protected readonly estado = signal<EstadoCaja>({ tipo: 'cargando' });
   /** El arqueo recien registrado, para que el operador vea la diferencia que quedo asentada. */
@@ -154,17 +143,6 @@ export class CajaPage {
   // Apertura
   protected readonly moneda = signal('ARS');
   protected readonly saldoInicial = signal('');
-
-  // Movimiento manual
-  protected readonly tipoMovimiento = signal<RegistrarMovimientoDeCajaTipoEnum>(
-    RegistrarMovimientoDeCajaTipoEnum.INGRESO,
-  );
-  protected readonly medioMovimiento = signal<RegistrarMovimientoDeCajaMedioEnum>(
-    RegistrarMovimientoDeCajaMedioEnum.EFECTIVO,
-  );
-  protected readonly importeMovimiento = signal('');
-  protected readonly conceptoMovimiento = signal('');
-  private claveDeMovimiento = '';
 
   // Reversion
   protected readonly revirtiendo = signal<number | null>(null);
@@ -238,11 +216,6 @@ export class CajaPage {
   protected readonly saldoInicialValido = computed(
     () => centavosDeTexto(this.saldoInicial()) !== null,
   );
-
-  protected readonly movimientoValido = computed(() => {
-    const centavos = centavosDeTexto(this.importeMovimiento());
-    return centavos !== null && centavos > 0 && this.conceptoMovimiento().trim() !== '';
-  });
 
   /** contado − teorico, en centavos. `null` mientras no haya un numero tipeado. */
   protected readonly diferenciaCentavos = computed<number | null>(() => {
@@ -374,83 +347,8 @@ export class CajaPage {
     });
   }
 
-  // -------------------------------------------------------------------------------------
-  // Movimiento manual
-  // -------------------------------------------------------------------------------------
-
-  protected cambiarTipo(valor: string): void {
-    this.tipoMovimiento.set(valor as RegistrarMovimientoDeCajaTipoEnum);
-    this.claveDeMovimiento = '';
-  }
-
-  protected cambiarMedio(valor: string): void {
-    this.medioMovimiento.set(valor as RegistrarMovimientoDeCajaMedioEnum);
-    this.claveDeMovimiento = '';
-  }
-
   /** Al salir de un campo de importe se completan los decimales: `1500` queda `1500,00`. */
   protected readonly importeConDecimales = importeConDecimales;
-
-  /** El importe tipeado no es un numero: se marca el campo y se dice como escribirlo. */
-  protected readonly importeMovimientoInvalido = computed(
-    () =>
-      this.importeMovimiento().trim() !== '' &&
-      (centavosDeTexto(this.importeMovimiento()) ?? 0) <= 0,
-  );
-
-  protected cambiarImporte(valor: string): void {
-    this.importeMovimiento.set(valor);
-    this.claveDeMovimiento = '';
-  }
-
-  protected cambiarConcepto(valor: string): void {
-    this.conceptoMovimiento.set(valor);
-    this.claveDeMovimiento = '';
-  }
-
-  protected registrarMovimiento(): void {
-    const consultorioId = this.tenantContext.consultorioId();
-    const centavos = centavosDeTexto(this.importeMovimiento());
-    if (
-      consultorioId === null ||
-      centavos === null ||
-      !this.movimientoValido() ||
-      this.enviando()
-    ) {
-      return;
-    }
-
-    const concepto = this.conceptoMovimiento().trim();
-    this.iniciarEnvio();
-    this.api
-      .registrarMovimiento(consultorioId, {
-        tipo: this.tipoMovimiento(),
-        medio: this.medioMovimiento(),
-        importe: deCentavos(centavos),
-        concepto,
-        idempotencyKey: this.clave(),
-      })
-      .subscribe({
-        next: () => {
-          this.enviando.set(false);
-          this.importeMovimiento.set('');
-          this.conceptoMovimiento.set('');
-          this.claveDeMovimiento = '';
-          this.panel.set(null);
-          this.avisos.exito('Movimiento registrado', {
-            descripcion: `${concepto} · ${importeEnPalabras(deCentavos(centavos), this.jornada()?.moneda)}`,
-          });
-          this.recargar();
-        },
-        error: (error: unknown) => {
-          // Reintentar el MISMO contenido reusa la clave; un conflicto de clave pide una nueva.
-          if (traducirErrorCaja(error).renovarClave === true) {
-            this.claveDeMovimiento = '';
-          }
-          this.fallar(error, 'movimiento');
-        },
-      });
-  }
 
   // -------------------------------------------------------------------------------------
   // Reversion
@@ -644,23 +542,9 @@ export class CajaPage {
     this.error.set(null);
     this.panel.set(null);
     this.saldoInicial.set('');
-    this.importeMovimiento.set('');
-    this.conceptoMovimiento.set('');
-    this.claveDeMovimiento = '';
     this.revirtiendo.set(null);
     this.motivoReversion.set('');
     this.saldoDeclarado.set('');
     this.motivoDiferencia.set('');
-  }
-
-  /** `crypto.randomUUID` no existe en contextos inseguros: mismo respaldo que el cobro. */
-  private clave(): string {
-    if (this.claveDeMovimiento === '') {
-      this.claveDeMovimiento =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `akine-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    }
-    return this.claveDeMovimiento;
   }
 }

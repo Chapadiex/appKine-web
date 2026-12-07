@@ -69,6 +69,13 @@ export class BillingApi {
     return this.personas.verPersona({ personaId });
   }
 
+  /** Pacientes de la organización que coinciden con el texto (nombre, apellido o documento). */
+  buscarPacientes(q: string): Observable<readonly PersonaResponse[]> {
+    return this.personas
+      .buscarPersonas({ q, perfil: 'CON_PERFIL', estado: 'ACTIVO', size: 8 })
+      .pipe(map((pagina) => pagina.content ?? []));
+  }
+
   /**
    * Cuando empezo cada clase de las deudas de origen `ASISTENCIA_CLASE` (U-39), por `claseId`.
    *

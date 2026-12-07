@@ -33,9 +33,7 @@
             </td>
             <th scope="row">
               @if (esDeEstaSede(l)) {
-                <a
-                  class="celda-principal"
-                  [routerLink]="['/presentaciones', l.presentacionId]"
+                <a class="celda-principal" [routerLink]="['/presentaciones', l.presentacionId]"
                   >N.º {{ l.numero }}</a
                 >
               } @else {
@@ -86,8 +84,8 @@
   </div>
   @if (hayDeOtraSede()) {
     <p class="ayuda ayuda--fija">
-      Las liquidaciones de otra sede se cobran desde esa sede: cambiá de sede arriba para
-      registrar su ingreso.
+      Las liquidaciones de otra sede se cobran desde esa sede: cambiá de sede arriba para registrar
+      su ingreso.
     </p>
   }
 
@@ -98,9 +96,7 @@
     </app-alerta>
   }
   <div class="campo">
-    <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta"
-      >Total del ingreso</span
-    >
+    <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta">Total del ingreso</span>
     <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
       importe(totalDelIngreso())
     }}</output>

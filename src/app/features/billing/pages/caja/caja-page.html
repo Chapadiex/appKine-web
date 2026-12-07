@@ -43,10 +43,11 @@
       >
         Arquear y cerrar
       </button>
-      <button type="button" class="boton boton--chico" (click)="abrirPanel('movimiento')">
+      <!-- Ingresos y gastos sueltos se registran en Movimientos, junto con todo lo demas. -->
+      <a class="boton boton--chico" routerLink="/movimientos">
         <app-icono nombre="agregar" />
-        Registrar movimiento
-      </button>
+        Registrar en Movimientos
+      </a>
     </div>
   }
 
@@ -351,117 +352,6 @@
       }
     }
   </section>
-
-  <!-- --------------------------- Movimiento manual --------------------------- -->
-  @if (panel() === 'movimiento') {
-    <app-panel-lateral titulo="Registrar un movimiento manual" (cerrar)="cerrarPanel()">
-      <div class="panel-ayuda">
-        <app-ayuda titulo="Registrar un movimiento manual">
-          <p>
-            Plata que entra o sale del cajón sin ser un cobro: cambio, un gasto menor, un retiro. El
-            concepto es obligatorio. Un egreso no puede dejar el cajón en negativo.
-          </p>
-        </app-ayuda>
-      </div>
-      @if (falloEn('movimiento'); as fallo) {
-        <ng-container
-          [ngTemplateOutlet]="alertaDeOperacion"
-          [ngTemplateOutletContext]="{
-            $implicit: fallo,
-            titulo: 'No pudimos registrar el movimiento',
-          }"
-        />
-      }
-      <form (submit)="$event.preventDefault(); registrarMovimiento()">
-        <div class="campo campo--ancho">
-          <span class="campo__rotulo" id="movimiento-tipo-rotulo">Tipo</span>
-          <div class="segmento" role="group" aria-labelledby="movimiento-tipo-rotulo">
-            <button
-              type="button"
-              class="segmento__ingreso"
-              [attr.aria-pressed]="tipoMovimiento() === tipoIngreso"
-              (click)="cambiarTipo(tipoIngreso)"
-            >
-              <app-icono nombre="agregar" /> Ingreso
-            </button>
-            <button
-              type="button"
-              class="segmento__egreso"
-              [attr.aria-pressed]="tipoMovimiento() === tipoEgreso"
-              (click)="cambiarTipo(tipoEgreso)"
-            >
-              <app-icono nombre="menos" /> Egreso
-            </button>
-          </div>
-        </div>
-
-        <div class="campo campo--3">
-          <label for="movimiento-importe">Importe</label>
-          <div class="campo-importe">
-            <span class="campo-importe__signo" aria-hidden="true">$</span>
-            <input
-              id="movimiento-importe"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0,00"
-              aria-describedby="movimiento-importe-ayuda"
-              [attr.aria-invalid]="importeMovimientoInvalido() ? 'true' : null"
-              [value]="importeMovimiento()"
-              (input)="cambiarImporte($any($event.target).value)"
-              (blur)="cambiarImporte(importeConDecimales(importeMovimiento()))"
-            />
-          </div>
-          @if (importeMovimientoInvalido()) {
-            <p class="campo__error" id="movimiento-importe-ayuda" role="alert">
-              Escribí un importe mayor a cero, por ejemplo 1500 o 1500,50.
-            </p>
-          } @else {
-            <p class="ayuda ayuda--fija" id="movimiento-importe-ayuda">En pesos, con centavos.</p>
-          }
-        </div>
-
-        <div class="campo campo--3">
-          <label for="movimiento-medio">Medio</label>
-          <select
-            id="movimiento-medio"
-            [value]="medioMovimiento()"
-            (change)="cambiarMedio($any($event.target).value)"
-          >
-            @for (opcion of mediosDisponibles; track opcion) {
-              <option [value]="opcion" [selected]="$any(opcion) === medioMovimiento()">
-                {{ medioEnPalabras(opcion) }}
-              </option>
-            }
-          </select>
-        </div>
-
-        <div class="campo campo--ancho">
-          <label for="movimiento-concepto">Concepto</label>
-          <input
-            id="movimiento-concepto"
-            type="text"
-            autocomplete="off"
-            maxlength="200"
-            placeholder="Por ejemplo: cambio para el día, compra de insumos"
-            aria-required="true"
-            [value]="conceptoMovimiento()"
-            (input)="cambiarConcepto($any($event.target).value)"
-          />
-        </div>
-
-        <div class="acciones">
-          <button type="submit" class="boton" [disabled]="!movimientoValido() || enviando()">
-            <app-icono nombre="tilde" />
-            Registrar el movimiento
-          </button>
-          <button type="button" class="boton boton--secundario" (click)="cerrarPanel()">
-            Cancelar
-          </button>
-        </div>
-      </form>
-    </app-panel-lateral>
-  }
 
   <!-- ------------------------------ Arqueo ------------------------------ -->
   @if (panel() === 'arqueo') {

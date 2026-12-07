@@ -131,7 +131,7 @@ type FalloDeEgreso = ErrorEgreso & { readonly en: Operacion };
 export class EgresoDetallePage {
   /** Ruta de navegacion de la barra superior (UX-13). */
   private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Egresos', ruta: '/egresos' },
+    { etiqueta: 'Egresos por pagar', ruta: '/egresos' },
   ]);
 
   private readonly diaDeLaSede = inject(DiaDeLaSede);
