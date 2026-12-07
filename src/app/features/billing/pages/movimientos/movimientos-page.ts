@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 
 import { EstadoDeCuentaDeFinanciador } from '../../../../api/generated/model/estado-de-cuenta-de-financiador';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
@@ -243,6 +243,12 @@ export class MovimientosPage {
 
   // Manual (otro ingreso o gasto en el acto)
   protected readonly cajaAbierta = signal<boolean | null>(null);
+  // Un pedido nuevo (o un cambio de sede) cancela el anterior: la respuesta que llega tarde no pisa la vigente.
+  private pedidoDeLista?: Subscription;
+  private pedidoDeCuenta?: Subscription;
+  private pedidoDePacientes?: Subscription;
+  private pedidoDeCaja?: Subscription;
+  private pedidoDeFinanciadores?: Subscription;
   /** Día de negocio de la caja abierta: si no es hoy, lo que se registre queda en ese día. */
   protected readonly fechaDeLaCajaAbierta = signal<string | null>(null);
   protected readonly cajaDeOtroDia = computed(() => {
@@ -277,6 +283,9 @@ export class MovimientosPage {
       // Cambiar de sede u organización no puede dejar movimientos de la anterior.
       this.tenant.contextEpoch();
       untracked(() => {
+        this.cancelarPedidosDelPanel();
+        this.pedidoDeFinanciadores?.unsubscribe();
+        this.enviandoManual.set(false);
         this.cerrarPanel();
         this.financiadores.set([]);
         this.cargar();
@@ -289,15 +298,18 @@ export class MovimientosPage {
     const desde = this.desde();
     const hasta = this.hasta();
     if (consultorioId === null) {
+      this.pedidoDeLista?.unsubscribe();
       this.carga.set({ tipo: 'error', mensaje: 'Elegí una sede para ver sus movimientos.' });
       return;
     }
     if (desde === '' || hasta === '' || desde > hasta) {
+      this.pedidoDeLista?.unsubscribe();
       this.carga.set({ tipo: 'error', mensaje: 'La fecha desde no puede ser posterior a hasta.' });
       return;
     }
     this.carga.set({ tipo: 'cargando' });
-    forkJoin({
+    this.pedidoDeLista?.unsubscribe();
+    this.pedidoDeLista = forkJoin({
       lista: this.caja.movimientosDelPeriodo({
         consultorioId,
         desde,
@@ -376,6 +388,7 @@ export class MovimientosPage {
     if (this.enviandoManual()) {
       return;
     }
+    this.cancelarPedidosDelPanel();
     this.panelAbierto.set(false);
     this.clase.set(null);
     this.financiadorId.set(null);
@@ -389,6 +402,13 @@ export class MovimientosPage {
     this.errorManual.set('');
   }
 
+  private cancelarPedidosDelPanel(): void {
+    this.pedidoDeCuenta?.unsubscribe();
+    this.pedidoDePacientes?.unsubscribe();
+    this.pedidoDeCaja?.unsubscribe();
+    this.buscandoPaciente.set(false);
+  }
+
   protected elegirSentido(sentido: Sentido): void {
     if (this.sentido() !== sentido) {
       this.sentido.set(sentido);
@@ -400,7 +420,8 @@ export class MovimientosPage {
     this.clase.set(clase);
     this.errorManual.set('');
     if (clase === 'OBRA_SOCIAL' && this.financiadores().length === 0) {
-      this.presentaciones.financiadoresActivos().subscribe({
+      this.pedidoDeFinanciadores?.unsubscribe();
+      this.pedidoDeFinanciadores = this.presentaciones.financiadoresActivos().subscribe({
         next: (lista) => this.financiadores.set(lista),
         error: () => this.financiadores.set([]),
       });
@@ -423,22 +444,25 @@ export class MovimientosPage {
   protected cargarCuentaDeFinanciador(): void {
     const consultorioId = this.tenant.consultorioId();
     const financiadorId = this.financiadorId();
+    this.pedidoDeCuenta?.unsubscribe();
     if (consultorioId === null || financiadorId === null) {
       this.cargaDeFinanciador.set(null);
       return;
     }
     this.cargaDeFinanciador.set({ tipo: 'cargando' });
-    this.presentaciones.estadoDeCuenta(consultorioId, financiadorId).subscribe({
-      next: (cuenta) => {
-        this.cuentaDeFinanciador.set(cuenta);
-        this.cargaDeFinanciador.set({ tipo: 'listo' });
-      },
-      error: (error: unknown) =>
-        this.cargaDeFinanciador.set({
-          tipo: 'error',
-          mensaje: traducirErrorPresentacion(error).mensaje,
-        }),
-    });
+    this.pedidoDeCuenta = this.presentaciones
+      .estadoDeCuenta(consultorioId, financiadorId)
+      .subscribe({
+        next: (cuenta) => {
+          this.cuentaDeFinanciador.set(cuenta);
+          this.cargaDeFinanciador.set({ tipo: 'listo' });
+        },
+        error: (error: unknown) =>
+          this.cargaDeFinanciador.set({
+            tipo: 'error',
+            mensaje: traducirErrorPresentacion(error).mensaje,
+          }),
+      });
   }
 
   protected ingresoDeFinanciadorRegistrado(): void {
@@ -456,7 +480,7 @@ export class MovimientosPage {
     }
     this.buscandoPaciente.set(true);
     this.errorPaciente.set('');
-    this.billing.buscarPacientes(texto).subscribe({
+    this.pedidoDePacientes = this.billing.buscarPacientes(texto).subscribe({
       next: (lista) => {
         this.buscandoPaciente.set(false);
         this.pacientes.set(lista);
@@ -482,7 +506,8 @@ export class MovimientosPage {
     }
     this.cajaAbierta.set(null);
     this.fechaDeLaCajaAbierta.set(null);
-    this.caja.jornadaAbierta(consultorioId).subscribe({
+    this.pedidoDeCaja?.unsubscribe();
+    this.pedidoDeCaja = this.caja.jornadaAbierta(consultorioId).subscribe({
       next: (jornadas) => {
         this.cajaAbierta.set(jornadas.length > 0);
         this.fechaDeLaCajaAbierta.set(jornadas[0]?.fechaNegocio ?? null);
@@ -493,8 +518,12 @@ export class MovimientosPage {
   }
 
   protected cambiarImporteManual(valor: string): void {
+    // El blur reescribe el importe con decimales: si no cambió, la clave se conserva para que un reintento no duplique.
+    const mismoMonto = centavosDeTexto(valor) === centavosDeTexto(this.importeManual());
     this.importeManual.set(valor);
-    this.claveManual = nuevaClaveDeIntento();
+    if (!mismoMonto) {
+      this.claveManual = nuevaClaveDeIntento();
+    }
   }
 
   protected cambiarMedioManual(valor: string): void {

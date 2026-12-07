@@ -79,7 +79,10 @@ test.describe('Caja diaria contra el backend real', () => {
     await cerrarAvisos(page);
     await page.getByRole('link', { name: 'Registrar en Movimientos' }).click();
     await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible();
-    await page.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await page
+      .locator('app-cabecera-de-pagina')
+      .getByRole('button', { name: 'Registrar', exact: true })
+      .click();
     await panel.getByRole('button', { name: 'Ingreso' }).click();
     await panel.getByLabel('Otro ingreso').check();
     await panel.getByLabel('Medio').selectOption({ label: 'Efectivo' });
@@ -91,7 +94,10 @@ test.describe('Caja diaria contra el backend real', () => {
 
     // Un gasto que deja el cajon en negativo lo rechaza el servidor, con su tipo.
     await cerrarAvisos(page);
-    await page.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await page
+      .locator('app-cabecera-de-pagina')
+      .getByRole('button', { name: 'Registrar', exact: true })
+      .click();
     await panel.getByRole('button', { name: 'Egreso' }).click();
     await panel.getByLabel('Gasto pagado en el acto').check();
     await panel.getByLabel('Importe').fill('5000');

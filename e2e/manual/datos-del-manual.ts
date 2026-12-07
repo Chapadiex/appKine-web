@@ -527,7 +527,7 @@ async function sembrar(centro: Centro): Promise<Marcadores> {
     );
 
     // --- Caja cerrada ---------------------------------------------------------------------------
-    // "Registrar movimiento" la abre y queda abierta; "Abrir la caja" la necesita cerrada. Cada
+    // "Abrir la caja" la necesita cerrada. Cada
     // corrida arranca con la jornada arqueada por lo que diga el teórico.
     await dejarLaCajaCerrada(api, centro);
   } finally {
