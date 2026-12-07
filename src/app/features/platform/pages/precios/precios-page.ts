@@ -12,6 +12,7 @@ import {
 } from '../../../../api/generated/model/precio-a-cargar';
 import { PreciosVigentesResponse } from '../../../../api/generated/model/precios-vigentes-response';
 import { TipoDeCambioResponse } from '../../../../api/generated/model/tipo-de-cambio-response';
+import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
@@ -154,6 +155,7 @@ export class PreciosPage {
   protected readonly cambio = signal<EstadoDelCambio>({ tipo: 'cargando' });
   protected readonly cargandoCambio = signal(false);
   protected readonly enviandoCambio = signal(false);
+  protected readonly trayendoCambio = signal(false);
   protected readonly arsPorUsd = signal('');
   protected readonly cambioDesde = signal('');
   protected readonly errorDelCambio = signal<string | null>(null);
@@ -463,6 +465,38 @@ export class PreciosPage {
 
   protected pesos(valor: number | undefined): string {
     return valor === undefined || valor === null ? '—' : `$ ${PESOS.format(valor)}`;
+  }
+
+  protected origen(origen: TipoDeCambioResponse['origen'] | undefined): string {
+    return origen === 'AUTOMATICO' ? 'Dólar oficial BNA' : 'Cargado a mano';
+  }
+
+  /** Trae el dólar oficial del Banco Nación (venta); si es igual al vigente no carga nada. */
+  protected traerCambioDeInternet(): void {
+    if (this.trayendoCambio()) return;
+    this.trayendoCambio.set(true);
+    this.api.traerTipoDeCambioDeInternet().subscribe({
+      next: (r) => {
+        this.trayendoCambio.set(false);
+        const valor = `1 US$ = $ ${PESOS.format(r.publicado ?? 0)}`;
+        if (r.actualizado) {
+          this.avisos.exito('Tipo de cambio actualizado', { descripcion: valor });
+        } else {
+          this.avisos.info('El tipo de cambio ya estaba al día', { descripcion: valor });
+        }
+        this.cargarCambio();
+      },
+      error: (error: unknown) => {
+        this.trayendoCambio.set(false);
+        const noDisponible =
+          error instanceof AkineHttpError && error.problemType === 'tipo-de-cambio-no-disponible';
+        this.avisos.error('No pudimos traer el dólar oficial', {
+          descripcion: noDisponible
+            ? 'La consulta no respondió. Sigue rigiendo el último tipo de cambio; podés cargarlo a mano.'
+            : traducirErrorContratacion(error, 'precios').mensaje,
+        });
+      },
+    });
   }
 
   protected abrirCambio(): void {

@@ -12,6 +12,7 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { ActivarDebitoRequest } from '../model/models';
+import { ActualizacionDeTipoDeCambioResponse } from '../model/models';
 import { CargarPreciosRequest } from '../model/models';
 import { CargarTipoDeCambioRequest } from '../model/models';
 import { CompraDirectaRequest } from '../model/models';
@@ -275,6 +276,13 @@ export interface PagosServiceInterface {
 * @param requestParameters
      */
     resolverPagoSinCobro(requestParameters: ResolverPagoSinCobroRequestParams, extraHttpRequestParams?: any): Observable<IntentoDePagoDePlataformaResponse>;
+
+    /**
+     * Traer el tipo de cambio de internet
+     * Consulta el dolar oficial del Banco Nacion, precio de venta (dolarapi.com), y si es distinto del vigente lo carga desde ahora con origen AUTOMATICO. Si es igual no carga nada y responde actualizado falso. El backend hace lo mismo solo cada pocas horas. 503 tipo-de-cambio-no-disponible si la fuente no responde o la consulta esta apagada: se puede cargar a mano. Queda auditado. Reservado a la administracion de plataforma.
+     * @endpoint post /api/v1/platform/tipo-de-cambio/desde-internet
+*/
+    traerTipoDeCambioDeInternet(extraHttpRequestParams?: any): Observable<ActualizacionDeTipoDeCambioResponse>;
 
     /**
      * Estado de una compra desde la landing
