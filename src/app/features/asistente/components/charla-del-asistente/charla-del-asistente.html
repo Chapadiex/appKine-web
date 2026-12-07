@@ -28,7 +28,15 @@
           [class.asistente__burbuja--error]="m.estado === 'error'"
         >
           @if (m.estado === 'esperando') {
-            <p class="asistente__texto asistente__texto--espera">Buscando…</p>
+            @if (m.espera; as espera) {
+              <app-espera-del-asistente
+                [consultorioId]="espera.consultorioId"
+                [consultaId]="espera.consultaId"
+                (cancelar)="dejarDeEsperar()"
+              />
+            } @else {
+              <p class="asistente__texto asistente__texto--espera">Buscando…</p>
+            }
           } @else if (!escribiendo($index) && esDelManual(m)) {
             <!-- Respuesta del manual: el pasaje viene en Markdown y se dibuja sin innerHTML. -->
             <app-markdown-seguro

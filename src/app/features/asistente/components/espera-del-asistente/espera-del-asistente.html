@@ -1,0 +1,33 @@
+<div class="espera">
+  <ol class="espera__pasos" aria-hidden="true">
+    @if (vista().ocultos > 0) {
+      <li class="espera__ocultos">
+        +{{ vista().ocultos }} {{ vista().ocultos === 1 ? 'paso hecho' : 'pasos hechos' }}
+      </li>
+    }
+    @for (paso of vista().hechos; track $index) {
+      <li class="espera__paso espera__paso--hecho">
+        <app-icono class="espera__tilde" nombre="tilde" />
+        <span>{{ paso }}</span>
+      </li>
+    }
+    @for (actual of [vista().actual]; track actual) {
+      <li class="espera__paso espera__paso--actual">
+        <span class="espera__puntos"><i></i><i></i><i></i></span>
+        <span class="espera__actual">{{ actual }}…</span>
+      </li>
+    }
+  </ol>
+  @for (frase of [compania()]; track frase) {
+    @if (frase) {
+      <p class="espera__compania" aria-hidden="true">{{ frase }}</p>
+    }
+  }
+  <!-- Sólo los pasos reales, una vez cada uno. -->
+  <span class="visualmente-oculto" role="status" aria-live="polite">{{ vista().actual }}</span>
+  @if (puedeCancelar()) {
+    <button type="button" class="espera__cancelar" (click)="cancelar.emit()">
+      Dejar de esperar
+    </button>
+  }
+</div>
