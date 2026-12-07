@@ -134,6 +134,8 @@ export class CobrosPage {
   }));
 
   protected readonly medioEnPalabras = medioEnPalabras;
+  protected readonly mediosDelCobro = (cobro: Cobro): string =>
+    [...new Set((cobro.medios ?? []).map((m) => medioEnPalabras(m.medio)))].join(', ') || '—';
   protected readonly instanteEnPalabras = (valor: string | undefined): string =>
     instanteEnPalabras(valor, this.diaDeLaSede.zona());
 

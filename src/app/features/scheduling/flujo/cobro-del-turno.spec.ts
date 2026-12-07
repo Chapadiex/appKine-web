@@ -16,10 +16,13 @@ const turno = (cambios: object = {}): object => ({
   personaId: 12,
   version: 4,
   recepcion: { id: 1, turnoId: 7, estado: 'VALIDADA', version: 2 },
+  ofertaNombre: 'Rehabilitación deportiva',
   prepago: {
     estado: 'NO_EXIGIDO',
     concepto: 'COSEGURO',
     importeSugerido: 6000,
+    importeTotal: 24000,
+    importeCobertura: 18000,
     moneda: 'ARS',
     obligatorio: false,
   },
@@ -76,7 +79,17 @@ describe('CobroDelTurno', () => {
 
   it('cobra el coseguro como anticipo atado al turno, con el importe calculado', () => {
     const fixture = montar(turno());
-    expect(texto(fixture)).toContain('Coseguro: lo que no cubre OSDE 210.');
+    // La cuenta: práctica − obra social = coseguro a pagar.
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr')].map((tr) =>
+      [...tr.children]
+        .map((celda) => (celda.textContent ?? '').replace(/\s+/g, ' ').trim())
+        .join(' '),
+    );
+    expect(filas).toEqual([
+      expect.stringMatching(/^Costo de la sesión Rehabilitación deportiva \$ 24\.000$/),
+      expect.stringMatching(/^− OSDE 210 − \$ 18\.000$/),
+      expect.stringMatching(/^= Coseguro \$ 6\.000$/),
+    ]);
 
     boton(fixture, 'Registrar cobro').click();
     const pedido = httpMock.expectOne(`${SEDE}/cobros`);
@@ -111,8 +124,19 @@ describe('CobroDelTurno', () => {
   });
 
   it('si la cobertura paga todo, dice que no hay nada para cobrar', () => {
-    const fixture = montar(turno({ prepago: { estado: 'NO_EXIGIDO', obligatorio: false } }));
+    const fixture = montar(
+      turno({
+        prepago: {
+          estado: 'NO_EXIGIDO',
+          concepto: 'COSEGURO',
+          importeTotal: 24000,
+          importeCobertura: 24000,
+          obligatorio: false,
+        },
+      }),
+    );
     expect(texto(fixture)).toContain('No hay nada para cobrar');
+    expect(texto(fixture)).toMatch(/= Coseguro\s*\$\s0/);
     expect(texto(fixture)).toContain('OSDE 210 cubre esta prestación completa.');
   });
 

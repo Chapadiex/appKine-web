@@ -675,10 +675,34 @@ a.flujo__secundario {
   outline-offset: var(--foco-offset);
 }
 
-/* Cobro del turno: el importe calculado manda, el concepto lo explica debajo. */
-.cobro-del-turno__importe {
-  display: block;
-  font-size: var(--tipo-xl);
-  font-weight: var(--peso-fuerte);
+/* Cuenta del turno: práctica − cobertura = lo que paga el paciente, con los importes alineados. */
+.cuenta-del-turno {
+  width: 100%;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+}
+
+.cuenta-del-turno th,
+.cuenta-del-turno td {
+  padding: var(--esp-1) 0;
+  font-weight: var(--peso-normal);
+  text-align: left;
+}
+
+.cuenta-del-turno td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cuenta-del-turno__resultado th,
+.cuenta-del-turno__resultado td {
+  border-top: 1px solid var(--color-borde);
+  padding-top: var(--esp-2);
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-fuerte);
+}
+
+.cuenta-del-turno th .flujo__secundario {
+  display: block;
+  font-size: var(--tipo-xs);
 }

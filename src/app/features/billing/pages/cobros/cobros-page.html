@@ -97,7 +97,7 @@
                 <td>N.º {{ cobro.comprobanteNumero }}</td>
                 <td>{{ instanteEnPalabras(cobro.cobradoEn) }}</td>
                 <td class="importe">{{ importe(cobro, cobro.total) }}</td>
-                <td class="tabla__col--secundaria">{{ cobro.medios?.length }}</td>
+                <td class="tabla__col--secundaria">{{ mediosDelCobro(cobro) }}</td>
                 <td class="tabla__col--secundaria">{{ cobro.imputaciones?.length }}</td>
                 <td class="importe">{{ importe(cobro, cobro.saldoAFavor ?? 0) }}</td>
                 <!--

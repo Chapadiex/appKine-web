@@ -1,3 +1,33 @@
+<ng-template #cuenta>
+  <!-- La cuenta de la atención: práctica − cobertura = lo que paga el paciente. -->
+  <table class="cuenta-del-turno">
+    <caption class="visualmente-oculto">
+      Cuenta de la atención
+    </caption>
+    <tbody>
+      @if (textoTotal()) {
+        <tr>
+          <th scope="row">
+            Costo de la sesión
+            <span class="flujo__secundario">{{ practica() }}</span>
+          </th>
+          <td>{{ textoTotal() }}</td>
+        </tr>
+      }
+      @if (textoCobertura()) {
+        <tr>
+          <th scope="row">− {{ cobertura() || 'Obra social o prepaga' }}</th>
+          <td>− {{ textoCobertura() }}</td>
+        </tr>
+      }
+      <tr class="cuenta-del-turno__resultado">
+        <th scope="row">{{ esCoseguro() ? '= Coseguro' : '= Total a pagar' }}</th>
+        <td>{{ textoSugerido() || textoCero() }}</td>
+      </tr>
+    </tbody>
+  </table>
+</ng-template>
+
 @if (atendido()) {
   <!-- La sesión ya se cerró: la deuda existe y la imputa el cobro de Pagos y saldos. -->
   <p class="ayuda">La atención ya se registró y lo que debe el paciente está en Pagos y saldos.</p>
@@ -36,6 +66,9 @@
     }
   </div>
 } @else if (sugerido() === undefined) {
+  @if (textoCobertura()) {
+    <ng-container [ngTemplateOutlet]="cuenta" />
+  }
   <app-alerta tipo="info" titulo="No hay nada para cobrar">
     <p>
       @if (cobertura()) {
@@ -51,10 +84,8 @@
   </div>
 } @else {
   <section class="flujo" aria-labelledby="cobro-del-turno-concepto">
-    <p id="cobro-del-turno-concepto" class="flujo__dato">
-      <span class="cobro-del-turno__importe">{{ textoSugerido() }}</span>
-      <span class="flujo__secundario">{{ concepto() }}</span>
-    </p>
+    <h3 id="cobro-del-turno-concepto" class="visualmente-oculto">Lo que paga el paciente</h3>
+    <ng-container [ngTemplateOutlet]="cuenta" />
 
     <div class="campo">
       <label for="cobro-del-turno-importe">Importe cobrado</label>

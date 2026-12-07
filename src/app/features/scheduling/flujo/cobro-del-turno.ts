@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { MedioDeCobroMedioEnum } from '../../../api/generated/model/medio-de-cobro';
@@ -57,7 +58,7 @@ interface FalloDeCobro {
  */
 @Component({
   selector: 'app-cobro-del-turno',
-  imports: [Alerta, RouterLink],
+  imports: [Alerta, NgTemplateOutlet, RouterLink],
   templateUrl: './cobro-del-turno.html',
   styleUrl: './flujo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,16 +106,16 @@ export class CobroDelTurno {
   protected readonly sugerido = computed(() => this.prepago()?.importeSugerido);
   protected readonly esCoseguro = computed(() => this.prepago()?.concepto === 'COSEGURO');
 
-  /** De qué es el importe, en palabras del mostrador. */
-  protected readonly concepto = computed(() => {
-    if (this.esCoseguro()) {
-      const cobertura = this.cobertura();
-      return cobertura === ''
-        ? 'Coseguro: lo que no cubre la obra social.'
-        : `Coseguro: lo que no cubre ${cobertura}.`;
-    }
-    return 'Particular: el precio del centro.';
-  });
+  /** La práctica de la cuenta: el servicio del turno. */
+  protected readonly practica = computed(() => this.turno().ofertaNombre || 'Práctica');
+  protected readonly textoTotal = computed(() =>
+    importeCorto(this.prepago()?.importeTotal, this.prepago()?.moneda),
+  );
+  protected readonly textoCobertura = computed(() =>
+    importeCorto(this.prepago()?.importeCobertura, this.prepago()?.moneda),
+  );
+  /** "$ 0", para cuando la cobertura paga todo. */
+  protected readonly textoCero = computed(() => importeCorto(0, this.prepago()?.moneda));
 
   protected readonly textoSugerido = computed(() =>
     importeCorto(this.sugerido(), this.prepago()?.moneda),
