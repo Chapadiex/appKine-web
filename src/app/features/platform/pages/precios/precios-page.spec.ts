@@ -186,6 +186,38 @@ describe('PreciosPage', () => {
     expect(el.textContent).toContain('1 US$ = $ 1.200,00');
   });
 
+  it('trae el dólar oficial: actualizado, ya al día y fuente caída', async () => {
+    const { fixture, pagina } = await abrir({
+      arsPorUsd: 1645,
+      vigenteDesde: DESDE,
+      origen: 'AUTOMATICO',
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Dólar oficial BNA');
+    const desdeInternet = (r: { url: string; method: string }) =>
+      r.url === `${CAMBIO}/desde-internet` && r.method === 'POST';
+
+    pagina['traerCambioDeInternet']();
+    pagina['traerCambioDeInternet']();
+    httpMock.expectOne(desdeInternet).flush({ actualizado: true, publicado: 1700, vigente: {} });
+    responderCambio({ arsPorUsd: 1700, vigenteDesde: DESDE, origen: 'AUTOMATICO' });
+
+    pagina['traerCambioDeInternet']();
+    httpMock.expectOne(desdeInternet).flush({ actualizado: false, publicado: 1700, vigente: {} });
+    responderCambio({ arsPorUsd: 1700, vigenteDesde: DESDE, origen: 'MANUAL' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Cargado a mano');
+
+    pagina['traerCambioDeInternet']();
+    httpMock
+      .expectOne(desdeInternet)
+      .flush(
+        { type: 'https://akine.app/problems/tipo-de-cambio-no-disponible', status: 503 },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    expect(pagina['trayendoCambio']()).toBe(false);
+  });
+
   it('sin precios cargados la matriz arranca en edición', async () => {
     const fixture = TestBed.createComponent(PreciosPage);
     fixture.detectChanges();
