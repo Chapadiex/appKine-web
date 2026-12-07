@@ -1,0 +1,132 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { provideApi } from '../../../api/generated/provide-api';
+import { errorInterceptor } from '../../../core/interceptors/error.interceptor';
+import { TenantContextStore } from '../../../core/services/tenant-context.store';
+import { CobroDelTurno } from './cobro-del-turno';
+
+const SEDE = '/api/v1/consultorios/3';
+
+const turno = (cambios: object = {}): object => ({
+  id: 7,
+  estado: 'RESERVADO',
+  personaId: 12,
+  version: 4,
+  recepcion: { id: 1, turnoId: 7, estado: 'VALIDADA', version: 2 },
+  prepago: {
+    estado: 'NO_EXIGIDO',
+    concepto: 'COSEGURO',
+    importeSugerido: 6000,
+    moneda: 'ARS',
+    obligatorio: false,
+  },
+  ...cambios,
+});
+
+/**
+ * El cobro del turno, dentro del panel: el importe lo calcula el servidor (particular o coseguro), y
+ * con cobertura sin validar no se ofrece cobrar, porque el servidor todavía cotiza como particular.
+ */
+describe('CobroDelTurno', () => {
+  let httpMock: HttpTestingController;
+  let cambios: (string | null)[];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CobroDelTurno],
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideApi(''),
+      ],
+    }).compileComponents();
+    httpMock = TestBed.inject(HttpTestingController);
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro',
+      consultorioId: 3,
+      consultorioName: 'Sede',
+    });
+    cambios = [];
+  });
+
+  afterEach(() => httpMock.verify());
+
+  function montar(leido: object, cobertura = 'OSDE 210'): ComponentFixture<CobroDelTurno> {
+    const fixture = TestBed.createComponent(CobroDelTurno);
+    fixture.componentRef.setInput('turno', leido);
+    fixture.componentRef.setInput('cobertura', cobertura);
+    fixture.componentRef.setInput('puedeValidar', true);
+    fixture.componentInstance.cambio.subscribe((m) => cambios.push(m));
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const texto = (fixture: ComponentFixture<CobroDelTurno>): string =>
+    (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  const boton = (fixture: ComponentFixture<CobroDelTurno>, rotulo: string): HTMLButtonElement =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === rotulo,
+    ) as HTMLButtonElement;
+
+  it('cobra el coseguro como anticipo atado al turno, con el importe calculado', () => {
+    const fixture = montar(turno());
+    expect(texto(fixture)).toContain('Coseguro: lo que no cubre OSDE 210.');
+
+    boton(fixture, 'Registrar cobro').click();
+    const pedido = httpMock.expectOne(`${SEDE}/cobros`);
+    expect(pedido.request.body).toMatchObject({
+      personaId: 12,
+      turnoId: 7,
+      total: 6000,
+      anticipo: 6000,
+      imputaciones: [],
+      medios: [{ medio: 'EFECTIVO', importe: 6000 }],
+    });
+    pedido.flush({ id: 90 });
+    expect(cambios[0]).toMatch(/^Cobro registrado: \$\s6\.000\.$/);
+  });
+
+  it('con cobertura sin validar pide validarla antes de cobrar, y relee', () => {
+    const fixture = montar(
+      turno({
+        coberturaId: 46,
+        recepcion: { id: 1, turnoId: 7, estado: 'LLEGO', version: 2 },
+        prepago: { estado: 'NO_EXIGIDO', concepto: 'PARTICULAR', importeSugerido: 24000 },
+      }),
+    );
+    expect(texto(fixture)).toContain('Falta validar la cobertura');
+    expect(boton(fixture, 'Registrar cobro')).toBeUndefined();
+
+    boton(fixture, 'Validar cobertura').click();
+    const pedido = httpMock.expectOne(`${SEDE}/turnos/7/recepcion/validacion`);
+    expect(pedido.request.body).toMatchObject({ expectedVersion: 2, coberturaId: 46 });
+    pedido.flush({ id: 1, estado: 'VALIDADA' });
+    expect(cambios).toEqual([null]);
+  });
+
+  it('si la cobertura paga todo, dice que no hay nada para cobrar', () => {
+    const fixture = montar(turno({ prepago: { estado: 'NO_EXIGIDO', obligatorio: false } }));
+    expect(texto(fixture)).toContain('No hay nada para cobrar');
+    expect(texto(fixture)).toContain('OSDE 210 cubre esta prestación completa.');
+  });
+
+  it('con la caja cerrada lo dice y lleva a la caja', () => {
+    const fixture = montar(turno());
+    boton(fixture, 'Registrar cobro').click();
+    httpMock
+      .expectOne(`${SEDE}/cobros`)
+      .flush(
+        { type: 'https://akine.app/problems/caja-no-abierta', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('La caja de la sede está cerrada');
+    expect(texto(fixture)).toContain('Ir a la caja');
+  });
+});

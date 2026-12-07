@@ -20,6 +20,7 @@ import { PrepagoDeRecepcionEstadoEnum } from '../../../api/generated/model/prepa
 import { RecursoLibre } from '../../../api/generated/model/recurso-libre';
 import { TurnoDelDia } from '../../../api/generated/model/turno-del-dia';
 import {
+  PERMISO_COBRO_REGISTER,
   PERMISO_HC_READ,
   PERMISO_SESION_REGISTER,
   PERMISO_TURNO_MANAGE,
@@ -72,9 +73,11 @@ import {
 } from '../models/etiquetas-de-turno';
 import { diaEnZona } from '../models/semana';
 import { SchedulingApi } from '../services/scheduling-api';
+import { CobroDelTurno } from './cobro-del-turno';
 import { ListaDeHorarios } from './lista-de-horarios';
 
-type Vista = 'resumen' | 'reprogramar' | 'cancelar' | 'ausente' | 'historial' | 'trasladar';
+type Vista =
+  'resumen' | 'reprogramar' | 'cancelar' | 'ausente' | 'historial' | 'trasladar' | 'cobrar';
 
 /** El motivo que solo no dice nada: con este, la observacion deja de ser opcional (DP-04). */
 const MOTIVO_OTRO = 'Otro';
@@ -107,7 +110,7 @@ const QUEDO_VIEJO: ReadonlySet<AccionSugerida> = new Set<AccionSugerida>([
 @Component({
   selector: 'app-detalle-de-turno-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta, Ayuda, Icono, ListaDeHorarios, PanelLateral, PermisoDirective],
+  imports: [Alerta, Ayuda, CobroDelTurno, Icono, ListaDeHorarios, PanelLateral, PermisoDirective],
   templateUrl: './detalle-de-turno-panel.html',
   styleUrls: ['./flujo.css', '../estados-de-turno.css'],
 })
@@ -131,6 +134,7 @@ export class DetalleDeTurnoPanel implements OnInit {
   protected readonly PERMISO_TURNO_MANAGE = PERMISO_TURNO_MANAGE;
   protected readonly PERMISO_SESION_REGISTER = PERMISO_SESION_REGISTER;
   protected readonly PERMISO_HC_READ = PERMISO_HC_READ;
+  protected readonly PERMISO_COBRO_REGISTER = PERMISO_COBRO_REGISTER;
   protected readonly PERMISO_TURNO_SOBRETURNO = PERMISO_TURNO_SOBRETURNO;
   protected readonly ORIGENES_DE_CANCELACION = ORIGENES_DE_CANCELACION;
   protected readonly MOTIVOS_DE_CANCELACION = MOTIVOS_DE_CANCELACION;
@@ -420,6 +424,8 @@ export class DetalleDeTurnoPanel implements OnInit {
         return 'Historial del turno';
       case 'trasladar':
         return 'Cambiar de sede';
+      case 'cobrar':
+        return 'Cobrar';
       default:
         return 'Detalle del turno';
     }
@@ -575,6 +581,15 @@ export class DetalleDeTurnoPanel implements OnInit {
     if (vista === 'ausente') {
       this.consumeSesion.set(false);
     }
+  }
+
+  /** Se cobró o se validó la cobertura desde la vista de cobro: se relee el turno. */
+  protected trasCobro(mensaje: string | null): void {
+    if (mensaje !== null) {
+      this.avisos.exito(mensaje);
+    }
+    this.flujo.notificarCambio();
+    this.leer();
   }
 
   /** "Volver": lo que se rechazo era de la operacion que se esta dejando. */

@@ -12,6 +12,9 @@ import { PersonaPageResponse } from '../../../api/generated/model/persona-page-r
 import { PersonasService } from '../../../api/generated/api/personas.service';
 import { EventoDeRecepcion } from '../../../api/generated/model/evento-de-recepcion';
 import { Recepcion } from '../../../api/generated/model/recepcion';
+import { Cobro } from '../../../api/generated/model/cobro';
+import { CobrosService } from '../../../api/generated/api/cobros.service';
+import { MedioDeCobroMedioEnum } from '../../../api/generated/model/medio-de-cobro';
 import { RecepcionService } from '../../../api/generated/api/recepcion.service';
 import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
 import { Turno } from '../../../api/generated/model/turno';
@@ -97,6 +100,7 @@ export class SchedulingApi {
   private readonly agendaUnificada = inject(AgendaUnificadaService);
   private readonly turnos = inject(TurnosService);
   private readonly recepcion = inject(RecepcionService);
+  private readonly cobros = inject(CobrosService);
   private readonly ofertas = inject(ServiciosYOfertasService);
   private readonly personas = inject(PersonasService);
   private readonly coberturas = inject(CoberturasDelPacienteService);
@@ -619,6 +623,46 @@ export class SchedulingApi {
    */
   registrarLlegada(consultorioId: number, turnoId: number): Observable<Recepcion> {
     return this.recepcion.registrarLlegadaRecepcion({ consultorioId, turnoId });
+  }
+
+  /**
+   * Cobra lo que le toca pagar al paciente por este turno, desde el panel del turno: el precio
+   * particular o el coseguro que calculo la recepcion. Es un anticipo puro atado al turno —sin
+   * imputaciones y con `anticipo = total`—, la misma forma que el prepago de la recepcion: al
+   * cerrar la sesion se imputa solo a la deuda del paciente. La clave de idempotencia la arma
+   * quien llama, una por intento, para que un doble click no cobre dos veces.
+   */
+  cobrarTurno(
+    consultorioId: number,
+    cuerpo: {
+      readonly personaId: number;
+      readonly turnoId: number;
+      readonly importe: number;
+      readonly moneda?: string;
+      readonly medio: MedioDeCobroMedioEnum;
+      readonly referencia?: string;
+      readonly idempotencyKey: string;
+    },
+  ): Observable<Cobro> {
+    return this.cobros.registrarCobro({
+      consultorioId,
+      registrarCobro: {
+        personaId: cuerpo.personaId,
+        turnoId: cuerpo.turnoId,
+        total: cuerpo.importe,
+        anticipo: cuerpo.importe,
+        imputaciones: [],
+        moneda: cuerpo.moneda,
+        medios: [
+          {
+            medio: cuerpo.medio,
+            importe: cuerpo.importe,
+            ...(cuerpo.referencia ? { referencia: cuerpo.referencia } : {}),
+          },
+        ],
+        idempotencyKey: cuerpo.idempotencyKey,
+      },
+    });
   }
 
   /**

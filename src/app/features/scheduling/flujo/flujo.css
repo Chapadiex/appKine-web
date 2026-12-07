@@ -674,3 +674,11 @@ a.flujo__secundario {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-offset);
 }
+
+/* Cobro del turno: el importe calculado manda, el concepto lo explica debajo. */
+.cobro-del-turno__importe {
+  display: block;
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+}

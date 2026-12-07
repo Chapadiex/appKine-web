@@ -1,0 +1,257 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { MedioDeCobroMedioEnum } from '../../../api/generated/model/medio-de-cobro';
+import { PrepagoDeRecepcionEstadoEnum } from '../../../api/generated/model/prepago-de-recepcion';
+import { TurnoDelDia } from '../../../api/generated/model/turno-del-dia';
+import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
+import { TenantContextStore } from '../../../core/services/tenant-context.store';
+import { Alerta } from '../../../shared/components/alerta/alerta';
+import {
+  formatearImporte,
+  leerImporte,
+  reformatearImporte,
+} from '../../../shared/utils/importe-en-texto';
+import { importeCorto } from '../models/etiquetas-de-recepcion';
+import { SchedulingApi } from '../services/scheduling-api';
+
+/** Los medios en el orden del mostrador, del enum generado: si el backend suma uno, aparece. */
+const MEDIOS: readonly { readonly valor: MedioDeCobroMedioEnum; readonly rotulo: string }[] = [
+  { valor: MedioDeCobroMedioEnum.EFECTIVO, rotulo: 'Efectivo' },
+  { valor: MedioDeCobroMedioEnum.TRANSFERENCIA, rotulo: 'Transferencia' },
+  { valor: MedioDeCobroMedioEnum.TARJETA_DEBITO, rotulo: 'Tarjeta de débito' },
+  { valor: MedioDeCobroMedioEnum.TARJETA_CREDITO, rotulo: 'Tarjeta de crédito' },
+  { valor: MedioDeCobroMedioEnum.OTRO, rotulo: 'Otro' },
+];
+
+/** Lo que salió mal al cobrar, con la salida que corresponde. */
+interface FalloDeCobro {
+  readonly mensaje: string;
+  readonly salida: 'abrir-caja' | 'cobro-completo' | 'ninguna';
+}
+
+/**
+ * El cobro del turno, dentro del panel del turno (07/12/2026): lo que le toca pagar al paciente
+ * por esta atención, calculado por el servidor al leer el turno (`prepago`).
+ *
+ * <ul>
+ *   <li><b>Particular:</b> el precio del centro.</li>
+ *   <li><b>Con obra social o prepaga:</b> el coseguro (precio menos lo que paga la cobertura). Se
+ *       calcula al validar la cobertura en la recepción, así que si falta validarla la pantalla
+ *       lo pide primero: cobrar el precio entero a quien tiene cobertura sería cobrarle de más.</li>
+ *   <li><b>La cobertura paga todo:</b> no hay nada que cobrar y se dice.</li>
+ * </ul>
+ *
+ * <p>El cobro es un anticipo atado al turno, igual que el de la recepción: al cerrar la sesión se
+ * imputa solo a la deuda del paciente. Con la sesión ya cerrada la deuda existe y el cobro se hace
+ * desde Pagos y saldos, que sabe imputarla.
+ */
+@Component({
+  selector: 'app-cobro-del-turno',
+  imports: [Alerta, RouterLink],
+  templateUrl: './cobro-del-turno.html',
+  styleUrl: './flujo.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CobroDelTurno {
+  private readonly api = inject(SchedulingApi);
+  private readonly tenant = inject(TenantContextStore);
+
+  readonly turno = input.required<TurnoDelDia>();
+  /** Nombre de la cobertura elegida en el turno, para decir de qué es el coseguro. */
+  readonly cobertura = input('');
+  /** La sesión ya se cerró: la deuda existe y se cobra desde Pagos y saldos. */
+  readonly atendido = input(false);
+  /** Puede validar la cobertura en la recepción (gestión de turnos en la sede). */
+  readonly puedeValidar = input(false);
+
+  /** Se cobró o se validó: el panel relee el turno. */
+  readonly cambio = output<string | null>();
+  readonly volver = output<void>();
+
+  protected readonly MEDIOS = MEDIOS;
+  protected readonly medio = signal<MedioDeCobroMedioEnum>(MedioDeCobroMedioEnum.EFECTIVO);
+  protected readonly referencia = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly fallo = signal<FalloDeCobro | null>(null);
+
+  protected readonly prepago = computed(() => this.turno().prepago);
+  protected readonly cobrado = computed(
+    () => this.prepago()?.estado === PrepagoDeRecepcionEstadoEnum.REGISTRADO,
+  );
+  protected readonly textoCobrado = computed(() =>
+    importeCorto(this.prepago()?.importe, this.prepago()?.moneda),
+  );
+
+  /**
+   * Tiene cobertura y la recepción todavía no la validó: el servidor cotiza como particular hasta
+   * entonces, así que el importe que trae no es el que corresponde.
+   */
+  protected readonly faltaValidar = computed(() => {
+    const turno = this.turno();
+    const estado: string | undefined = turno.recepcion?.estado;
+    return turno.coberturaId !== undefined && turno.coberturaId !== null && estado === 'LLEGO';
+  });
+
+  protected readonly sugerido = computed(() => this.prepago()?.importeSugerido);
+  protected readonly esCoseguro = computed(() => this.prepago()?.concepto === 'COSEGURO');
+
+  /** De qué es el importe, en palabras del mostrador. */
+  protected readonly concepto = computed(() => {
+    if (this.esCoseguro()) {
+      const cobertura = this.cobertura();
+      return cobertura === ''
+        ? 'Coseguro: lo que no cubre la obra social.'
+        : `Coseguro: lo que no cubre ${cobertura}.`;
+    }
+    return 'Particular: el precio del centro.';
+  });
+
+  protected readonly textoSugerido = computed(() =>
+    importeCorto(this.sugerido(), this.prepago()?.moneda),
+  );
+
+  /** Arranca con lo sugerido y vuelve a él si el servidor cambia el cálculo (al validar, por ejemplo). */
+  protected readonly importe = linkedSignal(() => {
+    const sugerido = this.sugerido();
+    return sugerido === undefined ? '' : formatearImporte(sugerido);
+  });
+  /** Una clave por intento: otro importe es otro cobro, y un doble click el mismo. */
+  private readonly clave = linkedSignal({
+    source: this.sugerido,
+    computation: () => crypto.randomUUID(),
+  });
+
+  protected readonly importeValido = computed(() => {
+    const valor = leerImporte(this.importe());
+    return valor !== null && valor > 0 ? valor : null;
+  });
+
+  protected cambiarImporte(valor: string): void {
+    if (leerImporte(valor) !== leerImporte(this.importe())) {
+      this.clave.set(crypto.randomUUID());
+    }
+    this.importe.set(valor);
+  }
+
+  protected salirDelImporte(): void {
+    this.importe.set(reformatearImporte(this.importe()));
+  }
+
+  protected rutaDeCobroCompleto(): (string | number)[] {
+    return ['/pacientes', this.turno().personaId ?? 0, 'cuenta-corriente', 'cobrar'];
+  }
+
+  protected validar(): void {
+    const consultorioId = this.tenant.consultorioId();
+    const turno = this.turno();
+    if (consultorioId === null || turno.id === undefined) {
+      return;
+    }
+    this.enviando.set(true);
+    this.fallo.set(null);
+    this.api
+      .validarRecepcion(consultorioId, turno.id, {
+        expectedVersion: turno.recepcion?.version ?? 0,
+        coberturaId: turno.coberturaId ?? undefined,
+      })
+      .subscribe({
+        next: (recepcion) => {
+          this.enviando.set(false);
+          this.cambio.emit(
+            recepcion.estado === 'OBSERVADA'
+              ? 'Cobertura observada: revisala en la recepción antes de cobrar.'
+              : null,
+          );
+        },
+        error: (error: unknown) => {
+          this.enviando.set(false);
+          this.fallo.set({ mensaje: mensajeDe(error), salida: 'ninguna' });
+        },
+      });
+  }
+
+  protected cobrar(): void {
+    const consultorioId = this.tenant.consultorioId();
+    const turno = this.turno();
+    const importe = this.importeValido();
+    if (
+      consultorioId === null ||
+      turno.id === undefined ||
+      turno.personaId === undefined ||
+      importe === null ||
+      this.enviando()
+    ) {
+      return;
+    }
+    this.enviando.set(true);
+    this.fallo.set(null);
+    this.api
+      .cobrarTurno(consultorioId, {
+        personaId: turno.personaId,
+        turnoId: turno.id,
+        importe,
+        moneda: this.prepago()?.moneda,
+        medio: this.medio(),
+        referencia: this.referencia().trim() || undefined,
+        idempotencyKey: this.clave(),
+      })
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          this.clave.set(crypto.randomUUID());
+          this.cambio.emit(`Cobro registrado: ${importeCorto(importe, this.prepago()?.moneda)}.`);
+        },
+        error: (error: unknown) => {
+          this.enviando.set(false);
+          this.fallo.set(this.falloDeCobro(error));
+        },
+      });
+  }
+
+  private falloDeCobro(error: unknown): FalloDeCobro {
+    const tipo = error instanceof AkineHttpError ? error.problemType : null;
+    switch (tipo) {
+      case 'caja-no-abierta':
+        return {
+          mensaje: 'La caja de la sede está cerrada: abrila para registrar el cobro.',
+          salida: 'abrir-caja',
+        };
+      case 'prepago-ya-registrado':
+        this.cambio.emit('Este turno ya tenía el cobro registrado.');
+        return { mensaje: 'Este turno ya tenía el cobro registrado.', salida: 'ninguna' };
+      case 'prepago-no-admitido':
+        return {
+          mensaje: 'Este cobro no se puede atar al turno. Cobralo desde Pagos y saldos.',
+          salida: 'cobro-completo',
+        };
+      case 'idempotency-key-conflict':
+        this.clave.set(crypto.randomUUID());
+        return {
+          mensaje: 'El cobro cambió mientras se enviaba. Confirmalo de nuevo.',
+          salida: 'ninguna',
+        };
+      default:
+        return { mensaje: mensajeDe(error), salida: 'ninguna' };
+    }
+  }
+}
+
+function mensajeDe(error: unknown): string {
+  if (error instanceof AkineHttpError) {
+    if (error.status === 403) {
+      return 'No tenés permiso para hacer esto en esta sede.';
+    }
+    return error.detalle ?? 'No pudimos registrarlo. Probá de nuevo en un momento.';
+  }
+  return 'No pudimos registrarlo. Probá de nuevo en un momento.';
+}
