@@ -10,7 +10,7 @@
 
 
 /**
- * Un tipo de cambio cargado por la plataforma: pesos por dolar con que se cobran los precios
+ * Un tipo de cambio de la plataforma: pesos por dolar con que se cobran los precios
  */
 export interface TipoDeCambioResponse { 
     /**
@@ -18,12 +18,22 @@ export interface TipoDeCambioResponse {
      */
     arsPorUsd?: number;
     /**
-     * Cuenta de plataforma que lo cargo
+     * Cuenta de plataforma que lo cargo o lo pidio; nulo si lo trajo el job
      */
-    cargadoPor?: number;
+    cargadoPor?: number | null;
+    /**
+     * MANUAL si lo cargo la plataforma; AUTOMATICO si se trajo de internet (dolar oficial del Banco Nacion, venta)
+     */
+    origen?: TipoDeCambioResponseOrigenEnum;
     /**
      * Desde cuando rige
      */
     vigenteDesde?: string;
 }
+export enum TipoDeCambioResponseOrigenEnum {
+    MANUAL = 'MANUAL',
+    AUTOMATICO = 'AUTOMATICO'
+};
+
+
 

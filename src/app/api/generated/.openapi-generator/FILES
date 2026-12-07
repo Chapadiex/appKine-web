@@ -191,6 +191,7 @@ model/activar-debito-request.ts
 model/activar-perfil-paciente-request.ts
 model/activate-account-request.ts
 model/active-work-context.ts
+model/actualizacion-de-tipo-de-cambio-response.ts
 model/actualizar-observaciones-de-turno.ts
 model/actualizar-resumen-request.ts
 model/adjunto-clinico-page-response.ts

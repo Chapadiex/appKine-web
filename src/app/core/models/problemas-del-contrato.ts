@@ -276,6 +276,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'telegram-deshabilitado',
   'telegram-sin-bot',
   'terminos-pendientes',
+  'tipo-de-cambio-no-disponible',
   'tratamiento-no-accesible',
   'turno-con-atencion',
   'turno-no-atendible',
