@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -243,7 +243,19 @@ export class EgresosPage {
     return actual.tipo === 'listo' ? actual.resumen : null;
   });
 
+  /**
+   * `?registrar=1` abre el alta de entrada: lo usa Movimientos → Egreso → Factura o deuda a pagar.
+   * `withComponentInputBinding` lo liga solo.
+   */
+  readonly registrar = input<string | undefined>();
+
   constructor() {
+    effect(() => {
+      if (this.registrar() === '1') {
+        untracked(() => this.abrirAlta());
+      }
+    });
+
     const desde = this.filtro.controls.desde;
     const fechaComprobante = this.alta.controls.comprobanteFecha;
     this.diaDeLaSede.alinear(

@@ -2,9 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { CajaService } from '../../../api/generated/api/caja.service';
+import { ListarMovimientosDelPeriodoRequestParams } from '../../../api/generated/api/caja.serviceInterface';
 import { JornadaCaja, JornadaCajaEstadoEnum } from '../../../api/generated/model/jornada-caja';
 import { MovimientoDeCaja } from '../../../api/generated/model/movimiento-de-caja';
+import { MovimientoDelPeriodo } from '../../../api/generated/model/movimiento-del-periodo';
 import { RegistrarMovimientoDeCaja } from '../../../api/generated/model/registrar-movimiento-de-caja';
+import { ResumenDeMovimientos } from '../../../api/generated/model/resumen-de-movimientos';
 
 /**
  * Unico punto de la pantalla de caja que toca el cliente generado (M20, AKINE-07.03).
@@ -84,5 +87,24 @@ export class CajaApi {
       jornadaId,
       cerrarCaja: { saldoDeclarado, saldoTeoricoEsperado, motivoDiferencia },
     });
+  }
+
+  /**
+   * Todo lo que movió plata en la sede entre dos fechas, de cualquier origen y con o sin caja
+   * abierta, con quién pagó o cobró (pantalla de Movimientos). Más reciente primero.
+   */
+  movimientosDelPeriodo(
+    filtro: ListarMovimientosDelPeriodoRequestParams,
+  ): Observable<readonly MovimientoDelPeriodo[]> {
+    return this.api.listarMovimientosDelPeriodo(filtro);
+  }
+
+  /** Ingresos, egresos y neto del período, también por medio. */
+  resumenDeMovimientos(
+    consultorioId: number,
+    desde: string,
+    hasta: string,
+  ): Observable<ResumenDeMovimientos> {
+    return this.api.resumenDeMovimientos({ consultorioId, desde, hasta });
   }
 }
