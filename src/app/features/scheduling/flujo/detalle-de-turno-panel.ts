@@ -242,6 +242,10 @@ export class DetalleDeTurnoPanel implements OnInit {
   protected readonly errorDeBusqueda = signal<ErrorAgenda | null>(null);
   /** Vacia si no se eligio o no se pudo leer: es un dato de mas, no una condicion. */
   protected readonly cobertura = signal('');
+  /** La cobertura en el detalle, sin la marca "(principal)": acá no aporta. */
+  protected readonly coberturaSinMarca = computed(() =>
+    this.cobertura().replace(/ \(principal\)$/, ''),
+  );
   private pedidoDeDestinos: Subscription | null = null;
   protected readonly truncado = signal(false);
   protected readonly limite = signal(12);

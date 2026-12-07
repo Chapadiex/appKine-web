@@ -1,4 +1,9 @@
-<app-panel-lateral [titulo]="titulo()" [subtitulo]="subtitulo()" (cerrar)="cerrar.emit()">
+<app-panel-lateral
+  ancho="amplio"
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  (cerrar)="cerrar.emit()"
+>
   <!-- El estado, en la cabecera: es lo primero que se lee del turno (rediseño del 08/11/2026). -->
   @if (turno() !== null) {
     <p panel-subtitulo class="flujo__estado-cabecera estado-turno">
@@ -56,11 +61,11 @@
 
     @if (turno(); as actual) {
       <!--
-        Los datos del turno en grupos con icono: cuando, que, con quien y donde. Sin caja: la
-        separacion con lo que sigue la pone la linea de la seccion.
+        Los datos del turno en tarjetas con icono y etiqueta: cuando (a todo el ancho, con los
+        enlaces del calendario), que, con quien, donde y el caso. En dos columnas si hay lugar.
       -->
       <dl class="flujo__datos">
-        <div class="flujo__grupo">
+        <div class="flujo__grupo flujo__grupo--ancho">
           <dt><app-icono nombre="calendario" /><span class="visualmente-oculto">Cuándo</span></dt>
           <dd>
             <span class="flujo__resumen-titulo">{{ cuando() }}</span>
@@ -68,7 +73,7 @@
               <span class="flujo__secundario">{{ minutos }}</span>
             }
             @if (enlaceDeCalendario(); as calendario) {
-              <span class="flujo__secundario">
+              <span class="flujo__secundario flujo__enlaces">
                 <a class="flujo__enlace" [href]="calendario" target="_blank" rel="noopener">
                   Agregar a Google Calendar<span class="visualmente-oculto">
                     (se abre en otra pestaña)</span
@@ -88,7 +93,7 @@
           </dt>
           <dd>
             {{ actual.ofertaNombre }}
-            @if (cobertura(); as elegida) {
+            @if (coberturaSinMarca(); as elegida) {
               <span class="flujo__secundario">{{ elegida }}</span>
             }
           </dd>
@@ -96,7 +101,7 @@
         @if (operativo()?.profesionalNombre || operativo()?.espacioNombre) {
           <div class="flujo__grupo">
             <dt>
-              <app-icono nombre="perfil" /><span class="visualmente-oculto">Quién atiende</span>
+              <app-icono nombre="perfil" /><span class="visualmente-oculto">Profesional</span>
             </dt>
             <dd>
               {{ operativo()?.profesionalNombre }}
@@ -108,9 +113,9 @@
         }
         @if (sede(); as nombreDeSede) {
           <div class="flujo__grupo">
-            <dt><app-icono nombre="sede" /><span class="visualmente-oculto">Dónde</span></dt>
+            <dt><app-icono nombre="sede" /><span class="visualmente-oculto">Sede</span></dt>
             <dd>
-              Sede {{ nombreDeSede }}
+              {{ nombreDeSede }}
               @if (comoLlegar(); as llegar) {
                 @if (llegar.direccion) {
                   <span class="flujo__secundario">{{ llegar.direccion }}</span>
