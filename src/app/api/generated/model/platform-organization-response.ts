@@ -34,6 +34,10 @@ export interface PlatformOrganizationResponse {
      */
     ia?: boolean;
     /**
+     * Solo con IA integrada: todavia no tiene la clave de Anthropic de plataforma cargada, asi que la IA del centro no responde. Para la lista de centros que requieren atencion
+     */
+    iaFaltaClave?: boolean;
+    /**
      * La IA del centro es con su propia key (IA_PROPIA, 06/12/2026); ia tambien es true
      */
     iaPropia?: boolean;

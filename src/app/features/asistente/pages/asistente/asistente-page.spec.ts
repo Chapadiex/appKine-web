@@ -186,4 +186,49 @@ describe('AsistentePage', () => {
       'no está disponible',
     );
   });
+
+  it('cupoAgotadoSeMuestraComoSinServicioConSuMensajeYSinReintentar', async () => {
+    const aviso =
+      'El asistente llegó al cupo de este mes y no puede responder. Avisale a quien administra el centro.';
+    let pedidos = 0;
+    siguiente = () => {
+      pedidos++;
+      return throwError(
+        () =>
+          new AkineHttpError(
+            503,
+            { type: 'https://akine.app/problems/ia-cupo-agotado', detail: aviso },
+            false,
+          ),
+      );
+    };
+
+    await preguntar('¿Cuánto debe Martina Torres?');
+
+    expect(el().querySelector('.asistente__burbuja--aviso')?.textContent).toContain(aviso);
+    expect(pedidos).toBe(1);
+  });
+
+  it('sinServicioMuestraElMensajeDelBackendEnLaBurbujaSinReintentar', async () => {
+    const aviso =
+      'El asistente no está disponible en este momento. Avisale a quien administra el centro.';
+    let pedidos = 0;
+    siguiente = () => {
+      pedidos++;
+      return throwError(
+        () =>
+          new AkineHttpError(
+            503,
+            { type: 'https://akine.app/problems/asistente-sin-servicio', detail: aviso },
+            false,
+          ),
+      );
+    };
+
+    await preguntar('¿Cuánto debe Martina Torres?');
+
+    expect(el().querySelector('.asistente__burbuja--aviso')?.textContent).toContain(aviso);
+    expect(el().querySelector('.asistente__burbuja--aviso')?.textContent).not.toContain('503');
+    expect(pedidos).toBe(1);
+  });
 });

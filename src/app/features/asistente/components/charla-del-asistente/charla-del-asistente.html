@@ -25,8 +25,12 @@
         <div
           class="asistente__burbuja"
           [class.asistente__burbuja--usuario]="m.rol === 'usuario'"
-          [class.asistente__burbuja--error]="m.estado === 'error'"
+          [class.asistente__burbuja--error]="m.estado === 'error' && !m.esAdvertencia"
+          [class.asistente__burbuja--aviso]="m.esAdvertencia"
         >
+          @if (m.esAdvertencia) {
+            <app-icono class="asistente__icono-aviso" nombre="advertencia" />
+          }
           @if (m.estado === 'esperando') {
             @if (m.espera; as espera) {
               <app-espera-del-asistente

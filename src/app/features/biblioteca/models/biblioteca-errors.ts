@@ -89,6 +89,15 @@ export function traducirErrorBiblioteca(error: unknown): ErrorBiblioteca {
         causa: 'asistente-no-disponible',
         recargar: false,
       };
+    case 'ia-cupo-agotado':
+      // El backend redacta el aviso del cupo: se muestra tal cual.
+      return {
+        mensaje:
+          error.detalle ||
+          'La IA del centro llegó al cupo de este mes. Avisale a quien administra el centro.',
+        causa: 'asistente-no-disponible',
+        recargar: false,
+      };
     case 'concurrent-modification':
       return {
         mensaje: 'Otra persona cambió este libro. Recargá para ver la versión actual.',

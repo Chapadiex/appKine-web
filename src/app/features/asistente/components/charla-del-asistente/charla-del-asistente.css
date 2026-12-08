@@ -102,6 +102,17 @@
   color: var(--color-peligro-texto);
   box-shadow: inset 3px 0 0 var(--color-peligro);
 }
+.asistente__burbuja--aviso {
+  display: flex;
+  gap: var(--esp-3);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  box-shadow: 0 0 0 1px var(--color-aviso);
+}
+.asistente__icono-aviso {
+  flex: none;
+  margin-top: 2px;
+}
 .asistente__texto {
   margin: 0;
   white-space: pre-wrap;

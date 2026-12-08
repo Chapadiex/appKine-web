@@ -1,0 +1,191 @@
+<app-cabecera-de-pagina titulo="Consumo de IA">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      El consumo de IA de los clientes con IA integrada en el mes elegido. El estimado lo calcula
+      AKINE en cada consulta y es el que controla el cupo; el costo oficial lo informa Anthropic con
+      hasta 24 horas de demora. Los clientes con su key no figuran: la plataforma no ve su consumo.
+      Meses en UTC.
+    </p>
+  </app-ayuda>
+
+  <app-pestanas [pestanas]="pestanas" [etiqueta]="etiquetaDePestanas" />
+</app-cabecera-de-pagina>
+
+<section class="tarjeta consumo" aria-label="Consumo de IA por cliente">
+  <div class="consumo__mes campo">
+    <label for="consumo-mes">Mes</label>
+    <input
+      id="consumo-mes"
+      type="month"
+      [value]="mesMostrado()"
+      (change)="cambiarMes($any($event.target).value)"
+    />
+  </div>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="estado estado--cargando" role="status">Leyendo el consumo de IA&hellip;</p>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer el consumo de IA">
+        <p>{{ mensajeError() }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+        </p>
+      </app-alerta>
+    }
+    @case ('listo') {
+      @if (pantalla(); as p) {
+        <dl class="consumo__totales" data-testid="consumo-totales">
+          <div class="consumo__total">
+            <dt>Clientes con IA integrada</dt>
+            <dd data-testid="total-clientes">{{ p.clientes.length }}</dd>
+          </div>
+          <div class="consumo__total">
+            <dt>Costo oficial de Anthropic</dt>
+            <dd data-testid="total-oficial">{{ dolares(p.totales.costoOficialUsd) }}</dd>
+          </div>
+          <div class="consumo__total">
+            <dt>Estimado al momento</dt>
+            <dd data-testid="total-estimado">
+              {{ dolares(p.totales.costoEstimadoUsd) }}
+              <small>de {{ cupo(p.totales.cupoUsd) }} de cupo</small>
+            </dd>
+          </div>
+          <div class="consumo__total">
+            <dt>Requieren atención</dt>
+            <dd data-testid="total-atencion">
+              @if (requierenAtencion().length === 0) {
+                Ninguno
+              } @else {
+                {{ requierenAtencion().join(' · ') }}
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <app-filtros
+          [activos]="filtrosAvanzadosActivos()"
+          [resultados]="tabla.total()"
+          [unidad]="['cliente', 'clientes']"
+          limpiable
+          (limpiar)="limpiarFiltros()"
+        >
+          <div class="campo" filtro-principal>
+            <label class="visualmente-oculto" for="consumo-busqueda">Cliente</label>
+            <div class="campo-busqueda">
+              <app-icono class="campo-busqueda__icono" nombre="buscar" />
+              <input
+                id="consumo-busqueda"
+                type="search"
+                autocomplete="off"
+                placeholder="Buscar por cliente"
+                [value]="busqueda()"
+                (input)="busqueda.set($any($event.target).value)"
+              />
+            </div>
+          </div>
+          <div class="campo">
+            <label for="consumo-estado">Estado</label>
+            <select
+              id="consumo-estado"
+              [value]="filtroEstado()"
+              (change)="filtroEstado.set($any($event.target).value)"
+            >
+              <option value="TODOS">Todos</option>
+              <option value="ACTIVO">Activos</option>
+              <option value="CERCA_DEL_CUPO">Cerca del cupo</option>
+              <option value="CUPO_AGOTADO">Cupo agotado</option>
+              <option value="FALTA_LA_CLAVE">Falta la clave</option>
+            </select>
+          </div>
+        </app-filtros>
+
+        @if (p.clientes.length === 0) {
+          <app-estado-vacio
+            titulo="Ningún cliente tiene IA integrada."
+            texto="Cuando un centro contrate la IA integrada, aparece acá con su consumo."
+          />
+        } @else if (tabla.total() === 0) {
+          <app-estado-vacio
+            titulo="No hay clientes con el filtro elegido."
+            texto="Probá con otra búsqueda o filtros."
+          >
+            <button type="button" class="boton boton--secundario" (click)="limpiarFiltros()">
+              Limpiar filtros
+            </button>
+          </app-estado-vacio>
+        } @else {
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Consumo por cliente">
+            <table class="tabla">
+              <caption class="visualmente-oculto">
+                Consumo de IA de
+                {{
+                  nombreDelMes()
+                }}
+                por cliente: consultas, costo estimado y oficial, cupo, porcentaje usado y estado.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="cliente">Cliente</th>
+                  <th scope="col" class="num" appOrdenable [tabla]="tabla" columna="consultas">
+                    Consultas
+                  </th>
+                  <th scope="col" class="num" appOrdenable [tabla]="tabla" columna="estimado">
+                    Estimado AKINE
+                  </th>
+                  <th scope="col" class="num" appOrdenable [tabla]="tabla" columna="oficial">
+                    Oficial Anthropic
+                  </th>
+                  <th scope="col" class="num" appOrdenable [tabla]="tabla" columna="cupo">Cupo</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="uso">Uso</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="estado">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of tabla.visibles(); track c.organizationId) {
+                  <tr>
+                    <th scope="row">
+                      <a
+                        [routerLink]="rutaDeFicha"
+                        [queryParams]="{ org: c.organizationId, nombre: c.nombre }"
+                        >{{ c.nombre }}</a
+                      >
+                    </th>
+                    <td class="num">{{ c.consultas }}</td>
+                    <td class="num">{{ dolares(c.costoEstimadoUsd) }}</td>
+                    <td class="num">{{ dolares(c.costoOficialUsd) || '—' }}</td>
+                    <td class="num">{{ cupo(c.cupoUsd) }}</td>
+                    <td>
+                      <span class="consumo__uso">
+                        <app-barra-de-uso
+                          class="consumo__barra"
+                          [porcentaje]="c.porcentajeDelCupo"
+                          [etiqueta]="'Cupo usado por ' + c.nombre"
+                          [compacta]="true"
+                        />
+                        <span>{{ c.porcentajeDelCupo }} %</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="marca-estado marca-estado--{{ marca(c).clase }}">{{
+                        marca(c).texto
+                      }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas del consumo de IA" />
+        }
+
+        <p class="ayuda ayuda--fija" data-testid="consumo-nota">
+          El costo oficial lo informa Anthropic con hasta 24 h de demora. El estimado de AKINE se
+          calcula en cada consulta y es el que controla el cupo. Los clientes con su key no figuran:
+          la plataforma no ve su consumo.
+        </p>
+      }
+    }
+  }
+</section>

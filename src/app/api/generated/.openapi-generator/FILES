@@ -1,4 +1,5 @@
 .gitignore
+.openapi-generator-ignore
 README.md
 api.base.service.ts
 api.module.ts
@@ -85,6 +86,8 @@ api/financiadores-y-planes.service.ts
 api/financiadores-y-planes.serviceInterface.ts
 api/historia-clinica.service.ts
 api/historia-clinica.serviceInterface.ts
+api/ia-integrada-plataforma.service.ts
+api/ia-integrada-plataforma.serviceInterface.ts
 api/inscripciones.service.ts
 api/inscripciones.serviceInterface.ts
 api/inteligencia-artificial-del-centro.service.ts
@@ -153,6 +156,8 @@ api/reportes.service.ts
 api/reportes.serviceInterface.ts
 api/series-de-turnos.service.ts
 api/series-de-turnos.serviceInterface.ts
+api/servicio-de-ia-del-centro.service.ts
+api/servicio-de-ia-del-centro.serviceInterface.ts
 api/servicios-y-ofertas.service.ts
 api/servicios-y-ofertas.serviceInterface.ts
 api/sesion.service.ts
@@ -263,6 +268,7 @@ model/calendario-sede-response.ts
 model/cambiar-caso-de-sesion.ts
 model/cambiar-fin-honorario-por-clase-request.ts
 model/cambiar-fin-precio-particular-request.ts
+model/cambiar-modelo-de-ia.ts
 model/cambiar-politica-de-agenda.ts
 model/cambio-de-agenda.ts
 model/cambio-de-suscripcion-response.ts
@@ -274,6 +280,7 @@ model/cancelar-inscripcion.ts
 model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
+model/cargar-clave-de-anthropic.ts
 model/cargar-precios-request.ts
 model/cargar-tipo-de-cambio-request.ts
 model/cargo-de-suscripcion-response.ts
@@ -300,6 +307,9 @@ model/clase-en-tarjeta.ts
 model/clase-excluida-de-honorarios.ts
 model/clase.ts
 model/clasificar-adjunto-request.ts
+model/clave-de-anthropic-del-centro.ts
+model/clave-de-ia-de-plataforma.ts
+model/cliente-de-ia.ts
 model/closed-sessions-response.ts
 model/cobertura-del-hito-response.ts
 model/cobertura-financiador-response.ts
@@ -337,6 +347,7 @@ model/consulta-request.ts
 model/consultorio-page-response.ts
 model/consultorio-response.ts
 model/consumo-de-credito.ts
+model/consumo-de-ia.ts
 model/contexto-de-agenda.ts
 model/contexto-de-proxima-sesion.ts
 model/contraparte-de-movimiento.ts
@@ -441,7 +452,6 @@ model/espacio-page-response.ts
 model/espacio-response.ts
 model/estado-de-compra-response.ts
 model/estado-de-cuenta-de-financiador.ts
-model/estado-del-motor-response.ts
 model/evaluacion-base.ts
 model/evaluacion-previa.ts
 model/evento-clinico-response.ts
@@ -472,6 +482,7 @@ model/ficha-de-ingreso-request.ts
 model/ficha-de-ingreso-response.ts
 model/ficha-del-manual-response.ts
 model/ficha-relacionada-response.ts
+model/fijar-cupo-de-ia.ts
 model/fijar-politica-de-enmienda.ts
 model/fila-importacion-arancel-request.ts
 model/fila-importacion-arancel-response.ts
@@ -493,11 +504,13 @@ model/habilitaciones-response.ts
 model/historia-clinica-response.ts
 model/historial-de-agenda-page.ts
 model/historial-de-autorizacion-response.ts
+model/historial-de-ia.ts
 model/hito-response.ts
 model/honorario-por-clase.ts
 model/horario-disponible.ts
 model/horario-general-franja-request.ts
 model/horario-general-franja-response.ts
+model/ia-de-plataforma.ts
 model/impacto-disponibilidad-response.ts
 model/importacion-aranceles-response.ts
 model/importar-aranceles-request.ts
@@ -562,8 +575,9 @@ model/membership-grant-response.ts
 model/membership-page-response.ts
 model/membership-reason-request.ts
 model/membership-response.ts
+model/mes-de-ia.ts
 model/mis-terminos-response.ts
-model/modelo-del-motor-response.ts
+model/modelo-de-ia.ts
 model/models.ts
 model/modificar-plan-tratamiento-request.ts
 model/motivo-de-rechazo.ts
@@ -596,6 +610,7 @@ model/pago-de-egreso.ts
 model/pago-de-financiador.ts
 model/pago-iniciado-response.ts
 model/panel-de-plataforma-response.ts
+model/pantalla-de-consumo-de-ia.ts
 model/parametro-de-tratamiento-leido.ts
 model/parametro-de-tratamiento.ts
 model/participante-en-atencion-grupal.ts
@@ -669,9 +684,7 @@ model/programar-serie-de-clases.ts
 model/progreso-de-consulta-response.ts
 model/proponer-evaluacion-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
-model/proveedor-alternativo-response.ts
-model/proveedor-del-asistente-response.ts
-model/prueba-del-motor-response.ts
+model/prueba-de-clave.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
 model/quitar-documento-de-prestacion-request.ts
@@ -705,6 +718,7 @@ model/registrar-movimiento-de-caja.ts
 model/registrar-pago-de-egreso.ts
 model/registrar-pago-de-financiador.ts
 model/registrar-tratamiento.ts
+model/registrar-workspace-de-ia.ts
 model/regla-aplicada-response.ts
 model/regla-cobertura-request.ts
 model/regla-cobertura-response.ts
@@ -768,6 +782,7 @@ model/serie-de-reporte.ts
 model/serie-de-turnos-page.ts
 model/serie-de-turnos-resumen.ts
 model/serie-de-turnos.ts
+model/servicio-de-ia.ts
 model/servicio-elegido-request.ts
 model/servicio-response.ts
 model/sesion-version.ts
@@ -805,6 +820,7 @@ model/total-de-movimientos-por-medio.ts
 model/total-por-medio-de-caja.ts
 model/totales-de-egresos-por-categoria.ts
 model/totales-de-egresos.ts
+model/totales-de-ia.ts
 model/tramo-de-antiguedad.ts
 model/transcripcion-de-dictado.ts
 model/transicion-de-plan.ts
@@ -828,6 +844,7 @@ model/turnos-de-persona.ts
 model/turnos-de-sede.ts
 model/ubicacion-request.ts
 model/ubicacion-response.ts
+model/ultimo-error-de-ia.ts
 model/update-arancel-request.ts
 model/update-autorizacion-request.ts
 model/update-bloque-request.ts
@@ -862,6 +879,7 @@ model/version-response.ts
 model/vincular-autorizacion-request.ts
 model/vincular-documento-request.ts
 model/vinculo-de-telegram.ts
+model/workspace-de-ia.ts
 ng-package.json
 package.json
 param.ts

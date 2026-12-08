@@ -5,7 +5,7 @@
   margin-bottom: var(--esp-4);
 }
 
-/* El display de .ia le gana al atributo hidden de las pestañas: sin esto el motor se veía en todas. */
+/* El display de .ia le gana al atributo hidden de las pestañas: sin esto una tarjeta se veía en todas. */
 .ia[hidden] {
   display: none;
 }
@@ -82,12 +82,6 @@
   line-height: 1.4;
 }
 
-/* La tabla de modelos y los botones del motor, más juntos para entrar sin desplazarse. */
-#panel-motor .tabla td,
-#panel-motor .tabla th {
-  padding-block: var(--esp-2);
-}
-
 .ia__linea {
   display: flex;
   flex-wrap: wrap;
@@ -96,23 +90,11 @@
   margin: 0;
 }
 
-.ia__modelo {
-  font-family: var(--fuente-mono);
-  font-size: var(--tipo-sm);
-  overflow-wrap: anywhere;
-}
-
 .ia__acciones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-3);
   margin: 0;
-}
-
-/* Proveedor del asistente: una línea debajo del estado del motor. */
-.ia__proveedor {
-  margin-top: var(--esp-4);
-  font-size: var(--tipo-sm);
 }
 
 /* Consentimiento de IA: el centro lo acepta antes de usar cualquier funcion. */

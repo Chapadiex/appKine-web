@@ -15,6 +15,12 @@ describe('traducirErrorDictado', () => {
     expect(sinMicrofono.mensaje).toContain('No se encontró un micrófono');
   });
 
+  it('el cupo de IA agotado se muestra con el texto del backend', () => {
+    const e = traducirErrorDictado(problema(503, 'ia-cupo-agotado', 'Cupo de IA agotado.'));
+    expect(e.mensaje).toBe('Cupo de IA agotado.');
+    expect(e.causa).toBe('no-disponible');
+  });
+
   it('un error que no es HTTP es genérico', () => {
     expect(traducirErrorDictado(new Error('x')).causa).toBe('otro');
   });

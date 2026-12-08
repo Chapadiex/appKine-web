@@ -12,10 +12,8 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { AceptarConsentimientoIaRequest } from '../model/models';
-import { EstadoDelMotorResponse } from '../model/models';
 import { FuncionesIaResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
-import { PruebaDelMotorResponse } from '../model/models';
 import { TextoConsentimientoIaResponse } from '../model/models';
 import { UpdateFuncionesIaRequest } from '../model/models';
 
@@ -32,19 +30,7 @@ export interface GetConsentimientoIaRequestParams {
     orgId: number;
 }
 
-export interface GetEstadoDelMotorDeIaRequestParams {
-    orgId: number;
-}
-
 export interface GetFuncionesIaDeOrganizacionRequestParams {
-    orgId: number;
-}
-
-export interface PrecargarMotorDeIaRequestParams {
-    orgId: number;
-}
-
-export interface ProbarMotorDeIaRequestParams {
     orgId: number;
 }
 
@@ -75,36 +61,12 @@ export interface InteligenciaArtificialDelCentroServiceInterface {
     getConsentimientoIa(requestParameters: GetConsentimientoIaRequestParams, extraHttpRequestParams?: any): Observable<TextoConsentimientoIaResponse>;
 
     /**
-     * Estado del servidor de modelos
-     * Si Ollama responde, que modelo usa cada funcion, si esta descargado y cargado, y si corre en GPU o en CPU, y que proveedor usa el asistente (sin la key, solo si hay una). Siempre 200: un servidor caido viaja con alcanzable&#x3D;false. Requiere tenant:update.
-     * @endpoint get /api/v1/organizations/{orgId}/ia/motor
-* @param requestParameters
-     */
-    getEstadoDelMotorDeIa(requestParameters: GetEstadoDelMotorDeIaRequestParams, extraHttpRequestParams?: any): Observable<EstadoDelMotorResponse>;
-
-    /**
      * Funciones de IA del centro
      * Por cada funcion: si el servidor la ofrece, si el centro la quiere y si queda activa. Requiere ser miembro vigente. Un centro que nunca la edito responde todo lo que ofrece el servidor como activo, con version 0.
      * @endpoint get /api/v1/organizations/{orgId}/ia
 * @param requestParameters
      */
     getFuncionesIaDeOrganizacion(requestParameters: GetFuncionesIaDeOrganizacionRequestParams, extraHttpRequestParams?: any): Observable<FuncionesIaResponse>;
-
-    /**
-     * Cargar los modelos en memoria
-     * Pide a Ollama cargar cada modelo configurado para que la primera pregunta no pague la carga, y devuelve el estado despues. Espera hasta 40 s (el nginx corta a los 60); una sola carga o prueba por vez en todo el servidor. sigue cargando en el servidor y el estado lo muestra al volver a consultarlo. Requiere tenant:update.
-     * @endpoint post /api/v1/organizations/{orgId}/ia/motor/precarga
-* @param requestParameters
-     */
-    precargarMotorDeIa(requestParameters: PrecargarMotorDeIaRequestParams, extraHttpRequestParams?: any): Observable<EstadoDelMotorResponse>;
-
-    /**
-     * Probar el modelo
-     * Una pregunta minima al modelo del asistente, con el tiempo que tardo. Siempre 200: un fallo viaja con ok&#x3D;false. No usa datos del centro. Requiere tenant:update.
-     * @endpoint post /api/v1/organizations/{orgId}/ia/motor/prueba
-* @param requestParameters
-     */
-    probarMotorDeIa(requestParameters: ProbarMotorDeIaRequestParams, extraHttpRequestParams?: any): Observable<PruebaDelMotorResponse>;
 
     /**
      * Elegir que funciones de IA usa el centro

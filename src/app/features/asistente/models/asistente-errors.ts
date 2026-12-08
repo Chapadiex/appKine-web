@@ -7,6 +7,7 @@ import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 export type CausaAsistente =
   | 'deshabilitado'
   | 'no-disponible'
+  | 'sin-servicio'
   | 'sin-permiso'
   | 'datos-invalidos'
   | 'no-vigente'
@@ -41,6 +42,16 @@ export function traducirErrorAsistente(error: unknown): ErrorAsistente {
         mensaje:
           'El asistente no está disponible en este momento. Probá de nuevo en unos segundos.',
         causa: 'no-disponible',
+      };
+    case 'asistente-sin-servicio':
+    case 'ia-cupo-agotado':
+      // El backend ya redacta lo que hay que hacer (cupo agotado, sin crédito, sin IA): se muestra
+      // tal cual, sin detalles técnicos. Sin texto, el genérico de "no disponible".
+      return {
+        mensaje:
+          error.detalle ||
+          'El asistente no está disponible en este momento. Avisale a quien administra el centro.',
+        causa: 'sin-servicio',
       };
     case 'accion-no-vigente':
     case 'not-found':

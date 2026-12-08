@@ -255,6 +255,10 @@ const PROBLEMAS_DE_MODELO_LOCAL: ReadonlySet<string> = new Set([
   'modelo-ocupado',
   'modelo-no-disponible',
   'dictado-no-disponible',
+  // El centro no tiene servicio de IA: el backend anda, el chat muestra el aviso en la burbuja.
+  'asistente-sin-servicio',
+  // El centro llegó al cupo mensual de IA integrada: igual, el chat y cada función lo muestran.
+  'ia-cupo-agotado',
 ]);
 
 function esDeUnModeloLocal(cuerpo: unknown): boolean {

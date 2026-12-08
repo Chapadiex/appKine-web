@@ -50,6 +50,13 @@ export function traducirErrorDictado(error: unknown): ErrorDictado {
         mensaje: 'El dictado no está disponible en este momento. Probá de nuevo en unos segundos.',
         causa: 'no-disponible',
       };
+    case 'ia-cupo-agotado':
+      return {
+        mensaje:
+          error.detalle ||
+          'La IA del centro llegó al cupo de este mes. Avisale a quien administra el centro.',
+        causa: 'no-disponible',
+      };
     case 'forbidden':
       return { mensaje: 'No tenés permiso para dictar.', causa: 'sin-permiso' };
     case 'validation-error':

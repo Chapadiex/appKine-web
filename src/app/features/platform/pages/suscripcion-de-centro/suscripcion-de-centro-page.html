@@ -133,6 +133,16 @@
           </button>
         </app-estado-vacio>
       } @else {
+        @if (centrosQueRequierenAtencion() > 0) {
+          <app-alerta tipo="advertencia" titulo="Requieren atención">
+            <p data-testid="listado-atencion">
+              {{ centrosQueRequierenAtencion() }}
+              {{ centrosQueRequierenAtencion() === 1 ? 'centro' : 'centros' }} de esta página
+              {{ centrosQueRequierenAtencion() === 1 ? 'tiene' : 'tienen' }} IA integrada y falta
+              cargar su clave: la IA no funciona todavía.
+            </p>
+          </app-alerta>
+        }
         <div class="tabla-scroll" tabindex="0" role="region" aria-label="Centros encontrados">
           <table class="tabla">
             <caption class="visualmente-oculto">
@@ -163,6 +173,15 @@
                   <th scope="row">
                     {{ c.name }}
                     <span class="centro__slug">{{ c.slug }}</span>
+                    @if (c.iaFaltaClave) {
+                      <span class="centro__ia">
+                        <span
+                          class="marca-estado marca-estado--suspendida"
+                          data-testid="fila-ia-falta-clave"
+                          >Falta la clave</span
+                        >
+                      </span>
+                    }
                   </th>
                   <td class="contratado">
                     <app-contratado
@@ -530,7 +549,7 @@
           [attr.aria-selected]="pestanaDelPanel() === 'ia'"
           (click)="pestanaDelPanel.set('ia')"
         >
-          Consumo de IA
+          Inteligencia artificial
         </button>
       </div>
 
@@ -1091,8 +1110,8 @@
         <app-datos-de-centro [orgId]="elegido.id" parte="administradores" />
       } @else if (pestanaDelPanel() === 'sedes') {
         <app-datos-de-centro [orgId]="elegido.id" parte="sedes" />
-      } @else {
-        <app-consumo-de-ia-de-centro [orgId]="elegido.id" />
+      } @else if (elegido.id !== undefined) {
+        <app-ia-del-centro [orgId]="elegido.id" />
       }
     }
   </app-panel-lateral>

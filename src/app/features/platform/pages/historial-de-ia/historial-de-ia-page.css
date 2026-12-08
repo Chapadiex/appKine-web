@@ -1,0 +1,15 @@
+.historial__modelo {
+  display: block;
+  font-size: var(--tipo-sm);
+}
+
+.historial__uso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.historial__barra {
+  flex: 1;
+  min-width: 4rem;
+}

@@ -82,6 +82,22 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    // Consumo de IA de los clientes con IA integrada, mes por mes (F4).
+    path: 'consumo-de-ia',
+    loadComponent: () =>
+      import('./pages/consumo-de-ia/consumo-de-ia-page').then((m) => m.ConsumoDeIaPage),
+    title: 'AKINE - Consumo de IA',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
+    // Historial completo de IA de un centro, paginado (F4).
+    path: 'centros/:orgId/consumo-de-ia',
+    loadComponent: () =>
+      import('./pages/historial-de-ia/historial-de-ia-page').then((m) => m.HistorialDeIaPage),
+    title: 'AKINE - Consumo de IA del centro',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     // Precios de la suscripcion y descuentos por meses (27/11/2026, pago con Mercado Pago).
     path: 'precios',
     loadComponent: () => import('./pages/precios/precios-page').then((m) => m.PreciosPage),
