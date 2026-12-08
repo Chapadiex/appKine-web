@@ -14,7 +14,7 @@
  */
 export interface ConsultaEventoError { 
     /**
-     * problemType, hoy siempre .../asistente-no-disponible
+     * problemType: .../asistente-no-disponible, .../asistente-sin-servicio o .../ia-cupo-agotado
      */
     type: string;
 }
