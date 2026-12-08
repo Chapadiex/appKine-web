@@ -10,7 +10,6 @@ import {
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
-import { CreatePersonaRequest } from '../../../../api/generated/model/create-persona-request';
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -50,7 +49,6 @@ import {
   perfilEnPalabras,
   personaInactiva,
 } from '../../models/etiquetas-de-person';
-import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
@@ -63,6 +61,7 @@ import { BuscarPersonasRequestParams } from '../../../../api/generated/api/perso
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { AltaDePaciente } from '../../../../shared/components/alta-de-paciente/alta-de-paciente';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
@@ -139,6 +138,7 @@ type FiltroRapido = 'TODAS' | 'PACIENTES' | 'CON_HC' | 'SIN_PERFIL';
 @Component({
   selector: 'app-padron-de-personas-page',
   imports: [
+    AltaDePaciente,
     CabeceraDePagina,
     AccionesDeFila,
     Alerta,
@@ -323,47 +323,10 @@ export class PadronDePersonasPage {
 
   protected readonly enviando = signal(false);
 
-  /**
-   * Tope de pacientes del plan ya alcanzado (05/12/2026): todo alta queda como paciente, así que con
-   * el plan lleno no se deja dar de alta. `null` = hay lugar, sin tope o no se pudo leer (el
-   * servidor rechaza igual con 409 `plan-limit-exceeded`).
-   */
-  protected readonly topeDePacientes = signal<{
-    readonly tope: number;
-    readonly uso: number;
-  } | null>(null);
   protected readonly errorAccion = signal<string | null>(null);
   protected readonly causaAccion = signal<CausaPersona | null>(null);
 
   protected readonly hayQueRecargar = computed(() => hayQueRecargar(this.causaAccion()));
-
-  /**
-   * Fichas que coinciden con el alta rechazada.
-   *
-   * <p>Vacio salvo despues de un 409 `persona-posible-duplicado`. Son fichas completas y no ids:
-   * ver el javadoc de la clase.
-   */
-  protected readonly candidatos = signal<readonly PersonaResponse[]>([]);
-
-  /** Ficha que ya tiene el documento del alta rechazada, o `null`. */
-  protected readonly duenioDelDocumento = signal<PersonaResponse | null>(null);
-
-  protected readonly formularioAlta = this.formBuilder.nonNullable.group(
-    {
-      // Solo apellido y nombre son obligatorios: el documento es opcional a proposito, porque una
-      // persona sin DNI es un caso real y exigirlo obligaria al mostrador a inventar uno.
-      apellido: ['', [textoRequerido]],
-      nombre: ['', [textoRequerido]],
-      // DNI por defecto: es el caso de casi todo el padron. Sin numero, el tipo no viaja.
-      tipoDocumento: ['DNI'],
-      numeroDocumento: [''],
-      fechaNacimiento: ['', [fechaDeNacimientoPosible]],
-      email: ['', [Validators.email]],
-      telefono: [''],
-      notas: [''],
-    },
-    { validators: documentoCompleto },
-  );
 
   /**
    * Obra social del alta y de la edición (05/12/2026): un grupo propio, compartido por los dos paneles
@@ -632,30 +595,10 @@ export class PadronDePersonasPage {
   // Alta
   // -------------------------------------------------------------------------------------
 
+  /** El formulario es `app-alta-de-paciente`, el mismo de la reserva de un turno (08/12/2026). */
   protected abrirAlta(): void {
     this.cerrarPaneles();
-    this.formularioAlta.reset();
-    this.reiniciarCobertura();
     this.altaAbierta.set(true);
-    this.verificarTopeDePacientes();
-    // El bloque de obra social sale abierto (05/12/2026): se piden los financiadores al abrir el alta.
-    this.alAbrirCobertura(true);
-  }
-
-  /** Cuenta los pacientes activos contra el tope del plan; sin tope no pide nada. */
-  private verificarTopeDePacientes(): void {
-    this.topeDePacientes.set(null);
-    const tope = this.contratacion.contratacion()?.maxPacientes;
-    if (tope === undefined || tope === null) {
-      return;
-    }
-    this.api
-      .buscar({ estado: 'ACTIVO', perfil: 'CON_PERFIL', pagina: 0, tamano: 1 })
-      .pipe(catchError(() => of(null)))
-      .subscribe((pagina) => {
-        const uso = pagina?.totalElements;
-        this.topeDePacientes.set(uso !== undefined && uso >= tope ? { tope, uso } : null);
-      });
   }
 
   protected cerrarAlta(): void {
@@ -663,89 +606,9 @@ export class PadronDePersonasPage {
     this.limpiarAvisos();
   }
 
-  /**
-   * Envia el alta.
-   *
-   * <p>`confirmando` en `true` es el reenvio despues de que el operador mirara los candidatos y
-   * declarara que es otra persona. Es la traduccion por interfaz de "hice la busqueda previa".
-   */
-  protected enviarAlta(confirmando = false): void {
-    if (this.topeDePacientes() !== null) {
-      return;
-    }
-    if (this.formularioAlta.invalid) {
-      this.formularioAlta.markAllAsTouched();
-      return;
-    }
-
-    const valores = this.formularioAlta.getRawValue();
-    const cuerpo: CreatePersonaRequest = {
-      apellido: valores.apellido.trim(),
-      nombre: valores.nombre.trim(),
-      // Tipo y numero viajan juntos o no viajan: el backend rechaza el par incompleto, y
-      // mandarlo a medias seria un 400 que el operador no puede interpretar.
-      tipoDocumento: this.tipoDocumentoDe(
-        valores.tipoDocumento,
-        valores.numeroDocumento,
-      ) as CreatePersonaRequest['tipoDocumento'],
-      numeroDocumento: vacioEsUndefined(valores.numeroDocumento),
-      fechaNacimiento: vacioEsUndefined(valores.fechaNacimiento),
-      email: vacioEsUndefined(valores.email),
-      telefono: vacioEsUndefined(valores.telefono),
-      notas: vacioEsUndefined(valores.notas),
-      confirmaPosibleDuplicado: confirmando ? true : undefined,
-    };
-
-    this.enviando.set(true);
-    this.limpiarAvisos();
-
-    const cobertura = this.coberturaElegida();
-    if (cobertura === 'falta-plan') {
-      this.enviando.set(false);
-      return;
-    }
-
-    this.api.crear(cuerpo).subscribe({
-      next: (creada) => {
-        if (creada.id === undefined) {
-          this.altaTerminada();
-          return;
-        }
-        if (cobertura === null) {
-          this.activarAlDarDeAlta(creada);
-          return;
-        }
-        this.cargarCobertura(creada, cobertura, true, 'alta');
-      },
-      error: (error: unknown) => this.fallo(error),
-    });
-  }
-
-  /**
-   * Con obra social: la cobertura es del paciente, así que primero se activa el perfil y después se
-   * agrega la cobertura, vigente desde hoy y principal. La persona ya quedó creada: si este paso
-   * falla no se deshace, se avisa y la cobertura se carga desde su ficha.
-   */
-  /**
-   * Todo alta queda como paciente (05/12/2026, pedido del usuario): se crea la persona y se le activa
-   * el perfil en seguida. Si la activación falla la persona queda creada y se activa desde su fila.
-   */
-  private activarAlDarDeAlta(creada: PersonaResponse): void {
-    this.api.activarPerfil(creada.id as number, 'Alta de paciente').subscribe({
-      next: () => {
-        this.altaTerminada();
-        this.avisos.exito('Paciente registrado', {
-          descripcion: `${nombreCompleto(creada)} ya es paciente. No se le crea historia clínica.`,
-        });
-      },
-      error: (error: unknown) => {
-        this.altaTerminada();
-        // El motivo real (p. ej. el tope de pacientes del plan) y no un texto genérico.
-        this.avisos.advertencia('La persona quedó registrada, pero no como paciente', {
-          descripcion: traducirErrorPersona(error).mensaje,
-        });
-      },
-    });
+  protected altaHecha(): void {
+    this.altaAbierta.set(false);
+    this.cargar();
   }
 
   /** Plan y afiliado elegidos en el bloque de obra social, `null` si no eligió, o si falta el plan. */
@@ -1053,12 +916,6 @@ export class PadronDePersonasPage {
     this.limpiarAvisos();
   }
 
-  /** `true` cuando el campo del alta ya fue tocado y sigue invalido. */
-  protected mostrarErrorAlta(campo: string): boolean {
-    const control = this.formularioAlta.get(campo);
-    return control !== null && control.invalid && (control.touched || control.dirty);
-  }
-
   /**
    * `true` cuando hay numero de documento sin tipo y el numero ya se toco. El error es del grupo
    * —depende de dos campos— y se muestra junto al selector, que es lo que falta completar.
@@ -1077,49 +934,17 @@ export class PadronDePersonasPage {
     return control !== null && control.invalid && (control.touched || control.dirty);
   }
 
-  /** Cierra el aviso de duplicados y deja el formulario de alta como estaba, para corregirlo. */
-  protected descartarCandidatos(): void {
-    this.candidatos.set([]);
-    this.duenioDelDocumento.set(null);
-    this.errorAccion.set(null);
-    this.causaAccion.set(null);
-  }
-
   private limpiarAvisos(): void {
     this.errorAccion.set(null);
     this.causaAccion.set(null);
-    this.candidatos.set([]);
-    this.duenioDelDocumento.set(null);
   }
 
-  /**
-   * Traduce el error y, cuando el rechazo trae fichas involucradas, las resuelve.
-   *
-   * <p>Las fichas se piden de a una y los fallos se descartan: si una no resuelve —porque la
-   * dieron de baja entre medio—, el aviso se muestra igual con las que si. Perder el aviso entero
-   * por una ficha que no carga seria peor que mostrarlo incompleto.
-   */
+  /** Traduce el error de la edición o de la activación del perfil. */
   private fallo(error: unknown): void {
     this.enviando.set(false);
     const traducido = traducirErrorPersona(error);
     this.errorAccion.set(traducido.mensaje);
     this.causaAccion.set(traducido.causa);
-
-    if (traducido.causa === 'posible-duplicado' && traducido.candidatos.length > 0) {
-      forkJoin(
-        traducido.candidatos.map((id) => this.api.ver(id).pipe(catchError(() => of(null)))),
-      ).subscribe((fichas) => {
-        this.candidatos.set(fichas.filter((ficha): ficha is PersonaResponse => ficha !== null));
-      });
-      return;
-    }
-
-    if (traducido.causa === 'documento-en-uso' && traducido.personaExistenteId !== null) {
-      this.api
-        .ver(traducido.personaExistenteId)
-        .pipe(catchError(() => of(null)))
-        .subscribe((ficha) => this.duenioDelDocumento.set(ficha));
-    }
   }
 
   private reiniciar(): void {
