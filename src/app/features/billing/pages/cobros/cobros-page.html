@@ -218,59 +218,63 @@
                   <td colspan="8">
                     @if (comprobante(); as detalle) {
                       <div class="comprobante">
-                        <dl class="comprobante__linea">
-                          <div class="comprobante__titulo">
-                            <dt class="visualmente-oculto">Comprobante</dt>
-                            <dd>Comprobante N.º {{ detalle.comprobanteNumero }}</dd>
-                          </div>
-                          <div class="comprobante__dato">
-                            <dt>Cobrado</dt>
-                            <dd>{{ instanteEnPalabras(detalle.cobradoEn) }}</dd>
-                          </div>
-                          <div class="comprobante__dato">
-                            <dt>Medios</dt>
-                            <dd>
-                              @for (medio of detalle.medios; track $index) {
-                                <span class="comprobante__item">
+                        <table class="comprobante__tabla">
+                          <caption>
+                            <b>Comprobante N.º {{ detalle.comprobanteNumero }}</b>
+                            <span class="comprobante__fecha">
+                              <app-icono nombre="calendario" />
+                              {{ instanteEnPalabras(detalle.cobradoEn) }}
+                            </span>
+                          </caption>
+                          <thead class="visualmente-oculto">
+                            <tr>
+                              <th scope="col">Concepto</th>
+                              <th scope="col">Importe</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (medio of detalle.medios; track $index) {
+                              <tr>
+                                <th scope="row">
+                                  <app-icono nombre="economia" />
                                   {{ medioEnPalabras(medio.medio) }}
-                                  <span class="importe">{{ importe(detalle, medio.importe) }}</span>
                                   @if (medio.referencia) {
-                                    <span class="comprobante__ref"
+                                    <span class="comprobante__nota"
                                       >ref. {{ medio.referencia }}</span
                                     >
                                   }
-                                </span>
-                              }
-                            </dd>
-                          </div>
-                          <div class="comprobante__dato">
-                            <dt>Aplicado a</dt>
-                            <dd>
-                              @for (imputacion of detalle.imputaciones; track $index) {
-                                <span class="comprobante__item">
+                                </th>
+                                <td class="importe">{{ importe(detalle, medio.importe) }}</td>
+                              </tr>
+                            }
+                            @for (imputacion of detalle.imputaciones; track $index) {
+                              <tr>
+                                <th scope="row">
+                                  <app-icono nombre="flecha-derecha" />
                                   Cargo N.º {{ imputacion.obligacionId }}
-                                  <span class="importe">{{
-                                    importe(detalle, imputacion.importe)
-                                  }}</span>
-                                </span>
-                              } @empty {
-                                <span class="comprobante__item">Ningún cargo</span>
-                              }
-                              @if (detalle.saldoAFavor) {
-                                <span class="comprobante__item">
-                                  A favor
-                                  <span class="importe">{{
-                                    importe(detalle, detalle.saldoAFavor)
-                                  }}</span>
-                                </span>
-                              }
-                            </dd>
-                          </div>
-                          <div class="comprobante__total">
-                            <dt>Total</dt>
-                            <dd class="importe">{{ importe(detalle, detalle.total) }}</dd>
-                          </div>
-                        </dl>
+                                  <span class="comprobante__nota">pagado</span>
+                                </th>
+                                <td class="importe">{{ importe(detalle, imputacion.importe) }}</td>
+                              </tr>
+                            }
+                            @if (detalle.saldoAFavor) {
+                              <tr>
+                                <th scope="row">
+                                  <app-icono nombre="tilde" />
+                                  Queda a favor
+                                  <span class="comprobante__nota">para usar en otro cargo</span>
+                                </th>
+                                <td class="importe">{{ importe(detalle, detalle.saldoAFavor) }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <th scope="row">Total cobrado</th>
+                              <td class="importe">{{ importe(detalle, detalle.total) }}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
 
                         @if (tenantContext.consultorioId(); as consultorioId) {
                           @if (detalle.id !== undefined) {

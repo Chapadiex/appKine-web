@@ -35,9 +35,9 @@ describe('modeloDeCabeceraDePersona', () => {
       'Resumen',
       'Datos',
       'Historia clínica',
-      'Documentos',
       'Coberturas',
       'Pagos',
+      'Documentos',
     ]);
     // Coberturas agrupa sus órdenes y Pagos agrupa los pases (05/12/2026): sub-pestañas adentro.
     expect(m.subpestanas).toEqual([]);

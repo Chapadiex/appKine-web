@@ -59,7 +59,9 @@ test.describe('Documentos de la persona contra el backend real', () => {
 
     // --- Descargarlo: los mismos bytes -----------------------------------------------------
     const descarga = page.waitForEvent('download');
-    await fila.getByRole('button', { name: 'Descargar' }).click();
+    // Descargar va en el menú "⋯" de la fila: la acción a la vista es Ver (08/12/2026).
+    await fila.getByRole('button', { name: /^Más acciones de/ }).click();
+    await page.getByRole('button', { name: 'Descargar', exact: true }).click();
     const archivo = await descarga;
     expect(nodeFs.readFileSync((await archivo.path())!).equals(PDF)).toBe(true);
 

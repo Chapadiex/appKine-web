@@ -46,11 +46,21 @@
 
 .pestanas--chicas .pestanas__enlace {
   padding: var(--esp-1) var(--esp-4);
-  border: var(--borde-fino) solid var(--color-borde);
+  border: var(--borde-fino) solid var(--color-borde-control);
   border-radius: var(--radio-pastilla);
+  /* Visibles aunque no estén elegidas (08/12/2026): fondo tenue del acento y texto normal. */
+  background: var(--color-acento-claro);
+  color: var(--color-texto);
 }
 
-.pestanas--chicas .pestanas__enlace--actual {
+.pestanas--chicas .pestanas__enlace:hover {
   border-color: var(--color-accion-fondo);
-  background: var(--color-superficie-sutil);
+}
+
+/* La elegida, rellena con el color de acción: se distingue por relleno, peso y contraste. */
+.pestanas--chicas .pestanas__enlace--actual,
+.pestanas--chicas .pestanas__enlace--actual:hover {
+  border-color: var(--color-accion-fondo);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
 }

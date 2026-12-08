@@ -273,14 +273,12 @@ describe('CuentaCorrientePage', () => {
     expect(contenido).not.toContain('Revisar:');
   });
 
-  it('una lista vacía no es un error, y dice de donde salen las deudas', async () => {
+  it('sin cargos no muestra la lista de cargos, sólo el saldo a favor', async () => {
     const fixture = await montar([]);
 
-    // Que alguien no deba nada es el caso bueno. Y la aclaracion importa: sin ella, un
-    // administrativo puede buscar el boton de "cargar una deuda", que no existe ni va a existir
-    // -la obligacion se deriva del cierre de la sesion-.
-    expect(texto(fixture)).toContain('no tiene ningún cargo registrado');
-    expect(texto(fixture)).toContain('al cerrar una atención');
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('section[aria-label="Cargos"]')).toBeNull();
+    expect(texto(fixture)).toContain('Saldo a favor');
   });
 
   it('busca por prestación, cuenta en la barra y ofrece limpiar si no encuentra', async () => {

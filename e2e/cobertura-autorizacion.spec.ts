@@ -49,7 +49,7 @@ function dia(dias: number): string {
  */
 function filaDeAutorizacion(page: Page, numero: string) {
   return page
-    .getByRole('region', { name: 'Listado de autorizaciones' })
+    .getByRole('region', { name: 'Listado de órdenes y autorizaciones' })
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name: new RegExp(`^${numero}(\\s|$)`) }) });
 }

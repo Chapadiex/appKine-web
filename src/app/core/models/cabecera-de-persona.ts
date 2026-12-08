@@ -153,10 +153,11 @@ export function modeloDeCabeceraDePersona(
   if (actual === 'pases' || tiene(PERMISO_PASE_READ)) {
     pagos.push({ etiqueta: 'Pases', ruta: `${rutaFicha}/pases` });
   }
+  pestanas.push(...agrupar('Coberturas', coberturas), ...agrupar('Pagos', pagos));
+  // Documentos va última (08/12/2026): es el archivo de todo lo que se sube en las otras.
   if (padron) {
     pestanas.push({ etiqueta: 'Documentos', ruta: `${rutaFicha}/documentos` });
   }
-  pestanas.push(...agrupar('Coberturas', coberturas), ...agrupar('Pagos', pagos));
   const subpestanas = [coberturas, pagos].find((grupo) =>
     grupo.some((p) => p.ruta.endsWith(`/${actual}`)),
   );
