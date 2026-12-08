@@ -58,9 +58,9 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
 
-        # Tope del resto de la API: documentos y fotos de hasta 25 MB (akine.person.adjuntos.max-bytes).
+        # Tope del backend para el resto de la API: spring.servlet.multipart.max-request-size = 16MB.
         # La biblioteca (PDF de hasta 101 MB) tiene su propio location, mas abajo.
-        client_max_body_size 26m;
+        client_max_body_size 16m;
         proxy_read_timeout 60s;
     }
 

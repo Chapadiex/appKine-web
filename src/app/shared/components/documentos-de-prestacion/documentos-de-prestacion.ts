@@ -39,20 +39,14 @@ const TIPOS: readonly {
 ];
 
 /** Lo único que se abre en una pestaña: el resto se guarda como archivo, sin interpretarlo. */
-const SE_ABREN: ReadonlySet<string> = new Set([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/gif',
-  'image/webp',
-]);
+const SE_ABREN: ReadonlySet<string> = new Set(['application/pdf', 'image/png', 'image/jpeg']);
 
 /** Cuánto vive la dirección del archivo abierto en otra pestaña antes de liberarse. */
 const VIDA_DE_LA_VISTA_MS = 60_000;
 
 const MENSAJE_TIPO =
-  'Ese archivo no se puede adjuntar: los programas ejecutables no se aceptan. Subí el ' +
-  'documento o una foto.';
+  'Ese archivo no se puede adjuntar: solo se aceptan PDF, PNG y JPEG. Sacale una foto o ' +
+  'escanealo en uno de esos formatos.';
 const MENSAJE_TAMANO =
   'Ese archivo pesa más de lo que se admite. Sacale una foto con menos resolución o escanealo ' +
   'más liviano.';
@@ -217,8 +211,8 @@ export class DocumentosDePrestacion {
   }
 
   /**
-   * Abre el documento en otra pestaña. Solo PDF e imágenes que el navegador muestra: lo demás
-   * (Word, Excel, fotos HEIC) se guarda como archivo.
+   * Abre el documento en otra pestaña. Solo PDF e imágenes, y con el tipo de la lista blanca: lo
+   * demás se guarda como archivo.
    */
   protected abrir(documento: DocumentoDePrestacion): void {
     const documentoId = documento.id;

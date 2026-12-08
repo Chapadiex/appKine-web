@@ -192,7 +192,7 @@ describe('traducirErrorPersona', () => {
   // -------------------------------------------------------------------------------------
 
   it('los dos motivos de rechazo de un archivo dan mensajes distintos', () => {
-    // Con un mensaje unico, quien subio un escaneo de 40 MB lee "es un programa ejecutable",
+    // Con un mensaje unico, quien subio un escaneo de 40 MB lee "solo se aceptan PDF, PNG y JPEG",
     // vuelve a exportar el mismo archivo a otro formato y falla de nuevo por el mismo motivo.
     const tamano = traducirErrorPersona(
       problema('archivo-no-aceptado', 400, { motivo: 'DEMASIADO_GRANDE' }),
@@ -204,7 +204,7 @@ describe('traducirErrorPersona', () => {
     const tipo = traducirErrorPersona(
       problema('archivo-no-aceptado', 400, { motivo: 'TIPO_NO_PERMITIDO' }),
     );
-    expect(tipo.mensaje).toContain('ejecutable');
+    expect(tipo.mensaje).toContain('PDF, PNG y JPEG');
   });
 
   it('un motivo de archivo desconocido cae en el mensaje de tipo y no inventa una rama', () => {
@@ -214,7 +214,7 @@ describe('traducirErrorPersona', () => {
       problema('archivo-no-aceptado', 400, { motivo: 'MOTIVO_QUE_NO_EXISTE' }),
     );
     expect(traducido.motivoDelArchivo).toBeNull();
-    expect(traducido.mensaje).toContain('ejecutable');
+    expect(traducido.mensaje).toContain('PDF, PNG y JPEG');
   });
 
   it('el adjunto sin contenido no es un 404 disfrazado, y el mensaje NO manda a resubirlo', () => {
