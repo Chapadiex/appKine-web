@@ -58,3 +58,15 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Lista única de órdenes y autorizaciones: las dos altas a la derecha del título. */
+.papeles__altas {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.papeles__veredicto {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

@@ -65,6 +65,10 @@ import {
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
+import {
+  FiltroRapido,
+  FiltrosRapidos,
+} from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
@@ -156,6 +160,29 @@ interface PanelAbierto {
 /** El mismo tope que el backend para cualquier adjunto. */
 const TOPE_DEL_ARCHIVO = 25 * 1024 * 1024;
 
+/** Una fila de la lista única: una orden o una autorización, con lo propio de cada una. */
+type Papel =
+  | { readonly tipo: 'orden'; readonly clave: string; readonly orden: OrdenResponse }
+  | {
+      readonly tipo: 'autorizacion';
+      readonly clave: string;
+      readonly autorizacion: AutorizacionResponse;
+    };
+
+function tipoDePapel(papel: Papel): string {
+  return papel.tipo === 'orden' ? 'Orden' : 'Autorización';
+}
+
+function numeroDePapel(papel: Papel): string | null {
+  return (papel.tipo === 'orden' ? papel.orden.numero : papel.autorizacion.numero) || null;
+}
+
+function estadoDePapel(papel: Papel): string {
+  return papel.tipo === 'orden'
+    ? situacionDeOrden(papel.orden)
+    : estadoDeAutorizacion(papel.autorizacion);
+}
+
 @Component({
   selector: 'app-ordenes-y-autorizaciones-page',
   imports: [
@@ -168,6 +195,7 @@ const TOPE_DEL_ARCHIVO = 25 * 1024 * 1024;
     Icono,
     Paginacion,
     PieDeTabla,
+    FiltrosRapidos,
     ReactiveFormsModule,
     RouterLink,
     ConfirmacionConMotivo,
@@ -235,44 +263,73 @@ export class OrdenesYAutorizacionesPage {
   protected readonly autorizaciones = signal<readonly AutorizacionResponse[]>([]);
 
   /**
-   * Busqueda de cada listado (patron de listados de UX-14). Las listas llegan completas, asi que
-   * se filtran en la pantalla: por quien la firmo o el numero, y por numero o estado.
+   * Órdenes y autorizaciones en una sola lista de papeles (08/12/2026). Cada fila lleva su tipo y
+   * las columnas comunes se leen distinto según cuál sea: el emisor es el médico o el convenio, y
+   * las sesiones son las indicadas o el saldo. Las acciones siguen siendo las de cada tipo.
    */
-  protected readonly busquedaDeOrdenes = signal('');
-  protected readonly busquedaDeAutorizaciones = signal('');
+  protected readonly busquedaDePapeles = signal('');
+  protected readonly filtroDeTipo = signal<string>('todos');
 
-  protected readonly ordenesBuscadas = computed(() =>
-    filtrarPorTexto(this.ordenes(), this.busquedaDeOrdenes(), (orden) => [
-      emisorEnPalabras(orden),
-      orden.numero,
-    ]),
-  );
-  protected readonly autorizacionesBuscadas = computed(() =>
-    filtrarPorTexto(this.autorizaciones(), this.busquedaDeAutorizaciones(), (autorizacion) => [
-      autorizacion.numero,
-      estadoDeAutorizacion(autorizacion),
-    ]),
-  );
+  protected readonly papeles = computed<readonly Papel[]>(() => [
+    ...this.ordenes().map((orden): Papel => ({ tipo: 'orden', clave: 'o' + orden.id, orden })),
+    ...this.autorizaciones().map((autorizacion): Papel => ({
+      tipo: 'autorizacion',
+      clave: 'a' + autorizacion.id,
+      autorizacion,
+    })),
+  ]);
 
-  /** Orden y paginado de las listas completas (plan §3.4): el backend devuelve arrays. */
-  protected readonly tablaOrdenes = tablaLocal(this.ordenesBuscadas, {
+  protected readonly opcionesDeTipo = computed<readonly FiltroRapido[]>(() => [
+    { valor: 'todos', etiqueta: 'Todos', cantidad: this.papeles().length },
+    { valor: 'orden', etiqueta: 'Órdenes', cantidad: this.ordenes().length },
+    { valor: 'autorizacion', etiqueta: 'Autorizaciones', cantidad: this.autorizaciones().length },
+  ]);
+
+  protected readonly papelesBuscados = computed(() => {
+    const tipo = this.filtroDeTipo();
+    const delTipo = this.papeles().filter((papel) => tipo === 'todos' || papel.tipo === tipo);
+    return filtrarPorTexto(delTipo, this.busquedaDePapeles(), (papel) => [
+      tipoDePapel(papel),
+      numeroDePapel(papel),
+      this.emisorDePapel(papel),
+      estadoDePapel(papel),
+    ]);
+  });
+
+  /** Orden y paginado de la lista completa (plan §3.4): el backend devuelve arrays. */
+  protected readonly tablaPapeles = tablaLocal(this.papelesBuscados, {
     columnas: {
-      emisor: (orden) => emisorEnPalabras(orden),
-      numero: (orden) => orden.numero ?? null,
-      emitida: (orden) => orden.fechaEmision ?? null,
-      vigencia: (orden) => orden.vigenciaDesde ?? null,
-      situacion: (orden) => situacionDeOrden(orden),
+      tipo: (papel) => tipoDePapel(papel),
+      numero: (papel) => numeroDePapel(papel),
+      emisor: (papel) => this.emisorDePapel(papel),
+      vigencia: (papel) =>
+        (papel.tipo === 'orden' ? papel.orden.vigenciaDesde : papel.autorizacion.vigenciaDesde) ??
+        null,
+      estado: (papel) => estadoDePapel(papel),
     },
   });
 
-  protected readonly tablaAutorizaciones = tablaLocal(this.autorizacionesBuscadas, {
-    columnas: {
-      numero: (autorizacion) => autorizacion.numero ?? null,
-      estado: (autorizacion) => estadoDeAutorizacion(autorizacion),
-      vigencia: (autorizacion) => autorizacion.vigenciaDesde ?? null,
-      saldo: (autorizacion) => autorizacion.saldo ?? null,
-    },
-  });
+  protected readonly tipoDePapel = tipoDePapel;
+  protected readonly numeroDePapel = numeroDePapel;
+
+  /**
+   * Quién la emite: el médico que firmó la orden, o el financiador y plan de la cobertura contra la
+   * que se autorizó. El convenio queda de respaldo para una cobertura que ya no está en la lista.
+   */
+  protected emisorDePapel(papel: Papel): string {
+    if (papel.tipo === 'orden') {
+      return emisorEnPalabras(papel.orden);
+    }
+    const { coberturaId, convenioNombre } = papel.autorizacion;
+    const cobertura = this.coberturas().find((c) => c.id === coberturaId);
+    return cobertura ? coberturaEnUnaLinea(cobertura) : (convenioNombre ?? 'Financiador');
+  }
+
+  protected limpiarBusquedaDePapeles(): void {
+    this.busquedaDePapeles.set('');
+    this.filtroDeTipo.set('todos');
+  }
+
   protected readonly coberturas = signal<readonly CoberturaResponse[]>([]);
   protected readonly practicas = signal<readonly CatalogoConceptoResponse[]>([]);
 
@@ -1126,8 +1183,7 @@ export class OrdenesYAutorizacionesPage {
     this.persona.set(null);
     this.ordenes.set([]);
     this.autorizaciones.set([]);
-    this.busquedaDeOrdenes.set('');
-    this.busquedaDeAutorizaciones.set('');
+    this.limpiarBusquedaDePapeles();
     this.coberturas.set([]);
     this.practicas.set([]);
     this.practicasSinPermiso.set(false);

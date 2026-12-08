@@ -187,7 +187,7 @@ describe('OrdenesYAutorizacionesPage', () => {
 
     const filas = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll(
-        '[aria-label="Listado de autorizaciones"] tbody tr',
+        '[aria-label="Listado de órdenes y autorizaciones"] tbody tr',
       ),
     ).map((fila) => fila.textContent ?? '');
     expect(filas).toHaveLength(2);
@@ -195,44 +195,47 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(filas[1]).toContain('2 consumos a revisar');
   });
 
-  it('cada listado sigue el patrón de UX-14: búsqueda, resultados, pie y vacío', async () => {
+  it('órdenes y autorizaciones van en una sola lista, con búsqueda, tipo, pie y vacío', async () => {
     const fixture = await montar({
       ordenes: [ORDEN],
       autorizaciones: [PENDIENTE, { ...PENDIENTE, id: 99, numero: 'AUT-99' }],
     });
     const raiz = fixture.nativeElement as HTMLElement;
-    const autorizaciones = raiz.querySelector('section[aria-labelledby="titulo-autorizaciones"]');
+    const lista = raiz.querySelector('section[aria-labelledby="titulo-papeles"]')!;
+    const resultados = () => lista.querySelector('.filtros-barra__resultados')?.textContent?.trim();
+    const filas = () => lista.querySelectorAll('tbody tr');
 
-    expect(autorizaciones?.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
-      '2 autorizaciones',
-    );
-    expect(autorizaciones?.querySelector('app-paginacion')?.textContent).toContain(
-      'Mostrando 1–2 de 2',
-    );
-    expect(raiz.querySelector('caption')).toBeNull();
-    // Cada alta va en la cabecera de su tarjeta (05/12/2026).
-    expect(autorizaciones?.textContent).toContain('Registrar una autorización');
-    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).not.toContain(
-      'Registrar una autorización',
-    );
+    expect(resultados()).toBe('3 papeles');
+    expect(filas()[0]?.textContent).toContain('Orden');
+    expect(lista.querySelector('app-paginacion')?.textContent).toContain('Mostrando 1–3 de 3');
+    // Las dos altas van en la cabecera de la tarjeta.
+    expect(lista.textContent).toContain('Registrar una orden');
+    expect(lista.textContent).toContain('Registrar una autorización');
 
-    const busqueda = raiz.querySelector('#autorizaciones-busqueda') as HTMLInputElement;
+    const tipo = (etiqueta: string) =>
+      Array.from(lista.querySelectorAll<HTMLButtonElement>('.filtros-rapidos__opcion'))
+        .find((b) => b.textContent?.includes(etiqueta))!
+        .click();
+    tipo('Autorizaciones');
+    fixture.detectChanges();
+    expect(filas()).toHaveLength(2);
+    expect(lista.textContent).not.toContain(ORDEN.profesionalEmisor);
+
+    const busqueda = raiz.querySelector('#papeles-busqueda') as HTMLInputElement;
     busqueda.value = 'aut-99';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(autorizaciones?.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(autorizaciones?.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
-      '1 autorización',
-    );
+    expect(resultados()).toBe('1 papel');
 
     busqueda.value = 'no existe';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    const vacio = autorizaciones?.querySelector('app-estado-vacio');
-    expect(vacio?.textContent).toContain('No encontramos autorizaciones');
+    const vacio = lista.querySelector('app-estado-vacio');
+    expect(vacio?.textContent).toContain('No encontramos papeles');
+    // Limpiar vuelve a "Todos" y sin texto.
     (vacio?.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(autorizaciones?.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(filas()).toHaveLength(3);
   });
 
   // -------------------------------------------------------------------------------------
@@ -755,7 +758,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     const fixture = await montar({ autorizaciones: [PENDIENTE] });
     const base = `/api/v1/autorizaciones/${PENDIENTE.id}`;
 
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     httpMock.expectOne(esListado(`${base}/saldo`)).flush({ cantidadAutorizada: 20, saldo: 19 });
     httpMock
       .expectOne(esListado(`${base}/movimientos`))
@@ -808,7 +811,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
 
     const botones = Array.from(raiz.querySelectorAll('button.tabla__orden')) as HTMLButtonElement[];
-    expect(botones).toHaveLength(9);
+    expect(botones).toHaveLength(5);
     for (const boton of botones) {
       boton.click();
       fixture.detectChanges();
@@ -817,9 +820,9 @@ describe('OrdenesYAutorizacionesPage', () => {
     }
 
     // La orden sin numero se lista con un guion, no con un hueco.
-    expect(raiz.querySelectorAll('[aria-label="Listado de autorizaciones"] tbody tr')).toHaveLength(
-      2,
-    );
+    expect(
+      raiz.querySelectorAll('[aria-label="Listado de órdenes y autorizaciones"] tbody tr'),
+    ).toHaveLength(4);
     expect(texto(fixture)).toContain('—');
     expect(raiz.querySelector('th[aria-sort="descending"]')).not.toBeNull();
   });
@@ -1293,7 +1296,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     tardio.flush({ content: [] });
     apretar(fixture, 'Historial');
     const tardioConError = httpMock.expectOne(esHistorial(PENDIENTE.id));
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     tardioConError.flush(
       { type: 'https://akine.app/problems/not-found', status: 404 },
       { status: 404, statusText: 'Not Found' },
@@ -1306,7 +1309,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(texto(fixture)).not.toContain('No pudimos leer el historial');
 
     // "Saldo y consumos" otra vez cierra el panel; paginar sin historial abierto no pide nada.
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     (fixture.componentInstance as unknown as Record<string, (p: number) => void>)[
       'paginaDeHistorial'
     ](1);

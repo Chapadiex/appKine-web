@@ -20,7 +20,7 @@ const IMPORTES = { total: 12000, financiador: 9600, coseguro: 2400 };
 
 function filaDeAutorizacion(page: Page, numero: string): Locator {
   return page
-    .getByRole('region', { name: 'Listado de autorizaciones' })
+    .getByRole('region', { name: 'Listado de órdenes y autorizaciones' })
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name: new RegExp(`^${numero}(\\s|$)`) }) });
 }
