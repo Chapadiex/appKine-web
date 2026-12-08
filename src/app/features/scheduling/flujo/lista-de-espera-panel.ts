@@ -22,12 +22,7 @@ import { TenantContextStore } from '../../../core/services/tenant-context.store'
 import { Alerta } from '../../../shared/components/alerta/alerta';
 import { PanelLateral } from '../../../shared/components/panel-lateral/panel-lateral';
 import { ErrorAgenda, traducirErrorAgenda } from '../models/agenda-errors';
-import {
-  fechaEnPalabras,
-  hoyEnZona,
-  minutosDeLaPrestacion,
-  sumarDias,
-} from '../models/etiquetas-de-agenda';
+import { fechaEnPalabras, hoyEnZona, sumarDias } from '../models/etiquetas-de-agenda';
 import { DIAS_ABREVIADOS, PRIORIDADES_DE_ESPERA } from '../models/etiquetas-de-turno';
 import { SchedulingApi } from '../services/scheduling-api';
 import { BuscadorDePaciente } from './buscador-de-paciente';
@@ -96,14 +91,9 @@ export class ListaDeEsperaPanel implements OnInit {
     () => this.ofertas().find((oferta) => oferta.id === this.ofertaId()) ?? null,
   );
 
-  /** La duracion de la prestacion, o la del profesional elegido si en esta tiene una propia. */
+  /** La duracion de la practica: desde el contrato 0.222.0 no hay duraciones por profesional. */
   protected minutosDe(oferta: OfertaResponse): number | undefined {
-    return minutosDeLaPrestacion(
-      oferta,
-      this.ofertaId(),
-      this.profesionales(),
-      this.profesionalId(),
-    );
+    return oferta.duracionMinutos;
   }
 
   protected readonly requiereProfesional = computed(
@@ -137,7 +127,7 @@ export class ListaDeEsperaPanel implements OnInit {
       return 'Falta elegir el paciente.';
     }
     if (this.ofertaId() === null) {
-      return 'Falta elegir la prestación.';
+      return 'Falta elegir la práctica.';
     }
     if (this.desde() === '' || this.hasta() === '') {
       return 'Faltan las fechas.';

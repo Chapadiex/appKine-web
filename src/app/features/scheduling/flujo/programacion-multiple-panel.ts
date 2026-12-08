@@ -33,12 +33,7 @@ import {
   traducirErrorAgenda,
 } from '../models/agenda-errors';
 import { SessionService } from '../../../core/services/session.service';
-import {
-  fechaEnPalabras,
-  horaEnZona,
-  hoyEnZona,
-  minutosDeLaPrestacion,
-} from '../models/etiquetas-de-agenda';
+import { fechaEnPalabras, horaEnZona, hoyEnZona } from '../models/etiquetas-de-agenda';
 import { diaEnZona } from '../models/semana';
 import { SchedulingApi } from '../services/scheduling-api';
 import { SeriesApi } from '../services/series-api';
@@ -130,14 +125,9 @@ export class ProgramacionMultiplePanel implements OnInit {
     () => this.ofertas().find((oferta) => oferta.id === this.ofertaId()) ?? null,
   );
 
-  /** La duracion de la prestacion, o la del profesional elegido si en esta tiene una propia. */
+  /** La duracion de la practica: desde el contrato 0.222.0 no hay duraciones por profesional. */
   protected minutosDe(oferta: OfertaResponse): number | undefined {
-    return minutosDeLaPrestacion(
-      oferta,
-      this.ofertaId(),
-      this.profesionales(),
-      this.profesionalId(),
-    );
+    return oferta.duracionMinutos;
   }
 
   protected readonly plan = computed(() => {
@@ -341,7 +331,7 @@ export class ProgramacionMultiplePanel implements OnInit {
       return null;
     }
     if (ofertaId === null) {
-      this.falta.set('Falta elegir la prestación.');
+      this.falta.set('Falta elegir la práctica.');
       return null;
     }
     if (this.profesionalId() === null && this.ofertaElegida()?.requiereProfesional !== false) {

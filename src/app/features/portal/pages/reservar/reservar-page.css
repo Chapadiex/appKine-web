@@ -1,4 +1,4 @@
-/* Reservar: servicio, día y horario. Selección con el color principal del centro. */
+/* Reservar: práctica, día y horario. Selección con el color principal del centro. */
 .opciones {
   display: grid;
   gap: var(--esp-2);
@@ -176,7 +176,7 @@
   }
 }
 
-/* --- Filtros del servicio: sede en pastillas y buscador ------------------------------------ */
+/* --- Filtros de la práctica: sede en pastillas y buscador ------------------------------------ */
 .chips {
   display: flex;
   flex-wrap: wrap;

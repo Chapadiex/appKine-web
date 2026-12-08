@@ -31,22 +31,17 @@ import { PERMISO_CONVENIO_MANAGE, PERMISO_CONVENIO_READ } from '../../core/model
  * las <b>acciones</b>, que van detras de `*akinePermiso`. Las dos cosas son UX; la autoridad
  * sigue siendo el backend.
  *
- * <h2>Por que las jerarquias cuelgan de su padre y no son rutas sueltas</h2>
- *
- * <p>`convenios/:convenioId/aranceles` sigue el
- * precedente de `ofertas/:ofertaId/habilitaciones`: un
- * arancel no existe sin su convenio —la vigencia del arancel tiene que estar contenida en la del
- * convenio—, asi que la URL tiene que poder compartirse con el padre puesto. Una pantalla de
- * "planes" suelta obligaria a elegir el financiador de nuevo en cada visita.
- *
  * <p><b>No hay `:orgId` ni `:consultorioId` en ninguna URL.</b> El tenant es el del contexto de
  * trabajo. Un id en la URL seria un segundo lugar desde donde elegir tenant, y el unico que el
  * token acota es el del contexto. Los ids que si estan —financiador, convenio— identifican una
  * fila dentro de ese tenant, que es otra cosa.
  *
- * <p>Las cinco piden <b>ancho amplio</b>: la grilla de aranceles tiene los tres importes, las dos
- * fechas de vigencia, el estado y las acciones, y a 46rem de ancho de lectura "Dar de baja" queda
- * detras del scroll horizontal, que para el usuario es lo mismo que no existir.
+ * <p>Todas piden <b>ancho amplio</b>: las grillas tienen importes, vigencias, estado y acciones, y
+ * a 46rem de ancho de lectura "Dar de baja" queda detras del scroll horizontal, que para el
+ * usuario es lo mismo que no existir.
+ *
+ * <p>Los aranceles por convenio dejaron de existir con el turno por práctica (contrato 0.222.0):
+ * el arancel es de la práctica y lo que paga la obra social, una regla de cobertura.
  */
 export const routes: Routes = [
   {
@@ -101,29 +96,8 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
-    path: 'convenios/:convenioId/aranceles',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
-    loadComponent: () =>
-      import('./pages/aranceles-del-convenio/aranceles-del-convenio-page').then(
-        (m) => m.ArancelesDelConvenioPage,
-      ),
-    title: 'AKINE - Aranceles del convenio',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
-  },
-  {
-    path: 'convenios/:convenioId/aranceles/importar',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CONVENIO_READ)],
-    loadComponent: () =>
-      import('./pages/importar-aranceles/importar-aranceles-page').then(
-        (m) => m.ImportarArancelesPage,
-      ),
-    title: 'AKINE - Importar aranceles',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
-  },
-  {
     // Entrar a `/contratacion` a secas cae en los financiadores (22/11/2026): desde que lo que
-    // paga la obra social se carga en el plan, no hay pantalla de convenios por sede. Los
-    // aranceles siguen colgando de `convenios/:convenioId`, que es el convenio del plan.
+    // paga la obra social se carga en el plan, no hay pantalla de convenios por sede.
     path: '',
     pathMatch: 'full',
     redirectTo: 'financiadores',

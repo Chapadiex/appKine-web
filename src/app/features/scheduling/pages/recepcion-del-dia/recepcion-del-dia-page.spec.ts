@@ -1327,6 +1327,132 @@ describe('RecepcionDelDiaPage', () => {
     TIMEOUT_AXE,
   );
 
+  describe('cambiar la práctica del turno (contrato 0.222.0)', () => {
+    const OFERTAS = `/api/v1/consultorios/${CONSULTORIO}/ofertas`;
+    const EVALUACION = 43;
+    const CON_PRACTICA = {
+      ...DEL_DIA[3],
+      personaId: 501,
+      practicaId: 2,
+      practicaNombre: 'Sesión de kinesiología',
+      prepago: {
+        estado: 'PENDIENTE',
+        concepto: 'PARTICULAR',
+        obligatorio: false,
+        importeSugerido: 15000,
+        moneda: 'ARS',
+      },
+    };
+    const PRACTICAS_DE_LA_SEDE = [
+      { id: OFERTA, nombreComercial: 'Sesión de kinesiología', duracionMinutos: 45, practicaId: 2 },
+      {
+        id: EVALUACION,
+        nombreComercial: 'Evaluación kinésica',
+        duracionMinutos: 60,
+        practicaId: 1,
+      },
+      { id: 50, nombreComercial: 'Yoga', modalidad: 'GRUPAL' },
+    ];
+
+    function abrirYElegir(fixture: ComponentFixture<RecepcionDelDiaPage>): HTMLElement {
+      clickearEnLaFila(fixture, 'Ibarra, Dario', 'Cambiar la práctica');
+      const lectura = httpMock.expectOne((p) => p.method === 'GET' && p.url === OFERTAS);
+      expect(lectura.request.params.get('estado')).toBe('ACTIVO');
+      lectura.flush(PRACTICAS_DE_LA_SEDE);
+      fixture.detectChanges();
+
+      const panel = (fixture.nativeElement as HTMLElement).querySelector(
+        'dialog.panel-lateral',
+      ) as HTMLElement;
+      const select = panel.querySelector('#cambio-de-practica-oferta') as HTMLSelectElement;
+      const opciones = Array.from(select.options).map((o) => o.textContent?.trim());
+      // Sólo las otras prácticas de la sede, con su duración; ni la actual ni las clases.
+      expect(opciones).toEqual(['Elegí la práctica nueva', 'Evaluación kinésica · 60 min']);
+      select.value = String(EVALUACION);
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      return panel;
+    }
+
+    function confirmar(panel: HTMLElement, fixture: ComponentFixture<RecepcionDelDiaPage>): void {
+      (
+        Array.from(panel.querySelectorAll('button')).find(
+          (b) => (b.textContent ?? '').trim() === 'Cambiar la práctica',
+        ) as HTMLButtonElement
+      ).click();
+      fixture.detectChanges();
+    }
+
+    it('recepcion_cambia_la_practica_y_refresca_la_cuenta', async () => {
+      const fixture = await montar({ turnos: [CON_PRACTICA, DEL_DIA[2]] });
+      expect(fila(fixture, 'Ibarra, Dario').textContent).toContain('Sesión de kinesiología');
+      expect(fila(fixture, 'Ibarra, Dario').textContent).toMatch(/15\.000/);
+      // Un turno cancelado ya no cambia de práctica.
+      expect(botonDeLaFila(fixture, 'Vega, Carla', 'Cambiar la práctica')).toBeNull();
+
+      const panel = abrirYElegir(fixture);
+      confirmar(panel, fixture);
+
+      const cambio = httpMock.expectOne(`${TURNOS}/304/practica`);
+      expect(cambio.request.method).toBe('PUT');
+      expect(cambio.request.body).toEqual({ ofertaId: EVALUACION, expectedVersion: 4 });
+      cambio.flush({
+        id: 304,
+        ofertaId: EVALUACION,
+        practicaId: 1,
+        practicaNombre: 'Evaluación kinésica',
+        version: 5,
+      });
+      fixture.detectChanges();
+
+      // La fila y su cuenta salen del servidor: se relee el día y el importe cambia.
+      httpMock.expectOne(esDelDia()).flush({
+        fecha: FECHA,
+        timezone: ZONA,
+        turnos: [
+          {
+            ...CON_PRACTICA,
+            ofertaId: EVALUACION,
+            practicaId: 1,
+            practicaNombre: 'Evaluación kinésica',
+            version: 5,
+            prepago: { ...CON_PRACTICA.prepago, importeSugerido: 20000 },
+          },
+          DEL_DIA[2],
+        ],
+      });
+      await asentar(fixture);
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('dialog.panel-lateral'),
+      ).toBeNull();
+      const actualizada = fila(fixture, 'Ibarra, Dario').textContent ?? '';
+      expect(actualizada).toContain('Evaluación kinésica');
+      expect(actualizada).toMatch(/20\.000/);
+      expect(avisos().some((a) => a.titulo === 'Cambiamos la práctica del turno')).toBe(true);
+    });
+
+    it('con la atención cerrada dice que se corrige anulando la deuda', async () => {
+      const fixture = await montar({ turnos: [CON_PRACTICA] });
+
+      const panel = abrirYElegir(fixture);
+      confirmar(panel, fixture);
+      httpMock.expectOne(`${TURNOS}/304/practica`).flush(
+        {
+          type: 'https://akine.app/problems/turno-con-atencion-cerrada',
+          title: 'Atención cerrada',
+          status: 409,
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      fixture.detectChanges();
+
+      expect(panel.textContent).toContain(
+        'La atención ya se cerró: anulá la deuda para corregirla.',
+      );
+    });
+  });
+
   // -------------------------------------------------------------------------------------
   // Apoyo
   // -------------------------------------------------------------------------------------

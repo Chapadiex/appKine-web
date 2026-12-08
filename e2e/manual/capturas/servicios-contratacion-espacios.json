@@ -70,33 +70,6 @@
     ]
   },
   {
-    "ficha": "actividades-de-la-sede",
-    "nombre": "practicas",
-    "ruta": "/servicios/ofertas/:ofertaId/practicas",
-    "preparacion": "Usar una actividad sembrada que ya tenga al menos una práctica declarada.",
-    "pasos": [
-      {
-        "accion": "esperar",
-        "selector": "section[aria-labelledby=declaradas-titulo] legend"
-      }
-    ],
-    "recorte": "main",
-    "marcas": [
-      {
-        "selector": "#buscar-practica",
-        "numero": 2
-      },
-      {
-        "selector": "section[aria-labelledby=declaradas-titulo] legend",
-        "numero": 3
-      },
-      {
-        "selector": "section[aria-labelledby=declaradas-titulo] .acciones button.boton",
-        "numero": 4
-      }
-    ]
-  },
-  {
     "ficha": "catalogo-clinico",
     "nombre": "nueva-practica",
     "ruta": "/catalogo/practicas",

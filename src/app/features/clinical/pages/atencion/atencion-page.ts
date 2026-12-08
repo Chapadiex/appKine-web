@@ -24,7 +24,8 @@ import { Segmentado } from '../../../../shared/components/segmentado/segmentado'
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
 
 import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
-import { ClinicalApi } from '../../services/clinical-api';
+import { ClinicalApi, CuentaDeLaAtencion } from '../../services/clinical-api';
+import { ResumenDeCierre } from '../../components/resumen-de-cierre/resumen-de-cierre';
 import { MedicionesDeSesion } from '../../components/mediciones-de-sesion/mediciones-de-sesion';
 import { TratamientosDeSesion } from '../../components/tratamientos-de-sesion/tratamientos-de-sesion';
 import { CasoAdministrativoResponse } from '../../../../api/generated/model/caso-administrativo-response';
@@ -208,6 +209,7 @@ const ESPERA_AUTOSAVE = 1_500;
     ReactiveFormsModule,
     MedicionesDeSesion,
     TratamientosDeSesion,
+    ResumenDeCierre,
     ConfirmacionConMotivo,
     PanelLateral,
     Dictado,
@@ -424,6 +426,10 @@ export class AtencionPage {
 
   /** El panel lateral con lo opcional del cierre (sólo con el paciente presente). */
   protected readonly cierreAbierto = signal(false);
+  /** "Se hizo" y "Se cobra" del panel de cierre: se leen al abrirlo, para que estén al día. */
+  protected readonly tecnicasDelCierre = signal<readonly string[]>([]);
+  protected readonly cuentaDelCierre = signal<CuentaDeLaAtencion | null>(null);
+  protected readonly leyendoCuenta = signal(false);
   protected readonly indicaciones = signal('');
   protected readonly respuestaTratamiento = signal('');
   protected readonly tolerancia = signal<CerrarSesionToleranciaEnum | null>(null);
@@ -1328,6 +1334,33 @@ export class AtencionPage {
     }
     this.avisoCierre.set(null);
     this.cierreAbierto.set(true);
+    this.leerResumenDeCierre();
+  }
+
+  /** Lo que se hizo (técnicas registradas) y lo que se cobra (la práctica del turno). */
+  private leerResumenDeCierre(): void {
+    const consultorioId = this.tenantContext.consultorioId();
+    const sesion = this.sesion();
+    if (consultorioId === null || sesion?.id === undefined) {
+      return;
+    }
+    this.api.tratamientosDe(consultorioId, sesion.id).subscribe({
+      next: (tratamientos) =>
+        this.tecnicasDelCierre.set(
+          tratamientos
+            .filter((t) => t.vigente !== false)
+            .map((t) => t.practicaNombre ?? '')
+            .filter((nombre) => nombre !== ''),
+        ),
+      error: () => this.tecnicasDelCierre.set([]),
+    });
+    this.leyendoCuenta.set(true);
+    this.api
+      .cuentaDeLaAtencion(consultorioId, sesion.turnoId, sesion.ofertaId)
+      .subscribe((cuenta) => {
+        this.cuentaDelCierre.set(cuenta);
+        this.leyendoCuenta.set(false);
+      });
   }
 
   /**

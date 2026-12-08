@@ -575,6 +575,7 @@ describe('CatalogosPage', () => {
     );
     const cuerpo = alta.request.body as Record<string, unknown>;
     expect(cuerpo['especialidadId']).toBe(1);
+    expect(cuerpo['tipoPractica']).toBe('PRACTICA');
     expect(cuerpo['descripcion']).toBe('Post quirurgico');
     expect(cuerpo['validFrom']).toBeTypeOf('string');
     expect(cuerpo['validUntil']).toBeTypeOf('string');

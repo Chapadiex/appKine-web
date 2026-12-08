@@ -43,6 +43,14 @@ export interface SerieDeTurnos {
     ofertaId?: number;
     personaId?: number;
     /**
+     * Practica de la sede que la serie reserva. Ausente si la oferta es grupal.
+     */
+    practicaId?: number;
+    /**
+     * Nombre de la practica, del catalogo
+     */
+    practicaNombre?: string;
+    /**
      * Ausente si la oferta no requiere profesional
      */
     profesionalId?: number;

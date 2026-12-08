@@ -82,21 +82,6 @@ export function rutaConvenios(consultorioId: number): string {
   return `/api/v1/consultorios/${consultorioId}/convenios`;
 }
 
-/** Aranceles de un convenio (M16). Cuelgan del convenio porque su vigencia esta contenida en la de el. */
-export function rutaAranceles(consultorioId: number, convenioId: number): string {
-  return `${rutaConvenios(consultorioId)}/${convenioId}/aranceles`;
-}
-
-/**
- * Resolucion del arancel efectivo (M16).
- *
- * <p><b>No cuelga del convenio</b>, y por eso no se escribe siguiendo el patron de arriba: cual
- * convenio resuelve es justamente lo que la operacion averigua. Cuelga de la sede.
- */
-export function rutaArancelEfectivo(consultorioId: number): string {
-  return `/api/v1/consultorios/${consultorioId}/aranceles/efectivo`;
-}
-
 export function rutaCalendarioSede(consultorioId: number): string {
   return `/api/v1/consultorios/${consultorioId}/calendario`;
 }

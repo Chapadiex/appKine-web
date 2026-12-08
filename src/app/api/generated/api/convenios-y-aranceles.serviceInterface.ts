@@ -11,16 +11,10 @@ import { HttpHeaders }                                       from '@angular/comm
 
 import { Observable }                                        from 'rxjs';
 
-import { ArancelEfectivoResponse } from '../model/models';
-import { ArancelResponse } from '../model/models';
 import { ConvenioResponse } from '../model/models';
-import { CreateArancelRequest } from '../model/models';
 import { CreateConvenioRequest } from '../model/models';
 import { DeactivateContractingRequest } from '../model/models';
-import { ImportacionArancelesResponse } from '../model/models';
-import { ImportarArancelesRequest } from '../model/models';
 import { ProblemDetail } from '../model/models';
-import { UpdateArancelRequest } from '../model/models';
 import { UpdateConvenioRequest } from '../model/models';
 
 
@@ -32,22 +26,9 @@ export interface AsegurarConvenioDelPlanRequestParams {
     planId: number;
 }
 
-export interface CreateArancelRequestParams {
-    consultorioId: number;
-    convenioId: number;
-    createArancelRequest: CreateArancelRequest;
-}
-
 export interface CreateConvenioRequestParams {
     consultorioId: number;
     createConvenioRequest: CreateConvenioRequest;
-}
-
-export interface DeactivateArancelRequestParams {
-    consultorioId: number;
-    convenioId: number;
-    arancelId: number;
-    deactivateContractingRequest: DeactivateContractingRequest;
 }
 
 export interface DeactivateConvenioRequestParams {
@@ -67,39 +48,10 @@ export interface GetConvenioDelPlanRequestParams {
     planId: number;
 }
 
-export interface ImportArancelesDeConvenioRequestParams {
-    consultorioId: number;
-    convenioId: number;
-    importarArancelesRequest: ImportarArancelesRequest;
-}
-
-export interface ListArancelesRequestParams {
-    consultorioId: number;
-    convenioId: number;
-    estado?: 'ACTIVO' | 'INACTIVO' | 'TODOS';
-    fecha?: string;
-}
-
 export interface ListConveniosRequestParams {
     consultorioId: number;
     estado?: 'ACTIVO' | 'INACTIVO' | 'TODOS';
     fecha?: string;
-}
-
-export interface ResolveArancelEfectivoRequestParams {
-    consultorioId: number;
-    financiadorId: number;
-    planId: number;
-    practicaId: number;
-    fecha?: string;
-    ofertaId?: number;
-}
-
-export interface UpdateArancelRequestParams {
-    consultorioId: number;
-    convenioId: number;
-    arancelId: number;
-    updateArancelRequest: UpdateArancelRequest;
 }
 
 export interface UpdateConvenioRequestParams {
@@ -122,28 +74,12 @@ export interface ConveniosYArancelesServiceInterface {
     asegurarConvenioDelPlan(requestParameters: AsegurarConvenioDelPlanRequestParams, extraHttpRequestParams?: any): Observable<ConvenioResponse>;
 
     /**
-     * Definir el arancel de una practica bajo un convenio
-     * Exige convenio:manage sobre la sede de la ruta.  DOS ARANCELES DE LA MISMA PRACTICA EN EL MISMO CONVENIO NO PUEDEN SOLAPARSE: 409 arancel-solapado, con el id y el periodo del que choca en el cuerpo del problema. Dos aranceles de la misma practica SI conviven —el de 2026 y el de 2027— y esa convivencia es el caso normal.  LOS TRES IMPORTES TIENEN QUE CUADRAR: importeFinanciador + coseguro &#x3D; importeTotal, exactamente. No hay porcentaje de cobertura a proposito: un porcentaje obliga a redondear, y el redondeo de un arancel es la diferencia de un centavo que aparece seis meses despues en una presentacion rechazada.  La moneda NO viaja en el cuerpo: la hereda del convenio.  La vigencia del arancel tiene que estar CONTENIDA en la del convenio. Fuera de ella nunca podria resolver, porque la resolucion exige primero un convenio aplicable.  La practica puede ser global de plataforma o propia de la organizacion; una de otro tenant responde 404.  ARANCEL POR OFERTA (RF-M16-008): con ofertaId, el arancel es el de esa practica cuando se presta dentro de esa oferta, y al resolver con esa oferta manda sobre el general. El general y el de cada oferta conviven en el mismo periodo; dos de la misma oferta no. La oferta tiene que ser de esta sede (404), admitir obra social (409 oferta-sin-obra-social) y declarar la practica (409 practica-no-habilitada-en-oferta).
-     * @endpoint post /api/v1/consultorios/{consultorioId}/convenios/{convenioId}/aranceles
-* @param requestParameters
-     */
-    createArancel(requestParameters: CreateArancelRequestParams, extraHttpRequestParams?: any): Observable<ArancelResponse>;
-
-    /**
      * Dar de alta un convenio
      * Exige convenio:manage sobre LA SEDE DE LA RUTA.  DOS CONVENIOS DE LA MISMA SEDE CON EL MISMO FINANCIADOR Y EL MISMO PLAN NO PUEDEN SOLAPARSE EN EL TIEMPO (RN-M16-002): 409 convenio-solapado, con el id y el periodo del que choca en el cuerpo del problema. Si lo que se quiere es renovar, primero se cierra la vigencia del que esta.  El plan es obligatorio y tiene que ser del financiador declarado. Es lo que hace que la resolucion del arancel tenga como mucho una candidata para una fecha, sin necesidad de ninguna regla de prioridad.  Un financiador o un plan dados de baja no admiten convenios nuevos: 409.  vigenciaHasta es el ULTIMO dia INCLUSIVE y puede coincidir con vigenciaDesde. Null significa sin fin previsto.  El codigo es unico entre los convenios VIGENTES de esa sede y no se puede cambiar despues.
      * @endpoint post /api/v1/consultorios/{consultorioId}/convenios
 * @param requestParameters
      */
     createConvenio(requestParameters: CreateConvenioRequestParams, extraHttpRequestParams?: any): Observable<ConvenioResponse>;
-
-    /**
-     * Dar de baja un arancel
-     * Baja LOGICA con motivo obligatorio. Exige convenio:manage sobre la sede de la ruta.  Libera el PERIODO: el no-solapamiento solo mira los activos, asi que se puede volver a cargar un arancel de esa practica para las mismas fechas.  Lo ya liquidado con este arancel guarda su propio snapshot congelado y no se toca (RN-M16-003).  No hay reactivacion.
-     * @endpoint delete /api/v1/consultorios/{consultorioId}/convenios/{convenioId}/aranceles/{arancelId}
-* @param requestParameters
-     */
-    deactivateArancel(requestParameters: DeactivateArancelRequestParams, extraHttpRequestParams?: any): Observable<{}>;
 
     /**
      * Dar de baja un convenio
@@ -170,44 +106,12 @@ export interface ConveniosYArancelesServiceInterface {
     getConvenioDelPlan(requestParameters: GetConvenioDelPlanRequestParams, extraHttpRequestParams?: any): Observable<ConvenioResponse>;
 
     /**
-     * Previsualizar o confirmar una importacion masiva de aranceles
-     * RF-M16-007. Exige convenio:manage sobre la sede de la ruta, en los dos modos.  Cada fila se valida con LAS MISMAS reglas que el alta unitaria de un arancel: practica visible para el tenant (por practicaId o por codigoPractica), importes que cuadran, vigencia contenida en la del convenio, oferta de la sede que admite obra social y declara la practica, y que no se pise con un arancel vigente del mismo grupo (convenio, practica, oferta). Ademas, dos filas del mismo lote tampoco pueden pisarse entre si.  PREVIEW responde 200 con el desenlace de cada fila: ALTA, o RECHAZADA con el problemType que daria el alta unitaria. No escribe nada ni toma el lock: es una prediccion, no una reserva.  CONFIRMAR es TODO O NADA. Revalida el lote entero bajo el lock del convenio —lo que se cargo despues del preview cuenta— y, si todas las filas entran, las inserta y responde 200 con aplicada &#x3D; true y el arancelId de cada una. Si una sola no entra, 409 importacion-aranceles-rechazada con el desenlace de cada fila en la propiedad filas, y ninguna fila escrita.  Reintentar una confirmacion ya aplicada no duplica nada: sus filas chocan contra los aranceles que ella misma creo y responde 409.
-     * @endpoint post /api/v1/consultorios/{consultorioId}/convenios/{convenioId}/aranceles/importacion
-* @param requestParameters
-     */
-    importArancelesDeConvenio(requestParameters: ImportArancelesDeConvenioRequestParams, extraHttpRequestParams?: any): Observable<ImportacionArancelesResponse>;
-
-    /**
-     * Listar los aranceles de un convenio
-     * La grilla de vigencias. Devuelve los aranceles del convenio del mas nuevo al mas viejo.  estado filtra el CICLO DE VIDA y por defecto trae solo los ACTIVOS. NO filtra por vigencia: un arancel activo cuya ventana ya paso se devuelve con vigente &#x3D; false, y es justamente lo que hace falta para explicar por que una prestacion de marzo se cobro distinto que una de octubre.  fecha es el dia contra el que se calcula vigente. Si se omite, hoy.
-     * @endpoint get /api/v1/consultorios/{consultorioId}/convenios/{convenioId}/aranceles
-* @param requestParameters
-     */
-    listAranceles(requestParameters: ListArancelesRequestParams, extraHttpRequestParams?: any): Observable<Array<ArancelResponse>>;
-
-    /**
      * Listar los convenios de una sede
      * Devuelve los convenios de la sede, ordenados por nombre.  estado filtra el CICLO DE VIDA y por defecto trae solo los ACTIVOS. NO filtra por vigencia: un convenio activo con la vigencia vencida sigue siendo ACTIVO y se devuelve, con vigente &#x3D; false. Son dos cosas distintas y la grilla necesita las dos para explicar por que un convenio no resuelve.  fecha es el dia contra el que se calcula vigente. Si se omite, hoy.
      * @endpoint get /api/v1/consultorios/{consultorioId}/convenios
 * @param requestParameters
      */
     listConvenios(requestParameters: ListConveniosRequestParams, extraHttpRequestParams?: any): Observable<Array<ConvenioResponse>>;
-
-    /**
-     * Resolver el arancel efectivo de una practica para una fecha
-     * RF-M16-006 y RF-M16-010. Devuelve UN resultado, explicable y estable en el tiempo.  RESPONDE 200 AUNQUE NO HAYA ARANCEL, con resuelto &#x3D; false y el motivo. No encontrar convenio es el desenlace mas frecuente —la mayoria de los pacientes se atienden como particulares— y un 404 obligaria a la pantalla a tratar el caso normal como una excepcion. Los dos motivos son distintos y hacen falta los dos: SIN_CONVENIO_VIGENTE manda a cobrar como particular (RN-M16-005), SIN_ARANCEL_VIGENTE manda a cargar el precio de esa practica.  El resultado es unico porque no puede haber dos candidatas, no porque haya una regla de prioridad que las desempate: dos convenios del mismo alcance no se pueden solapar, y dos aranceles de la misma practica en el mismo convenio tampoco.  Cuando se resuelve, viaja tambien la DERIVACION: el convenio, su codigo y las dos vigencias que intervinieron. Sin eso, un numero inesperado no se puede explicar.  fecha es el dia de la PRESTACION, no el de hoy. Consultar una fecha pasada devuelve el arancel que regia entonces, que es lo que hace que una atencion retroactiva se cobre bien.
-     * @endpoint get /api/v1/consultorios/{consultorioId}/aranceles/efectivo
-* @param requestParameters
-     */
-    resolveArancelEfectivo(requestParameters: ResolveArancelEfectivoRequestParams, extraHttpRequestParams?: any): Observable<ArancelEfectivoResponse>;
-
-    /**
-     * Editar un arancel
-     * Exige convenio:manage sobre la sede de la ruta.  LA FORMA CORRECTA DE SUBIR UN PRECIO NO ES ESTA OPERACION: es cerrar la vigencia del arancel actual y crear otro. Editar el importe de una ventana ya transcurrida se admite —a veces hay que corregir una carga— y NO reescribe nada de lo ya liquidado, porque eso guardo su propio snapshot congelado (RN-M16-003).  Los importes se validan como TERNA aunque llegue uno solo: subir el total sin tocar las partes rompe la invariante de que sumen, y se rechaza con 400.  Mover la vigencia puede producir 409 arancel-solapado.  Ni la practica ni el convenio se pueden cambiar: no seria editar este arancel, seria inventar otro.
-     * @endpoint put /api/v1/consultorios/{consultorioId}/convenios/{convenioId}/aranceles/{arancelId}
-* @param requestParameters
-     */
-    updateArancel(requestParameters: UpdateArancelRequestParams, extraHttpRequestParams?: any): Observable<ArancelResponse>;
 
     /**
      * Editar un convenio, o cerrar su vigencia

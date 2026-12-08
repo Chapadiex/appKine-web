@@ -99,7 +99,7 @@ test.describe('Buscador de agenda contra el backend real', () => {
     ).toBeVisible();
     // El turno tomado tiene la misma franja (00:00 a 12:00) que los de d y d+3: el `toHaveCount(2)`
     // de arriba ya prueba que el dia lleno no agrega un boton.
-    await expect(page.getByText('La actividad no esta vigente este día.')).toBeVisible();
+    await expect(page.getByText('La práctica no está vigente este día.')).toBeVisible();
 
     await expect(page.getByText('Ningún día de este rango tiene turnos disponibles')).toHaveCount(
       0,
@@ -118,7 +118,7 @@ test.describe('Buscador de agenda contra el backend real', () => {
     const oferta = await crearOferta(api, centro);
     const desde = fechaLocal(centro.timezone);
     await navegar(page, '/agenda/disponibilidad');
-    await page.getByLabel('Prestación', { exact: true }).selectOption({ label: oferta.nombre });
+    await page.getByLabel('Práctica', { exact: true }).selectOption({ label: oferta.nombre });
     await expect(page.getByRole('heading', { name: oferta.nombre, level: 2 })).toBeVisible();
 
     const rechazo = respuestaDe(page, 'GET', /\/ofertas\/\d+\/agenda$/);

@@ -182,10 +182,10 @@ export function textoDePrepago(
       const sugerido = importeDePrepago(prepago.importeSugerido, prepago.moneda);
       const conSugerido = sugerido === '' ? '' : ` (sugerido ${sugerido})`;
       return contexto.antesDelCheckin
-        ? `Prepago pendiente si se atiende como particular${conSugerido}: esta prestación exige ` +
+        ? `Prepago pendiente si se atiende como particular${conSugerido}: esta práctica exige ` +
             'un anticipo y no se registro. Si la cobertura la cubre, se resuelve al validar la ' +
             'llegada. Es un aviso, no impide atender.'
-        : `Prepago pendiente${conSugerido}: esta prestación exige un anticipo y no se registro. ` +
+        : `Prepago pendiente${conSugerido}: esta práctica exige un anticipo y no se registro. ` +
             'Es un aviso, no impide atender.';
     }
     case PrepagoDeRecepcionEstadoEnum.REGISTRADO: {

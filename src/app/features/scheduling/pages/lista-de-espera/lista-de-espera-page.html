@@ -1,7 +1,7 @@
 <app-cabecera-de-pagina titulo="Lista de espera">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
-      Quienes esperan lugar para una prestación en esta sede: primero los más urgentes y, a igual
+      Quienes esperan lugar para una práctica en esta sede: primero los más urgentes y, a igual
       prioridad, los que hace más tiempo esperan. Estar en la lista no ocupa la agenda.
     </p>
     <p>
@@ -64,7 +64,7 @@
               </th>
               <th scope="col">Teléfono</th>
               <th scope="col" appOrdenable [tabla]="tablaDeCoincidencias" columna="prestacion">
-                Prestación
+                Práctica
               </th>
               <th scope="col" class="tabla__col--secundaria">Profesional preferido</th>
               <th scope="col">Qué le sirve</th>
@@ -102,7 +102,7 @@
   [unidad]="['paciente', 'pacientes']"
 >
   <div class="campo" filtro-principal>
-    <label for="espera-filtro-oferta">Prestación</label>
+    <label for="espera-filtro-oferta">Práctica</label>
     <select
       id="espera-filtro-oferta"
       [value]="ofertaId() ?? ''"
@@ -178,7 +178,7 @@
           <tr>
             <th scope="col">Paciente</th>
             <th scope="col">Teléfono</th>
-            <th scope="col">Prestación</th>
+            <th scope="col">Práctica</th>
             <th scope="col" class="tabla__col--secundaria">Profesional preferido</th>
             <th scope="col">Qué le sirve</th>
             <th scope="col">Prioridad</th>

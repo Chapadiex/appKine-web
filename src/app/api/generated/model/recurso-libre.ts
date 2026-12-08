@@ -13,10 +13,6 @@
  * Un profesional o un box, con su nombre.
  */
 export interface RecursoLibre { 
-    /**
-     * Lo que tarda ese profesional en la prestacion, si no es lo que dura la prestacion. Ausente en un box, en quien usa la de la prestacion y al listar profesionales sin indicar prestacion.
-     */
-    duracionPropiaMinutos?: number;
     id?: number;
     nombre?: string;
 }

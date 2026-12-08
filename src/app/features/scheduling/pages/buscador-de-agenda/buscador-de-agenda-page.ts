@@ -7,7 +7,7 @@ import { DiaDeAgenda } from '../../../../api/generated/model/dia-de-agenda';
 import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
 import { PERMISO_TURNO_MANAGE, PERMISO_TURNO_READ } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
-import { ProfesionalHabilitado } from '../../../../api/generated/model/profesional-habilitado';
+import { RecursoLibre } from '../../../../api/generated/model/recurso-libre';
 import { SlotDisponible } from '../../../../api/generated/model/slot-disponible';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { SchedulingApi } from '../../services/scheduling-api';
@@ -146,7 +146,7 @@ export class BuscadorDeAgendaPage {
   protected readonly textoSinSlots = textoSinSlots;
 
   protected readonly ofertas = signal<readonly OfertaResponse[]>([]);
-  protected readonly profesionales = signal<readonly ProfesionalHabilitado[]>([]);
+  protected readonly profesionales = signal<readonly RecursoLibre[]>([]);
 
   protected readonly ofertaId = signal<number | null>(null);
   protected readonly profesionalId = signal<number | null>(null);
@@ -285,13 +285,10 @@ export class BuscadorDeAgendaPage {
       return;
     }
 
-    this.api.habilitaciones(consultorioId, id).subscribe({
-      // Solo los que hoy pueden prestar la oferta: ofrecer un profesional cuya habilitacion
-      // esta de baja es prometer una busqueda que siempre devuelve dias vacios.
-      next: (respuesta) =>
-        this.profesionales.set(
-          (respuesta.profesionales ?? []).filter((p) => p.vigenteHoy === true),
-        ),
+    // Turno por practica (0.222.0): sin habilitaciones, cualquier profesional de la sede atiende
+    // cualquier practica de la sede. El servidor dice quienes son, por nombre.
+    this.api.profesionales(consultorioId, id).subscribe({
+      next: (lista) => this.profesionales.set(lista),
       error: () => this.profesionales.set([]),
     });
 

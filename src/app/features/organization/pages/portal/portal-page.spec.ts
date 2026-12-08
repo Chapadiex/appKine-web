@@ -62,27 +62,23 @@ describe('PortalPage', () => {
     input.dispatchEvent(new Event('change'));
   }
 
-  it('muestra el estado, cambia reglas y servicios y guarda con la versión leída', async () => {
+  it('muestra el estado, cambia reglas y guarda todas las prácticas como reservables', async () => {
     api.updateConfiguracionDelPortal.mockReturnValue(of({ ...CONFIG, habilitado: true }));
     const { fixture, raiz } = await montar();
 
     expect(raiz.textContent).toContain('Apagado');
-    expect(raiz.textContent).toContain('Sin reservas desde el portal');
+    expect(raiz.textContent).not.toContain('Servicios que se reservan');
     expect(raiz.textContent).toContain('Primero guardá el portal habilitado.');
 
     const interruptores = [...raiz.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
     alternar(interruptores[0]!); // Portal habilitado
     alternar(interruptores[1]!); // Invitar al dar de alta
-    alternar(interruptores[2]!); // Kinesiología general
     const anticipacion = raiz.querySelector<HTMLInputElement>('#portal-anticipacion')!;
     anticipacion.value = '6';
     anticipacion.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(raiz.textContent).toContain('Habilitado');
-    expect(raiz.textContent).toContain('1 de 2');
 
-    alternar(interruptores[2]!);
-    alternar(interruptores[2]!);
     raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
 
@@ -92,7 +88,7 @@ describe('PortalPage', () => {
         habilitado: true,
         invitarAlActivar: false,
         anticipacionMinimaHoras: 6,
-        ofertasReservables: [1],
+        ofertasReservables: [1, 2],
         version: 4,
       }),
     });

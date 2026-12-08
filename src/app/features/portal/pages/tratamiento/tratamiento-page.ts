@@ -8,7 +8,7 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { TarjetaDeTurno } from '../../components/tarjeta-de-turno/tarjeta-de-turno';
 import { mensajeDelPortal } from '../../models/portal-errors';
 
-/** Cómo va el tratamiento: sesiones hechas de las previstas, por servicio. Nada clínico. */
+/** Cómo va el tratamiento: sesiones hechas de las previstas, por práctica. Nada clínico. */
 @Component({
   selector: 'app-portal-tratamiento',
   imports: [TarjetaDeTurno, Icono],
