@@ -1,0 +1,60 @@
+/* Foto o archivo de la orden en el alta: se elige antes de completar los datos. */
+.orden-documento__elegir {
+  justify-self: start;
+  cursor: pointer;
+}
+
+/* El input real está oculto: el anillo de foco lo dibuja la etiqueta que lo abre. */
+.orden-documento:has(input:focus-visible) .orden-documento__elegir,
+.orden-documento:has(input:focus-visible) .orden-documento__cambiar {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: var(--foco-offset);
+}
+
+.orden-documento__elegido {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.5rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.orden-documento__miniatura img {
+  display: block;
+  width: 9rem;
+  max-height: 12rem;
+  object-fit: contain;
+  background: var(--color-superficie);
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--color-borde);
+}
+
+.orden-documento__datos {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.orden-documento__nombre {
+  overflow-wrap: anywhere;
+}
+
+.orden-documento__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.orden-documento__acciones .enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

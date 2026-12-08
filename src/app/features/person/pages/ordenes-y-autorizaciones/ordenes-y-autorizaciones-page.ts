@@ -6,7 +6,7 @@ import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { AdjuntoResponse } from '../../../../api/generated/model/adjunto-response';
 import { AdjuntosApi } from '../../services/adjuntos-api';
@@ -153,6 +153,9 @@ interface PanelAbierto {
  * elegibilidad, asi que la pantalla lo dice y enlaza a coberturas en vez de mostrar dos selectores
  * vacios.
  */
+/** El mismo tope que el backend para cualquier adjunto. */
+const TOPE_DEL_ARCHIVO = 25 * 1024 * 1024;
+
 @Component({
   selector: 'app-ordenes-y-autorizaciones-page',
   imports: [
@@ -174,7 +177,7 @@ interface PanelAbierto {
     PanelLateral,
   ],
   templateUrl: './ordenes-y-autorizaciones-page.html',
-  styleUrl: '../../person.css',
+  styleUrls: ['../../person.css', './ordenes-y-autorizaciones-page.css'],
 })
 export class OrdenesYAutorizacionesPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -308,6 +311,18 @@ export class OrdenesYAutorizacionesPage {
     return estado?.tipo === 'error' ? estado.mensaje : '';
   });
   protected readonly altaDeOrden = signal(false);
+
+  /**
+   * La foto o el archivo de la orden, elegido en el alta. Se sube recién al registrar, para no dejar
+   * un documento suelto si el operador cancela; mientras tanto se muestra desde el navegador, así
+   * se pueden copiar los datos mirándolo.
+   */
+  protected readonly archivoDeOrden = signal<File | null>(null);
+  protected readonly vistaPreviaDeOrden = signal<string | null>(null);
+  protected readonly problemaDelArchivo = signal<string | null>(null);
+  protected readonly archivoEsImagen = computed(
+    () => this.archivoDeOrden()?.type.startsWith('image/') ?? false,
+  );
   protected readonly altaDeAutorizacion = signal(false);
 
   /** Fila que el backend senalo en un 409 de solapamiento, para resaltarla. */
@@ -507,6 +522,37 @@ export class OrdenesYAutorizacionesPage {
     this.altaDeOrden.set(true);
   }
 
+  protected elegirArchivoDeOrden(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const archivo = campo.files?.[0] ?? null;
+    campo.value = '';
+    if (archivo === null) {
+      return;
+    }
+    if (archivo.size > TOPE_DEL_ARCHIVO) {
+      this.problemaDelArchivo.set('El archivo supera los 25 MB. Probá con una foto más liviana.');
+      return;
+    }
+    this.problemaDelArchivo.set(null);
+    this.soltarVistaPrevia();
+    this.archivoDeOrden.set(archivo);
+    this.vistaPreviaDeOrden.set(URL.createObjectURL(archivo));
+  }
+
+  protected quitarArchivoDeOrden(): void {
+    this.soltarVistaPrevia();
+    this.archivoDeOrden.set(null);
+    this.problemaDelArchivo.set(null);
+  }
+
+  private soltarVistaPrevia(): void {
+    const url = this.vistaPreviaDeOrden();
+    if (url !== null) {
+      URL.revokeObjectURL(url);
+    }
+    this.vistaPreviaDeOrden.set(null);
+  }
+
   protected enviarOrden(): void {
     const id = this.identificador();
     if (id === null || this.formularioOrden.invalid) {
@@ -533,8 +579,33 @@ export class OrdenesYAutorizacionesPage {
     this.enviando.set(true);
     this.limpiarAvisos();
 
+    const archivo = this.archivoDeOrden();
     this.api.crearOrden(id, cuerpo).subscribe({
-      next: () => this.terminar('Orden registrada'),
+      next: (orden) => {
+        if (archivo === null || orden.id === undefined) {
+          this.terminar('Orden registrada');
+          return;
+        }
+        // La orden ya quedó: si el documento falla, no se deshace, se avisa y se vincula después
+        // desde la fila con "Documento".
+        this.adjuntosApi
+          .subir(id, 'ORDEN_MEDICA', archivo, undefined)
+          .pipe(
+            switchMap((adjunto) => this.api.vincularDocumentoDeOrden(id, orden.id!, adjunto.id)),
+            map(() => true),
+            catchError(() => of(false)),
+          )
+          .subscribe((conDocumento) => {
+            if (conDocumento) {
+              this.terminar('Orden registrada', 'Con su documento adjunto.');
+              return;
+            }
+            this.terminar('Orden registrada');
+            this.avisos.advertencia('El documento no se pudo adjuntar', {
+              descripcion: 'La orden quedó guardada. Adjuntalo desde Documentos y vinculalo.',
+            });
+          });
+      },
       error: (error: unknown) => this.fallo(error),
     });
   }
@@ -954,6 +1025,7 @@ export class OrdenesYAutorizacionesPage {
     this.panel.set(null);
     this.historial.set(null);
     this.altaDeOrden.set(false);
+    this.quitarArchivoDeOrden();
     this.altaDeAutorizacion.set(false);
     this.originalOrden.set(null);
     this.originalAutorizacion.set(null);
