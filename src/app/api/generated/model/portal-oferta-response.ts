@@ -15,8 +15,19 @@
 export interface PortalOfertaResponse { 
     consultorioId?: number;
     consultorioNombre?: string;
+    /**
+     * Direccion de la sede en una linea; nula si la sede no la publica
+     */
     direccion?: string;
     duracionMinutos?: number;
+    /**
+     * Latitud WGS84 de la sede; nula si la sede no publica su ubicacion
+     */
+    latitud?: number;
+    /**
+     * Longitud WGS84 de la sede; nula si la sede no publica su ubicacion
+     */
+    longitud?: number;
     nombre?: string;
     ofertaId?: number;
     timezone?: string;
