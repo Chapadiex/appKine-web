@@ -572,7 +572,7 @@ export class IAIntegradaPlataformaService extends BaseService implements IAInteg
 
     /**
      * Crear o registrar el workspace de Anthropic del centro
-     * Solo con IA integrada (si no, 409 &#x60;ia-no-incluida&#x60;). Con &#x60;workspaceId&#x60; registra el workspace que el administrador creo a mano en Claude Console. Sin el, con la Admin API configurada (AKINE_ANTHROPIC_ADMIN_KEY), lo crea en Anthropic con el nombre &#x60;akine-centro-&lt;orgId&gt;-&lt;slug&gt;&#x60;; sin Admin API, 400. Si el centro ya tiene workspace, 409 &#x60;conflict&#x60;. Falla de la Admin API: 409, 502 o 503 &#x60;admin-de-anthropic&#x60;.
+     * Solo con IA integrada (si no, 409 &#x60;ia-no-incluida&#x60;). Con &#x60;workspaceId&#x60; registra el workspace que el administrador creo a mano en Claude Console. Sin el, con la Admin API configurada (AKINE_ANTHROPIC_ADMIN_KEY), lo crea en Anthropic con el nombre &#x60;akine-centro-&lt;orgId&gt;-&lt;slug&gt;&#x60;; sin Admin API, 400. Si el centro ya tiene workspace (por ejemplo, porque volvio a la IA integrada), sin &#x60;workspaceId&#x60; o con el mismo se reusa sin crear otro, y con otro id se reemplaza (auditado). Falla de la Admin API: 409, 502 o 503 &#x60;admin-de-anthropic&#x60;.
      * @endpoint post /api/v1/platform/organizations/{orgId}/ia/workspace
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
