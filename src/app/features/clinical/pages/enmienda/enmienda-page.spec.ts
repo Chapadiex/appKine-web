@@ -215,33 +215,7 @@ describe('EnmiendaPage', () => {
 
     const pedido = httpMock.expectOne((p) => p.method === 'POST');
     expect((pedido.request.body as { tratamientos: unknown[] }).tratamientos).toEqual([]);
-    pedido.flush(
-      {
-        type: 'https://akine.app/problems/enmienda-cambia-practicas',
-        status: 409,
-        detail: 'Cambia prácticas.',
-      },
-      { status: 409, statusText: 'Conflict' },
-    );
-  });
-
-  it('enmienda-cambia-practicas explica que la práctica no se corrige enmendando', async () => {
-    const fixture = await montar();
-    escribir(fixture, '#enmienda-motivo', 'No se hizo');
-    marcar(fixture, 'Quitar Electroterapia de la sesión');
-    apretar(fixture, 'Registrar la enmienda');
-    httpMock
-      .expectOne((p) => p.method === 'POST')
-      .flush(
-        {
-          type: 'https://akine.app/problems/enmienda-cambia-practicas',
-          status: 409,
-          detail: 'Cambia prácticas.',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await estabilizar(fixture);
-    expect(texto(fixture)).toContain('no se corrige enmendando');
+    pedido.flush(CERRADA);
   });
 
   it('al tocar una medición manda las mediciones, con el lado y el valor del tipo', async () => {

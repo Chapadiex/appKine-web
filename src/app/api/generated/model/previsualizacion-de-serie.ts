@@ -15,7 +15,7 @@ import { OcurrenciaPrevista } from './ocurrencia-prevista';
  */
 export interface PrevisualizacionDeSerie { 
     /**
-     * La del profesional de la serie, que puede tener duracion propia.
+     * La de la prestacion.
      */
     duracionMinutos?: number;
     ocurrencias?: Array<OcurrenciaPrevista>;

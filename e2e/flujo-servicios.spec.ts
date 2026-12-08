@@ -1,11 +1,6 @@
 import { expect, ingresar, navegar, respuestaDe, test } from './support/agenda-real';
 import { nonce } from './support/akine';
-import { diaDeTrabajo } from './support/sembrado';
-import {
-  DIAS_CONFIGURACION,
-  paginaDePlataforma,
-  plataformaDisponible,
-} from './support/sembrado-configuracion';
+import { paginaDePlataforma, plataformaDisponible } from './support/sembrado-configuracion';
 import { abrirAcciones, abrirFiltros } from './support/filtros';
 
 /**
@@ -48,7 +43,8 @@ test.describe('Servicios y ofertas contra el backend real', () => {
       await plataforma.getByLabel('Código', { exact: true }).fill(`E2E_SRV_${sufijo}`);
       await plataforma.getByLabel('Nombre del servicio', { exact: true }).fill(nombreDelServicio);
       await plataforma.getByRole('radio', { name: /^Terapéutico/ }).check();
-      await plataforma.getByRole('radio', { name: /^Individual/ }).check();
+      // Desde V83 la oferta individual es una práctica de la sede: las actividades son grupales.
+      await plataforma.getByRole('radio', { name: /^Grupal/ }).check();
       const altaDelServicio = respuestaDe(plataforma, 'POST', /\/servicios$/);
       await plataforma.getByRole('button', { name: 'Crear servicio', exact: true }).click();
       const servicio = await altaDelServicio;
@@ -71,6 +67,7 @@ test.describe('Servicios y ofertas contra el backend real', () => {
         .click();
       await page.getByLabel('Nombre comercial').fill(nombreDeLaOferta);
       await page.getByLabel('Duración (minutos)').fill('30');
+      await page.getByLabel('Capacidad', { exact: true }).fill('8');
       await page.getByRole('switch', { name: 'Espacio o box' }).uncheck();
       const altaDeLaOferta = respuestaDe(page, 'POST', /\/consultorios\/\d+\/ofertas$/);
       await page.getByRole('button', { name: 'Dar de alta', exact: true }).click();
@@ -156,13 +153,13 @@ test.describe('Servicios y ofertas contra el backend real', () => {
       `/api/v1/consultorios/${centro.consultorioId}/ofertas/${ofertaId}/precios-particulares`,
     );
     expect(precios.map((p) => Number(p.importe))).toContain(12500);
-    const { slots } = await diaDeTrabajo(
-      api,
-      centro,
-      ofertaId,
-      DIAS_CONFIGURACION.servicioSinCascada,
+    const habilitaciones = await api.exigir<{ profesionales: { membershipId: number }[] }>(
+      'GET',
+      `/api/v1/consultorios/${centro.consultorioId}/ofertas/${ofertaId}/habilitaciones`,
     );
-    expect(slots[0].profesionalId).toBe(centro.profesional.membershipId);
+    expect(habilitaciones.profesionales.map((p) => p.membershipId)).toContain(
+      centro.profesional.membershipId,
+    );
 
     await navegar(page, '/servicios/ofertas');
     await abrirFiltros(page);

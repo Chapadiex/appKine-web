@@ -51,7 +51,7 @@ export interface ValidacionDeHorario {
     espaciosLibres?: Array<RecursoLibre>;
     estado?: ValidacionDeHorarioEstadoEnum;
     /**
-     * El fin con quien atiende. Con cualquier profesional y varios libres todavia no hay quien atienda: es el de la oferta, y el de cada uno sale de su duracionPropiaMinutos.
+     * El fin con quien atiende. Con cualquier profesional y varios libres todavia no hay quien atienda: es el de la oferta.
      */
     fin?: string;
     inicio?: string;

@@ -1,0 +1,59 @@
+<div class="resumen-de-cierre">
+  <section class="resumen-de-cierre__bloque" aria-labelledby="resumen-se-hizo">
+    <h3 id="resumen-se-hizo" class="resumen-de-cierre__titulo">Se hizo</h3>
+    @if (tecnicas().length === 0) {
+      <p class="resumen-de-cierre__vacio">No registraste técnicas en el tratamiento aplicado.</p>
+    } @else {
+      <ul class="resumen-de-cierre__tecnicas">
+        @for (tecnica of tecnicas(); track $index) {
+          <li>{{ tecnica }}</li>
+        }
+      </ul>
+    }
+    <p class="resumen-de-cierre__nota">Las técnicas no se cobran.</p>
+  </section>
+
+  <section class="resumen-de-cierre__bloque" aria-labelledby="resumen-se-cobra">
+    <h3 id="resumen-se-cobra" class="resumen-de-cierre__titulo">Se cobra</h3>
+    @if (cargando()) {
+      <p class="resumen-de-cierre__vacio" role="status">Leyendo la cuenta de la atención…</p>
+    } @else if (cuenta(); as c) {
+      <dl class="resumen-de-cierre__lineas">
+        <div class="resumen-de-cierre__linea">
+          <dt>
+            Práctica
+            <span class="resumen-de-cierre__detalle">{{ c.practica }}</span>
+          </dt>
+          <dd>{{ arancel() }}</dd>
+        </div>
+        @if (arancel()) {
+          @if (conCobertura()) {
+            <div class="resumen-de-cierre__linea resumen-de-cierre__linea--cobertura">
+              <dt>
+                Obra social o prepaga
+                <span class="resumen-de-cierre__detalle">Lo paga la cobertura</span>
+              </dt>
+              <dd>− {{ cobertura() }}</dd>
+            </div>
+          } @else {
+            <div class="resumen-de-cierre__linea">
+              <dt>
+                Particular
+                <span class="resumen-de-cierre__detalle">Sin obra social ni prepaga</span>
+              </dt>
+              <dd>− {{ cero() }}</dd>
+            </div>
+          }
+        }
+      </dl>
+      @if (paciente()) {
+        <p class="resumen-de-cierre__total">
+          <span>{{ conCobertura() ? 'Coseguro' : 'Paga el paciente' }}</span>
+          <strong>{{ paciente() }}</strong>
+        </p>
+      }
+    } @else {
+      <p class="resumen-de-cierre__vacio">No pudimos leer qué se cobra por esta atención.</p>
+    }
+  </section>
+</div>

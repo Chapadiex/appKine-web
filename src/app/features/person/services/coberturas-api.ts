@@ -8,7 +8,6 @@ import { CreateCoberturaRequest } from '../../../api/generated/model/create-cobe
 import { FinanciadorResponse } from '../../../api/generated/model/financiador-response';
 import { FinanciadoresYPlanesService } from '../../../api/generated/api/financiadores-y-planes.service';
 import { OfertaResponse } from '../../../api/generated/model/oferta-response';
-import { PracticasDeOfertaResponse } from '../../../api/generated/model/practicas-de-oferta-response';
 import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
 import { PlanCoberturaResponse } from '../../../api/generated/model/plan-cobertura-response';
 import { UpdateCoberturaRequest } from '../../../api/generated/model/update-cobertura-request';
@@ -93,14 +92,6 @@ export class CoberturasApi {
   /** Ofertas activas de la sede, para elegir contra cual preguntar. */
   ofertasDeLaSede(consultorioId: number): Observable<OfertaResponse[]> {
     return this.ofertasApi.listOfertas({ consultorioId, estado: 'ACTIVO' });
-  }
-
-  /** Las practicas que declara la oferta: dan nombre a los `practicaId` de la respuesta. */
-  practicasDeOferta(
-    consultorioId: number,
-    ofertaId: number,
-  ): Observable<PracticasDeOfertaResponse> {
-    return this.ofertasApi.getPracticasDeOferta({ consultorioId, ofertaId });
   }
 
   /**

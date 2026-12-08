@@ -46,14 +46,6 @@ export interface ReglaCoberturaResponse {
      */
     practicaNombre?: string | null;
     /**
-     * Servicio al que se limita. Nulo = cualquier practica
-     */
-    servicioId?: number | null;
-    /**
-     * Nombre del servicio
-     */
-    servicioNombre?: string | null;
-    /**
      * Tipo de cobertura
      */
     tipo?: ReglaCoberturaResponseTipoEnum;

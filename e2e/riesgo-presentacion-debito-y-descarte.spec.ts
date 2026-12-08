@@ -22,7 +22,6 @@ import {
   darCobertura,
   diaDeTrabajo,
   fechaLocal,
-  practicaGlobal,
   reservarElPrimeroLibre,
   sumarDias,
   uriDeProblema,
@@ -55,7 +54,6 @@ test.describe.configure({ mode: 'default' });
 
 const TOTAL = 12000;
 const FINANCIADOR = 9600;
-const COSEGURO = 2400;
 
 interface Deuda {
   readonly persona: Persona;
@@ -74,24 +72,20 @@ test.describe('Debito, quitar y descartar en presentaciones contra el backend re
     propio = await sembrarCentroPropio('presentacion');
     const { api, profesional, centro } = propio;
     const desde = sumarDias(fechaLocal(centro.timezone), -30);
-    const sede = `/api/v1/consultorios/${centro.consultorioId}`;
 
-    const practicaId = await practicaGlobal(api, 'KIN_SESION');
-    const oferta = await crearOferta(api, centro, {
-      extra: { admiteObraSocial: true, precioBase: TOTAL, moneda: 'ARS' },
-    });
-    await api.exigir('PUT', `${sede}/ofertas/${oferta.id}/practicas`, {
-      practicaIds: [practicaId],
-      practicaPrincipalId: practicaId,
-      expectedVersion: oferta.version,
-    });
+    // Práctica de la sede con su arancel (turno por práctica, V83).
+
+    const oferta = await crearOferta(api, centro, { extra: { precioBase: TOTAL } });
+
+    const practicaId = oferta.practicaId!;
     financiador = await crearFinanciador(api, desde);
-    const convenio = await crearConvenio(api, centro, financiador, desde);
-    await api.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
+    await crearConvenio(api, centro, financiador, desde);
+    // Lo que paga la obra social es una regla de cobertura, sin arancel de convenio.
+    await api.exigir('POST', `/api/v1/financiadores/${financiador.id}/reglas-de-cobertura`, {
+      tipo: 'MONTO',
+      valor: FINANCIADOR,
+      planId: financiador.planId,
       practicaId,
-      importeTotal: TOTAL,
-      importeFinanciador: FINANCIADOR,
-      coseguro: COSEGURO,
       vigenciaDesde: desde,
     });
 

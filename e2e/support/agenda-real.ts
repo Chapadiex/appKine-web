@@ -146,7 +146,7 @@ export const VALIDACION = /\/disponibilidad\/validacion$/;
  */
 async function prestacionDelPanel(panel: Locator, oferta: Oferta): Promise<Locator | null> {
   const dato = panel.locator('.flujo__dato', { hasText: oferta.nombre });
-  const selector = panel.getByLabel('Prestación', { exact: true });
+  const selector = panel.getByLabel('Práctica', { exact: true });
   await expect(dato.or(selector.locator(`option[value="${oferta.id}"]`)).first()).toBeAttached();
   return (await dato.count()) > 0 ? null : selector;
 }
@@ -205,7 +205,7 @@ export async function abrirLaDisponibilidad(
   hasta: string,
 ): Promise<void> {
   await navegar(page, '/agenda/disponibilidad');
-  await page.getByLabel('Prestación', { exact: true }).selectOption({ label: oferta.nombre });
+  await page.getByLabel('Práctica', { exact: true }).selectOption({ label: oferta.nombre });
   await expect(page.getByRole('heading', { name: oferta.nombre, level: 2 })).toBeVisible();
 
   const consulta = page.waitForResponse((r) => {
@@ -245,7 +245,7 @@ export async function abrirProgramacion(
   await nuevo.getByRole('button', { name: 'Programar varias sesiones' }).click();
 
   const panel = panelDeTurno(page, 'Programar varias sesiones');
-  await expect(panel.getByLabel('Prestación', { exact: true })).toHaveValue(String(oferta.id));
+  await expect(panel.getByLabel('Práctica', { exact: true })).toHaveValue(String(oferta.id));
   return panel;
 }
 

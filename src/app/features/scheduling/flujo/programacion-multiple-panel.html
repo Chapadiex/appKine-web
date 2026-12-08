@@ -34,13 +34,13 @@
 
     <div class="flujo__campos">
       <div class="campo campo--mitad">
-        <label for="serie-oferta">Prestación</label>
+        <label for="serie-oferta">Práctica</label>
         <select
           id="serie-oferta"
           [value]="ofertaId() ?? ''"
           (change)="elegirOferta($any($event.target).value)"
         >
-          <option value="">Elegí una prestación</option>
+          <option value="">Elegí una práctica</option>
           @for (oferta of ofertas(); track oferta.id) {
             <option [value]="oferta.id" [selected]="oferta.id === ofertaId()">
               {{ oferta.nombreComercial }} · {{ minutosDe(oferta) }} min

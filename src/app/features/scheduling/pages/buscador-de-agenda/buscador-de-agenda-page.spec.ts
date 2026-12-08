@@ -18,7 +18,7 @@ const CONSULTORIO = 3;
 const OFERTA = 42;
 const OFERTAS = `/api/v1/consultorios/${CONSULTORIO}/ofertas`;
 const AGENDA = `${OFERTAS}/${OFERTA}/agenda`;
-const HABILITACIONES = `${OFERTAS}/${OFERTA}/habilitaciones`;
+const PROFESIONALES = `/api/v1/consultorios/${CONSULTORIO}/disponibilidad/profesionales`;
 
 const AGENDA_CON_TRES_DIAS = {
   consultorioId: CONSULTORIO,
@@ -104,7 +104,7 @@ describe('BuscadorDeAgendaPage', () => {
     const fixture = await montar();
 
     elegirOferta(fixture);
-    httpMock.expectOne(esHabilitaciones()).flush({ profesionales: [] });
+    httpMock.expectOne(esProfesionales()).flush([]);
     const provisoria = httpMock.expectOne(esAgenda());
     expect(provisoria.request.params.get('desde')).toBe('2026-10-10');
     provisoria.flush(AGENDA_CON_TRES_DIAS);
@@ -125,7 +125,7 @@ describe('BuscadorDeAgendaPage', () => {
     fijarReloj('2026-10-10T00:25:00Z', { navegadorEnUtc: true });
     const fixture = await montar();
     elegirOferta(fixture);
-    httpMock.expectOne(esHabilitaciones()).flush({ profesionales: [] });
+    httpMock.expectOne(esProfesionales()).flush([]);
     const raiz = fixture.nativeElement as HTMLElement;
 
     // El usuario cambia `hasta` antes de que vuelva la primera respuesta, que queda cancelada.
@@ -243,7 +243,7 @@ describe('BuscadorDeAgendaPage', () => {
     const fixture = await montar();
 
     elegirOferta(fixture);
-    httpMock.expectOne(esHabilitaciones()).flush({ profesionales: [] });
+    httpMock.expectOne(esProfesionales()).flush([]);
 
     const primera = httpMock.expectOne(esAgenda());
     const desde = primera.request.params.get('desde') ?? '';
@@ -330,9 +330,9 @@ describe('BuscadorDeAgendaPage', () => {
     return (peticion: HttpRequest<unknown>) => peticion.method === 'GET' && peticion.url === AGENDA;
   }
 
-  function esHabilitaciones() {
+  function esProfesionales() {
     return (peticion: HttpRequest<unknown>) =>
-      peticion.method === 'GET' && peticion.url === HABILITACIONES;
+      peticion.method === 'GET' && peticion.url === PROFESIONALES;
   }
 
   function elegirOferta(fixture: ComponentFixture<BuscadorDeAgendaPage>): void {
@@ -371,7 +371,7 @@ describe('BuscadorDeAgendaPage', () => {
     const fixture = await montar();
 
     elegirOferta(fixture);
-    httpMock.expectOne(esHabilitaciones()).flush({ profesionales: [] });
+    httpMock.expectOne(esProfesionales()).flush([]);
     httpMock.expectOne(esAgenda()).flush(AGENDA_CON_TRES_DIAS);
     await fixture.whenStable();
     fixture.detectChanges();

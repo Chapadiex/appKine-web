@@ -16,7 +16,6 @@ import {
   darCobertura,
   diaDeTrabajo,
   fechaLocal,
-  practicaGlobal,
   reservarElPrimeroLibre,
   sumarDias,
 } from './support/sembrado';
@@ -77,22 +76,19 @@ test.describe('La ultima unidad de una autorizacion contra el backend real', () 
     const sede = `/api/v1/consultorios/${centro.consultorioId}`;
     const numero = `AUT-${nonce()}`;
 
-    const practicaId = await practicaGlobal(api, 'KIN_SESION');
-    const oferta = await crearOferta(api, centro, {
-      extra: { admiteObraSocial: true, precioBase: 12000, moneda: 'ARS' },
-    });
-    await api.exigir('PUT', `${sede}/ofertas/${oferta.id}/practicas`, {
-      practicaIds: [practicaId],
-      practicaPrincipalId: practicaId,
-      expectedVersion: oferta.version,
-    });
+    // Práctica de la sede con su arancel (turno por práctica, V83).
+
+    const oferta = await crearOferta(api, centro, { extra: { precioBase: 12000 } });
+
+    const practicaId = oferta.practicaId!;
     const financiador = await crearFinanciador(api, desde);
-    const convenio = await crearConvenio(api, centro, financiador, desde);
-    await api.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
+    await crearConvenio(api, centro, financiador, desde);
+    // Lo que paga la obra social es una regla de cobertura, sin arancel de convenio.
+    await api.exigir('POST', `/api/v1/financiadores/${financiador.id}/reglas-de-cobertura`, {
+      tipo: 'MONTO',
+      valor: 9600,
+      planId: financiador.planId,
       practicaId,
-      importeTotal: 12000,
-      importeFinanciador: 9600,
-      coseguro: 2400,
       vigenciaDesde: desde,
     });
     const persona = await crearPersona(api);

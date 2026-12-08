@@ -50,6 +50,7 @@ const TEXTOS_DE_EVENTO: Readonly<Record<EventoDeTurnoTipoEnum, string>> = {
   [EventoDeTurnoTipoEnum.LLEGADA]: 'Llegó al centro',
   [EventoDeTurnoTipoEnum.LLEGADA_DESHECHA]: 'Se deshizo el registro de llegada',
   [EventoDeTurnoTipoEnum.OBSERVACIONES]: 'Se cambiaron las observaciones',
+  [EventoDeTurnoTipoEnum.PRACTICA_CAMBIADA]: 'Práctica cambiada',
 };
 
 /** Estados desde los que ya no hay ninguna transicion posible. */

@@ -11,7 +11,6 @@ import {
   activarPorMailpit,
   fechaLocal,
   practicaGlobal,
-  servicioAgendable,
   sumarDias,
 } from '../support/sembrado';
 import { instanteEnZona } from '../support/sembrado-asistencia';
@@ -23,9 +22,11 @@ import {
   FINANCIADORES,
   INDICACIONES,
   NOMBRES,
+  EVALUACION,
   NOTAS,
-  OFERTAS,
+  PRACTICAS,
   RESPUESTAS,
+  TECNICAS,
   azar,
 } from './datos-demo';
 import {
@@ -37,7 +38,8 @@ import {
 } from './clases-demo';
 
 /**
- * Centro Demo con meses de historia: pacientes, coberturas, turnos atendidos, ausentes y
+ * Centro Demo con meses de historia: prácticas de la sede con su arancel, obras sociales con
+ * reglas de cobertura, pacientes, turnos atendidos (con las técnicas que se hicieron), ausentes y
  * cancelados, sesiones con evaluación, deudas, cobros, caja diaria, egresos y liquidaciones a
  * obras sociales; más la agenda de hoy y de las próximas semanas.
  *
@@ -122,7 +124,12 @@ interface Estado {
   consultorioId?: number;
   timezone?: string;
   profesionales?: { email: string; membershipId: number; nombre: string }[];
+  /** Prácticas de la sede, en el orden de PRACTICAS. */
   ofertas?: number[];
+  /** Id en el catálogo de cada práctica de PRACTICAS. */
+  practicas?: number[];
+  /** Id en el catálogo de cada técnica, por código. */
+  tecnicas?: Record<string, number>;
   financiadores?: { id: number; planId: number }[];
   pacientes?: Paciente[];
   episodios?: Episodio[];
@@ -450,49 +457,35 @@ async function configurarElCentro(
     e.profesionales = lista;
     guardar(e);
   }
-  const ids = e.profesionales.map((p) => p.membershipId);
 
-  // Ofertas con precio, las dos profesionales habilitadas y la práctica de kinesiología.
+  // Prácticas de la sede (práctica + duración), el arancel de cada una y las técnicas que se
+  // registran en la atención. La práctica de la sede no lleva profesionales: la atiende cualquiera
+  // con horario en la sede.
   if (e.ofertas === undefined) {
-    const servicioId = await servicioAgendable(admin);
-    const practicaId = await practicaGlobal(admin, 'KIN_SESION');
-    const ofertas = [];
-    for (const o of OFERTAS) {
-      const creada = await admin.exigir<{ id: number; version: number }>(
-        'POST',
-        `${sede}/ofertas`,
-        {
-          servicioId,
-          nombreComercial: o.nombre,
-          capacidad: 1,
-          duracionMinutos: o.duracion,
-          requiereProfesional: true,
-          requiereEspacio: false,
-          admiteObraSocial: true,
-          precioBase: o.precio,
-          moneda: 'ARS',
-        },
-      );
-      const { ofertaVersion } = await admin.exigir<{ ofertaVersion: number }>(
-        'PUT',
-        `${sede}/ofertas/${creada.id}/habilitaciones/profesionales`,
-        { expectedVersion: creada.version, ids },
-      );
-      await admin.exigir('PUT', `${sede}/ofertas/${creada.id}/practicas`, {
-        practicaIds: [practicaId],
-        practicaPrincipalId: practicaId,
-        expectedVersion: ofertaVersion,
-      });
-      await admin.exigir('POST', `${sede}/ofertas/${creada.id}/precios-particulares`, {
-        importe: o.precio,
-        moneda: 'ARS',
+    const practicas: number[] = [];
+    const ofertas: number[] = [];
+    for (const pr of PRACTICAS) {
+      const practicaId = await practicaGlobal(admin, pr.codigo);
+      const creada = await admin.exigir<{ id: number }>('POST', `${sede}/ofertas`, {
+        practicaId,
+        duracionMinutos: pr.duracion,
         vigenciaDesde: hoy,
       });
+      await admin.exigir('PUT', `/api/v1/coberturas/practicas/${practicaId}/arancel`, {
+        arancel: pr.arancel,
+      });
+      practicas.push(practicaId);
       ofertas.push(creada.id);
     }
+    const tecnicas: Record<string, number> = {};
+    for (const codigo of new Set(Object.values(TECNICAS).flat())) {
+      tecnicas[codigo] = await practicaGlobal(admin, codigo);
+    }
+    e.practicas = practicas;
+    e.tecnicas = tecnicas;
     e.ofertas = ofertas;
 
-    // Obras sociales con su plan, convenio y lo que pagan por sesión.
+    // Obras sociales con su plan y sus reglas de cobertura: sin convenio y sin servicio.
     const financiadores = [];
     for (const f of FINANCIADORES) {
       const sufijo = SUFIJO.toUpperCase();
@@ -510,20 +503,20 @@ async function configurarElCentro(
           vigenciaDesde: hoy,
         },
       );
-      const convenio = await admin.exigir<{ id: number }>('POST', `${sede}/convenios`, {
-        financiadorId: fin.id,
-        planId: plan.id,
-        codigo: `CV${f.codigo}${sufijo}`.slice(0, 20),
-        nombre: `Convenio ${f.nombre} 2026`,
-        modalidad: 'POR_PRESTACION',
-        vigenciaDesde: hoy,
-        moneda: 'ARS',
-      });
-      await admin.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
-        practicaId,
-        importeFinanciador: f.paga,
-        vigenciaDesde: hoy,
-      });
+      for (const regla of f.reglas as readonly {
+        tipo: string;
+        valor?: number;
+        practica?: string;
+      }[]) {
+        const practica = PRACTICAS.findIndex((x) => x.codigo === regla.practica);
+        await admin.exigir('POST', `/api/v1/financiadores/${fin.id}/reglas-de-cobertura`, {
+          tipo: regla.tipo,
+          valor: regla.valor,
+          planId: plan.id,
+          practicaId: practica >= 0 ? practicas[practica] : undefined,
+          vigenciaDesde: hoy,
+        });
+      }
       financiadores.push({ id: fin.id, planId: plan.id });
     }
     e.financiadores = financiadores;
@@ -702,7 +695,8 @@ async function simularDia(
   for (const ep of atendibles) {
     const paciente = e.pacientes![ep.paciente];
     const profesional = e.profesionales![ep.profesional];
-    const ofertaId = e.ofertas![DIAGNOSTICOS[ep.diagnostico].oferta];
+    const practica = DIAGNOSTICOS[ep.diagnostico].practica;
+    const ofertaId = e.ofertas![practica];
     const turno = await reservarCerca(
       admin,
       sede,
@@ -731,7 +725,18 @@ async function simularDia(
       ausentes++;
       continue;
     }
-    await atender(profesionales[ep.profesional], e, sede, turno.id, ep, ofertaId, r);
+    // El primer turno de cada tratamiento es la evaluación: recepción cambia la práctica.
+    let delTurno = practica;
+    if (ep.hechas === 0) {
+      const cambio = await admin.pedir('PUT', `${sede}/turnos/${turno.id}/practica`, {
+        ofertaId: e.ofertas![EVALUACION],
+        expectedVersion: turno.version,
+      });
+      if (cambio.ok()) {
+        delTurno = EVALUACION;
+      }
+    }
+    await atender(profesionales[ep.profesional], e, sede, turno.id, ep, ofertaId, delTurno, r);
     atendidos++;
     cobrado += await cobrarLoPendiente(admin, sede, paciente, r);
   }
@@ -773,7 +778,10 @@ async function reservarCerca(
   return null;
 }
 
-/** La profesional inicia la sesión, la asocia al caso, carga la evaluación y la cierra. */
+/**
+ * La profesional inicia la sesión, la asocia al caso, carga la evaluación, registra las técnicas
+ * que hizo (no se cobran: se cobra la práctica del turno) y la cierra.
+ */
 async function atender(
   prof: ApiAkine,
   e: Estado,
@@ -781,11 +789,12 @@ async function atender(
   turnoId: number,
   ep: Episodio,
   ofertaId: number,
+  practicaDelTurno: number,
   r: () => number,
 ): Promise<void> {
   const dx = DIAGNOSTICOS[ep.diagnostico];
   const paciente = e.pacientes![ep.paciente];
-  // Cada episodio es un Caso Clínico propio: las ofertas lo exigen para atender (RF-M10-007).
+  // Cada episodio es un Caso Clínico propio, con la práctica que lo motiva (RF-M10-007).
   if (!ep.casoId) {
     const hc = await exigirCon<{ id: number }>(
       prof,
@@ -843,6 +852,19 @@ async function atender(
   sesion = evaluada.ok()
     ? ((await evaluada.json()) as typeof sesion)
     : await prof.exigir('GET', ruta);
+
+  // Una a tres técnicas de la práctica del turno; cada registro avanza la versión de la sesión.
+  const posibles = [...TECNICAS[PRACTICAS[practicaDelTurno].codigo]];
+  const cuantas = posibles.length === 0 ? 0 : 1 + Math.floor(r() * Math.min(3, posibles.length));
+  for (let i = 0; i < cuantas; i++) {
+    const codigo = posibles.splice(Math.floor(r() * posibles.length), 1)[0];
+    const registrado = await prof.exigir<{ sesionVersion: number }>(
+      'POST',
+      `${ruta}/tratamientos`,
+      { practicaId: e.tecnicas![codigo], version: sesion.version },
+    );
+    sesion = { ...sesion, version: registrado.sesionVersion };
+  }
 
   const ultima = n + 1 >= ep.sesiones;
   await prof.exigir('POST', `${ruta}/cierre`, {
@@ -1172,7 +1194,7 @@ async function sembrarElPresente(
     )) {
       const paciente = e.pacientes![ep.paciente];
       const prof = e.profesionales![ep.profesional];
-      const ofertaId = e.ofertas![DIAGNOSTICOS[ep.diagnostico].oferta];
+      const ofertaId = e.ofertas![DIAGNOSTICOS[ep.diagnostico].practica];
       if (d === 0) {
         // Hoy: sólo lo que todavía no empezó.
         const futuras = PROFESIONALES[ep.profesional].horas.filter(
