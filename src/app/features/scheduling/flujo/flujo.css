@@ -89,6 +89,7 @@
 }
 
 .flujo__paciente-nombre {
+  margin-inline-end: var(--esp-3);
   font-size: var(--tipo-lg);
   font-weight: var(--peso-fuerte);
 }
@@ -935,4 +936,50 @@ a.flujo__secundario {
   color: var(--color-accion-texto);
   font-size: var(--tipo-xs);
   font-weight: var(--peso-fuerte);
+}
+
+/*
+ * Nuevo turno: los títulos de cada bloque (paciente, práctica, profesional, horarios, cada día) con
+ * el color de la marca para que se vea a qué sección pertenece cada cosa, y menos aire entre
+ * bloques para que entre más sin desplazar. Los botones de horario siguen por encima de 24 px.
+ * La lista de horarios es otro componente: `:host-context` cruza su encapsulado.
+ */
+.flujo--nuevo {
+  gap: var(--esp-5);
+}
+
+.flujo--nuevo .campo label,
+.flujo--nuevo .flujo__dato-etiqueta,
+.flujo--nuevo .flujo__titulo-disponibilidad,
+:host-context(.flujo--nuevo) .horarios__fecha {
+  color: var(--color-acento);
+  font-weight: var(--peso-fuerte);
+}
+
+.flujo--nuevo .flujo__campos {
+  gap: var(--esp-4) var(--esp-6);
+}
+
+.flujo--nuevo .flujo__disponibilidad {
+  gap: var(--esp-4);
+  padding-top: var(--esp-5);
+}
+
+:host-context(.flujo--nuevo) .horarios {
+  gap: var(--esp-5);
+}
+
+:host-context(.flujo--nuevo) .horarios__grupo {
+  gap: var(--esp-2);
+}
+
+:host-context(.flujo--nuevo) .horarios__lista {
+  gap: var(--esp-2);
+}
+
+:host-context(.flujo--nuevo) .horario {
+  border-color: var(--color-acento);
+  min-height: 2.25rem;
+  padding: var(--esp-2) var(--esp-4);
+  gap: 0;
 }
