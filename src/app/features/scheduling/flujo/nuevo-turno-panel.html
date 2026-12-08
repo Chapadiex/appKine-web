@@ -41,6 +41,20 @@
           @if (elegida.numeroDocumento) {
             <span class="ayuda">· {{ elegida.tipoDocumento }} {{ elegida.numeroDocumento }}</span>
           }
+          @if (coberturaElegida(); as cobertura) {
+            <span class="marca-estado flujo__cobertura" data-cobertura="elegida">
+              <app-icono nombre="contratacion" />
+              {{ cobertura.financiadorNombre }}
+              @if (cobertura.planNombre) {
+                · {{ cobertura.planNombre }}
+              }
+            </span>
+          } @else if (coberturasLeidas()) {
+            <span class="marca-estado flujo__cobertura" data-cobertura="particular">
+              <app-icono nombre="perfil" />
+              Particular
+            </span>
+          }
         </p>
         @if (contexto().personaId === undefined) {
           <button type="button" class="boton-texto" (click)="cambiarPersona()">Cambiar</button>
@@ -55,6 +69,26 @@
             </button>
           </p>
         </app-alerta>
+      }
+      <!-- La elegida se ve al lado del nombre; aca se cambia o se atiende como particular. -->
+      @if (coberturas().length > 0) {
+        <div class="campo">
+          <label for="flujo-cobertura">Se atiende con</label>
+          <select
+            id="flujo-cobertura"
+            [value]="coberturaId() ?? ''"
+            (change)="elegirCobertura($any($event.target).value)"
+          >
+            <option value="" [selected]="coberturaId() === null">
+              Particular (sin obra social)
+            </option>
+            @for (cobertura of coberturas(); track cobertura.id) {
+              <option [value]="cobertura.id" [selected]="cobertura.id === coberturaId()">
+                {{ rotuloDeCobertura(cobertura) }}
+              </option>
+            }
+          </select>
+        </div>
       }
     } @else if (leyendoPersona()) {
       <p class="estado estado--cargando">Leyendo el paciente…</p>
@@ -350,21 +384,6 @@
 
       <details>
         <summary>Más opciones</summary>
-        @if (coberturas().length > 0) {
-          <div class="campo">
-            <label for="flujo-cobertura">Cobertura con la que se piensa atender (opcional)</label>
-            <select
-              id="flujo-cobertura"
-              [value]="coberturaId() ?? ''"
-              (change)="elegirCobertura($any($event.target).value)"
-            >
-              <option value="">No elegir ahora</option>
-              @for (cobertura of coberturas(); track cobertura.id) {
-                <option [value]="cobertura.id">{{ rotuloDeCobertura(cobertura) }}</option>
-              }
-            </select>
-          </div>
-        }
         <div class="campo">
           <label for="flujo-observaciones">Observaciones (opcional)</label>
           <textarea

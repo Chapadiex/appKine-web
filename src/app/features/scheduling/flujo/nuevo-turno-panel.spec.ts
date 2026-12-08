@@ -99,7 +99,11 @@ describe('NuevoTurnoPanel', () => {
     cerrado = 0;
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    // Las coberturas del paciente se leen apenas se lo conoce (y otra vez con horario): sin coberturas.
+    httpMock.match((r) => r.url === COBERTURAS).forEach((r) => r.flush([]));
+    httpMock.verify();
+  });
 
   describe('qué pregunta según de dónde se entró', () => {
     it('desde un plan no pregunta paciente ni prestación, y busca con el responsable del caso', async () => {
@@ -573,6 +577,54 @@ describe('NuevoTurnoPanel', () => {
       });
     });
 
+    it('la obra social principal se ve al lado del nombre apenas se elige el paciente, y viaja sola', async () => {
+      const fixture = await montar({ origen: 'PACIENTE', personaId: 12, ofertaId: 14 });
+      responderOfertas();
+      responderHorarios([HORARIO_9]);
+      httpMock.expectOne(ANA_URL).flush(ANA);
+      httpMock.expectOne(CONTEXTO_DE_ANA).flush({ casos: [] });
+      httpMock
+        .expectOne((r) => r.url === COBERTURAS)
+        .flush([
+          {
+            id: 80,
+            tipo: 'OBRA_SOCIAL',
+            vigente: true,
+            financiadorNombre: 'SWISS MEDICAL',
+            planNombre: 'SMG02',
+            principal: true,
+          },
+        ]);
+      responderProfesionales();
+      responderHorarios([HORARIO_9]);
+      await asentar(fixture);
+
+      expect(raiz(fixture).querySelector('[data-cobertura="elegida"]')?.textContent).toMatch(
+        /SWISS MEDICAL\s*· SMG02/,
+      );
+
+      (raiz(fixture).querySelector('.horario') as HTMLButtonElement).click();
+      httpMock
+        .expectOne((r) => r.url === COBERTURAS)
+        .flush([
+          {
+            id: 80,
+            tipo: 'OBRA_SOCIAL',
+            vigente: true,
+            financiadorNombre: 'SWISS MEDICAL',
+            planNombre: 'SMG02',
+            principal: true,
+          },
+        ]);
+      responderRevalidacion({ estado: 'DISPONIBLE' });
+      await asentar(fixture);
+
+      confirmar(fixture).click();
+      const reserva = httpMock.expectOne(RESERVA);
+      expect(reserva.request.body).toMatchObject({ coberturaId: 80 });
+      reserva.flush({ id: 501 });
+    });
+
     it('la cobertura y el box elegidos viajan en la reserva', async () => {
       const fixture = await montar({ origen: 'PACIENTE', personaId: 12, ofertaId: 14 });
       responderOfertas([{ ...KINE, requiereEspacio: true }, PILATES]);
@@ -606,10 +658,10 @@ describe('NuevoTurnoPanel', () => {
 
       expect(texto(fixture)).toContain('Fuera del horario habitual');
       expect(texto(fixture)).toContain('Asignado automáticamente');
-      // Particular no se elige: es la ausencia de plan financiado.
+      // Particular es la ausencia de plan financiado; con varias y ninguna principal no se elige sola.
       const cobertura = select(fixture, '#flujo-cobertura');
       expect(Array.from(cobertura.options).map((o) => o.textContent?.trim())).toEqual([
-        'No elegir ahora',
+        'Particular (sin obra social)',
         'OSDE — 210',
       ]);
       elegir(fixture, cobertura, '70');

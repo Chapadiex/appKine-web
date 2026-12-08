@@ -84,6 +84,8 @@ export class CobroDelTurno {
   readonly turno = input.required<TurnoDelDia>();
   /** Nombre de la cobertura elegida en el turno, para decir de qué es el coseguro. */
   readonly cobertura = input('');
+  /** El turno no eligió cobertura y el paciente tiene obra social: se valida con esa. */
+  readonly coberturaDelPaciente = input<number | null>(null);
   /** La sesión ya se cerró: la deuda existe y se cobra desde Pagos y saldos. */
   readonly atendido = input(false);
   /** Puede validar la cobertura en la recepción (gestión de turnos en la sede). */
@@ -114,10 +116,14 @@ export class CobroDelTurno {
    * entonces, así que el importe que trae no es el que corresponde.
    */
   protected readonly faltaValidar = computed(() => {
-    const turno = this.turno();
-    const estado: string | undefined = turno.recepcion?.estado;
-    return turno.coberturaId !== undefined && turno.coberturaId !== null && estado === 'LLEGO';
+    const estado: string | undefined = this.turno().recepcion?.estado;
+    return this.coberturaAValidar() !== null && estado === 'LLEGO';
   });
+
+  /** La del turno, o la del paciente si el turno se reservó sin elegirla. */
+  private readonly coberturaAValidar = computed(
+    () => this.turno().coberturaId ?? this.coberturaDelPaciente(),
+  );
 
   protected readonly sugerido = computed(() => this.prepago()?.importeSugerido);
   protected readonly esCoseguro = computed(() => this.prepago()?.concepto === 'COSEGURO');
@@ -205,7 +211,7 @@ export class CobroDelTurno {
     this.api
       .validarRecepcion(consultorioId, turno.id, {
         expectedVersion: turno.recepcion?.version ?? 0,
-        coberturaId: turno.coberturaId ?? undefined,
+        coberturaId: this.coberturaAValidar() ?? undefined,
       })
       .subscribe({
         next: (recepcion) => {

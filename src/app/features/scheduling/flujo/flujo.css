@@ -66,6 +66,12 @@
   margin: 0;
 }
 
+/* La obra social del paciente, al lado del nombre: con qué se va a atender. */
+.flujo__cobertura {
+  margin-inline-start: var(--esp-2);
+  vertical-align: middle;
+}
+
 /* 24 px de alto como minimo: "Mas opciones" y "Mas acciones" se tocan con el dedo (WCAG 2.5.8). */
 summary {
   min-height: 1.5rem;

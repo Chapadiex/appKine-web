@@ -131,6 +131,28 @@ describe('CobroDelTurno', () => {
     expect(cambios).toEqual([null]);
   });
 
+  it('turno reservado sin cobertura y paciente con obra social: valida con la del paciente', () => {
+    const fixture = TestBed.createComponent(CobroDelTurno);
+    fixture.componentRef.setInput(
+      'turno',
+      turno({
+        coberturaId: undefined,
+        recepcion: { id: 1, turnoId: 7, estado: 'LLEGO', version: 2 },
+        prepago: { estado: 'NO_EXIGIDO', concepto: 'PARTICULAR', importeSugerido: 24000 },
+      }),
+    );
+    fixture.componentRef.setInput('cobertura', 'SWISS MEDICAL — SMG02');
+    fixture.componentRef.setInput('coberturaDelPaciente', 80);
+    fixture.componentRef.setInput('puedeValidar', true);
+    fixture.componentInstance.cambio.subscribe((m) => cambios.push(m));
+    fixture.detectChanges();
+
+    const pedido = httpMock.expectOne(`${SEDE}/turnos/7/recepcion/validacion`);
+    expect(pedido.request.body).toMatchObject({ expectedVersion: 2, coberturaId: 80 });
+    pedido.flush({ id: 1, estado: 'VALIDADA' });
+    expect(cambios).toEqual([null]);
+  });
+
   it('si la cobertura paga todo, dice que no hay nada para cobrar', () => {
     const fixture = montar(
       turno({
