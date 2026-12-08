@@ -264,9 +264,8 @@ const MENSAJE_SIN_PERFIL =
   'paciente desde su ficha y volvé a intentar. Activarlo no le crea historia clínica.';
 
 const MENSAJE_ARCHIVO_TIPO =
-  'Ese archivo no se puede subir: solo se aceptan PDF, PNG y JPEG. El tipo se verifica por el ' +
-  'contenido y no por la extension, así que renombrarlo no cambia nada. Volvé a exportarlo o ' +
-  'escanealo en uno de esos formatos.';
+  'Ese archivo no se puede subir: es un programa ejecutable o está vacío. Se acepta ' +
+  'cualquier documento o foto.';
 
 const MENSAJE_ARCHIVO_TAMANO =
   'Ese archivo pesa mas de lo que se admite. Escanealo con menos resolucion, o subilo partido en ' +

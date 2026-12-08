@@ -42,16 +42,16 @@ const EXPLICACIONES: Readonly<Record<string, string>> = {
     'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica, pagos y saldos.',
   Pacientes:
     'Las personas y los pacientes del centro: sus datos, coberturas, historia clínica, pagos y saldos.',
-  Actividades: 'Las clases grupales, la asistencia y los packs o abonos de quienes van a clase.',
+  Clases: 'Las clases de la semana, la asistencia y los packs o abonos de quienes van a clase.',
   Economía:
     'La plata del centro: la caja del día, los egresos, los honorarios, las presentaciones a obras sociales y los reportes.',
-  'Actividades y prácticas':
-    'Lo que el centro ofrece: las actividades de la sede y las prácticas con sus mediciones.',
+  'Prácticas y clases':
+    'Lo que la sede ofrece: las prácticas que se dan en turno y se cobran, y las clases grupales.',
   Coberturas:
     'Las obras sociales y prepagas con sus planes, y los aranceles, lo que paga cada una y el coseguro.',
   'Espacios y horarios': 'Los boxes y salas de la sede, y los horarios de cada profesional.',
   Configuración:
-    'Los datos del centro, las sedes, tu equipo de colaboradores, la marca y la inteligencia artificial.',
+    'Los datos del centro, las sedes, tu equipo de colaboradores, el catálogo clínico, la marca y la inteligencia artificial.',
 };
 
 const MARGEN = 8;

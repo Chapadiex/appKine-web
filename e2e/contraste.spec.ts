@@ -499,7 +499,9 @@ test.describe('Contraste de color', () => {
         );
 
       await page.goto('/agenda/disponibilidad');
-      await page.getByLabel('Práctica', { exact: true }).selectOption({ label: NOMBRE_OFERTA });
+      await page
+        .getByLabel('Práctica', { exact: true })
+        .selectOption({ label: `${NOMBRE_OFERTA} · 45 min` });
       await expect(page.getByRole('heading', { name: NOMBRE_OFERTA, level: 2 })).toBeVisible();
 
       await auditarContraste(page, 'grilla de agenda con un slot completo y un dia sin turnos');

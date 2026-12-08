@@ -58,7 +58,7 @@ export const routes: Routes = [
       import('./pages/ofertas-de-la-sede/ofertas-de-la-sede-page').then(
         (m) => m.OfertasDeLaSedePage,
       ),
-    title: 'AKINE - Actividades de la sede',
+    title: 'AKINE - Clases grupales',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
