@@ -18,7 +18,7 @@ import { Medicion } from '../../../api/generated/model/medicion';
 import { MedicionDefinicionResponse } from '../../../api/generated/model/medicion-definicion-response';
 import { MedicionesDeSesion } from '../../../api/generated/model/mediciones-de-sesion';
 import { MedicionesDeSesionService } from '../../../api/generated/api/mediciones-de-sesion.service';
-import { PracticaDeOferta } from '../../../api/generated/model/practica-de-oferta';
+import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
 import { RegistrarMedicion } from '../../../api/generated/model/registrar-medicion';
 import { RegistrarTratamiento } from '../../../api/generated/model/registrar-tratamiento';
 import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
@@ -82,6 +82,12 @@ export interface CasosDelTurno {
  * evaluacion, mediciones ni tratamientos; se corrige con {@link enmendar}, que exige motivo y deja
  * una version nueva sin tocar la anterior. Las versiones se leen con {@link versiones}.
  */
+/** Una tecnica del catalogo que se puede asentar como tratamiento. */
+export interface TecnicaAsentable {
+  readonly practicaId: number;
+  readonly nombre: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ClinicalApi {
   private readonly sesiones = inject(SesionesService);
@@ -89,6 +95,7 @@ export class ClinicalApi {
   private readonly definiciones = inject(DefinicionesDeMedicionService);
   private readonly tratamientos = inject(TratamientosRealizadosService);
   private readonly ofertas = inject(ServiciosYOfertasService);
+  private readonly catalogo = inject(CatalogoClinicoService);
   private readonly espacios = inject(EspaciosService);
   private readonly turnos = inject(TurnosService);
   private readonly historias = inject(HistoriaClinicaService);
@@ -339,17 +346,25 @@ export class ClinicalApi {
   }
 
   /**
-   * Practicas que la oferta declara (DP-11), activas y vigentes en el catalogo. Es la lista de lo
-   * que se puede asentar: una practica fuera de la oferta es 409 `practica-no-habilitada-en-oferta`.
+   * Tecnicas vigentes del catalogo clinico: es lo que se asienta como tratamiento desde el contrato
+   * 0.222.0 (una practica que no es tecnica es 409 `practica-no-es-tecnica`). Arreglo minimo: la
+   * atencion con el bloque "Se hizo" es otra tarea.
    */
-  practicasDeLaOferta(consultorioId: number, ofertaId: number): Observable<PracticaDeOferta[]> {
-    return this.ofertas
-      .getPracticasDeOferta({ consultorioId, ofertaId })
+  tecnicasAsentables(): Observable<TecnicaAsentable[]> {
+    return this.catalogo
+      .searchCatalogo({
+        tipo: 'practicas',
+        tipoPractica: 'TECNICA',
+        estado: 'ACTIVO',
+        alcance: 'TODOS',
+        sort: 'nombre,asc',
+        size: 200,
+      })
       .pipe(
-        map((respuesta) =>
-          (respuesta.practicas ?? []).filter(
-            (practica) => practica.estado === 'ACTIVO' && practica.vigenteEnCatalogo !== false,
-          ),
+        map((pagina) =>
+          (pagina.content ?? [])
+            .filter((concepto) => concepto.id !== undefined && concepto.vigente !== false)
+            .map((concepto) => ({ practicaId: concepto.id ?? 0, nombre: concepto.name ?? '' })),
         ),
       );
   }

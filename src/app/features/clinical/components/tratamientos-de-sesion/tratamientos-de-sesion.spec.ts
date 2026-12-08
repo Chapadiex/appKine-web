@@ -15,32 +15,19 @@ const SESION = 501;
 const OFERTA = 4;
 const BASE = `/api/v1/consultorios/${CONSULTORIO}/sesiones/${SESION}/tratamientos`;
 const VER = `/api/v1/consultorios/${CONSULTORIO}/sesiones/${SESION}`;
-const PRACTICAS = `/api/v1/consultorios/${CONSULTORIO}/ofertas/${OFERTA}/practicas`;
+const TECNICAS = '/api/v1/catalogos/practicas';
 const ESPACIOS = `/api/v1/organizations/${ORG}/consultorios/${CONSULTORIO}/espacios`;
 
+// Tecnicas del catalogo clinico (contrato 0.222.0): lo que se asienta como tratamiento.
 const ELECTRO = {
-  id: 1,
-  practicaId: 70,
-  nombre: 'Electroterapia',
+  id: 70,
+  name: 'Electroterapia',
   codigo: 'ELEC',
-  estado: 'ACTIVO',
-  principal: true,
-  vigenteEnCatalogo: true,
+  tipoPractica: 'TECNICA',
+  vigente: true,
 };
-const MANUAL = {
-  id: 2,
-  practicaId: 71,
-  nombre: 'Terapia manual',
-  estado: 'ACTIVO',
-  vigenteEnCatalogo: true,
-};
-const DADA_DE_BAJA = {
-  id: 3,
-  practicaId: 72,
-  nombre: 'Laser',
-  estado: 'ACTIVO',
-  vigenteEnCatalogo: false,
-};
+const MANUAL = { id: 71, name: 'Terapia manual', tipoPractica: 'TECNICA', vigente: true };
+const DADA_DE_BAJA = { id: 72, name: 'Laser', tipoPractica: 'TECNICA', vigente: false };
 
 const REGISTRADO = {
   id: 900,
@@ -79,7 +66,7 @@ describe('TratamientosDeSesion', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('ofrece solo las prácticas vigentes de la oferta y preselecciona la principal', async () => {
+  it('ofrece solo las técnicas vigentes del catálogo y preselecciona la primera', async () => {
     const fixture = await montar();
 
     const opciones = Array.from(
@@ -239,9 +226,9 @@ describe('TratamientosDeSesion', () => {
     expect(texto(fixture)).toContain('no se puede asentar');
   });
 
-  it('una oferta sin prácticas lo dice en vez de ofrecer un formulario vacío', async () => {
+  it('sin técnicas en el catálogo lo dice en vez de ofrecer un formulario vacío', async () => {
     const fixture = await montar(true, [], []);
-    expect(texto(fixture)).toContain('no declara prácticas');
+    expect(texto(fixture)).toContain('No hay técnicas en el catálogo clínico');
     expect(fixture.nativeElement.querySelector('#tratamiento-practica')).toBeNull();
   });
 
@@ -307,7 +294,7 @@ describe('TratamientosDeSesion', () => {
   async function montar(
     editable = true,
     tratamientos: object[] = [],
-    practicas: object[] = [ELECTRO, MANUAL, DADA_DE_BAJA],
+    tecnicas: object[] = [ELECTRO, MANUAL, DADA_DE_BAJA],
   ): Promise<ComponentFixture<TratamientosDeSesion>> {
     const fixture = TestBed.createComponent(TratamientosDeSesion);
     fixture.componentRef.setInput('consultorioId', CONSULTORIO);
@@ -320,7 +307,9 @@ describe('TratamientosDeSesion', () => {
 
     httpMock.expectOne((p) => p.method === 'GET' && p.url === BASE).flush(tratamientos);
     if (editable) {
-      httpMock.expectOne((p) => p.url === PRACTICAS).flush({ ofertaId: OFERTA, practicas });
+      const pedido = httpMock.expectOne((p) => p.url === TECNICAS);
+      expect(pedido.request.params.get('tipoPractica')).toBe('TECNICA');
+      pedido.flush({ content: tecnicas });
       httpMock.expectOne((p) => p.url === ESPACIOS).flush({ content: [{ id: 30, name: 'Box 1' }] });
     }
     await estabilizar(fixture);

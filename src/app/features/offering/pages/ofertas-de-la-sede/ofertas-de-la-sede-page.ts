@@ -821,28 +821,6 @@ export class OfertasDeLaSedePage {
    * dice al backend que tome el default del catalogo. Mandar `false` seria apagarlo, que es otra
    * cosa.
    */
-  /**
-   * Fija la practica del servicio en la actividad recien creada. Si falla, la actividad ya
-   * existe: se avisa que la practica se asocia a mano desde "Practicas", sin deshacer nada.
-   */
-  private asociarPractica(
-    consultorioId: number,
-    creada: OfertaResponse,
-    practica: { readonly id: number; readonly nombre: string } | null,
-  ): void {
-    if (practica === null || creada.id === undefined || creada.version === undefined) {
-      return;
-    }
-    this.api
-      .fijarPracticas(consultorioId, creada.id, [practica.id], practica.id, creada.version)
-      .subscribe({
-        error: () =>
-          this.avisos.error('No pudimos asociarle la práctica a la actividad', {
-            descripcion: `La actividad quedó creada sin ${practica.nombre}. Editala y guardala de nuevo.`,
-          }),
-      });
-  }
-
   protected enviarAlta(): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null || this.enviando()) {
@@ -894,6 +872,13 @@ export class OfertasDeLaSedePage {
       cuerpo.descripcion = descripcion;
     }
 
+    // Desde el contrato 0.222.0 la practica viaja en el alta: ya no hay "practicas de la
+    // oferta" que fijar despues. Arreglo minimo; la pantalla de practicas de la sede es otra tarea.
+    const practica = this.practicaDelServicio();
+    if (practica !== null && !this.altaEsGrupal()) {
+      cuerpo.practicaId = practica.id;
+    }
+
     if (valores.modalidad !== '') {
       cuerpo.modalidad = valores.modalidad as CreateOfertaRequest['modalidad'];
     }
@@ -933,11 +918,9 @@ export class OfertasDeLaSedePage {
     this.errorAccion.set(null);
     this.causaAccion.set(null);
 
-    const practica = this.practicaDelServicio();
     this.api.crearOferta(consultorioId, cuerpo).subscribe({
       next: (creada) => {
         this.cerrarPanel();
-        this.asociarPractica(consultorioId, creada, practica);
         // La aclaracion solo suma si la vigencia arranca mas adelante: es cuando la fila va a
         // figurar "activa pero todavía sin vigencia" y el operador podria creer que fallo.
         const arrancaDespues =

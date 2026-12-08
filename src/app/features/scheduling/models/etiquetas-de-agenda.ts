@@ -2,8 +2,6 @@ import {
   DiaDeAgenda,
   DiaDeAgendaMotivoSinSlotsEnum,
 } from '../../../api/generated/model/dia-de-agenda';
-import { OfertaResponse } from '../../../api/generated/model/oferta-response';
-import { RecursoLibre } from '../../../api/generated/model/recurso-libre';
 import { SlotDisponible } from '../../../api/generated/model/slot-disponible';
 
 /**
@@ -151,25 +149,6 @@ export function fechaEnPalabras(fecha: string | undefined): string {
     month: 'long',
     timeZone: 'UTC',
   }).format(dia);
-}
-
-/**
- * Los minutos que mostrar de una prestacion: la duracion propia del profesional elegido si la tiene.
- *
- * <p>`profesionales` es la lista de la prestacion elegida, que es la unica de la que se sabe: las demas
- * opciones de un selector dicen la suya. El fin real siempre lo dice el backend, en cada horario.
- */
-export function minutosDeLaPrestacion(
-  oferta: Pick<OfertaResponse, 'id' | 'duracionMinutos'>,
-  ofertaElegidaId: number | null,
-  profesionales: readonly RecursoLibre[],
-  profesionalId: number | null,
-): number | undefined {
-  const propia =
-    oferta.id === ofertaElegidaId && profesionalId !== null
-      ? profesionales.find((profesional) => profesional.id === profesionalId)?.duracionPropiaMinutos
-      : undefined;
-  return propia ?? oferta.duracionMinutos;
 }
 
 /** Suma dias a una fecha local `YYYY-MM-DD`. Sin husos: es aritmetica de calendario. */

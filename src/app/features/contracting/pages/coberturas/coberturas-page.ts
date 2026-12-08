@@ -278,9 +278,7 @@ export class CoberturasPage {
     return texto === ''
       ? this.practicas()
       : this.practicas().filter((p) =>
-          [p.nombre, p.codigo, p.servicioNombre].some((v) =>
-            (v ?? '').toLocaleLowerCase('es').includes(texto),
-          ),
+          [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto)),
         );
   });
   protected readonly tablaPracticas = tablaLocal(this.practicasFiltradas, {
@@ -306,7 +304,7 @@ export class CoberturasPage {
     return texto === ''
       ? this.reglas()
       : this.reglas().filter((r) =>
-          [r.planNombre, r.practicaNombre, r.servicioNombre, r.consultorioNombre].some((v) =>
+          [r.planNombre, r.practicaNombre, r.consultorioNombre].some((v) =>
             (v ?? '').toLocaleLowerCase('es').includes(texto),
           ),
         );
@@ -611,10 +609,6 @@ export class CoberturasPage {
       tipo: ReglaCoberturaRequestTipoEnum[v.tipo],
       vigenciaDesde: v.vigenciaDesde,
     };
-    const anterior = this.panel();
-    if (anterior?.tipo === 'regla' && anterior.regla?.servicioId) {
-      cuerpo.servicioId = anterior.regla.servicioId;
-    }
     if (v.planId !== '') {
       cuerpo.planId = Number(v.planId);
     }

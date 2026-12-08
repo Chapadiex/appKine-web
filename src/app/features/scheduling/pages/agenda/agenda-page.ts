@@ -215,8 +215,6 @@ export class AgendaPage {
   protected readonly error = signal<ErrorAgenda | null>(null);
   protected readonly profesionales = signal<readonly RecursoLibre[]>([]);
   protected readonly ofertas = signal<readonly OfertaResponse[]>([]);
-  private readonly duracionesPropias = signal<ReadonlyMap<number, number>>(new Map());
-  private pedidoDeDuraciones?: Subscription;
   protected readonly angosta = signal(false);
   /** "Proximo dia con turnos": buscando, y si no encontro ninguno en la ventana que se miro. */
   protected readonly buscandoProximo = signal(false);
@@ -392,7 +390,6 @@ export class AgendaPage {
         this.ofertas().map((oferta) => oferta.duracionMinutos),
         this.ofertas().find((oferta) => oferta.id === this.ofertaId())?.duracionMinutos,
       ),
-      duracionesPropias: this.duracionesPropias(),
     });
   });
 
@@ -442,7 +439,6 @@ export class AgendaPage {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => {
       this.pedido?.unsubscribe();
-      this.pedidoDeDuraciones?.unsubscribe();
       this.pedidoDeProximo?.unsubscribe();
     });
 
@@ -464,32 +460,6 @@ export class AgendaPage {
         }
         this.cargarCatalogos();
         this.cargar();
-      });
-    });
-
-    // Con una prestacion filtrada, cada profesional ofrece horarios a su ritmo.
-    effect(() => {
-      const consultorioId = this.tenant.consultorioId();
-      const ofertaId = this.ofertaId();
-      untracked(() => {
-        this.pedidoDeDuraciones?.unsubscribe();
-        this.duracionesPropias.set(new Map());
-        if (consultorioId === null || ofertaId === null) {
-          return;
-        }
-        this.pedidoDeDuraciones = this.api.habilitaciones(consultorioId, ofertaId).subscribe({
-          next: (respuesta) =>
-            this.duracionesPropias.set(
-              new Map(
-                (respuesta.duracionesPropias ?? []).map((propia) => [
-                  propia.membershipId ?? 0,
-                  propia.duracionMinutos ?? 0,
-                ]),
-              ),
-            ),
-          // Sin este dato la grilla sigue con la duracion de la prestacion; reservar valida igual.
-          error: () => this.duracionesPropias.set(new Map()),
-        });
       });
     });
 

@@ -220,18 +220,13 @@ describe('OfertasDeLaSedePage', () => {
     expect(anfitrion.textContent).toContain('Se le asocia sola la práctica');
 
     enviar(fixture, 'form[novalidate]');
-    httpMock
-      .expectOne((p: HttpRequest<unknown>) => p.method === 'POST' && p.url === OFERTAS)
-      .flush({ id: 30, nombreComercial: 'Kinesiologia respiratoria', version: 0 });
-    const practicas = httpMock.expectOne(
-      (p: HttpRequest<unknown>) => p.method === 'PUT' && p.url === `${OFERTAS}/30/practicas`,
+    // Desde el contrato 0.222.0 la practica viaja en el alta.
+    const alta = httpMock.expectOne(
+      (p: HttpRequest<unknown>) => p.method === 'POST' && p.url === OFERTAS,
     );
-    expect(practicas.request.body).toEqual({
-      practicaIds: [55],
-      practicaPrincipalId: 55,
-      expectedVersion: 0,
-    });
-    practicas.flush({ ofertaId: 30, practicas: [] });
+    expect((alta.request.body as { practicaId?: number }).practicaId).toBe(55);
+    alta.flush({ id: 30, nombreComercial: 'Kinesiologia respiratoria', version: 0 });
+    httpMock.expectNone((p: HttpRequest<unknown>) => p.url === `${OFERTAS}/30/practicas`);
     httpMock.match((p) => p.method === 'GET').forEach((pedido) => pedido.flush([]));
   });
 
@@ -631,7 +626,6 @@ describe('OfertasDeLaSedePage', () => {
     expect(anfitrion.textContent).toContain('Se dejo de prestar en esta sede');
     expect(textoDeBotones(fixture)).not.toContain('Editar');
     expect(textoDeBotones(fixture)).not.toContain('Dar de baja');
-    expect(anfitrion.querySelector('a[href="/servicios/ofertas/12/practicas"]')).toBeNull();
   });
 
   // -----------------------------------------------------------------------------------------

@@ -40,7 +40,6 @@ const EXISTENTE = {
   planId: 210,
   practicaId: 3,
   consultorioId: null,
-  servicioId: 7,
   tipo: 'PORCENTAJE',
   valor: 40,
   vigenciaDesde: '2026-01-01',
