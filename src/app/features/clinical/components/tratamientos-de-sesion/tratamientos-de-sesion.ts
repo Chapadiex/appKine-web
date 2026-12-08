@@ -305,12 +305,8 @@ export class TratamientosDeSesion {
     }
     if (this.practicas().length === 0) {
       this.api.tecnicasAsentables().subscribe({
-        next: (tecnicas) => {
-          this.practicas.set(tecnicas);
-          if (this.practicaId() === null && tecnicas.length > 0) {
-            this.practicaId.set(tecnicas[0].practicaId);
-          }
-        },
+        // Sin preseleccion: la tecnica se elige a conciencia, no la primera del catalogo.
+        next: (tecnicas) => this.practicas.set(tecnicas),
         error: (error: unknown) => this.error.set(traducirErrorAtencion(error)),
       });
     }
@@ -424,7 +420,7 @@ export class TratamientosDeSesion {
     const practicaId = this.practicaId();
     this.avisoDe.set('registrar');
     if (practicaId === null) {
-      this.aviso.set('Elegí que práctica se realizo.');
+      this.aviso.set('Elegí qué técnica se aplicó.');
       return;
     }
     const parametros = parametrosParaEnviar(this.parametros());

@@ -18,6 +18,7 @@ describe('traducirErrorAtencion', () => {
     ['medicion-definicion-inactiva', 409, 'definicion-inactiva'],
     ['practica-no-utilizable', 409, 'practica-no-utilizable'],
     ['practica-no-es-tecnica', 409, 'practica-no-es-tecnica'],
+    ['practica-sin-arancel', 409, 'practica-sin-arancel'],
     ['parametro-invalido', 400, 'parametro-invalido'],
     ['enmienda-sin-motivo', 400, 'enmienda-sin-motivo'],
     ['caso-clinico-cerrado', 409, 'caso-no-activo'],
