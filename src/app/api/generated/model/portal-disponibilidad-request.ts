@@ -14,6 +14,10 @@
  */
 export interface PortalDisponibilidadRequest { 
     /**
+     * Sede donde se reserva. Obligatoria cuando el servicio es una práctica del centro, que vale en todas las sedes, y el centro tiene más de una sede activa (V86)
+     */
+    consultorioId?: number;
+    /**
      * Primer dia, en la fecha de la sede
      */
     desde?: string;

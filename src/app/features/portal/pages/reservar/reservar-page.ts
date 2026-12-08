@@ -313,6 +313,7 @@ export class ReservarPage implements OnInit {
             ofertaId: oferta.ofertaId,
             inicio: h.desde,
             profesionalId: h.profesionalId,
+            consultorioId: oferta.consultorioId,
           },
         }),
       );
@@ -355,7 +356,10 @@ export class ReservarPage implements OnInit {
       this.horarios.set(
         await firstValueFrom(
           this.api.buscarDisponibilidadDelPortal({
-            portalDisponibilidadRequest: { ofertaId: oferta.ofertaId },
+            portalDisponibilidadRequest: {
+              ofertaId: oferta.ofertaId,
+              consultorioId: oferta.consultorioId,
+            },
           }),
         ),
       );

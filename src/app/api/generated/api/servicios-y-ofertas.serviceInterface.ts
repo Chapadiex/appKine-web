@@ -192,7 +192,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Dar de alta una oferta en la sede
-     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
+     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  Con practicaId se da de alta una práctica del CENTRO (V86): vale en todas las sedes y exige consultorio:manage de toda la organización. La sede de la ruta es sólo el contexto.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
      * @endpoint post /api/v1/consultorios/{consultorioId}/ofertas
 * @param requestParameters
      */
@@ -224,7 +224,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Dar de baja una oferta de la sede
-     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
+     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede. Una práctica del centro (V86) exige consultorio:manage de toda la organización: la baja vale en todas las sedes.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
      * @endpoint delete /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
 * @param requestParameters
      */
@@ -312,7 +312,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Editar una oferta de la sede
-     * Exige consultorio:manage sobre esa sede.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
+     * Exige consultorio:manage sobre esa sede; una práctica del centro (V86) exige además consultorio:manage de toda la organización.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
      * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
 * @param requestParameters
      */

@@ -243,6 +243,12 @@ a.flujo__secundario {
   width: 100%;
 }
 
+/* Quien no atiende ve quien lo hace: ocupa la fila entera de la grilla. */
+.flujo__aviso-atencion {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .flujo__seccion--peligro > .boton {
   width: 100%;
 }

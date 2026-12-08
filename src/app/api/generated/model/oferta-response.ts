@@ -22,9 +22,9 @@ export interface OfertaResponse {
      */
     capacidad?: number;
     /**
-     * Sede que presta el servicio
+     * Sede de la actividad grupal. Vacío en la práctica del centro (V86): vale en todas las sedes
      */
-    consultorioId?: number;
+    consultorioId?: number | null;
     /**
      * Motivo declarado de la baja. Null mientras este vigente
      */

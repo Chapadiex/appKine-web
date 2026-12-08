@@ -336,6 +336,18 @@
                   </button>
                 }
               </ng-container>
+              @if (atiendeOtro()) {
+                <p class="ayuda flujo__aviso-atencion">
+                  @if (enAtencion()) {
+                    {{ operativo()?.profesionalNombre || 'El profesional del turno' }} está
+                    atendiendo a este paciente.
+                  } @else {
+                    La atención la inicia
+                    {{ operativo()?.profesionalNombre || 'el profesional del turno' }} desde su
+                    agenda.
+                  }
+                </p>
+              }
               @if (puedeMarcarAusente() && puedeOperar()) {
                 <button type="button" class="boton boton--secundario" (click)="abrir('ausente')">
                   <app-icono nombre="advertencia" />
