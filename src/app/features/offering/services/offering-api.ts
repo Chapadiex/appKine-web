@@ -307,15 +307,19 @@ export class OfferingApi {
   // Practicas del catalogo, para el alta de una practica de la sede (contrato 0.222.0).
   // ---------------------------------------------------------------------------------------
 
-  /** Practicas vigentes del catalogo (de plataforma y propias del centro) que se pueden sumar. */
-  buscarPracticasDelCatalogo(texto: string): Observable<CatalogoConceptoPageResponse> {
-    const q = texto.trim();
+  /**
+   * Practicas generales activas del catalogo (de plataforma y propias del centro): las que se
+   * pueden habilitar en una sede. Solo `PRACTICA`: una tecnica se registra en la atencion y el
+   * backend la rechaza con 400. Se traen todas de una vez y el selector filtra en el navegador.
+   */
+  practicasHabilitables(): Observable<CatalogoConceptoPageResponse> {
     return this.catalogo.searchCatalogo({
       tipo: 'practicas',
-      q: q === '' ? undefined : q,
+      tipoPractica: 'PRACTICA',
       estado: 'ACTIVO',
       alcance: 'TODOS',
-      size: 20,
+      sort: 'nombre,asc',
+      size: 200,
     });
   }
 
