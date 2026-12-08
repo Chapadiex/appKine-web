@@ -223,6 +223,9 @@
                     <span [class.aranceles__cargado]="actual(practica) !== null">{{
                       textoActual(practica)
                     }}</span>
+                    @if (heredada(practica)) {
+                      <small class="aranceles__codigo">De todos los planes</small>
+                    }
                     @if (financiador() && actual(practica) === null && practica.paga) {
                       <small class="aranceles__codigo">Hoy paga {{ pesos(practica.paga) }}</small>
                     }

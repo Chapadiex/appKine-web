@@ -73,10 +73,10 @@ export class CobroDelTurno {
    * Abrir el cobro con la cobertura sin validar la valida una vez, sola: sin eso el servidor cotiza
    * como particular, y validarla es el primer paso de cobrar. Si falla, queda el botón para reintentar.
    */
-  private validacionAutomatica = false;
+  private readonly validacionAutomatica = signal(false);
   private readonly validarAlAbrir = effect(() => {
-    if (this.faltaValidar() && this.puedeValidar() && !this.validacionAutomatica) {
-      this.validacionAutomatica = true;
+    if (this.faltaValidar() && this.puedeValidar() && !this.validacionAutomatica()) {
+      this.validacionAutomatica.set(true);
       untracked(() => this.validar());
     }
   });
@@ -112,12 +112,25 @@ export class CobroDelTurno {
   );
 
   /**
-   * Tiene cobertura y la recepción todavía no la validó: el servidor cotiza como particular hasta
-   * entonces, así que el importe que trae no es el que corresponde.
+   * Tiene cobertura y la recepción todavía no la validó, o la dejó observada: el servidor cotiza
+   * como particular hasta entonces. Una observada se vuelve a validar porque lo que faltaba (una
+   * regla de cobertura, una autorización) puede haberse cargado después.
    */
   protected readonly faltaValidar = computed(() => {
     const estado: string | undefined = this.turno().recepcion?.estado;
-    return this.coberturaAValidar() !== null && estado === 'LLEGO';
+    if (this.coberturaAValidar() === null) {
+      return false;
+    }
+    if (estado === 'LLEGO') {
+      return true;
+    }
+    // Una observada se revalida una vez, sola, si quien mira puede; si sigue observada se cobra
+    // como particular, sin insistir.
+    return (
+      estado === 'OBSERVADA' &&
+      this.puedeValidar() &&
+      (!this.validacionAutomatica() || this.enviando())
+    );
   });
 
   /** La del turno, o la del paciente si el turno se reservó sin elegirla. */
