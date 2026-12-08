@@ -76,13 +76,13 @@
 }
 
 /* Con qué se atiende se lee de un vistazo: tinte de la marca para la obra social, info para particular. */
-.flujo__cobertura[data-cobertura="elegida"] {
+.flujo__cobertura[data-cobertura='elegida'] {
   border-color: var(--color-acento);
   background: var(--color-seleccion);
   color: var(--color-acento);
 }
 
-.flujo__cobertura[data-cobertura="particular"] {
+.flujo__cobertura[data-cobertura='particular'] {
   border-color: var(--color-info);
   background: var(--color-info-fondo);
   color: var(--color-info-texto);

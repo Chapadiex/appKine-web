@@ -32,7 +32,9 @@
       <div class="flujo__persona-elegida">
         <p class="flujo__dato">
           <span class="flujo__dato-etiqueta">Paciente</span>
-          <strong class="flujo__paciente-nombre">{{ elegida.apellido }}, {{ elegida.nombre }}</strong>
+          <strong class="flujo__paciente-nombre"
+            >{{ elegida.apellido }}, {{ elegida.nombre }}</strong
+          >
           @if (elegida.numeroDocumento) {
             <span class="ayuda">· {{ elegida.tipoDocumento }} {{ elegida.numeroDocumento }}</span>
           }
