@@ -14,15 +14,15 @@
         desde ahí; un cobro se anula desde Pagos y saldos del paciente.
       </p>
     </app-ayuda>
+    <!-- El contador va junto al título, arriba del buscador (08/12/2026). -->
+    @if (carga().tipo === 'listo') {
+      <p class="movimientos__cantidad" aria-live="polite">
+        {{ filas().length }} {{ filas().length === 1 ? 'movimiento' : 'movimientos' }}
+      </p>
+    }
   </div>
 
-  <app-filtros
-    [activos]="filtrosActivos()"
-    [resultados]="carga().tipo === 'listo' ? filas().length : null"
-    [unidad]="['movimiento', 'movimientos']"
-    limpiable
-    (limpiar)="limpiarFiltros()"
-  >
+  <app-filtros [activos]="filtrosActivos()" limpiable (limpiar)="limpiarFiltros()">
     <div class="campo" filtro-principal>
       <label class="visualmente-oculto" for="movimientos-q">Concepto o quién pagó o cobró</label>
       <div class="campo-busqueda">

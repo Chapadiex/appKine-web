@@ -205,3 +205,10 @@ fieldset.clases-de-registro {
   margin: 0 0 var(--esp-3);
   font-size: var(--tipo-md);
 }
+
+/* Contador de la lista en la fila del título, contra el borde derecho. */
+.movimientos__cantidad {
+  margin: 0 0 0 auto;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
