@@ -18,6 +18,13 @@
           {{ atencion }}
         </span>
       }
+      @if (prepagoPagado(); as importe) {
+        <span class="marca-estado marca-estado--activa">
+          <app-icono nombre="tilde" /> Pagado {{ importe }}
+        </span>
+      } @else if (prepagoPagado() === '') {
+        <span class="marca-estado marca-estado--activa"><app-icono nombre="tilde" /> Pagado</span>
+      }
     </p>
   }
   <div class="flujo">

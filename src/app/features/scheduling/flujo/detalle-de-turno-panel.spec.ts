@@ -302,6 +302,15 @@ describe('DetalleDeTurnoPanel', () => {
       expect(texto(registrado)).toContain('para un turno que no se va a atender');
     });
 
+    it('con el prepago registrado dice Pagado en la cabecera, sin cartel', async () => {
+      const fixture = await abierto(
+        turno('RESERVADO', { prepago: { estado: 'REGISTRADO', importe: 5000, moneda: 'ARS' } }),
+      );
+      expect(texto(fixture)).toContain('Pagado');
+      expect(texto(fixture)).toContain('5.000,00');
+      expect(texto(fixture)).not.toContain('Se imputa solo al cerrar');
+    });
+
     it('sin prepago exigido no dice nada', async () => {
       const fixture = await abierto(turno('RESERVADO', { prepago: { estado: 'NO_EXIGIDO' } }));
       expect(texto(fixture)).not.toContain('Prepago');
