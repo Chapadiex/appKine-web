@@ -109,6 +109,8 @@ api/mediciones-de-sesion.service.ts
 api/mediciones-de-sesion.serviceInterface.ts
 api/mi-cuenta.service.ts
 api/mi-cuenta.serviceInterface.ts
+api/modelo-del-asistente.service.ts
+api/modelo-del-asistente.serviceInterface.ts
 api/notificaciones.service.ts
 api/notificaciones.serviceInterface.ts
 api/obligaciones.service.ts
@@ -278,6 +280,7 @@ model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
 model/cargar-certificado-arca-request.ts
+model/cargar-clave-de-anthropic.ts
 model/cargar-precios-request.ts
 model/cargar-tipo-de-cambio-request.ts
 model/cargo-de-suscripcion-response.ts
@@ -304,6 +307,7 @@ model/clase-en-tarjeta.ts
 model/clase-excluida-de-honorarios.ts
 model/clase.ts
 model/clasificar-adjunto-request.ts
+model/clave-de-anthropic-del-centro.ts
 model/closed-sessions-response.ts
 model/cobertura-del-hito-response.ts
 model/cobertura-financiador-response.ts
@@ -428,6 +432,7 @@ model/effective-permissions-response.ts
 model/egreso.ts
 model/elegibilidad-clinica-de-participante.ts
 model/elegibilidad-response.ts
+model/elegir-proveedor-del-asistente.ts
 model/enmendar-entrada-clinica-request.ts
 model/enmendar-sesion.ts
 model/entrada-clinica-response.ts
@@ -669,7 +674,9 @@ model/proponer-evaluacion-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
 model/proveedor-alternativo-response.ts
 model/proveedor-del-asistente-response.ts
+model/proveedor-del-asistente.ts
 model/prueba-arca.ts
+model/prueba-de-clave.ts
 model/prueba-del-motor-response.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
