@@ -79,6 +79,7 @@ export interface SearchCatalogoRequestParams {
     estado?: 'ACTIVO' | 'INACTIVO' | 'TODOS';
     alcance?: 'GLOBAL' | 'ORGANIZACION' | 'TODOS';
     especialidadId?: number;
+    tipoPractica?: 'PRACTICA' | 'TECNICA';
     page?: number;
     size?: number;
     sort?: 'codigo,asc' | 'codigo,desc' | 'nombre,asc' | 'nombre,desc' | 'alcance,asc' | 'alcance,desc';

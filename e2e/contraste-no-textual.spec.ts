@@ -69,7 +69,7 @@ test.describe('Contraste no textual, foco y teclado', () => {
   test('busqueda de disponibilidad con una prestacion elegida', async ({ page }) => {
     await instalarApiDeTurnos(page);
     await page.goto('/agenda/disponibilidad');
-    await page.getByLabel('Prestación', { exact: true }).selectOption({ label: NOMBRE_OFERTA });
+    await page.getByLabel('Práctica', { exact: true }).selectOption({ label: NOMBRE_OFERTA });
     await expect(page.getByRole('heading', { name: NOMBRE_OFERTA, level: 2 })).toBeVisible({
       timeout: LLEGADA,
     });

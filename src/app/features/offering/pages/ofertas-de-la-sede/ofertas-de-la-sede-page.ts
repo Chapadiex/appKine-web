@@ -19,6 +19,7 @@ import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacio
 import {
   CreateOfertaRequest,
   CreateOfertaRequestEsquemaCobroEnum as EsquemaCobro,
+  CreateOfertaRequestModalidadEnum,
 } from '../../../../api/generated/model/create-oferta-request';
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
@@ -54,7 +55,6 @@ import {
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -109,10 +109,10 @@ type Heredable = '' | 'true' | 'false';
  *
  * <h2>2. Omitir un campo en el alta HEREDA del servicio; no lo apaga</h2>
  *
- * <p>`modalidad`, `requiereCasoClinico` y `generaRegistroClinico` son opcionales en el alta, y
+ * <p>`requiereCasoClinico` y `generaRegistroClinico` son opcionales en el alta, y
  * cuando se omiten el backend toma el valor por defecto del `Servicio`. Una casilla de tildar no
  * puede expresar eso: "sin tildar" se lee como <b>false</b>, que es lo contrario de "que decida el
- * catalogo". Por eso en el alta los tres son <b>selectores de tres opciones</b> —heredar / si /
+ * catalogo". Por eso en el alta los dos son <b>selectores de tres opciones</b> —heredar / si /
  * no— con la herencia elegida de entrada, y la plantilla dice de donde sale el valor heredado.
  *
  * <p>En la <b>edicion</b> no hay herencia posible: la oferta ya tiene los tres valores resueltos
@@ -151,7 +151,6 @@ type Heredable = '' | 'true' | 'false';
     ColumnaOrdenable,
     Filtros,
     Icono,
-    Segmentado,
     PieDeTabla,
     EstadoVacio,
     ReactiveFormsModule,
@@ -198,11 +197,6 @@ export class OfertasDeLaSedePage {
     };
     return { etiqueta, icono: iconos[valor ?? ''] ?? 'economia' };
   }
-  /** Individual o Grupal, cortos: la explicacion va en el "?" y no en cada opcion. */
-  protected readonly opcionesDeModalidad = MODALIDADES.map((opcion) => ({
-    valor: opcion.valor as string,
-    etiqueta: opcion.etiqueta,
-  }));
   protected readonly etiquetaDeModalidad = etiquetaDeModalidad;
   protected readonly etiquetaDeNaturaleza = etiquetaDeNaturaleza;
   protected readonly modalidadConCapacidad = modalidadConCapacidad;
@@ -233,7 +227,10 @@ export class OfertasDeLaSedePage {
   /** Todo lo que llego del servidor, antes del filtro rapido por modalidad. */
   protected readonly ofertasCargadas = computed<readonly OfertaResponse[]>(() => {
     const actual = this.estado();
-    return actual.tipo === 'listo' ? actual.pagina : [];
+    // Las practicas de la sede (con practicaId) tienen su pantalla propia: aca solo actividades.
+    return actual.tipo === 'listo'
+      ? actual.pagina.filter((oferta) => oferta.practicaId == null)
+      : [];
   });
 
   /** Filtro rapido por modalidad (UX-01): 'TODAS', 'INDIVIDUAL' o 'GRUPAL'. */
@@ -403,25 +400,6 @@ export class OfertasDeLaSedePage {
   /** Oferta cuya politica de prepago se esta guardando, o `null` (E-6). */
   protected readonly prepagoEnVuelo = signal<number | null>(null);
 
-  /** `true` si el alta eligio modalidad grupal. Ver {@link marcarModalidadDelAlta}. */
-  protected readonly altaEsGrupal = signal(false);
-
-  /** Modalidad por defecto del servicio elegido: lo que vale "heredar". */
-  private readonly modalidadDelServicio = signal('');
-
-  /** La modalidad que va a tener la actividad: la elegida, o la del servicio si se hereda. */
-  protected readonly modalidadEfectivaDelAlta = signal('');
-
-  /**
-   * La practica del catalogo clinico con el MISMO codigo que el servicio elegido (V35 los precarga
-   * asi), o `null`. Si existe, se le asocia sola a la actividad al darla de alta: la actividad
-   * queda lista para obra social sin pasar por "Practicas".
-   */
-  protected readonly practicaDelServicio = signal<{
-    readonly id: number;
-    readonly codigo: string;
-    readonly nombre: string;
-  } | null>(null);
   /** Ultimo nombre que puso el autocompletado: si el usuario lo cambio, no se pisa. */
   private nombreAutocompletado = '';
 
@@ -429,17 +407,15 @@ export class OfertasDeLaSedePage {
     servicioId: ['', [Validators.required]],
     nombreComercial: ['', [textoRequerido]],
     descripcion: [''],
-    // Los tres heredables: `''` es "que lo decida el servicio". Ver el javadoc de la clase.
-    modalidad: [''],
+    // Los dos heredables: `''` es "que lo decida el servicio". Ver el javadoc de la clase.
     requiereCasoClinico: ['' as Heredable],
     generaRegistroClinico: ['' as Heredable],
     duracionMinutos: ['', [Validators.required]],
-    capacidad: ['1', [Validators.required]],
+    capacidad: [String(CAPACIDAD_SUGERIDA_GRUPAL), [Validators.required]],
     precioBase: [''],
     // Pesos por defecto: es la moneda de casi todos los centros.
     moneda: ['ARS'],
     esquemaCobro: [''],
-    admiteObraSocial: [false],
     // Estos dos no heredan: el catalogo no publica un valor por defecto para ninguno.
     requiereProfesional: [true],
     requiereEspacio: [true],
@@ -616,39 +592,30 @@ export class OfertasDeLaSedePage {
       servicioId: '',
       nombreComercial: '',
       descripcion: '',
-      modalidad: '',
       requiereCasoClinico: '',
       generaRegistroClinico: '',
       duracionMinutos: '',
-      // 1 y no vacio: la capacidad es obligatoria y el caso abrumadoramente mas frecuente es
-      // una oferta individual, que admite una persona. Arrancar vacio obligaria a tipear un 1
-      // en cada alta para el caso normal.
-      capacidad: '1',
+      // Toda actividad es grupal: arranca con un cupo sugerido, editable.
+      capacidad: String(CAPACIDAD_SUGERIDA_GRUPAL),
       precioBase: '',
       moneda: 'ARS',
       esquemaCobro: '',
-      admiteObraSocial: false,
       requiereProfesional: true,
       requiereEspacio: true,
       vigenciaDesde: '',
       vigenciaHasta: '',
     });
-    this.practicaDelServicio.set(null);
     this.nombreAutocompletado = '';
-    this.modalidadDelServicio.set('');
-    this.aplicarModalidadDelAlta();
     this.altaAbierta.set(true);
     afterNextRender(() => this.enfocar('#alta-oferta-servicio'), { injector: this.injector });
   }
 
   /**
    * Al elegir el servicio se completa lo que casi siempre es igual: el nombre (el del servicio,
-   * si el usuario no escribio otro), la duracion si esta vacia y la practica del mismo codigo,
-   * que ademas marca "Admite obra social". Todo queda editable.
+   * si el usuario no escribio otro) y la duracion de una clase si esta vacia. Todo queda editable.
    */
   protected alElegirServicio(valor: string): void {
     const servicio = this.serviciosOfertables().find((s) => String(s.id) === valor);
-    this.practicaDelServicio.set(null);
     if (servicio === undefined) {
       return;
     }
@@ -658,38 +625,9 @@ export class OfertasDeLaSedePage {
       controles.nombreComercial.setValue(servicio.nombre);
       this.nombreAutocompletado = servicio.nombre;
     }
-    // Una clase grupal arranca con cupo y una hora; una sesion individual, con 45 minutos.
-    const grupal = servicio.modalidadDefault === 'GRUPAL';
-    this.modalidadDelServicio.set(servicio.modalidadDefault ?? '');
     if (controles.duracionMinutos.value === '') {
-      controles.duracionMinutos.setValue(
-        String(grupal ? DURACION_SUGERIDA_GRUPAL : DURACION_SUGERIDA),
-      );
+      controles.duracionMinutos.setValue(String(DURACION_SUGERIDA_GRUPAL));
     }
-    this.aplicarModalidadDelAlta();
-    const codigo = servicio.codigo;
-    if (!codigo) {
-      return;
-    }
-    this.api
-      .buscarPracticasDelCatalogo(codigo)
-      .pipe(catchError(() => of(null)))
-      .subscribe((pagina) => {
-        // El usuario pudo cambiar de servicio mientras tanto.
-        if (controles.servicioId.value !== valor) {
-          return;
-        }
-        const practica = (pagina?.content ?? []).find((p) => p.codigo === codigo);
-        if (practica?.id === undefined) {
-          return;
-        }
-        this.practicaDelServicio.set({
-          id: practica.id,
-          codigo,
-          nombre: practica.name ?? codigo,
-        });
-        controles.admiteObraSocial.setValue(true);
-      });
   }
 
   protected abrirPanel(oferta: OfertaResponse, tipo: TipoAccion): void {
@@ -777,72 +715,12 @@ export class OfertasDeLaSedePage {
   }
 
   /**
-   * Recuerda si el alta declaro modalidad grupal.
-   *
-   * <p>Solo cambia el <b>texto de ayuda</b> de la capacidad: el backend exige `capacidad > 1` para
-   * una oferta grupal —una grupal de capacidad 1 es una individual mal rotulada— y decirlo antes de
-   * mandar evita un `400` que el usuario no sabe interpretar. No valida: la autoridad sigue siendo
-   * el servidor.
-   */
-  protected marcarModalidadDelAlta(valor: string | null): void {
-    // Elegir lo mismo que trae el servicio es heredar: no viaja, y si el catalogo cambia la sigue.
-    const elegida = valor ?? '';
-    this.formularioAlta.controls.modalidad.setValue(
-      elegida === this.modalidadDelServicio() ? '' : elegida,
-    );
-    this.aplicarModalidadDelAlta();
-  }
-
-  /**
-   * Capacidad segun la modalidad: en una grupal se habilita (y arranca con un cupo sugerido); en
-   * una individual queda fija en 1 y deshabilitada, que es lo que casi siempre corresponde.
-   */
-  private aplicarModalidadDelAlta(): void {
-    const controles = this.formularioAlta.controls;
-    const efectiva = controles.modalidad.value || this.modalidadDelServicio();
-    this.modalidadEfectivaDelAlta.set(efectiva);
-    const grupal = efectiva === 'GRUPAL';
-    this.altaEsGrupal.set(grupal);
-    if (grupal) {
-      if (controles.capacidad.value === '1' || controles.capacidad.value === '') {
-        controles.capacidad.setValue(String(CAPACIDAD_SUGERIDA_GRUPAL));
-      }
-      controles.capacidad.enable({ emitEvent: false });
-    } else {
-      controles.capacidad.setValue('1');
-      controles.capacidad.disable({ emitEvent: false });
-    }
-  }
-
-  /**
    * Da de alta una oferta en la sede activa.
    *
    * <p>Lo que quedo en "heredar del servicio" <b>no viaja</b>: la ausencia del campo es lo que le
    * dice al backend que tome el default del catalogo. Mandar `false` seria apagarlo, que es otra
    * cosa.
    */
-  /**
-   * Fija la practica del servicio en la actividad recien creada. Si falla, la actividad ya
-   * existe: se avisa que la practica se asocia a mano desde "Practicas", sin deshacer nada.
-   */
-  private asociarPractica(
-    consultorioId: number,
-    creada: OfertaResponse,
-    practica: { readonly id: number; readonly nombre: string } | null,
-  ): void {
-    if (practica === null || creada.id === undefined || creada.version === undefined) {
-      return;
-    }
-    this.api
-      .fijarPracticas(consultorioId, creada.id, [practica.id], practica.id, creada.version)
-      .subscribe({
-        error: () =>
-          this.avisos.error('No pudimos asociarle la práctica a la actividad', {
-            descripcion: `La actividad quedó creada sin ${practica.nombre}. Editala y guardala de nuevo.`,
-          }),
-      });
-  }
-
   protected enviarAlta(): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null || this.enviando()) {
@@ -882,9 +760,11 @@ export class OfertasDeLaSedePage {
     const cuerpo: CreateOfertaRequest = {
       servicioId: Number(valores.servicioId),
       nombreComercial: valores.nombreComercial.trim(),
+      // Las actividades son siempre grupales y nunca van a obra social: lo individual se habilita
+      // en "Practicas de la sede".
+      modalidad: CreateOfertaRequestModalidadEnum.GRUPAL,
       duracionMinutos: duracion,
       capacidad,
-      admiteObraSocial: valores.admiteObraSocial,
       requiereProfesional: valores.requiereProfesional,
       requiereEspacio: valores.requiereEspacio,
     };
@@ -892,10 +772,6 @@ export class OfertasDeLaSedePage {
     const descripcion = valores.descripcion.trim();
     if (descripcion !== '') {
       cuerpo.descripcion = descripcion;
-    }
-
-    if (valores.modalidad !== '') {
-      cuerpo.modalidad = valores.modalidad as CreateOfertaRequest['modalidad'];
     }
 
     const heredaCaso = comoBooleano(valores.requiereCasoClinico);
@@ -933,11 +809,9 @@ export class OfertasDeLaSedePage {
     this.errorAccion.set(null);
     this.causaAccion.set(null);
 
-    const practica = this.practicaDelServicio();
     this.api.crearOferta(consultorioId, cuerpo).subscribe({
       next: (creada) => {
         this.cerrarPanel();
-        this.asociarPractica(consultorioId, creada, practica);
         // La aclaracion solo suma si la vigencia arranca mas adelante: es cuando la fila va a
         // figurar "activa pero todavía sin vigencia" y el operador podria creer que fallo.
         const arrancaDespues =
@@ -1264,7 +1138,6 @@ export class OfertasDeLaSedePage {
     this.filtroServicio.set(null);
     this.filtroModalidad.set('TODAS');
     this.busqueda.set('');
-    this.altaEsGrupal.set(false);
   }
 
   private enfocar(selector: string): void {
@@ -1281,9 +1154,7 @@ const ICONO_DEL_ESTADO: Record<ClaveDeVigencia, NombreDeIcono> = {
   'dada-de-baja': 'error',
 };
 
-/** Duracion que se propone al elegir un servicio si el campo esta vacio: la sesion mas comun. */
-const DURACION_SUGERIDA = 45;
-/** Para un servicio grupal (yoga, pilates...): una hora y un cupo razonable para empezar. */
+/** Para una actividad grupal (yoga, pilates...): una hora y un cupo razonable para empezar. */
 const DURACION_SUGERIDA_GRUPAL = 60;
 const CAPACIDAD_SUGERIDA_GRUPAL = 10;
 

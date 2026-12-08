@@ -145,7 +145,7 @@ describe('CobroDelTurno', () => {
     );
     expect(texto(fixture)).toContain('No hay nada para cobrar');
     expect(texto(fixture)).toMatch(/Coseguro\s*\$\s0/);
-    expect(texto(fixture)).toContain('OSDE 210 cubre esta prestación completa.');
+    expect(texto(fixture)).toContain('OSDE 210 cubre esta práctica completa.');
   });
 
   it('particular: la cuenta dice Particular en $ 0 y el total es el costo', () => {

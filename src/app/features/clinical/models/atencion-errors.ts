@@ -54,18 +54,23 @@ export type CausaAtencion =
    * vigente ese dia. La sesion sigue abierta: se carga el precio y se reintenta. Ver `ofertaId`.
    */
   | 'oferta-sin-precio'
+  /**
+   * 409 `practica-sin-arancel` (0.222.0): se cobra la practica del turno y no tiene arancel. La
+   * sesion sigue abierta: se carga el arancel en Coberturas y se reintenta.
+   */
+  | 'practica-sin-arancel'
   /** 400 `medicion-fuera-de-rango`: el valor cae fuera del rango vigente. Ver `minimo`/`maximo`. */
   | 'fuera-de-rango'
   /** 400 `medicion-tipo-incompatible`: falta el valor o sobra otro, segun el tipo de la medida. */
   | 'tipo-incompatible'
   /** 409 `medicion-definicion-inactiva`: el test se dio de baja y no admite mediciones nuevas. */
   | 'definicion-inactiva'
-  /** 409 `practica-no-utilizable` / `practica-no-habilitada-en-oferta`. */
+  /** 409 `practica-no-utilizable`: la practica se dio de baja en el catalogo. */
   | 'practica-no-utilizable'
+  /** 409 `practica-no-es-tecnica`: lo que se asienta como tratamiento es una tecnica (0.222.0). */
+  | 'practica-no-es-tecnica'
   /** 400 `parametro-invalido`: un parametro sin tipo, o con unidad sobre algo que no es numero. */
   | 'parametro-invalido'
-  /** 409 `enmienda-cambia-practicas`: la enmienda cambiaria el conjunto de practicas realizadas. */
-  | 'enmienda-cambia-practicas'
   /** 400 `enmienda-sin-motivo`: una enmienda sin motivo es una correccion silenciosa. */
   | 'enmienda-sin-motivo'
   /** 409 `caso-clinico-cerrado` / `caso-no-activo`: el caso elegido ya no está activo. */
@@ -166,17 +171,19 @@ const MENSAJE_DEFINICION_INACTIVA =
   'siguen legibles.';
 
 const MENSAJE_PRACTICA_NO_UTILIZABLE =
-  'Esa práctica no se puede asentar en esta atención: se dio de baja en el catalogo o la actividad ' +
-  'del turno no la incluye.';
+  'Esa práctica no se puede asentar en esta atención: se dio de baja en el catálogo.';
+
+const MENSAJE_PRACTICA_NO_ES_TECNICA =
+  'Eso no es una técnica del catálogo: en la atención se asienta lo que se hizo (técnicas), y la ' +
+  'práctica del turno es la que se cobra. Elegí una técnica.';
+
+const MENSAJE_PRACTICA_SIN_ARANCEL =
+  'La práctica del turno no tiene arancel, y es lo que se cobra. Cargá el arancel de la práctica ' +
+  'en Coberturas y volvé a cerrar: la atención sigue abierta y no se perdió nada.';
 
 const MENSAJE_PARAMETRO_INVALIDO =
   'Un parametro no se puede interpretar: cada uno necesita su tipo, y la unidad va solo en los ' +
   'numericos.';
-
-const MENSAJE_ENMIENDA_CAMBIA_PRACTICAS =
-  'La enmienda cambiaria las prácticas realizadas en la sesión, y eso no se corrige enmendando: ' +
-  'esas prácticas eligieron al cierre que autorización se consumio. Se puede corregir todo lo ' +
-  'demas de cada tratamiento.';
 
 const MENSAJE_ENMIENDA_SIN_MOTIVO =
   'Falta el motivo de la enmienda. Sin el, una correccion es indistinguible de un cambio ' +
@@ -289,6 +296,8 @@ export function traducirErrorAtencion(error: unknown): ErrorAtencion {
         motivo: '',
         ofertaId: error.numeroDeExtension('ofertaId'),
       };
+    case 'practica-sin-arancel':
+      return { mensaje: MENSAJE_PRACTICA_SIN_ARANCEL, causa: 'practica-sin-arancel', motivo: '' };
     case 'sesion-cerrada':
       return { mensaje: MENSAJE_SESION_CERRADA, causa: 'sesion-cerrada', motivo: '' };
     case 'validation-error':
@@ -299,8 +308,13 @@ export function traducirErrorAtencion(error: unknown): ErrorAtencion {
       return { mensaje: MENSAJE_TIPO_INCOMPATIBLE, causa: 'tipo-incompatible', motivo: '' };
     case 'medicion-definicion-inactiva':
       return { mensaje: MENSAJE_DEFINICION_INACTIVA, causa: 'definicion-inactiva', motivo: '' };
+    case 'practica-no-es-tecnica':
+      return {
+        mensaje: MENSAJE_PRACTICA_NO_ES_TECNICA,
+        causa: 'practica-no-es-tecnica',
+        motivo: '',
+      };
     case 'practica-no-utilizable':
-    case 'practica-no-habilitada-en-oferta':
       return {
         mensaje: MENSAJE_PRACTICA_NO_UTILIZABLE,
         causa: 'practica-no-utilizable',
@@ -310,12 +324,6 @@ export function traducirErrorAtencion(error: unknown): ErrorAtencion {
       return {
         mensaje: conDetalle(error, MENSAJE_PARAMETRO_INVALIDO),
         causa: 'parametro-invalido',
-        motivo: '',
-      };
-    case 'enmienda-cambia-practicas':
-      return {
-        mensaje: MENSAJE_ENMIENDA_CAMBIA_PRACTICAS,
-        causa: 'enmienda-cambia-practicas',
         motivo: '',
       };
     case 'enmienda-sin-motivo':

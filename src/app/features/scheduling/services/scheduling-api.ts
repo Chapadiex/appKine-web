@@ -7,7 +7,10 @@ import { CoberturasDelPacienteService } from '../../../api/generated/api/cobertu
 import { AgendaService } from '../../../api/generated/api/agenda.service';
 import { EventoDeTurno } from '../../../api/generated/model/evento-de-turno';
 import { HabilitacionesResponse } from '../../../api/generated/model/habilitaciones-response';
-import { OfertaResponse } from '../../../api/generated/model/oferta-response';
+import {
+  OfertaResponse,
+  OfertaResponseModalidadEnum,
+} from '../../../api/generated/model/oferta-response';
 import { PersonaPageResponse } from '../../../api/generated/model/persona-page-response';
 import { PersonasService } from '../../../api/generated/api/personas.service';
 import { EventoDeRecepcion } from '../../../api/generated/model/evento-de-recepcion';
@@ -781,9 +784,36 @@ export class SchedulingApi {
     return this.recepcion.historialRecepcion({ consultorioId, turnoId });
   }
 
-  /** Ofertas ACTIVAS de la sede: son las unicas que se pueden agendar. */
+  /**
+   * Las practicas ACTIVAS de la sede: lo unico que se reserva como turno (turno por practica,
+   * contrato 0.222.0). Una oferta individual es una practica de la sede: el backend garantiza
+   * `INDIVIDUAL` ⇔ `practicaId` (V83). Las grupales son clases y se programan aparte, asi que no
+   * entran.
+   */
   ofertasAgendables(consultorioId: number): Observable<readonly OfertaResponse[]> {
-    return this.ofertas.listOfertas({ consultorioId, estado: 'ACTIVO' });
+    return this.ofertas
+      .listOfertas({ consultorioId, estado: 'ACTIVO' })
+      .pipe(
+        map((ofertas) =>
+          ofertas.filter((oferta) => oferta.modalidad !== OfertaResponseModalidadEnum.GRUPAL),
+        ),
+      );
+  }
+
+  /**
+   * Cambia la practica del turno antes de que se cierre su atencion (recepcion, 0.222.0). El
+   * horario no cambia; la cuenta del turno se recalcula con el arancel de la practica nueva.
+   */
+  cambiarPractica(
+    consultorioId: number,
+    turnoId: number,
+    cuerpo: { readonly ofertaId: number; readonly expectedVersion: number },
+  ): Observable<Turno> {
+    return this.turnos.cambiarPracticaDeTurno({
+      consultorioId,
+      turnoId,
+      cambiarPracticaDeTurno: { ...cuerpo },
+    });
   }
 
   /**

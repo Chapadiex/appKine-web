@@ -93,6 +93,10 @@
           <app-icono nombre="calendario" />Reglas para reservar
         </h2>
       </header>
+      <p class="ajuste__detalle portal-bloque__texto">
+        El paciente puede reservar todas las prácticas de la sede. Las clases grupales no se
+        reservan desde el portal.
+      </p>
       <ul class="ajustes">
         <li class="ajuste">
           <app-icono class="ajuste__icono" nombre="horarios" />
@@ -178,45 +182,6 @@
             <span class="ajuste__unidad" aria-hidden="true">días</span>
           </span>
         </li>
-      </ul>
-    </section>
-
-    <section class="tarjeta portal-bloque" aria-labelledby="titulo-servicios">
-      <header class="portal-bloque__cabecera">
-        <h2 id="titulo-servicios" class="portal-bloque__titulo">
-          <app-icono nombre="servicios" />Servicios que se reservan
-        </h2>
-        @if (config()?.ofertasElegibles?.length) {
-          @if (f.ofertasReservables.size === 0) {
-            <span class="marca-estado marca-estado--suspendida">Sin reservas desde el portal</span>
-          } @else {
-            <span class="portal-bloque__conteo">
-              {{ f.ofertasReservables.size }} de {{ config()?.ofertasElegibles?.length }}
-            </span>
-          }
-        }
-      </header>
-      <ul class="ajustes">
-        @for (o of config()?.ofertasElegibles ?? []; track o.ofertaId) {
-          <li>
-            <label class="ajuste ajuste--interruptor">
-              <span class="ajuste__texto">
-                <span class="ajuste__nombre">{{ o.nombre }}</span>
-                <span class="ajuste__detalle">{{ o.consultorioNombre }}</span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                [checked]="f.ofertasReservables.has(o.ofertaId!)"
-                (change)="alternarOferta(o.ofertaId!, $any($event.target).checked)"
-              />
-            </label>
-          </li>
-        } @empty {
-          <li class="ajuste">
-            <span class="ajuste__detalle">El centro no tiene servicios individuales activos.</span>
-          </li>
-        }
       </ul>
     </section>
 

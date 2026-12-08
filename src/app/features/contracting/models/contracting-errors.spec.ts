@@ -43,7 +43,7 @@ describe('traducirErrorContracting', () => {
       // el `detail` del servidor.
       [409, 'concurrent-modification', 'convenio', 'concurrencia'],
       [409, 'conflict', 'financiador', 'conflicto'],
-      [400, 'validation-error', 'arancel', 'validacion'],
+      [400, 'validation-error', 'regla', 'validacion'],
 
       [409, 'financiador-codigo-taken', 'financiador', 'codigo-repetido'],
       [409, 'plan-cobertura-codigo-taken', 'plan', 'codigo-repetido'],
@@ -55,19 +55,16 @@ describe('traducirErrorContracting', () => {
       // Los dos solapamientos van a la MISMA causa: la salida es la misma —cerrar la vigencia
       // del que ya esta— y separarlos daria dos mensajes que dicen lo mismo con otras palabras.
       [409, 'convenio-solapado', 'convenio', 'solapamiento'],
-      [409, 'arancel-solapado', 'arancel', 'solapamiento'],
-      [409, 'oferta-sin-obra-social', 'arancel', 'oferta-sin-obra-social'],
-      [409, 'practica-no-habilitada-en-oferta', 'arancel', 'practica-fuera-de-la-oferta'],
+      [409, 'regla-cobertura-solapada', 'regla', 'solapamiento'],
+      [409, 'practica-sin-arancel', 'regla', 'practica-sin-arancel'],
 
       [409, 'financiador-inactivo', 'plan', 'referencia-inactiva'],
       [409, 'plan-cobertura-inactivo', 'convenio', 'referencia-inactiva'],
-      [409, 'convenio-inactivo', 'arancel', 'referencia-inactiva'],
-      [409, 'arancel-inactivo', 'arancel', 'referencia-inactiva'],
+      [409, 'convenio-inactivo', 'convenio', 'referencia-inactiva'],
 
       [409, 'financiador-already-inactive', 'financiador', 'ya-dada-de-baja'],
       [409, 'plan-cobertura-already-inactive', 'plan', 'ya-dada-de-baja'],
       [409, 'convenio-already-inactive', 'convenio', 'ya-dada-de-baja'],
-      [409, 'arancel-already-inactive', 'arancel', 'ya-dada-de-baja'],
 
       [403, 'forbidden', 'convenio', 'sin-permiso'],
       [404, 'not-found', 'financiador', 'no-encontrado'],
@@ -80,21 +77,15 @@ describe('traducirErrorContracting', () => {
   });
 
   it('el ambito solo cambia a donde manda el 404, que es lo unico distinto entre las cuatro', () => {
-    const mensajes = (['financiador', 'plan', 'convenio', 'arancel'] as const).map(
+    const mensajes = (['financiador', 'plan', 'convenio', 'regla'] as const).map(
       (ambito) => traducirErrorContracting(problema(404, 'not-found'), ambito).mensaje,
     );
 
     expect(mensajes[0]).toContain('catálogo');
     expect(mensajes[1]).toContain('planes del financiador');
     expect(mensajes[2]).toContain('no es de esta sede');
-    expect(mensajes[3]).toContain('grilla del convenio');
+    expect(mensajes[3]).toContain('regla de cobertura');
     expect(new Set(mensajes).size).toBe(4);
-
-    // B-3: el alta con actividad habla de la actividad, no de un arancel que todavia no existe.
-    const deOferta = traducirErrorContracting(problema(404, 'not-found'), 'arancel-de-oferta');
-    expect(deOferta.causa).toBe('no-encontrado');
-    expect(deOferta.mensaje).toContain('actividad elegida');
-    expect(deOferta.mensaje).not.toContain('grilla del convenio');
 
     // Y el resto NO cambia con el ambito: si cambiara, harian falta cuatro traductores.
     const permiso = (['financiador', 'convenio'] as const).map(
@@ -147,7 +138,7 @@ describe('traducirErrorContracting', () => {
   });
 
   it('lo que no es un AkineHttpError cae en el generico sin romper', () => {
-    expect(traducirErrorContracting(new Error('cualquier cosa'), 'arancel').causa).toBe('otro');
+    expect(traducirErrorContracting(new Error('cualquier cosa'), 'regla').causa).toBe('otro');
   });
 
   it('solo se ofrece recargar donde recargar sirve para algo', () => {

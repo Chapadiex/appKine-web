@@ -166,6 +166,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_OFERTA_NOMBRE_COMERCIAL_TAKEN = 'https://akine.app/problems/oferta-nombre-comercial-taken',
 
+    HTTPS___AKINE_APP_PROBLEMS_PRACTICA_YA_HABILITADA_EN_SEDE = 'https://akine.app/problems/practica-ya-habilitada-en-sede',
+
     HTTPS___AKINE_APP_PROBLEMS_OFERTA_INACTIVA = 'https://akine.app/problems/oferta-inactiva',
 
     HTTPS___AKINE_APP_PROBLEMS_OFERTA_ALREADY_INACTIVE = 'https://akine.app/problems/oferta-already-inactive',
@@ -200,6 +202,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_TURNO_CON_ATENCION = 'https://akine.app/problems/turno-con-atencion',
 
+    HTTPS___AKINE_APP_PROBLEMS_TURNO_CON_ATENCION_CERRADA = 'https://akine.app/problems/turno-con-atencion-cerrada',
+
     HTTPS___AKINE_APP_PROBLEMS_RECEPCION_TRANSICION_NO_PERMITIDA = 'https://akine.app/problems/recepcion-transicion-no-permitida',
 
     HTTPS___AKINE_APP_PROBLEMS_COBRO_PREVIO_PENDIENTE = 'https://akine.app/problems/cobro-previo-pendiente',
@@ -212,7 +216,7 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_SESION_NO_CERRADA = 'https://akine.app/problems/sesion-no-cerrada',
 
-    HTTPS___AKINE_APP_PROBLEMS_ENMIENDA_CAMBIA_PRACTICAS = 'https://akine.app/problems/enmienda-cambia-practicas',
+    HTTPS___AKINE_APP_PROBLEMS_PRACTICA_NO_ES_TECNICA = 'https://akine.app/problems/practica-no-es-tecnica',
 
     HTTPS___AKINE_APP_PROBLEMS_OBLIGACION_ALREADY_ANULADA = 'https://akine.app/problems/obligacion-already-anulada',
 
@@ -227,6 +231,10 @@ export enum ProblemType {
     HTTPS___AKINE_APP_PROBLEMS_OBLIGACION_NO_COBRABLE = 'https://akine.app/problems/obligacion-no-cobrable',
 
     HTTPS___AKINE_APP_PROBLEMS_COBRO_ANULADO = 'https://akine.app/problems/cobro-anulado',
+
+    HTTPS___AKINE_APP_PROBLEMS_ARCA_NO_CONFIGURADA = 'https://akine.app/problems/arca-no-configurada',
+
+    HTTPS___AKINE_APP_PROBLEMS_COBRO_NO_ANULADO = 'https://akine.app/problems/cobro-no-anulado',
 
     HTTPS___AKINE_APP_PROBLEMS_COBRO_CON_REINTEGROS = 'https://akine.app/problems/cobro-con-reintegros',
 
@@ -286,19 +294,7 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_CONVENIO_ALREADY_INACTIVE = 'https://akine.app/problems/convenio-already-inactive',
 
-    HTTPS___AKINE_APP_PROBLEMS_ARANCEL_SOLAPADO = 'https://akine.app/problems/arancel-solapado',
-
-    HTTPS___AKINE_APP_PROBLEMS_ARANCEL_INACTIVO = 'https://akine.app/problems/arancel-inactivo',
-
-    HTTPS___AKINE_APP_PROBLEMS_ARANCEL_ALREADY_INACTIVE = 'https://akine.app/problems/arancel-already-inactive',
-
     HTTPS___AKINE_APP_PROBLEMS_REGLA_COBERTURA_SOLAPADA = 'https://akine.app/problems/regla-cobertura-solapada',
-
-    HTTPS___AKINE_APP_PROBLEMS_PRACTICA_NO_HABILITADA_EN_OFERTA = 'https://akine.app/problems/practica-no-habilitada-en-oferta',
-
-    HTTPS___AKINE_APP_PROBLEMS_OFERTA_SIN_OBRA_SOCIAL = 'https://akine.app/problems/oferta-sin-obra-social',
-
-    HTTPS___AKINE_APP_PROBLEMS_IMPORTACION_ARANCELES_RECHAZADA = 'https://akine.app/problems/importacion-aranceles-rechazada',
 
     HTTPS___AKINE_APP_PROBLEMS_ORDEN_INACTIVA = 'https://akine.app/problems/orden-inactiva',
 
@@ -473,6 +469,8 @@ export enum ProblemType {
     HTTPS___AKINE_APP_PROBLEMS_DERIVACION_NO_ACCESIBLE = 'https://akine.app/problems/derivacion-no-accesible',
 
     HTTPS___AKINE_APP_PROBLEMS_OFERTA_SIN_PRECIO = 'https://akine.app/problems/oferta-sin-precio',
+
+    HTTPS___AKINE_APP_PROBLEMS_PRACTICA_SIN_ARANCEL = 'https://akine.app/problems/practica-sin-arancel',
 
     HTTPS___AKINE_APP_PROBLEMS_PARTICIPACION_SIN_DERIVACION = 'https://akine.app/problems/participacion-sin-derivacion',
 

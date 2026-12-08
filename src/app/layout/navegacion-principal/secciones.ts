@@ -247,7 +247,10 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
       // catálogo precargado al darlas de alta. La plataforma lo sigue teniendo en su menú.
       // Sin servicio: una sede publica tanto kinesiologia como actividades (offering.routes.ts).
       { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
-      { etiqueta: 'Prácticas', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
+      // Turno por práctica (contrato 0.222.0): lo individual se habilita acá, con el mismo criterio
+      // de acceso que Actividades (lectura por pertenencia, acciones con consultorio:manage).
+      { etiqueta: 'Prácticas de la sede', ruta: '/servicios/practicas' },
+      { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
     ],
   },
   {

@@ -447,6 +447,11 @@ describe('AtencionPage', () => {
     fixture.detectChanges();
     // Con el paciente presente, «Cerrar la atención» abre el panel de lo opcional y ahí se confirma.
     apretar(fixture, 'Cerrar la atención');
+    await responderResumenDeCierre(fixture);
+    // Los dos bloques del panel: lo que se hizo no se cobra; se cobra la práctica del turno.
+    expect(texto(fixture)).toContain('Se hizo');
+    expect(texto(fixture)).toContain('Sesión de kinesiología');
+    expect(texto(fixture)).toMatch(/Coseguro\s*\$\s*3\.000/);
     httpMock.expectNone(esCierre());
     apretar(fixture, 'Confirmar el cierre');
 
@@ -496,6 +501,7 @@ describe('AtencionPage', () => {
     escribirNotas(fixture, 'Terapia manual.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
+    await responderResumenDeCierre(fixture);
     // Tolerancia y conducta son chips del panel lateral del cierre: un toque, sin menú.
     apretar(fixture, 'Regular');
     apretar(fixture, 'Alta');
@@ -1146,6 +1152,7 @@ describe('AtencionPage', () => {
     escribirNotas(fixture, 'Se trabajo movilidad.');
     fixture.detectChanges();
     apretar(fixture, 'Cerrar la atención');
+    await responderResumenDeCierre(fixture);
     apretar(fixture, 'Confirmar el cierre');
     httpMock.expectOne(esCierre()).flush(CASO_REQUERIDO, { status: 409, statusText: 'Conflict' });
     await estabilizar(fixture);
@@ -1217,6 +1224,19 @@ describe('AtencionPage', () => {
     httpMock
       .expectOne((p) => p.method === 'GET' && p.url === DATOS_ADMIN)
       .flush({ personaId: PERSONA, tieneHistoriaClinica: casos.length > 0, casos });
+  }
+
+  /** Al abrir el panel de cierre se leen los tratamientos y la cuenta del turno (Se hizo / Se cobra). */
+  async function responderResumenDeCierre(fixture: ComponentFixture<AtencionPage>): Promise<void> {
+    httpMock.expectOne((p) => p.method === 'GET' && p.url.endsWith('/tratamientos')).flush([]);
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === TURNO_URL)
+      .flush({
+        id: TURNO,
+        practicaNombre: 'Sesión de kinesiología',
+        prepago: { obligatorio: false, importeTotal: 12000, importeCobertura: 9000, moneda: 'ARS' },
+      });
+    await estabilizar(fixture);
   }
 
   /** Responde vacias las lecturas de los bloques de examen y tratamientos. */

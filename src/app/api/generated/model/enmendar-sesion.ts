@@ -72,7 +72,7 @@ export interface EnmendarSesion {
      */
     tolerancia?: EnmendarSesionToleranciaEnum;
     /**
-     * Los tratamientos realizados como tienen que quedar (C-6). **Lista completa**: un item con `tratamientoId` corrige ese tratamiento, uno sin `tratamientoId` agrega uno, y un tratamiento vigente que no aparece se da de baja con el motivo de la enmienda. **Ausente significa \"no se tocan\"**; lista vacia significa \"no queda ninguno\". **No puede cambiar el conjunto de practicas realizadas** (409 `enmienda-cambia-practicas`): esas practicas eligieron al cierre que autorizacion se consumio. La version anterior conserva lo que habia.
+     * Los tratamientos realizados como tienen que quedar (C-6). **Lista completa**: un item con `tratamientoId` corrige ese tratamiento, uno sin `tratamientoId` agrega uno, y un tratamiento vigente que no aparece se da de baja con el motivo de la enmienda. **Ausente significa \"no se tocan\"**; lista vacia significa \"no queda ninguno\". Cada tratamiento es una tecnica (400 `practica-no-es-tecnica`): no se cobra ni consume autorizaciones. La version anterior conserva lo que habia.
      */
     tratamientos?: Array<TratamientoEnmendado>;
     /**

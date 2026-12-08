@@ -13,9 +13,10 @@ import {
   cerrarSesionDelTurno,
   dejarLaCajaCerrada,
   comoProfesional,
+  cubrirConMonto,
+  definirArancel,
   diaDeTrabajo,
   fechaLocal,
-  fijarPrecio,
   obligacionesDe,
   practicaGlobal,
   reservarElPrimeroLibre,
@@ -44,7 +45,6 @@ const DIAS_DEL_MANUAL = { deuda: 150, presentacion: 153, clase: 4, claseEnCurso:
 
 const PRECIO = 12000;
 const FINANCIADOR = 9000;
-const COSEGURO = 3000;
 
 interface PersonaGuardada extends Persona {
   readonly nombreCompleto: string;
@@ -180,36 +180,28 @@ async function sembrar(centro: Centro): Promise<Marcadores> {
       'oferta',
       (o) => ofertaExiste(o.id),
       async () => {
-        const nombre = 'Kinesiología general';
-        const creada = await api.exigir<{ id: number; version: number }>(
-          'POST',
-          `${sede}/ofertas`,
-          {
-            servicioId: centro.servicioId,
-            nombreComercial: nombre,
-            capacidad: 1,
-            duracionMinutos: 45,
-            requiereProfesional: true,
-            requiereEspacio: false,
-            admiteObraSocial: true,
-            // Explícito: si se omite hereda el default del servicio, que puede exigir Caso
-            // Clínico, y los turnos de ejemplo se atienden sin caso (409 caso-clinico-requerido).
-            requiereCasoClinico: false,
-            precioBase: PRECIO,
-            moneda: 'ARS',
-          },
-        );
-        const { ofertaVersion } = await api.exigir<{ ofertaVersion: number }>(
-          'PUT',
-          `${sede}/ofertas/${creada.id}/habilitaciones/profesionales`,
-          { expectedVersion: creada.version, ids: [centro.profesional.membershipId] },
-        );
-        await api.exigir('PUT', `${sede}/ofertas/${creada.id}/practicas`, {
-          practicaIds: [practicaId],
-          practicaPrincipalId: practicaId,
-          expectedVersion: ofertaVersion,
+        // Práctica de la sede (V83): práctica + duración, sin profesionales propios; su precio es
+        // el arancel de la práctica. Si la sede ya la tiene (409), se reusa.
+        const nombre = 'Sesión de kinesiología';
+        const alta = await api.pedir('POST', `${sede}/ofertas`, {
+          practicaId,
+          nombreComercial: nombre,
+          duracionMinutos: 45,
         });
-        await fijarPrecio(api, centro, { id: creada.id, nombre, version: 0 }, PRECIO);
+        let creada: { id: number };
+        if (alta.status() === 409) {
+          const ofertas = await api.exigir<{ id: number; practicaId?: number }[]>(
+            'GET',
+            `${sede}/ofertas`,
+          );
+          creada = ofertas.find((o) => o.practicaId === practicaId)!;
+        } else {
+          if (!alta.ok()) {
+            throw new Error(`alta de la práctica de la sede: ${await alta.text()}`);
+          }
+          creada = (await alta.json()) as { id: number };
+        }
+        await definirArancel(api, practicaId, PRECIO);
         return { id: creada.id, nombre };
       },
     );
@@ -408,13 +400,8 @@ async function sembrar(centro: Centro): Promise<Marcadores> {
           vigenciaDesde: desde,
           moneda: 'ARS',
         });
-        await api.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
-          practicaId,
-          importeTotal: PRECIO,
-          importeFinanciador: FINANCIADOR,
-          coseguro: COSEGURO,
-          vigenciaDesde: desde,
-        });
+        // Lo que paga la obra social es una regla de cobertura de la práctica (V83).
+        await cubrirConMonto(api, financiador, practicaId, FINANCIADOR, desde);
         return convenio.id;
       },
     );

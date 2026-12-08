@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 
-import { ClinicalApi } from '../../services/clinical-api';
+import { ClinicalApi, TecnicaAsentable } from '../../services/clinical-api';
 import { ErrorAtencion, traducirErrorAtencion } from '../../models/atencion-errors';
 import { LATERALIDADES, ZONAS_SUGERIDAS, etiquetaDe } from '../../models/etiquetas-de-atencion';
 import {
@@ -23,7 +23,6 @@ import {
   ParametroDeTratamiento,
   ParametroDeTratamientoTipoDatoEnum,
 } from '../../../../api/generated/model/parametro-de-tratamiento';
-import { PracticaDeOferta } from '../../../../api/generated/model/practica-de-oferta';
 import {
   RegistrarTratamiento,
   RegistrarTratamientoLateralidadEnum,
@@ -130,8 +129,8 @@ export function parametrosParaEnviar(
  * <h2>Planificado no es realizado</h2>
  *
  * <p>Esto asienta <b>lo que se hizo</b>, y no mueve el Plan de Tratamiento (RN-M14-004). La
- * practica sale de las que la <b>oferta</b> del turno declara (DP-11): asentar una que la oferta
- * no incluye es 409 `practica-no-habilitada-en-oferta`, y ofrecerla seria ofrecer un rechazo.
+ * practica sale de las <b>tecnicas</b> del catalogo clinico (contrato 0.222.0): asentar algo que
+ * no es tecnica es 409 `practica-no-es-tecnica`. La practica del turno es la que se cobra.
  *
  * <h2>Cada escritura hace avanzar la version de la SESION</h2>
  *
@@ -208,7 +207,7 @@ export class TratamientosDeSesion {
   protected readonly valorLegible = valorLegible;
 
   protected readonly tratamientos = signal<readonly Tratamiento[]>([]);
-  protected readonly practicas = signal<readonly PracticaDeOferta[]>([]);
+  protected readonly practicas = signal<readonly TecnicaAsentable[]>([]);
   protected readonly espacios = signal<readonly EspacioResponse[]>([]);
   protected readonly cargando = signal(false);
   protected readonly guardando = signal(false);
@@ -304,16 +303,10 @@ export class TratamientosDeSesion {
     if (!this.editable()) {
       return;
     }
-    const ofertaId = this.ofertaId();
-    if (ofertaId !== undefined && this.practicas().length === 0) {
-      this.api.practicasDeLaOferta(consultorioId, ofertaId).subscribe({
-        next: (practicas) => {
-          this.practicas.set(practicas);
-          const principal = practicas.find((p) => p.principal) ?? practicas[0];
-          if (this.practicaId() === null && principal?.practicaId !== undefined) {
-            this.practicaId.set(principal.practicaId);
-          }
-        },
+    if (this.practicas().length === 0) {
+      this.api.tecnicasAsentables().subscribe({
+        // Sin preseleccion: la tecnica se elige a conciencia, no la primera del catalogo.
+        next: (tecnicas) => this.practicas.set(tecnicas),
         error: (error: unknown) => this.error.set(traducirErrorAtencion(error)),
       });
     }
@@ -427,7 +420,7 @@ export class TratamientosDeSesion {
     const practicaId = this.practicaId();
     this.avisoDe.set('registrar');
     if (practicaId === null) {
-      this.aviso.set('Elegí que práctica se realizo.');
+      this.aviso.set('Elegí qué técnica se aplicó.');
       return;
     }
     const parametros = parametrosParaEnviar(this.parametros());

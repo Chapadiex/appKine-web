@@ -42,6 +42,10 @@ export interface ConfiguracionArca {
      */
     estado: ConfiguracionArcaEstadoEnum;
     /**
+     * true: cada cobro nuevo se factura solo; false: a demanda, con el boton Facturar
+     */
+    facturarCobrosAutomaticamente: boolean;
+    /**
      * Letra de la factura a consumidor final que corresponde a la condicion
      */
     letraComprobante?: string | null;

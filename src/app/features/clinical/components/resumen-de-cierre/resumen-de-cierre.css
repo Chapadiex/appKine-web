@@ -1,0 +1,86 @@
+.resumen-de-cierre {
+  display: grid;
+  gap: var(--esp-6);
+}
+
+.resumen-de-cierre__bloque {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-6);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie-sutil);
+}
+
+.resumen-de-cierre__titulo {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.resumen-de-cierre__tecnicas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  margin: 0;
+  padding-left: 0;
+  /* En flex la viñeta por fuera cae sobre el ítem anterior: va adentro de cada uno. */
+  list-style-position: inside;
+  color: var(--color-texto);
+}
+
+.resumen-de-cierre__vacio,
+.resumen-de-cierre__nota {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.resumen-de-cierre__lineas {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen-de-cierre__linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-6);
+}
+
+.resumen-de-cierre__linea dt {
+  color: var(--color-texto);
+}
+
+.resumen-de-cierre__linea dd {
+  margin: 0;
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.resumen-de-cierre__linea--cobertura dd {
+  color: var(--color-exito-texto);
+}
+
+.resumen-de-cierre__detalle {
+  margin-left: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.resumen-de-cierre__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-6);
+  margin: 0;
+  padding-top: var(--esp-3);
+  border-top: var(--borde-fino) dashed var(--color-borde);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-semi);
+  font-variant-numeric: tabular-nums;
+}

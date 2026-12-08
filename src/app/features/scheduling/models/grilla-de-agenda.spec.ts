@@ -147,10 +147,7 @@ describe('grilla de la agenda', () => {
       expect(ana.celdas[0].finMin).toBe(min('09:30'));
     });
 
-    it('van al ritmo del profesional y no bajan de lo que se puede tocar', () => {
-      const [propia] = columnas({}, { pasoMin: 30, duracionesPropias: new Map([[ANA, 60]]) });
-      expect(horasDeLasCeldas(propia)).toEqual([min('09:00'), min('10:00')]);
-
+    it('no bajan de lo que se puede tocar', () => {
       const [muyCorta] = columnas({}, { pasoMin: 1 });
       expect(horasDeLasCeldas(muyCorta)).toEqual([
         min('09:00'),

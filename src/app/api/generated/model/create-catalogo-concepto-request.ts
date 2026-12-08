@@ -34,6 +34,10 @@ export interface CreateCatalogoConceptoRequest {
      */
     name: string;
     /**
+     * Solo al crear una practica: PRACTICA (se reserva y se cobra, por defecto) o TECNICA (se registra en la atencion)
+     */
+    tipoPractica?: CreateCatalogoConceptoRequestTipoPracticaEnum;
+    /**
      * Instante UTC desde el que el concepto se puede elegir. Si se omite, el momento del alta. Es la VIGENCIA, distinta de la baja logica
      */
     validFrom?: string;
@@ -45,6 +49,10 @@ export interface CreateCatalogoConceptoRequest {
 export enum CreateCatalogoConceptoRequestAlcanceEnum {
     GLOBAL = 'GLOBAL',
     ORGANIZACION = 'ORGANIZACION'
+};
+export enum CreateCatalogoConceptoRequestTipoPracticaEnum {
+    PRACTICA = 'PRACTICA',
+    TECNICA = 'TECNICA'
 };
 
 

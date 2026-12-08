@@ -83,6 +83,8 @@ api/evolucion-del-caso.service.ts
 api/evolucion-del-caso.serviceInterface.ts
 api/excepciones-de-disponibilidad.service.ts
 api/excepciones-de-disponibilidad.serviceInterface.ts
+api/facturas.service.ts
+api/facturas.serviceInterface.ts
 api/financiadores-y-planes.service.ts
 api/financiadores-y-planes.serviceInterface.ts
 api/historia-clinica.service.ts
@@ -227,8 +229,6 @@ model/anular-egreso.ts
 model/anular-obligacion.ts
 model/anular-presentacion.ts
 model/anular-recepcion.ts
-model/arancel-efectivo-response.ts
-model/arancel-response.ts
 model/asignar-desde-lista-de-espera.ts
 model/asistencia.ts
 model/asociar-contexto-de-turno.ts
@@ -266,6 +266,7 @@ model/cambiar-caso-de-sesion.ts
 model/cambiar-fin-honorario-por-clase-request.ts
 model/cambiar-fin-precio-particular-request.ts
 model/cambiar-politica-de-agenda.ts
+model/cambiar-practica-de-turno.ts
 model/cambio-de-agenda.ts
 model/cambio-de-suscripcion-response.ts
 model/cambio-programado-response.ts
@@ -321,6 +322,7 @@ model/colores-de-interfaz.ts
 model/comparacion-de-mediciones.ts
 model/compra-directa-request.ts
 model/compra-iniciada-response.ts
+model/comprobante-fiscal.ts
 model/conectar-bot-de-telegram.ts
 model/configuracion-arca.ts
 model/configuracion-de-renovacion-de-abono.ts
@@ -355,7 +357,6 @@ model/crear-presentacion.ts
 model/crear-producto.ts
 model/crear-serie-de-turnos.ts
 model/create-alta-manual-request.ts
-model/create-arancel-request.ts
 model/create-autorizacion-request.ts
 model/create-bloque-request.ts
 model/create-bloques-request.ts
@@ -419,8 +420,6 @@ model/direccion-encontrada-response.ts
 model/disponibilidad-de-turnos.ts
 model/disponibilidad-efectiva-response.ts
 model/documento-de-prestacion.ts
-model/duracion-propia-pedida.ts
-model/duracion-propia.ts
 model/edicion-de-sede-desde-plataforma-request.ts
 model/editar-caso-clinico-request.ts
 model/editar-egreso.ts
@@ -477,8 +476,6 @@ model/ficha-de-ingreso-response.ts
 model/ficha-del-manual-response.ts
 model/ficha-relacionada-response.ts
 model/fijar-politica-de-enmienda.ts
-model/fila-importacion-arancel-request.ts
-model/fila-importacion-arancel-response.ts
 model/finalizar-plan-tratamiento-request.ts
 model/financiador-response.ts
 model/franja-de-agenda.ts
@@ -503,8 +500,6 @@ model/horario-disponible.ts
 model/horario-general-franja-request.ts
 model/horario-general-franja-response.ts
 model/impacto-disponibilidad-response.ts
-model/importacion-aranceles-response.ts
-model/importar-aranceles-request.ts
 model/imputacion-aplicada.ts
 model/imputacion-de-cobro.ts
 model/imputacion-de-ingreso.ts
@@ -595,6 +590,7 @@ model/opcion-de-tarjeta.ts
 model/operativo-de-turno.ts
 model/orden-response.ts
 model/organization-response.ts
+model/pagina-de-comprobantes-fiscales.ts
 model/pagina-de-movimientos-de-pase.ts
 model/pago-de-egreso.ts
 model/pago-de-financiador.ts
@@ -652,8 +648,6 @@ model/portal-reserva-request.ts
 model/portal-servicio-del-plan-response.ts
 model/portal-tratamiento-response.ts
 model/portal-turno-response.ts
-model/practica-de-oferta.ts
-model/practicas-de-oferta-response.ts
 model/precio-a-cargar.ts
 model/precio-particular-response.ts
 model/precio-response.ts
@@ -687,10 +681,8 @@ model/recepcion.ts
 model/rechazar-pedido-de-plan-request.ts
 model/reclasificar-adjunto-clinico-request.ts
 model/recurso-libre.ts
-model/reemplazar-duraciones-propias-request.ts
 model/reemplazar-habilitaciones-request.ts
 model/reemplazar-instructores-de-clase-request.ts
-model/reemplazar-practicas-request.ts
 model/reemplazar-profesional-de-sesion.ts
 model/register-account-request.ts
 model/registrar-ajuste-de-presentacion.ts
@@ -835,7 +827,6 @@ model/turnos-de-persona.ts
 model/turnos-de-sede.ts
 model/ubicacion-request.ts
 model/ubicacion-response.ts
-model/update-arancel-request.ts
 model/update-arca-request.ts
 model/update-autorizacion-request.ts
 model/update-bloque-request.ts
