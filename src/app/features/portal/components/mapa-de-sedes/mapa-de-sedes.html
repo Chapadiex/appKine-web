@@ -1,0 +1,14 @@
+<div class="mapa-de-ubicacion__marco">
+  <div
+    #lienzo
+    class="mapa-de-ubicacion__lienzo"
+    role="application"
+    aria-label="Mapa con las sedes del centro. Tocá un marcador para elegir la sede."
+    [attr.aria-busy]="estado() === 'cargando'"
+  ></div>
+  @if (estado() === 'cargando') {
+    <p class="mapa-de-ubicacion__aviso" aria-busy="true">Cargando el mapa…</p>
+  } @else if (estado() === 'error') {
+    <p class="mapa-de-ubicacion__aviso" role="status">No se pudo cargar el mapa</p>
+  }
+</div>

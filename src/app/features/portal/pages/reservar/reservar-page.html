@@ -23,24 +23,100 @@
     <section class="bloque" aria-labelledby="paso-practica">
       <h2 id="paso-practica" class="pagina__subtitulo">1. Práctica</h2>
       @if (sedes().length > 1) {
-        <div class="chips" role="group" aria-label="Sede">
-          <button
-            type="button"
-            class="chip"
-            [attr.aria-pressed]="sede() === null"
-            (click)="elegirSede(null)"
-          >
-            Todas las sedes
-          </button>
-          @for (s of sedes(); track s.id) {
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="sede() === s.id"
-              (click)="elegirSede(s.id)"
-            >
-              <app-icono nombre="sede" /> {{ s.nombre }}
-            </button>
+        <div class="sedes" [class.sedes--con-mapa]="verMapa()">
+          <div class="sedes__lista">
+            <div class="sedes__acciones">
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="sede() === null"
+                (click)="elegirSede(null)"
+              >
+                Todas las sedes
+              </button>
+              @if (sedesEnMapa().length > 0) {
+                @if (estadoUbicacion() !== 'LISTA') {
+                  <button
+                    type="button"
+                    class="chip"
+                    [disabled]="estadoUbicacion() === 'PIDIENDO'"
+                    (click)="pedirUbicacion()"
+                  >
+                    <app-icono nombre="sede" />
+                    {{ estadoUbicacion() === 'PIDIENDO' ? 'Buscando…' : 'Ordenar por cercanía' }}
+                  </button>
+                }
+                @if (!pantallaAncha()) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-expanded]="mapaAbierto()"
+                    aria-controls="mapa-de-sedes"
+                    (click)="mapaAbierto.set(!mapaAbierto())"
+                  >
+                    {{ mapaAbierto() ? 'Ocultar el mapa' : 'Ver en el mapa' }}
+                  </button>
+                }
+              }
+            </div>
+            @switch (estadoUbicacion()) {
+              @case ('LISTA') {
+                <p class="sedes__aviso" role="status">
+                  Ordenadas por distancia en línea recta desde donde estás.
+                </p>
+              }
+              @case ('DENEGADA') {
+                <p class="sedes__aviso" role="status">
+                  No diste permiso para usar tu ubicación. Podés elegir la sede por su dirección.
+                </p>
+              }
+              @case ('NO_DISPONIBLE') {
+                <p class="sedes__aviso" role="status">
+                  No pudimos saber dónde estás. Podés elegir la sede por su dirección.
+                </p>
+              }
+            }
+            <div class="sedes__tarjetas" role="group" aria-label="Sede">
+              @for (s of sedes(); track s.id) {
+                <div class="sede" [class.sede--elegida]="sede() === s.id">
+                  <button
+                    type="button"
+                    class="sede__elegir"
+                    [attr.aria-pressed]="sede() === s.id"
+                    (click)="elegirSede(s.id)"
+                  >
+                    <span class="sede__nombre"><app-icono nombre="sede" /> {{ s.nombre }}</span>
+                    @if (s.distancia) {
+                      <span class="sede__distancia">{{ s.distancia }}</span>
+                    }
+                    @if (s.direccion) {
+                      <span class="sede__direccion">{{ s.direccion }}</span>
+                    }
+                  </button>
+                  @if (s.comoLlegar) {
+                    <a
+                      class="sede__llegar"
+                      [href]="s.comoLlegar"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Cómo llegar<span class="visualmente-oculto">
+                        a {{ s.nombre }} (se abre en otra pestaña)</span
+                      ></a
+                    >
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          @if (verMapa()) {
+            <app-mapa-de-sedes
+              id="mapa-de-sedes"
+              class="sedes__mapa"
+              [sedes]="sedesEnMapa()"
+              [elegida]="sede()"
+              [paciente]="ubicacion()"
+              (elegir)="elegirSede($event)"
+            />
           }
         </div>
       }

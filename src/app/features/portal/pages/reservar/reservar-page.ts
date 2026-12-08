@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -15,7 +16,9 @@ import { PortalOfertaResponse } from '../../../../api/generated/model/portal-ofe
 import { PortalTurnoResponse } from '../../../../api/generated/model/portal-turno-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { Icono } from '../../../../shared/components/icono/icono';
+import { MapaDeSedes, SedeEnMapa } from '../../components/mapa-de-sedes/mapa-de-sedes';
 import { TarjetaDeTurno } from '../../components/tarjeta-de-turno/tarjeta-de-turno';
+import { Punto, distanciaKm, enlaceComoLlegar, textoDistancia } from '../../models/distancia';
 import { diaDeLaSede, fechaCorta, fechaLarga, hora } from '../../models/fechas';
 import { mensajeDelPortal } from '../../models/portal-errors';
 import { PortalStore } from '../../portal.store';
@@ -36,6 +39,22 @@ function franjaDe(hora: string): Franja {
   return Number(hora.slice(0, 2)) < 13 ? 'MANANA' : 'TARDE';
 }
 
+/** Desde este ancho el mapa de sedes queda siempre a la vista, al lado de las tarjetas. */
+const MEDIA_ANCHA = '(min-width: 48rem)';
+
+/** Dónde está el paciente: nunca sale del navegador ni se guarda. */
+type EstadoUbicacion = 'SIN_PEDIR' | 'PIDIENDO' | 'LISTA' | 'DENEGADA' | 'NO_DISPONIBLE';
+
+interface Sede {
+  readonly id: number;
+  readonly nombre: string;
+  readonly direccion: string | null;
+  readonly punto: Punto | null;
+  /** Kilómetros en línea recta desde el paciente, si compartió su ubicación y la sede la publica. */
+  readonly distancia: string | null;
+  readonly comoLlegar: string | null;
+}
+
 interface Dia {
   readonly dia: string;
   readonly etiqueta: string;
@@ -50,7 +69,7 @@ interface Dia {
  */
 @Component({
   selector: 'app-portal-reservar',
-  imports: [RouterLink, Icono, TarjetaDeTurno],
+  imports: [RouterLink, Icono, MapaDeSedes, TarjetaDeTurno],
   templateUrl: './reservar-page.html',
   styleUrls: ['../portal-pagina.css', './reservar-page.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,13 +84,49 @@ export class ReservarPage implements OnInit {
   /** Filtros del paso de práctica: sede (`null` = todas) y texto de la práctica. */
   protected readonly sede = signal<number | null>(null);
   protected readonly busqueda = signal('');
-  protected readonly sedes = computed(() => {
-    const vistas = new Map<number, string>();
+  /** Dónde está el paciente, si lo compartió para ordenar las sedes por cercanía. */
+  protected readonly ubicacion = signal<Punto | null>(null);
+  protected readonly estadoUbicacion = signal<EstadoUbicacion>('SIN_PEDIR');
+  /** A 375 px el mapa arranca cerrado; en pantalla ancha está siempre a la vista. */
+  protected readonly mapaAbierto = signal(false);
+  protected readonly pantallaAncha = signal(false);
+  protected readonly verMapa = computed(
+    () => this.sedesEnMapa().length > 0 && (this.pantallaAncha() || this.mapaAbierto()),
+  );
+
+  /** Las sedes de los servicios reservables; con la ubicación del paciente, la más cercana primero. */
+  protected readonly sedes = computed<Sede[]>(() => {
+    const desde = this.ubicacion();
+    const vistas = new Map<number, { sede: Sede; km: number | null }>();
     for (const o of this.ofertas()) {
-      if (o.consultorioId != null) vistas.set(o.consultorioId, o.consultorioNombre ?? '');
+      if (o.consultorioId == null || vistas.has(o.consultorioId)) continue;
+      const punto =
+        o.latitud != null && o.longitud != null
+          ? { latitud: o.latitud, longitud: o.longitud }
+          : null;
+      const km = desde && punto ? distanciaKm(desde, punto) : null;
+      vistas.set(o.consultorioId, {
+        km,
+        sede: {
+          id: o.consultorioId,
+          nombre: o.consultorioNombre ?? '',
+          direccion: o.direccion ?? null,
+          punto,
+          distancia: km === null ? null : textoDistancia(km),
+          comoLlegar: enlaceComoLlegar(punto, o.direccion ?? null),
+        },
+      });
     }
-    return [...vistas.entries()].map(([id, nombre]) => ({ id, nombre }));
+    const lista = [...vistas.values()];
+    if (desde) {
+      // Las que no publican su ubicación van al final, en el orden en que llegaron.
+      lista.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+    }
+    return lista.map((v) => v.sede);
   });
+  protected readonly sedesEnMapa = computed<SedeEnMapa[]>(() =>
+    this.sedes().flatMap((s) => (s.punto ? [{ id: s.id, nombre: s.nombre, ...s.punto }] : [])),
+  );
   protected readonly ofertasFiltradas = computed(() => {
     const sede = this.sede();
     const texto = sinTildes(this.busqueda().trim());
@@ -152,6 +207,29 @@ export class ReservarPage implements OnInit {
     this.sede.set(sede);
   }
 
+  /** Pide la ubicación al navegador para ordenar las sedes. No se manda al servidor. */
+  protected pedirUbicacion(): void {
+    if (!('geolocation' in navigator)) {
+      this.estadoUbicacion.set('NO_DISPONIBLE');
+      return;
+    }
+    this.estadoUbicacion.set('PIDIENDO');
+    navigator.geolocation.getCurrentPosition(
+      (posicion) => {
+        this.ubicacion.set({
+          latitud: posicion.coords.latitude,
+          longitud: posicion.coords.longitude,
+        });
+        this.estadoUbicacion.set('LISTA');
+      },
+      (error) =>
+        this.estadoUbicacion.set(
+          error.code === error.PERMISSION_DENIED ? 'DENEGADA' : 'NO_DISPONIBLE',
+        ),
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  }
+
   protected elegirFranja(franja: Franja): void {
     this.franja.set(franja);
     this.reubicarDia();
@@ -178,6 +256,16 @@ export class ReservarPage implements OnInit {
       dias.findIndex((d) => d.dia === this.dia()),
     );
     this.pagina.set(Math.floor(indice / DIAS_POR_PAGINA));
+  }
+
+  constructor() {
+    const media = typeof window !== 'undefined' ? window.matchMedia?.(MEDIA_ANCHA) : undefined;
+    if (media) {
+      this.pantallaAncha.set(media.matches);
+      const alCambiar = (evento: MediaQueryListEvent) => this.pantallaAncha.set(evento.matches);
+      media.addEventListener('change', alCambiar);
+      inject(DestroyRef).onDestroy(() => media.removeEventListener('change', alCambiar));
+    }
   }
 
   ngOnInit(): void {
