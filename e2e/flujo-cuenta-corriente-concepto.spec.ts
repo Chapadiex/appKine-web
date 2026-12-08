@@ -12,22 +12,20 @@ import { sembrarPrestacionFinanciada } from './support/sembrado-pantallas-098';
 import { DIAS_INVENTARIO } from './support/sembrado-inventario';
 
 /**
- * E2E del concepto y el convenio de cada deuda en la cuenta corriente (F-4, #42) contra el backend
- * REAL.
+ * E2E del concepto de cada deuda en la cuenta corriente (F-4, #42) contra el backend REAL.
  *
- * <p>Una misma persona con cobertura FINANCIADA cierra dos sesiones: una en una oferta con convenio
- * (el devengado le deja el COSEGURO, y la deuda del financiador va aparte) y otra en una oferta que no
- * admite obra social (PARTICULAR, a precio de lista). La cuenta corriente tiene que distinguirlas por
- * concepto, decir de que convenio sale el coseguro, y mostrar el precio congelado al devengar.
+ * <p>Una misma persona con cobertura FINANCIADA cierra dos sesiones: una de una practica que su obra
+ * social cubre con una regla (el devengado le deja el COSEGURO, y la deuda del financiador va
+ * aparte) y otra de una practica sin regla para su plan (PARTICULAR, al arancel). La cuenta
+ * corriente tiene que distinguirlas por concepto y mostrar el importe congelado al devengar.
  */
 const IMPORTES = { total: 11000, financiador: 8800, coseguro: 2200 };
 const PARTICULAR = 6500;
 
-interface DeudaConConvenio {
+interface Deuda {
   readonly id: number;
   readonly concepto: string;
   readonly importeOriginal: number;
-  readonly convenio?: { readonly convenioNombre?: string } | null;
 }
 
 /** El importe como lo redacta billing (`$ 2.200,00`), sin depender del espacio de `Intl`. */
@@ -47,11 +45,7 @@ test.describe('Cuenta corriente con concepto contra el backend real', () => {
     await profesional.cerrar();
   });
 
-  test('coseguro con su convenio y particular, en la misma cuenta', async ({
-    page,
-    api,
-    centro,
-  }) => {
+  test('coseguro y particular, en la misma cuenta', async ({ page, api, centro }) => {
     test.slow();
     const { persona } = await sembrarPrestacionFinanciada(
       api,
@@ -71,22 +65,19 @@ test.describe('Cuenta corriente con concepto contra el backend real', () => {
     const turno = await reservarElPrimeroLibre(api, centro, particular.id, persona.id, slots);
     await cerrarSesionDelTurno(profesional, centro, turno.id);
 
-    const deudas = await api.exigir<DeudaConConvenio[]>(
+    const deudas = await api.exigir<Deuda[]>(
       'GET',
       `/api/v1/consultorios/${centro.consultorioId}/obligaciones?personaId=${persona.id}`,
     );
     expect(deudas.map((d) => d.concepto).sort()).toEqual(['COSEGURO', 'PARTICULAR']);
-    const coseguro = deudas.find((d) => d.concepto === 'COSEGURO')!;
-    const convenio = coseguro.convenio?.convenioNombre;
-    expect(convenio, 'el coseguro lleva el convenio del que salio').toBeTruthy();
-    expect(deudas.find((d) => d.concepto === 'PARTICULAR')?.convenio ?? null).toBeNull();
+    // Desde V83 el coseguro sale de una regla de cobertura, no de un arancel de convenio.
+    expect(deudas.find((d) => d.concepto === 'COSEGURO')?.importeOriginal).toBe(IMPORTES.coseguro);
 
     // --- La pantalla ------------------------------------------------------------------------
     await ingresar(page, centro);
     await navegar(page, `/pacientes/${persona.id}/cuenta-corriente`);
     const tabla = page.getByRole('region', { name: 'Cargos de la persona' });
     const filaCoseguro = tabla.getByRole('row').filter({ hasText: 'Coseguro' });
-    await expect(filaCoseguro).toContainText(`Convenio ${convenio}`);
     await expect(filaCoseguro).toContainText(pesos(IMPORTES.coseguro));
     await expect(filaCoseguro).not.toContainText('Revisar:');
 

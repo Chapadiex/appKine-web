@@ -101,14 +101,14 @@ export const APELLIDOS = [
   'Luna',
 ];
 
-/** Diagnóstico de un episodio: oferta, zona del dolor, objetivo y cómo arranca el dolor. */
+/** Diagnóstico de un episodio: práctica, zona del dolor, objetivo y cómo arranca el dolor. */
 export interface Diagnostico {
   readonly texto: string;
   readonly zona: string;
   readonly lado: 'IZQUIERDA' | 'DERECHA' | 'BILATERAL' | 'NO_APLICA';
   readonly objetivo: string;
-  /** Índice en {@link OFERTAS}. */
-  readonly oferta: number;
+  /** Índice en {@link PRACTICAS}: la práctica que motiva el caso y que se reserva. */
+  readonly practica: number;
 }
 
 export const DIAGNOSTICOS: readonly Diagnostico[] = [
@@ -117,99 +117,138 @@ export const DIAGNOSTICOS: readonly Diagnostico[] = [
     zona: 'Columna lumbar',
     lado: 'NO_APLICA',
     objetivo: 'Disminuir el dolor y recuperar la flexión del tronco',
-    oferta: 0,
+    practica: 0,
   },
   {
     texto: 'Cervicalgia con contractura del trapecio',
     zona: 'Columna cervical',
     lado: 'BILATERAL',
     objetivo: 'Recuperar la rotación cervical sin dolor',
-    oferta: 0,
+    practica: 0,
   },
   {
     texto: 'Esguince de tobillo grado II',
     zona: 'Tobillo',
     lado: 'DERECHA',
     objetivo: 'Volver a la marcha sin dolor y a la carrera en seis semanas',
-    oferta: 1,
+    practica: 0,
   },
   {
     texto: 'Postoperatorio de ligamento cruzado anterior',
     zona: 'Rodilla',
     lado: 'IZQUIERDA',
     objetivo: 'Extensión completa y fuerza del cuádriceps para volver al deporte',
-    oferta: 1,
+    practica: 0,
   },
   {
     texto: 'Tendinopatía del manguito rotador',
     zona: 'Hombro',
     lado: 'DERECHA',
     objetivo: 'Elevar el brazo por encima de la cabeza sin dolor',
-    oferta: 0,
+    practica: 0,
   },
   {
     texto: 'Epicondilitis lateral',
     zona: 'Codo',
     lado: 'DERECHA',
     objetivo: 'Agarre sin dolor para el trabajo de oficina',
-    oferta: 0,
+    practica: 0,
   },
   {
     texto: 'Fascitis plantar',
     zona: 'Pie',
     lado: 'IZQUIERDA',
     objetivo: 'Caminar más de una hora sin dolor al apoyar',
-    oferta: 1,
+    practica: 0,
   },
   {
     texto: 'Gonartrosis',
     zona: 'Rodilla',
     lado: 'BILATERAL',
     objetivo: 'Subir escaleras con menos dolor y más estabilidad',
-    oferta: 0,
+    practica: 0,
   },
   {
-    texto: 'Linfedema de miembro superior',
-    zona: 'Brazo',
-    lado: 'IZQUIERDA',
-    objetivo: 'Reducir el perímetro del brazo y mantenerlo',
-    oferta: 2,
+    texto: 'EPOC con disnea de esfuerzo',
+    zona: 'Tórax',
+    lado: 'NO_APLICA',
+    objetivo: 'Caminar seis cuadras sin detenerse por falta de aire',
+    practica: 2,
   },
   {
     texto: 'Fractura de radio distal consolidada',
     zona: 'Muñeca',
     lado: 'DERECHA',
     objetivo: 'Recuperar la movilidad de la muñeca y la fuerza de prensión',
-    oferta: 0,
+    practica: 0,
   },
   {
-    texto: 'Edema postquirúrgico de rodilla',
-    zona: 'Rodilla',
-    lado: 'DERECHA',
-    objetivo: 'Reducir el edema y acompañar la recuperación',
-    oferta: 2,
+    texto: 'Postoperatorio de cirugía abdominal',
+    zona: 'Tórax',
+    lado: 'NO_APLICA',
+    objetivo: 'Recuperar la capacidad ventilatoria y la tos eficaz',
+    practica: 2,
   },
   {
     texto: 'Desgarro de isquiotibiales',
     zona: 'Muslo',
     lado: 'IZQUIERDA',
     objetivo: 'Volver al fútbol sin recaída',
-    oferta: 1,
+    practica: 0,
   },
 ];
 
-export const OFERTAS = [
-  { nombre: 'Kinesiología general', duracion: 45, precio: 18000 },
-  { nombre: 'Rehabilitación deportiva', duracion: 60, precio: 24000 },
-  { nombre: 'Drenaje linfático', duracion: 45, precio: 20000 },
+/**
+ * Prácticas de la sede: prácticas generales del catálogo global (V83), con la duración en la sede
+ * y el arancel del centro. La evaluación no la reserva nadie: recepción cambia a ella el primer
+ * turno de cada tratamiento ("Cambiar la práctica").
+ */
+export const PRACTICAS = [
+  { codigo: 'KIN_SESION', duracion: 45, arancel: 18000 },
+  { codigo: 'KIN_EVAL', duracion: 45, arancel: 22000 },
+  { codigo: 'KIN_RESPIRAT', duracion: 45, arancel: 20000 },
 ] as const;
 
-/** Obras sociales sintéticas y lo que paga cada una por sesión (B del modelo A − B). */
+/** Índice en {@link PRACTICAS} de la evaluación, la del primer turno de cada tratamiento. */
+export const EVALUACION = 1;
+
+/**
+ * Técnicas del catálogo global (tipo TECNICA) que se registran en la atención según la práctica.
+ * No se cobran: lo que se cobra es la práctica del turno.
+ */
+export const TECNICAS: Record<string, readonly string[]> = {
+  KIN_SESION: ['FIS_TENS', 'FIS_LASER', 'FIS_ULTRASONIDO', 'FIS_MAGNETO', 'KIN_MASOTERAPIA'],
+  KIN_EVAL: [],
+  KIN_RESPIRAT: ['KIN_MASOTERAPIA', 'FIS_ELECTRO'],
+};
+
+/**
+ * Obras sociales sintéticas y sus reglas de cobertura, sin servicio ni convenio: el coseguro es el
+ * arancel de la práctica menos lo que paga la obra social. `practica` (código) acota la regla;
+ * sin ella vale para todas las prácticas del plan.
+ */
 export const FINANCIADORES = [
-  { codigo: 'OSDEMO', nombre: 'Obra Social Demo Salud', plan: 'Plan 210', paga: 12000 },
-  { codigo: 'PREPDEMO', nombre: 'Prepaga Demo Plus', plan: 'Plan Oro', paga: 15000 },
-  { codigo: 'MUTDEMO', nombre: 'Mutual Demo Docentes', plan: 'Plan General', paga: 9000 },
-] as const;
+  {
+    codigo: 'OSDEMO',
+    nombre: 'Obra Social Demo Salud',
+    plan: 'Plan 210',
+    reglas: [{ tipo: 'PORCENTAJE', valor: 70 }],
+  },
+  {
+    codigo: 'PREPDEMO',
+    nombre: 'Prepaga Demo Plus',
+    plan: 'Plan Oro',
+    reglas: [
+      { tipo: 'MONTO', valor: 15000 },
+      { tipo: 'TOTAL', practica: 'KIN_EVAL' },
+    ],
+  },
+] as const satisfies readonly {
+  codigo: string;
+  nombre: string;
+  plan: string;
+  reglas: readonly { tipo: string; valor?: number; practica?: string }[];
+}[];
 
 export const RESPUESTAS = [
   'Buena respuesta a la terapia manual y al ejercicio activo.',

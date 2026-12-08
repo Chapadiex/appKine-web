@@ -17,11 +17,11 @@ import {
   crearFinanciador,
   crearOferta,
   crearPersona,
+  cubrirConMonto,
   darCobertura,
   diaDeTrabajo,
   fechaLocal,
   obligacionesDe,
-  practicaGlobal,
   reservarElPrimeroLibre,
   sumarDias,
 } from './sembrado';
@@ -64,7 +64,10 @@ export async function exigirCon<T>(
   return (texto === '' ? undefined : JSON.parse(texto)) as T;
 }
 
-/** Oferta que admite obra social, con `KIN_SESION` como practica principal. */
+/**
+ * Práctica de la sede (turno por práctica, V83) con su arancel en `total`: admite obra social y
+ * lo que se cobra es esa práctica.
+ */
 export interface OfertaConPractica {
   readonly oferta: Oferta;
   readonly practicaId: number;
@@ -75,16 +78,8 @@ export async function ofertaConPractica(
   centro: Centro,
   total: number,
 ): Promise<OfertaConPractica> {
-  const practicaId = await practicaGlobal(api, 'KIN_SESION');
-  const oferta = await crearOferta(api, centro, {
-    extra: { admiteObraSocial: true, precioBase: total, moneda: 'ARS' },
-  });
-  await api.exigir(
-    'PUT',
-    `/api/v1/consultorios/${centro.consultorioId}/ofertas/${oferta.id}/practicas`,
-    { practicaIds: [practicaId], practicaPrincipalId: practicaId, expectedVersion: oferta.version },
-  );
-  return { oferta, practicaId };
+  const oferta = await crearOferta(api, centro, { extra: { precioBase: total } });
+  return { oferta, practicaId: oferta.practicaId! };
 }
 
 /** Lo que deja {@link sembrarPrestacionFinanciada}: la persona, su cobertura y las dos deudas. */
@@ -100,8 +95,8 @@ export interface PrestacionFinanciada {
 }
 
 /**
- * Financiador con plan, convenio de la sede con arancel para `KIN_SESION`, persona con cobertura
- * FINANCIADA, y un turno en el bloque `desdeHoy` cuya sesion cierra la profesional: el devengado deja
+ * Financiador con plan, convenio de la sede (para los requisitos), regla de cobertura MONTO de la
+ * práctica (el arancel es `importes.total`), persona con cobertura FINANCIADA, y un turno en el bloque `desdeHoy` cuya sesion cierra la profesional: el devengado deja
  * la deuda del financiador y el coseguro del paciente. Con `autorizacion` carga ademas una
  * autorizacion APROBADA de esa practica ANTES del cierre, que el cierre consume.
  */
@@ -116,18 +111,8 @@ export async function sembrarPrestacionFinanciada(
   const desde = sumarDias(fechaLocal(centro.timezone), -30);
   const { oferta, practicaId } = await ofertaConPractica(api, centro, importes.total);
   const financiador = await crearFinanciador(api, desde);
-  const convenio = await crearConvenio(api, centro, financiador, desde);
-  await api.exigir(
-    'POST',
-    `/api/v1/consultorios/${centro.consultorioId}/convenios/${convenio.id}/aranceles`,
-    {
-      practicaId,
-      importeTotal: importes.total,
-      importeFinanciador: importes.financiador,
-      coseguro: importes.coseguro,
-      vigenciaDesde: desde,
-    },
-  );
+  await crearConvenio(api, centro, financiador, desde);
+  await cubrirConMonto(api, financiador, practicaId, importes.financiador, desde);
   const persona = await crearPersona(api);
   const coberturaId = await darCobertura(api, persona, financiador, desde);
   let autorizacionId: number | undefined;

@@ -44,16 +44,6 @@
   color: var(--color-enlace);
 }
 
-.portal-bloque__conteo {
-  padding: var(--esp-1) var(--esp-4);
-  border-radius: var(--radio-pastilla);
-  background: var(--color-superficie-sutil);
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-xs);
-  font-weight: var(--peso-semi);
-  font-variant-numeric: tabular-nums;
-}
-
 .portal-bloque__texto {
   margin: 0;
 }
