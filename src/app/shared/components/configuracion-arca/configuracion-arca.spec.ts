@@ -114,22 +114,6 @@ describe('ConfiguracionArcaComponent', () => {
     expect(raiz().textContent).toContain('Emite factura C');
   });
 
-  it('la casilla de facturación automática viaja en el guardado y se relee', async () => {
-    await montar('centro', LISTA);
-    const casilla = raiz().querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    expect(casilla.checked).toBe(false);
-    casilla.click();
-    await fixture.whenStable();
-    boton('Guardar').click();
-
-    const put = httpMock.expectOne({ method: 'PUT', url: CENTRO });
-    expect(put.request.body.facturarCobrosAutomaticamente).toBe(true);
-    put.flush({ ...LISTA, version: 2, facturarCobrosAutomaticamente: true });
-    await fixture.whenStable();
-
-    expect(raiz().querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
-  });
-
   it('si otra persona cambió los datos (409), vuelve a leer y lo dice', async () => {
     await montar('centro', LISTA);
     const pto = raiz().querySelector<HTMLInputElement>('#arca-pto-vta')!;

@@ -439,6 +439,7 @@ model/entrada-clinica-response.ts
 model/entrada-clinica-version-response.ts
 model/entrada-de-lista-de-espera.ts
 model/entrada-del-manual-response.ts
+model/envio-de-comprobante.ts
 model/equipo-del-caso-request.ts
 model/escalon-a-cargar.ts
 model/escalon-de-descuento-response.ts

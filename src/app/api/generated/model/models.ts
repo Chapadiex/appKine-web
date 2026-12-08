@@ -256,6 +256,7 @@ export * from './entrada-clinica-response';
 export * from './entrada-clinica-version-response';
 export * from './entrada-de-lista-de-espera';
 export * from './entrada-del-manual-response';
+export * from './envio-de-comprobante';
 export * from './equipo-del-caso-request';
 export * from './escalon-a-cargar';
 export * from './escalon-de-descuento-response';

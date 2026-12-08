@@ -190,6 +190,7 @@ export const PROBLEMAS_DEL_CONTRATO = [
   'orden-already-inactive',
   'orden-inactiva',
   'organization-slug-taken',
+  'paciente-sin-correo',
   'pago-egreso-ya-anulado',
   'parametro-invalido',
   'participacion-sin-asistencia',

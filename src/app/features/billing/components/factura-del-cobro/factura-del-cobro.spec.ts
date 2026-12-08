@@ -139,4 +139,34 @@ describe('FacturaDelCobro', () => {
     await montar([FACTURA], { anulado: true, permisos: ['cobro:register'] });
     expect(boton('Emitir nota de crédito')).toBeUndefined();
   });
+
+  it('reenvía la factura por correo y dice a qué dirección sale', async () => {
+    await montar([FACTURA]);
+    boton('Reenviar por correo')!.click();
+    httpMock
+      .expectOne({ method: 'POST', url: '/api/v1/consultorios/3/comprobantes-fiscales/11/envio' })
+      .flush({ destinatario: 'ana@example.com' }, { status: 202, statusText: 'Accepted' });
+    await fixture.whenStable();
+
+    expect(raiz().textContent).toContain('sale a ana@example.com');
+  });
+
+  it('sin correo cargado, el reenvío muestra el motivo', async () => {
+    await montar([FACTURA]);
+    boton('Reenviar por correo')!.click();
+    httpMock
+      .expectOne({ method: 'POST', url: '/api/v1/consultorios/3/comprobantes-fiscales/11/envio' })
+      .flush(
+        {
+          type: 'https://akine.app/problems/paciente-sin-correo',
+          title: 'El paciente no tiene correo',
+          status: 409,
+          detail: 'El paciente no tiene correo cargado.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+
+    expect(raiz().textContent).toContain('no tiene correo');
+  });
 });
