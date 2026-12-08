@@ -1,5 +1,5 @@
 <section class="factura" aria-labelledby="factura-titulo">
-  <p id="factura-titulo" class="factura__rotulo">Factura electrónica</p>
+  <p id="factura-titulo" class="visualmente-oculto">Factura electrónica</p>
 
   @if (comprobantes() === null) {
     <p class="ayuda" role="status">Buscando la factura…</p>
@@ -8,13 +8,13 @@
       <div class="factura__comprobante">
         @switch (f.estado) {
           @case (Estado.AUTORIZADO) {
-            <span class="marca-estado marca-estado--activa">Autorizada</span>
             <b>{{ titulo(f) }}</b>
+            <span class="marca-estado marca-estado--activa">Autorizada</span>
             <span class="factura__cae">CAE {{ f.cae }} · vence el {{ fecha(f.caeVence) }}</span>
             <span class="factura__botones">
               <button
                 type="button"
-                class="enlace factura__enlace"
+                class="boton boton--secundario boton--chico"
                 [disabled]="ocupado() !== null"
                 [attr.aria-label]="'Ver PDF de la ' + titulo(f)"
                 (click)="verPdf(f)"
@@ -57,7 +57,7 @@
           <span class="factura__botones">
             <button
               type="button"
-              class="enlace factura__enlace"
+              class="boton boton--secundario boton--chico"
               [disabled]="ocupado() !== null"
               [attr.aria-label]="'Ver PDF de la ' + titulo(nc)"
               (click)="verPdf(nc)"
