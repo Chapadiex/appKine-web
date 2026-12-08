@@ -6,6 +6,7 @@ export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 const CLAVE_TEMA = 'akine.preferencias.tema';
 const CLAVE_ASISTENTE = 'akine.preferencias.asistente';
+const CLAVE_BARRA = 'akine.preferencias.barra';
 
 /**
  * Preferencias personales de quien usa este navegador (refactor de la cabecera global,
@@ -54,8 +55,45 @@ export class PreferenciasStore {
     }
   }
 
+  /**
+   * Barra lateral contraída a sólo íconos (08/12/2026). Se aplica con `data-barra="colapsada"` en
+   * `<html>`, que en escritorio achica `--ancho-barra-lateral`: la grilla del shell y el botón
+   * flotante del asistente lo siguen sin saber nada de esto.
+   */
+  private readonly barraColapsadaElegida = signal(this.leerBarra());
+
+  readonly barraColapsada = this.barraColapsadaElegida.asReadonly();
+
+  colapsarBarra(colapsada: boolean): void {
+    this.barraColapsadaElegida.set(colapsada);
+    this.aplicarBarra(colapsada);
+    try {
+      this.almacen()?.setItem(CLAVE_BARRA, colapsada ? 'colapsada' : 'expandida');
+    } catch {
+      // Sin almacenamiento vale para esta pestana.
+    }
+  }
+
+  private leerBarra(): boolean {
+    try {
+      return this.almacen()?.getItem(CLAVE_BARRA) === 'colapsada';
+    } catch {
+      return false;
+    }
+  }
+
+  private aplicarBarra(colapsada: boolean): void {
+    const raiz = this.documento.documentElement;
+    if (colapsada) {
+      raiz.setAttribute('data-barra', 'colapsada');
+    } else {
+      raiz.removeAttribute('data-barra');
+    }
+  }
+
   constructor() {
     this.aplicarTema(this.temaElegido());
+    this.aplicarBarra(this.barraColapsadaElegida());
   }
 
   elegirTema(tema: Tema): void {

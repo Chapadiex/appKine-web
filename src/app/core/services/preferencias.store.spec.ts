@@ -33,4 +33,20 @@ describe('PreferenciasStore', () => {
     store.elegirTema('sistema');
     expect(raiz.hasAttribute('data-tema')).toBe(false);
   });
+
+  it('contraer la barra la marca en <html> y queda guardado en el navegador', () => {
+    const documento = TestBed.inject(DOCUMENT);
+    const store = TestBed.inject(PreferenciasStore);
+
+    store.colapsarBarra(true);
+    expect(store.barraColapsada()).toBe(true);
+    expect(documento.documentElement.getAttribute('data-barra')).toBe('colapsada');
+    expect(documento.defaultView?.localStorage.getItem('akine.preferencias.barra')).toBe(
+      'colapsada',
+    );
+
+    store.colapsarBarra(false);
+    expect(documento.documentElement.hasAttribute('data-barra')).toBe(false);
+    documento.defaultView?.localStorage.removeItem('akine.preferencias.barra');
+  });
 });
