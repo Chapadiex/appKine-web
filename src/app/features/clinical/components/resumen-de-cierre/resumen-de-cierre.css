@@ -24,7 +24,9 @@
   flex-wrap: wrap;
   gap: var(--esp-2) var(--esp-4);
   margin: 0;
-  padding-left: var(--esp-6);
+  padding-left: 0;
+  /* En flex la viñeta por fuera cae sobre el ítem anterior: va adentro de cada uno. */
+  list-style-position: inside;
   color: var(--color-texto);
 }
 
