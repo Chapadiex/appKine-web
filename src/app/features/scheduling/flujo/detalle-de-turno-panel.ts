@@ -51,6 +51,7 @@ import {
 } from '../models/agenda-errors';
 import { horaEnZona } from '../models/etiquetas-de-agenda';
 import {
+  importeDePrepago,
   llegadaVigente,
   nombreDeEstadoDeRecepcion,
   textoDeEventoDeRecepcion,
@@ -442,10 +443,29 @@ export class DetalleDeTurnoPanel implements OnInit {
    * bloquea (DP-06). Un `PENDIENTE` en un turno que ya cayo deja de valer; un `REGISTRADO` sigue
    * siendo cierto, porque es un anticipo que hay que reintegrar.
    */
+  /**
+   * Prepago registrado de un turno vivo: va como marca «Pagado» en la cabecera, sin cartel
+   * (08/12/2026). Devuelve el importe, o '' si no vino; null si no corresponde.
+   */
+  protected readonly prepagoPagado = computed(() => {
+    const turno = this.turno();
+    const prepago = turno?.prepago;
+    if (
+      prepago?.estado !== PrepagoDeRecepcionEstadoEnum.REGISTRADO ||
+      esTerminal(turno?.estado ?? '')
+    ) {
+      return null;
+    }
+    return importeDePrepago(prepago.importe, prepago.moneda);
+  });
+
   protected readonly avisoDePrepago = computed(() => {
     const turno = this.turno();
     const caido = esTerminal(turno?.estado ?? '');
-    if (caido && turno?.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE) {
+    if (
+      this.prepagoPagado() !== null ||
+      (caido && turno?.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE)
+    ) {
       return '';
     }
     return textoDePrepago(turno?.prepago, {
