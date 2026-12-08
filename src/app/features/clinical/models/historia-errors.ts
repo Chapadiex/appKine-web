@@ -45,7 +45,7 @@ const MENSAJES: Readonly<Record<CausaHistoria, string>> = {
   'cursor-invalido':
     'No se pudo seguir paginando el timeline. Lo volvimos a cargar desde el principio.',
   'archivo-no-aceptado':
-    'El archivo no se acepto: el tipo o el tamano no estan permitidos para un adjunto clínico.',
+    'El archivo no se aceptó: supera los 25 MB, está vacío o es un programa ejecutable.',
   'adjunto-no-disponible':
     'El archivo no esta disponible en el almacenamiento, aunque su registro existe. Avisale a ' +
     'quien administra el sistema: no es algo que se resuelva reintentando.',
