@@ -276,7 +276,6 @@
             type="file"
             class="visualmente-oculto"
             tabindex="-1"
-            accept="application/pdf,image/png,image/jpeg"
             aria-labelledby="subida-archivo-rotulo"
             (change)="elegirArchivo($event.target)"
             [attr.aria-invalid]="archivoRechazado() ? 'true' : null"
@@ -292,13 +291,13 @@
             class="visualmente-oculto"
             tabindex="-1"
             aria-hidden="true"
-            accept="image/jpeg,image/png"
+            accept="image/*"
             capture="environment"
             (change)="elegirArchivo($event.target)"
           />
         </div>
         <p class="ayuda ayuda--fija" id="subida-archivo-ayuda">
-          PDF, PNG o JPEG. El tipo se verifica <b>por el contenido</b>, no por la extensión.
+          Cualquier documento o foto (PDF, Word, Excel, fotos del celular), hasta 25 MB.
         </p>
         @if (archivoRechazado()) {
           <p class="campo__error" id="subida-archivo-error">{{ errorAccion() }}</p>

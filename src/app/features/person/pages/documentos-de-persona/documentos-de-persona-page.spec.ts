@@ -237,10 +237,10 @@ describe('DocumentosDePersonaPage', () => {
     expect(raiz.querySelector('#subida-archivo')?.getAttribute('aria-invalid')).toBe('true');
     // Decirle que cambie el formato lo manda a exportar el mismo escaneo a otro tipo y a fallar de
     // nuevo por el mismo motivo.
-    expect(texto(fixture)).not.toContain('solo se aceptan PDF, PNG y JPEG');
+    expect(texto(fixture)).not.toContain('programa ejecutable');
   });
 
-  it('un archivo rechazado por TIPO explica que el tipo se decide por el contenido', async () => {
+  it('un archivo rechazado por TIPO explica que no se aceptan ejecutables', async () => {
     const fixture = await montar([]);
     abrirSubidaCon(fixture, 'OTRO', '');
 
@@ -255,8 +255,8 @@ describe('DocumentosDePersonaPage', () => {
     );
     await estabilizar(fixture);
 
-    // Sin esta frase, el reflejo es renombrar el archivo a .pdf y reintentar.
-    expect(texto(fixture)).toContain('renombrarlo no cambia nada');
+    // El usuario tiene que saber qué se rechaza: un ejecutable, no un formato de documento.
+    expect(texto(fixture)).toContain('programa ejecutable');
   });
 
   it('una ficha dada de baja no ofrece subir y lo explica, pero sigue listando', async () => {
