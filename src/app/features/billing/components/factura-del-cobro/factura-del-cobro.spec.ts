@@ -95,7 +95,7 @@ describe('FacturaDelCobro', () => {
     expect(raiz().textContent).toContain('CAE 76123456789012');
     expect(raiz().textContent).toContain('18/12/2026');
     expect(boton('Facturar')).toBeUndefined();
-    expect(boton('Ver factura')).toBeDefined();
+    expect(boton('Ver PDF')).toBeDefined();
   });
 
   it('sin ARCA lista, lo dice y ofrece configurarla a quien puede', async () => {
@@ -140,33 +140,65 @@ describe('FacturaDelCobro', () => {
     expect(boton('Emitir nota de crédito')).toBeUndefined();
   });
 
-  it('reenvía la factura por correo y dice a qué dirección sale', async () => {
-    await montar([FACTURA]);
-    boton('Reenviar por correo')!.click();
+  const ENVIO = { method: 'POST', url: '/api/v1/consultorios/3/comprobantes-fiscales/11/envio' };
+
+  const abrirReenvio = async (correoDeLaFicha: string | null) => {
+    fixture.componentRef.setInput('personaId', 8);
+    boton('Reenviar')!.click();
+    await fixture.whenStable();
     httpMock
-      .expectOne({ method: 'POST', url: '/api/v1/consultorios/3/comprobantes-fiscales/11/envio' })
-      .flush({ destinatario: 'ana@example.com' }, { status: 202, statusText: 'Accepted' });
+      .expectOne({ method: 'GET', url: '/api/v1/personas/8' })
+      .flush({ id: 8, email: correoDeLaFicha });
+    await fixture.whenStable();
+  };
+
+  const campoDestino = (): HTMLInputElement =>
+    document.querySelector<HTMLInputElement>('#reenvio-destino')!;
+
+  const enviar = async () => {
+    [...document.querySelectorAll<HTMLButtonElement>('button[type="submit"]')]
+      .find((b) => b.textContent?.includes('Enviar'))!
+      .click();
+    await fixture.whenStable();
+  };
+
+  it('reenvía al correo de la ficha sin mandar cuerpo, y dice a dónde salió', async () => {
+    await montar([FACTURA]);
+    await abrirReenvio('ana@example.com');
+    expect(document.body.textContent).toContain('ana@example.com');
+
+    await enviar();
+    const pedido = httpMock.expectOne(ENVIO);
+    expect(pedido.request.body).toBeNull();
+    pedido.flush({ destinatario: 'ana@example.com' }, { status: 202, statusText: 'Accepted' });
     await fixture.whenStable();
 
-    expect(raiz().textContent).toContain('sale a ana@example.com');
+    expect(raiz().textContent).toContain('Enviado a ana@example.com');
+    expect(campoDestino()).toBeNull();
   });
 
-  it('sin correo cargado, el reenvío muestra el motivo', async () => {
+  it('reenvía a otro correo cuando se escribe uno', async () => {
     await montar([FACTURA]);
-    boton('Reenviar por correo')!.click();
-    httpMock
-      .expectOne({ method: 'POST', url: '/api/v1/consultorios/3/comprobantes-fiscales/11/envio' })
-      .flush(
-        {
-          type: 'https://akine.app/problems/paciente-sin-correo',
-          title: 'El paciente no tiene correo',
-          status: 409,
-          detail: 'El paciente no tiene correo cargado.',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    await abrirReenvio('ana@example.com');
+    campoDestino().value = 'otra@example.com';
+    campoDestino().dispatchEvent(new Event('input'));
+
+    await enviar();
+    const pedido = httpMock.expectOne(ENVIO);
+    expect(pedido.request.body).toEqual({ destinatario: 'otra@example.com' });
+    pedido.flush({ destinatario: 'otra@example.com' }, { status: 202, statusText: 'Accepted' });
     await fixture.whenStable();
 
-    expect(raiz().textContent).toContain('no tiene correo');
+    expect(raiz().textContent).toContain('Enviado a otra@example.com');
+  });
+
+  it('sin correo en la ficha pide uno antes de enviar', async () => {
+    await montar([FACTURA]);
+    await abrirReenvio(null);
+    expect(document.body.textContent).toContain('Sin correo cargado');
+
+    await enviar();
+    httpMock.expectNone(ENVIO);
+    expect(document.body.textContent).toContain('el paciente no tiene uno cargado');
   });
 });

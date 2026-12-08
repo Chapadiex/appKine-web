@@ -1,0 +1,65 @@
+/*
+ * Detalle de un comprobante, dentro de la fila expandida (08/12/2026): una línea con los datos del
+ * cobro y otra con la factura. Antes eran títulos y listas apiladas a todo el ancho.
+ */
+.comprobante {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-1);
+}
+
+.comprobante__linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-6);
+  margin: 0;
+}
+
+.comprobante__linea dd {
+  margin: 0;
+}
+
+.comprobante__titulo dd {
+  font-weight: 600;
+}
+
+.comprobante__dato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2);
+}
+
+.comprobante__dato dt,
+.comprobante__total dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.comprobante__dato dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-1) var(--esp-3);
+}
+
+.comprobante__item .importe {
+  margin-left: var(--esp-1);
+}
+
+.comprobante__ref {
+  margin-left: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.comprobante__total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  margin-left: auto;
+}
+
+.comprobante__total dd {
+  font-weight: 600;
+}

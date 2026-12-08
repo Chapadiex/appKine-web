@@ -21,6 +21,8 @@ import { ComprobanteFiscal } from '../model/comprobante-fiscal';
 // @ts-ignore
 import { EnvioDeComprobante } from '../model/envio-de-comprobante';
 // @ts-ignore
+import { EnvioDeComprobanteRequest } from '../model/envio-de-comprobante-request';
+// @ts-ignore
 import { PaginaDeComprobantesFiscales } from '../model/pagina-de-comprobantes-fiscales';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
@@ -390,7 +392,7 @@ export class FacturasService extends BaseService implements FacturasServiceInter
 
     /**
      * Reenviar un comprobante por correo
-     * Vuelve a mandar el comprobante autorizado al correo del paciente, con el PDF adjunto. La factura ya sale sola al autorizarse; esto la manda otra vez. Cada pedido es un envio nuevo. El correo sale despues, por el outbox: 202 dice que quedo en cola, no que llego.
+     * Vuelve a mandar el comprobante autorizado al correo del paciente, con el PDF adjunto. La factura ya sale sola al autorizarse; esto la manda otra vez. Cada pedido es un envio nuevo, y con &#x60;destinatario&#x60; sale a ese correo sin tocar la ficha. El correo sale despues, por el outbox: 202 dice que quedo en cola, no que llego.
      * @endpoint post /api/v1/consultorios/{consultorioId}/comprobantes-fiscales/{comprobanteId}/envio
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -409,6 +411,7 @@ export class FacturasService extends BaseService implements FacturasServiceInter
         if (comprobanteId === null || comprobanteId === undefined) {
             throw new Error('Required parameter comprobanteId was null or undefined when calling reenviarComprobanteFiscal.');
         }
+        const envioDeComprobanteRequest = requestParameters?.envioDeComprobanteRequest;
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -428,6 +431,15 @@ export class FacturasService extends BaseService implements FacturasServiceInter
         const localVarTransferCache: boolean = options?.transferCache ?? true;
 
 
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
         let responseType_: 'text' | 'json' | 'blob' = 'json';
         if (localVarHttpHeaderAcceptSelected) {
             if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
@@ -444,6 +456,7 @@ export class FacturasService extends BaseService implements FacturasServiceInter
         return this.httpClient.request<EnvioDeComprobante>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                body: envioDeComprobanteRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
