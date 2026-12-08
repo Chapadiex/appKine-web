@@ -6,7 +6,8 @@ import { APELLIDOS, NOMBRES } from './datos-demo';
 
 /**
  * Clases grupales y pases del Centro Demo (F9): Pilates con pack de clases, Funcional con abono
- * mensual y Yoga que se paga por clase.
+ * mensual y Yoga que se paga por clase. Son actividades: cuelgan de un servicio del catálogo y
+ * nunca se cobran a una obra social (V83), sólo particular, pack o abono.
  *
  * <p>Cada día simulado tiene dos momentos. Antes de correr las fechas se venden los pases que hacen
  * falta, se programa la clase en el día futuro y se inscribe a la gente. Después de correrlas, con la
@@ -20,6 +21,7 @@ export const GRUPALES = [
   {
     clave: 'pilates',
     nombre: 'Pilates',
+    servicio: 'PILATES_MAT',
     esquema: 'POR_PACK',
     capacidad: 8,
     duracion: 60,
@@ -31,6 +33,7 @@ export const GRUPALES = [
   {
     clave: 'funcional',
     nombre: 'Entrenamiento funcional',
+    servicio: 'PROGRAMAS_DE_MANTENIMIENTO_FUNCIONAL',
     esquema: 'POR_ABONO',
     capacidad: 10,
     duracion: 60,
@@ -39,6 +42,7 @@ export const GRUPALES = [
   {
     clave: 'yoga',
     nombre: 'Yoga terapéutico',
+    servicio: 'YOGA_TERAPEUTICO',
     esquema: 'POR_CLASE',
     capacidad: 8,
     duracion: 75,
@@ -90,7 +94,11 @@ export async function configurarClases(
   hoy: string,
   r: Azar,
 ): Promise<EstadoClases> {
-  const servicioId = await servicioAgendable(admin);
+  const servicios = await admin.exigir<{ id: number; codigo: string }[]>(
+    'GET',
+    '/api/v1/servicios',
+  );
+  const porDefecto = await servicioAgendable(admin);
   const ofertas: Record<string, number> = {};
   // Reanudable: lo que ya existe se reusa por nombre.
   const existentes = await admin.exigir<{ id: number; nombreComercial: string }[]>(
@@ -107,10 +115,13 @@ export async function configurarClases(
       ofertas[g.clave] = ya.id;
       continue;
     }
+    // El servicio del catálogo que corresponde; si la base no lo tiene, cualquiera vigente.
+    const servicioId = servicios.find((s) => s.codigo === g.servicio)?.id ?? porDefecto;
     const o = await admin.exigir<{ id: number }>('POST', `${sede}/ofertas`, {
       servicioId,
       nombreComercial: g.nombre,
       modalidad: 'GRUPAL',
+      admiteObraSocial: false,
       capacidad: g.capacidad,
       duracionMinutos: g.duracion,
       requiereProfesional: false,

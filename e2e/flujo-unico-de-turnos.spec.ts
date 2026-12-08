@@ -125,12 +125,7 @@ test.describe('Flujo unico de turnos', () => {
       });
     }
     await abrirLosFeriadosCercanos(admin, sembrada.consultorioId, sembrada.membershipId, ZONA);
-    // Sin precio vigente la sesion no se puede cerrar.
-    await admin.exigir('POST', ruta(`/ofertas/${sembrada.oferta.id}/precios-particulares`), {
-      importe: 1000,
-      moneda: 'ARS',
-      vigenciaDesde: fechaLocal(ZONA),
-    });
+    // Sin precio la sesion no se puede cerrar: el arancel de la practica lo carga sembrarHistoria.
 
     const conMotivo = { 'X-Justificacion-Acceso': MOTIVO_DE_ACCESO };
     const caso = await profesional.pedir(

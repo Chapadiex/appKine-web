@@ -24,8 +24,8 @@ type Franja = 'TODAS' | 'MANANA' | 'TARDE';
 
 const DIAS_POR_PAGINA = 5;
 
-/** Con esta cantidad de servicios o más aparece el buscador. */
-const SERVICIOS_PARA_BUSCAR = 5;
+/** Con esta cantidad de prácticas o más aparece el buscador. */
+const PRACTICAS_PARA_BUSCAR = 5;
 
 function sinTildes(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -45,7 +45,7 @@ interface Dia {
 }
 
 /**
- * Reservar en una pantalla y tres pasos: servicio, día y horario. Los horarios vienen del mismo
+ * Reservar en una pantalla y tres pasos: práctica, día y horario. Los horarios vienen del mismo
  * motor que usa recepción, ya recortados a la ventana del centro.
  */
 @Component({
@@ -62,7 +62,7 @@ export class ReservarPage implements OnInit {
   protected readonly ofertas = signal<PortalOfertaResponse[]>([]);
   protected readonly oferta = signal<PortalOfertaResponse | null>(null);
 
-  /** Filtros del paso de servicio: sede (`null` = todas) y texto del servicio. */
+  /** Filtros del paso de práctica: sede (`null` = todas) y texto de la práctica. */
   protected readonly sede = signal<number | null>(null);
   protected readonly busqueda = signal('');
   protected readonly sedes = computed(() => {
@@ -100,7 +100,7 @@ export class ReservarPage implements OnInit {
   /** Página de la grilla de días: se ven {@link DIAS_POR_PAGINA} a la vez, sin desplazamiento. */
   protected readonly pagina = signal(0);
 
-  /** Los profesionales que atienden este servicio en la ventana, para el filtro. */
+  /** Los profesionales que atienden esta práctica en la ventana, para el filtro. */
   protected readonly profesionales = computed(() => {
     const vistos = new Map<number, string>();
     for (const h of this.horarios()) {
@@ -146,7 +146,7 @@ export class ReservarPage implements OnInit {
     () => this.dias().find((d) => d.dia === this.dia())?.horarios ?? [],
   );
 
-  protected readonly conBuscador = computed(() => this.ofertas().length >= SERVICIOS_PARA_BUSCAR);
+  protected readonly conBuscador = computed(() => this.ofertas().length >= PRACTICAS_PARA_BUSCAR);
 
   protected elegirSede(sede: number | null): void {
     this.sede.set(sede);

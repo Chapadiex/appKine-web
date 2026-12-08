@@ -20,12 +20,12 @@ interface Formulario {
   cancelacionHastaHoras: number;
   maxTurnosFuturos: number;
   diasHaciaAdelante: number;
-  ofertasReservables: Set<number>;
 }
 
 /**
- * Organización → Portal del paciente: prenderlo, sus reglas, qué servicios se reservan y la
- * invitación en bloque de los pacientes que ya existen (diseño §6.4).
+ * Organización → Portal del paciente: prenderlo, sus reglas y la invitación en bloque de los
+ * pacientes que ya existen (diseño §6.4). El paciente reserva todas las prácticas de la sede: no
+ * hay lista de reservables que elegir (turno por práctica, §5).
  */
 @Component({
   selector: 'app-portal-page',
@@ -84,15 +84,6 @@ export class PortalPage implements OnDestroy {
     if (actual) this.form.set({ ...actual, [campo]: valor });
   }
 
-  protected alternarOferta(ofertaId: number, marcada: boolean): void {
-    const actual = this.form();
-    if (!actual) return;
-    const ofertas = new Set(actual.ofertasReservables);
-    if (marcada) ofertas.add(ofertaId);
-    else ofertas.delete(ofertaId);
-    this.form.set({ ...actual, ofertasReservables: ofertas });
-  }
-
   protected async guardar(): Promise<void> {
     const orgId = this.orgId;
     const f = this.form();
@@ -110,7 +101,8 @@ export class PortalPage implements OnDestroy {
             cancelacionHastaHoras: f.cancelacionHastaHoras,
             maxTurnosFuturos: f.maxTurnosFuturos,
             diasHaciaAdelante: f.diasHaciaAdelante,
-            ofertasReservables: [...f.ofertasReservables],
+            // Todas las prácticas de la sede se reservan: van todas las elegibles.
+            ofertasReservables: (config.ofertasElegibles ?? []).map((o) => o.ofertaId!),
             version: config.version ?? 0,
           },
         }),
@@ -151,7 +143,6 @@ export class PortalPage implements OnDestroy {
       cancelacionHastaHoras: config.cancelacionHastaHoras ?? 24,
       maxTurnosFuturos: config.maxTurnosFuturos ?? 3,
       diasHaciaAdelante: config.diasHaciaAdelante ?? 30,
-      ofertasReservables: new Set(config.ofertasReservables ?? []),
     });
   }
 

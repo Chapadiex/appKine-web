@@ -5,7 +5,7 @@
 } @else {
   <header class="pagina__encabezado">
     <h1 class="pagina__titulo">Reservar turno</h1>
-    <p class="pagina__bajada">Elegí el servicio, el día y el horario.</p>
+    <p class="pagina__bajada">Elegí la práctica, el día y el horario.</p>
   </header>
 
   @if (error(); as e) {
@@ -13,15 +13,15 @@
   }
 
   @if (cargando()) {
-    <p class="estado estado--cargando" role="status">Cargando servicios…</p>
+    <p class="estado estado--cargando" role="status">Cargando prácticas…</p>
   } @else if (ofertas().length === 0) {
     <p class="pagina__vacio">
-      Por ahora tu centro no tiene servicios para reservar desde el portal. Podés pedir tu turno
+      Por ahora tu centro no tiene prácticas para reservar desde el portal. Podés pedir tu turno
       llamando al centro.
     </p>
   } @else {
-    <section class="bloque" aria-labelledby="paso-servicio">
-      <h2 id="paso-servicio" class="pagina__subtitulo">1. Servicio</h2>
+    <section class="bloque" aria-labelledby="paso-practica">
+      <h2 id="paso-practica" class="pagina__subtitulo">1. Práctica</h2>
       @if (sedes().length > 1) {
         <div class="chips" role="group" aria-label="Sede">
           <button
@@ -47,16 +47,16 @@
       @if (conBuscador()) {
         <label class="buscador">
           <app-icono nombre="buscar" />
-          <span class="visualmente-oculto">Buscar servicio</span>
+          <span class="visualmente-oculto">Buscar práctica</span>
           <input
             type="search"
-            placeholder="Buscar servicio"
+            placeholder="Buscar práctica"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
           />
         </label>
       }
-      <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
+      <div class="opciones" role="radiogroup" aria-labelledby="paso-practica">
         @for (o of ofertasFiltradas(); track o.ofertaId) {
           <button
             type="button"
@@ -71,7 +71,7 @@
             >
           </button>
         } @empty {
-          <p class="pagina__vacio">Ningún servicio coincide con la búsqueda.</p>
+          <p class="pagina__vacio">Ninguna práctica coincide con la búsqueda.</p>
         }
       </div>
     </section>

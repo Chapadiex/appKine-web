@@ -113,6 +113,8 @@ export interface Oferta {
   readonly id: number;
   readonly nombre: string;
   readonly version: number;
+  /** Práctica del catálogo de una práctica de la sede (individual); nula en una actividad grupal. */
+  readonly practicaId?: number;
 }
 
 export interface Persona {
@@ -799,15 +801,16 @@ export function leerCentro(): Centro {
 /**
  * Oferta propia del test, con nombre unico para poder elegirla del selector.
  *
- * <p>Por defecto habilita EXPLICITAMENTE al profesional del centro. Sin habilitaciones la oferta
- * la presta cualquier PROFESIONAL de la sede —la lista vacia significa "todos"— y la agenda
- * funciona igual, pero `GET /habilitaciones` no devuelve a nadie y las pantallas no tienen de
- * donde sacar el NOMBRE del profesional: el selector del buscador queda vacio y el resumen de la
- * reserva no dice quien atiende.
+ * <p>Desde el turno por práctica (V83, contrato 0.222.0) la oferta individual es una PRÁCTICA DE LA
+ * SEDE: práctica del catálogo + duración. Como una práctica se habilita una sola vez por sede
+ * (409 `practica-ya-habilitada-en-sede`) y el centro de los E2E es compartido, cada llamada da de
+ * alta una práctica propia del centro (tipo PRACTICA) con nombre único. La práctica de la sede no
+ * lleva profesionales ni box: la atiende cualquier profesional con horario en la sede, así que
+ * `habilitarProfesional` ya no hace nada. Su precio es el arancel de la práctica: con
+ * `extra.precioBase` se carga ese arancel (o después, con {@link fijarPrecio}).
  *
- * <p>La contracara: la habilitacion nace AHORA, y el motor la evalua al mediodia local de cada
- * dia, asi que una habilitacion cargada a la tarde no vale para HOY. La recepcion, que trabaja
- * con turnos de hoy, pide `habilitarProfesional: false`.
+ * <p>Con `extra.modalidad: 'GRUPAL'` es una actividad: cuelga del servicio del centro y nunca se
+ * cobra a una obra social.
  */
 export async function crearOferta(
   api: ApiAkine,
@@ -816,16 +819,17 @@ export async function crearOferta(
     nombre?: string;
     duracionMinutos?: number;
     vigenciaHasta?: string;
+    /** Sin efecto desde V83: la práctica de la sede no tiene profesionales propios. */
     habilitarProfesional?: boolean;
-    /** Campos de `CreateOfertaRequest` que el test necesita ademas (precio, obra social). */
+    /** Campos de `CreateOfertaRequest` que el test necesita ademas (precio, modalidad grupal). */
     extra?: Record<string, unknown>;
   } = {},
 ): Promise<Oferta> {
   const nombre = opciones.nombre ?? `Kinesio E2E ${nonce()}`;
-  const oferta = await api.exigir<{ id: number; version: number }>(
-    'POST',
-    `/api/v1/consultorios/${centro.consultorioId}/ofertas`,
-    {
+  const sede = `/api/v1/consultorios/${centro.consultorioId}`;
+  const extra = opciones.extra ?? {};
+  if (extra['modalidad'] === 'GRUPAL') {
+    const oferta = await api.exigir<{ id: number; version: number }>('POST', `${sede}/ofertas`, {
       servicioId: centro.servicioId,
       nombreComercial: nombre,
       capacidad: 1,
@@ -833,18 +837,77 @@ export async function crearOferta(
       requiereProfesional: true,
       requiereEspacio: false,
       vigenciaHasta: opciones.vigenciaHasta,
-      ...opciones.extra,
-    },
-  );
-  if (opciones.habilitarProfesional ?? true) {
-    const habilitaciones = await api.exigir<{ ofertaVersion: number }>(
-      'PUT',
-      `/api/v1/consultorios/${centro.consultorioId}/ofertas/${oferta.id}/habilitaciones/profesionales`,
-      { expectedVersion: oferta.version, ids: [centro.profesional.membershipId] },
-    );
-    return { id: oferta.id, nombre, version: habilitaciones.ofertaVersion };
+      ...extra,
+      admiteObraSocial: false,
+    });
+    return { id: oferta.id, nombre, version: oferta.version };
   }
-  return { id: oferta.id, nombre, version: oferta.version };
+  const practica = await api.exigir<{ id: number }>('POST', '/api/v1/catalogos/practicas', {
+    codigo: `E2E${nonce()}`.toUpperCase(),
+    name: nombre,
+    especialidadId: await especialidadCualquiera(api),
+    tipoPractica: 'PRACTICA',
+  });
+  const oferta = await api.exigir<{ id: number; version: number }>('POST', `${sede}/ofertas`, {
+    practicaId: practica.id,
+    nombreComercial: nombre,
+    duracionMinutos: opciones.duracionMinutos ?? 45,
+    vigenciaHasta: opciones.vigenciaHasta,
+  });
+  const creada: Oferta = {
+    id: oferta.id,
+    nombre,
+    version: oferta.version,
+    practicaId: practica.id,
+  };
+  if (typeof extra['precioBase'] === 'number') {
+    await definirArancel(api, practica.id, extra['precioBase']);
+  }
+  return creada;
+}
+
+/** Una especialidad vigente del catálogo, la primera que haya: una práctica nueva la exige. */
+async function especialidadCualquiera(api: ApiAkine): Promise<number> {
+  const respuesta = await api.exigir<{ id: number }[] | { content: { id: number }[] }>(
+    'GET',
+    '/api/v1/catalogos/especialidades',
+  );
+  const lista = Array.isArray(respuesta) ? respuesta : respuesta.content;
+  expect(
+    lista.length,
+    'el catalogo tiene alguna especialidad (V83 usa Kinesiologia)',
+  ).toBeGreaterThan(0);
+  return lista[0].id;
+}
+
+/** Arancel de la práctica en el centro: el precio particular y la base de las reglas de cobertura. */
+export async function definirArancel(
+  api: ApiAkine,
+  practicaId: number,
+  arancel: number,
+): Promise<void> {
+  await api.exigir('PUT', `/api/v1/coberturas/practicas/${practicaId}/arancel`, { arancel });
+}
+
+/**
+ * Regla de cobertura del plan del financiador para la práctica: la obra social paga `importe`
+ * (MONTO, con tope en el arancel) y el resto es coseguro. Reemplaza al arancel por convenio, que
+ * dejó de existir con el turno por práctica.
+ */
+export async function cubrirConMonto(
+  api: ApiAkine,
+  financiador: Financiador,
+  practicaId: number,
+  importe: number,
+  desde: string,
+): Promise<void> {
+  await api.exigir('POST', `/api/v1/financiadores/${financiador.id}/reglas-de-cobertura`, {
+    tipo: 'MONTO',
+    valor: importe,
+    planId: financiador.planId,
+    practicaId,
+    vigenciaDesde: desde,
+  });
 }
 
 /** Persona del padron. Con `conPerfil` le activa el perfil de paciente, que es lo que se reserva. */
@@ -1030,6 +1093,11 @@ export async function fijarPrecio(
   oferta: Oferta,
   importe: number,
 ): Promise<void> {
+  // Práctica de la sede: su precio es el arancel de la práctica (V83).
+  if (oferta.practicaId !== undefined) {
+    await definirArancel(api, oferta.practicaId, importe);
+    return;
+  }
   await api.exigir(
     'POST',
     `/api/v1/consultorios/${centro.consultorioId}/ofertas/${oferta.id}/precios-particulares`,
@@ -1182,7 +1250,11 @@ export async function crearFinanciador(api: ApiAkine, desde: string): Promise<Fi
   return { id: financiador.id, nombre, planId: plan.id };
 }
 
-/** Convenio POR_PRESTACION de la sede con el plan del financiador, en ARS y sin aranceles. */
+/**
+ * Convenio POR_PRESTACION de la sede con el plan del financiador, en ARS. Desde V83 no lleva
+ * aranceles (lo que paga la obra social es una regla de cobertura, {@link cubrirConMonto}): sirve
+ * para los requisitos de la prestación (orden, autorización, credencial).
+ */
 export async function crearConvenio(
   api: ApiAkine,
   centro: Centro,
