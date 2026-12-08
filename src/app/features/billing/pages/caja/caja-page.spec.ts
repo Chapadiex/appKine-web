@@ -13,6 +13,9 @@ import { provideApi } from '../../../../api/generated/provide-api';
 const CONSULTORIO = 3;
 const JORNADA_ID = 77;
 const BASE = `/api/v1/consultorios/${CONSULTORIO}/caja`;
+/** Movimientos del periodo: la tabla unica de la caja (08/12/2026). */
+const PERIODO = `/api/v1/consultorios/${CONSULTORIO}/movimientos`;
+const RESUMEN = { desde: '2026-10-07', hasta: '2026-10-07', ingresos: 0, egresos: 0, neto: 0 };
 
 const JORNADA = {
   id: JORNADA_ID,
@@ -66,9 +69,9 @@ const DE_COBRO = {
 /**
  * Spec de la caja diaria (M20, AKINE-07.03).
  *
- * <p>Cubre lo que decide comportamiento: encontrar la jornada abierta, abrir, cargar un
- * movimiento con clave de idempotencia, revertir solo lo manual, y el arqueo — el motivo cuando
- * no cuadra y el 409 cuando el teorico cambio mientras se contaba.
+ * <p>Cubre lo que decide comportamiento: encontrar la jornada abierta, abrir, la tabla unica de
+ * movimientos con su detalle, revertir solo lo manual, y el arqueo — el motivo cuando no cuadra y
+ * el 409 cuando el teorico cambio mientras se contaba.
  */
 describe('CajaPage', () => {
   let httpMock: HttpTestingController;
@@ -108,19 +111,17 @@ describe('CajaPage', () => {
     const [aviso] = TestBed.inject(AvisosStore).avisos();
     expect(aviso?.titulo).toBe('Caja abierta');
     expect(aviso?.descripcion).toContain('250,50');
-    expect(texto(fixture)).toContain('Todavía no hay movimientos');
+    expect(texto(fixture)).toContain('En estas fechas no se movió plata');
   });
 
   it('con jornada abierta muestra el teorico, el desglose y los movimientos', async () => {
-    const fixture = await montarAbierta([MANUAL, DE_COBRO]);
+    const fixture = await montarAbierta([{ movimiento: MANUAL }, { movimiento: DE_COBRO }]);
 
     const contenido = texto(fixture);
     expect(contenido).toContain('1.500,50');
     expect(contenido).toContain('Tarjeta de debito');
     expect(contenido).toContain('Cambio para el día');
     expect(contenido).toContain('Cobro N.º 14');
-    // Solo el manual se revierte desde aca: el de un cobro se anula desde el cobro.
-    expect(botones(fixture, 'Revertir')).toHaveLength(1);
     // La tira de la jornada (DP-45): los totales del servidor, sin sumar nada aca.
     const tira = contenido.replace(/\s+/g, '');
     expect(tira).toContain('Ingresosdelajornada$2.700,50');
@@ -132,12 +133,12 @@ describe('CajaPage', () => {
     expect(raiz.querySelectorAll('.banda-de-caja dl.cifras')).toHaveLength(1);
     expect(contenido).toContain('Mostrando 1–2 de 2');
     Array.from(raiz.querySelectorAll<HTMLButtonElement>('th button'))
-      .find((b) => b.textContent?.trim() === 'Concepto')!
+      .find((b) => b.textContent?.trim() === 'Quién y concepto')!
       .click();
     fixture.detectChanges();
     expect(raiz.querySelector('tbody tr')?.textContent).toContain('Cambio para el día');
     Array.from(raiz.querySelectorAll<HTMLButtonElement>('th button'))
-      .find((b) => b.textContent?.trim() === 'Concepto')!
+      .find((b) => b.textContent?.trim() === 'Quién y concepto')!
       .click();
     fixture.detectChanges();
     expect(raiz.querySelector('tbody tr')?.textContent).toContain('Cobro N.º 14');
@@ -152,35 +153,38 @@ describe('CajaPage', () => {
     expect(detalle).toContain('efectivo$700,50·otrosmedios$2.000,00');
   });
 
-  it('muestra la hora sola el dia de la jornada y con fecha si fue otro dia', async () => {
+  it('Registrar abre el panel de la tabla de movimientos, abierta o cerrada', async () => {
+    const fixture = await montarCerrada();
+
+    apretar(fixture, 'Registrar');
+    expect(texto(fixture)).toContain('Registrar un movimiento');
+  });
+
+  it('un clic en un movimiento muestra su detalle, y el de un cobro no se revierte', async () => {
     const fixture = await montarAbierta([
-      MANUAL,
-      { ...DE_COBRO, registradoEn: '2026-10-08T15:00:00Z' },
+      { movimiento: DE_COBRO, contraparte: { tipo: 'PACIENTE', id: 40, nombre: 'Pérez, Ana' } },
     ]);
+    const raiz = fixture.nativeElement as HTMLElement;
 
-    const horas = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('td.celda-fecha'),
-    ).map((celda) => celda.textContent ?? '');
-    expect(horas[0]).not.toContain('2026');
-    expect(horas[1]).toContain('08/10/2026');
+    raiz.querySelector<HTMLElement>('tbody tr')!.click();
+    fixture.detectChanges();
+
+    const panel = raiz.querySelector('app-panel-lateral')!;
+    expect(panel.textContent).toContain('Detalle del movimiento');
+    expect(panel.textContent).toContain('Cobro N.º 14');
+    expect(panel.textContent).toContain('Pérez, Ana');
+    expect(panel.querySelector('a[href="/pacientes/40/cuenta-corriente/cobros"]')).not.toBeNull();
+    expect(botones(fixture, 'Revertir el movimiento')).toHaveLength(0);
   });
 
-  it('lleva a Movimientos para registrar un ingreso o un gasto suelto', async () => {
-    const fixture = await montarAbierta([]);
+  it('revertir un manual desde su detalle exige motivo y lo manda', async () => {
+    const fixture = await montarAbierta([{ movimiento: MANUAL }]);
 
-    const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
-      'a[href="/movimientos"]',
-    );
-    expect(enlace?.getAttribute('aria-label')).toBe('Registrar en Movimientos');
-  });
-
-  it('revertir exige motivo y lo manda', async () => {
-    const fixture = await montarAbierta([MANUAL]);
-
-    apretar(fixture, 'Revertir');
+    apretar(fixture, 'Cambio para el día');
+    apretar(fixture, 'Revertir el movimiento');
     expect(boton(fixture, 'Confirmar la reversión').disabled).toBe(true);
 
-    tipear(fixture, `#motivo-reversion-${MANUAL.id}`, 'Cargado dos veces');
+    tipear(fixture, '#motivo-reversion', 'Cargado dos veces');
     apretar(fixture, 'Confirmar la reversión');
 
     const pedido = httpMock.expectOne(
@@ -197,19 +201,24 @@ describe('CajaPage', () => {
     });
 
     await recargarAbierta(fixture, [
-      MANUAL,
+      { movimiento: MANUAL },
       {
-        ...MANUAL,
-        id: 503,
-        tipo: 'REVERSION_DE_INGRESO',
-        tipoOrigen: 'REVERSION',
-        movimientoOrigenId: MANUAL.id,
+        movimiento: {
+          ...MANUAL,
+          id: 503,
+          tipo: 'REVERSION_DE_INGRESO',
+          tipoOrigen: 'REVERSION',
+          movimientoOrigenId: MANUAL.id,
+        },
       },
     ]);
-    expect(texto(fixture)).toContain('Revertido');
-    expect(botones(fixture, 'Revertir')).toHaveLength(0);
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Movimiento revertido');
     expect((fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral')).toBeNull();
+
+    // El detalle del original dice que ya se revirtio y no ofrece hacerlo otra vez.
+    apretar(fixture, 'Cambio para el día');
+    expect(texto(fixture)).toContain('Revertido');
+    expect(botones(fixture, 'Revertir el movimiento')).toHaveLength(0);
   });
 
   it('un arqueo que no cuadra pide motivo y manda el teorico que se mostraba', async () => {
@@ -240,6 +249,7 @@ describe('CajaPage', () => {
       motivoDiferencia: 'Vuelto mal dado',
     });
     await estabilizar(fixture);
+    await responderMovimientos(fixture, []);
 
     const contenido = texto(fixture);
     expect(contenido).toContain('Arqueo registrado');
@@ -317,15 +327,15 @@ describe('CajaPage', () => {
     expect(texto(fixture)).toContain('No se pudo cargar la caja');
     apretar(fixture, 'Reintentar');
     httpMock.expectOne(esJornadaAbierta).flush([]);
+    await responderMovimientos(fixture, []);
   });
 
   it(
     'no tiene violaciones de accesibilidad con la caja abierta y una reversión en curso',
     async () => {
-      const fixture = await montarAbierta([MANUAL, DE_COBRO]);
-      apretar(fixture, 'Revertir');
-      apretar(fixture, 'Arquear y cerrar');
-      tipear(fixture, '#cierre-declarado', '10');
+      const fixture = await montarAbierta([{ movimiento: MANUAL }, { movimiento: DE_COBRO }]);
+      apretar(fixture, 'Cambio para el día');
+      apretar(fixture, 'Revertir el movimiento');
       await estabilizar(fixture);
 
       await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
@@ -351,7 +361,7 @@ describe('CajaPage', () => {
     const fixture = TestBed.createComponent(CajaPage);
     fixture.detectChanges();
     httpMock.expectOne(esJornadaAbierta).flush([]);
-    await estabilizar(fixture);
+    await responderMovimientos(fixture, []);
     return fixture;
   }
 
@@ -382,10 +392,27 @@ describe('CajaPage', () => {
     httpMock
       .expectOne((p) => p.method === 'GET' && p.url === `${BASE}/jornadas/${JORNADA_ID}`)
       .flush(JORNADA);
-    httpMock
-      .expectOne((p) => p.method === 'GET' && p.url === `${BASE}/movimientos`)
-      .flush(movimientos);
-    await estabilizar(fixture);
+    await responderMovimientos(fixture, movimientos);
+  }
+
+  /**
+   * La tabla de movimientos pide el periodo y su resumen al montarse, y otra vez cuando la jornada
+   * abierta corre el inicio del periodo: se responde lo pendiente hasta que no quede nada.
+   */
+  async function responderMovimientos(
+    fixture: ComponentFixture<CajaPage>,
+    filas: object[],
+  ): Promise<void> {
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      await estabilizar(fixture);
+      const pendientes = httpMock
+        .match((p) => p.method === 'GET' && (p.url === PERIODO || p.url === `${PERIODO}/resumen`))
+        .filter((p) => !p.cancelled);
+      if (pendientes.length === 0) {
+        return;
+      }
+      pendientes.forEach((p) => p.flush(p.request.url === PERIODO ? filas : RESUMEN));
+    }
   }
 
   async function estabilizar(fixture: ComponentFixture<CajaPage>): Promise<void> {

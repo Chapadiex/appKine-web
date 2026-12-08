@@ -1,9 +1,9 @@
 <app-cabecera-de-pagina titulo="Caja diaria">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
-      El cajón de <b>esta sede</b>: abrirlo, registrar lo que entra y sale a mano y arquearlo al
-      cerrar. <b>No es la deuda ni los cobros</b>: un cobro en efectivo aparece acá como movimiento,
-      pero se registra y se anula desde Pagos y saldos del paciente.
+      El cajón de <b>esta sede</b> y todo lo que movió plata: abrirlo, ver y registrar movimientos y
+      arquearlo al cerrar. Hacé clic en un movimiento para ver su detalle. <b>No es la deuda</b>: un
+      cobro aparece acá como movimiento, pero se anula desde Pagos y saldos del paciente.
     </p>
     <p>
       El saldo del cajón cuenta solo efectivo: tarjetas y transferencias se totalizan aparte pero
@@ -22,37 +22,34 @@
   } @else if (cerrada()) {
     <span class="marca-estado marca-estado--neutra">Cerrada</span>
   }
-  @if (jornada()) {
+  @if (jornada() || cerrada()) {
     <div cabeceraAcciones>
-      <button
-        type="button"
-        class="boton boton--secundario boton--chico boton--icono"
-        [disabled]="actualizando()"
-        [title]="actualizando() ? 'Actualizando…' : 'Actualizar'"
-        (click)="recargar()"
-      >
-        <app-icono nombre="repetir" />
-        <span class="visualmente-oculto">{{
-          actualizando() ? 'Actualizando…' : 'Actualizar'
-        }}</span>
-      </button>
-      <button
-        type="button"
-        class="boton boton--secundario boton--chico"
-        (click)="abrirPanel('arqueo')"
-      >
-        Arquear y cerrar
-      </button>
-      <!-- Ingresos y gastos sueltos se registran en Movimientos, junto con todo lo demas. -->
-      <a
-        class="boton boton--chico"
-        routerLink="/movimientos"
-        aria-label="Registrar en Movimientos"
-        title="Registrar en Movimientos"
-      >
+      @if (jornada()) {
+        <button
+          type="button"
+          class="boton boton--secundario boton--chico boton--icono"
+          [disabled]="actualizando()"
+          [title]="actualizando() ? 'Actualizando…' : 'Actualizar'"
+          (click)="recargar()"
+        >
+          <app-icono nombre="repetir" />
+          <span class="visualmente-oculto">{{
+            actualizando() ? 'Actualizando…' : 'Actualizar'
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="boton boton--secundario boton--chico"
+          (click)="abrirPanel('arqueo')"
+        >
+          Arquear y cerrar
+        </button>
+      }
+      <!-- Ingresos y egresos: el panel de la tabla de movimientos, abajo. -->
+      <button type="button" class="boton boton--chico" (click)="registrar()">
         <app-icono nombre="agregar" />
         Registrar
-      </a>
+      </button>
     </div>
   }
 
@@ -77,8 +74,8 @@
 }
 
 <!--
-  Rechazo de una operacion (UX-12): en la seccion donde se hizo —abrir, movimiento, cierre o el
-  panel de reversion—, arriba de sus campos. El exito va al aviso global.
+  Rechazo de una operacion (UX-12): en la seccion donde se hizo —abrir o cierre—, arriba de sus
+  campos. El exito va al aviso global.
   Una version vieja ("recargar") es advertencia: alguien movio la caja mientras tanto.
 -->
 <ng-template #alertaDeOperacion let-fallo let-titulo="titulo">
@@ -268,96 +265,6 @@
     }
   </section>
 
-  <!-- ------------------------------ Movimientos ------------------------------ -->
-  <section class="tarjeta caja-movimientos">
-    <h2 id="titulo-tabla-movimientos" class="visualmente-oculto">Movimientos de esta jornada</h2>
-
-    @if (movimientos().length === 0) {
-      <app-estado-vacio
-        titulo="Todavía no hay movimientos en esta jornada"
-        texto="Los cobros en efectivo y los movimientos manuales aparecen acá."
-      />
-    } @else {
-      <div
-        class="tabla-scroll"
-        tabindex="0"
-        role="region"
-        aria-labelledby="titulo-tabla-movimientos"
-      >
-        <table class="tabla tabla--densa tabla--apilable">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="hora">Hora</th>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
-              <th
-                scope="col"
-                class="tabla__col--secundaria"
-                appOrdenable
-                [tabla]="tabla"
-                columna="medio"
-              >
-                Medio
-              </th>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="concepto">Concepto</th>
-              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="importe">
-                Importe
-              </th>
-              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (movimiento of tabla.visibles(); track movimiento.id) {
-              <tr
-                [class.fila--revocada]="yaRevertido(movimiento)"
-                [class.fila--seleccionada]="revirtiendo() === movimiento.id"
-              >
-                <td class="celda-fecha" data-rotulo="Hora">
-                  {{ horaDeLaJornada(movimiento.registradoEn) }}
-                </td>
-                <td data-rotulo="Tipo">{{ tipoEnPalabras(movimiento.tipo) }}</td>
-                <td class="tabla__col--secundaria" data-rotulo="Medio">
-                  {{ medioEnPalabras(movimiento.medio) }}
-                </td>
-                <td class="tabla__celda--ancha" data-rotulo="Concepto">
-                  {{ movimiento.concepto }}
-                  @if (movimiento.motivo) {
-                    <span class="celda-nota">({{ movimiento.motivo }})</span>
-                  }
-                </td>
-                <td
-                  class="importe"
-                  data-rotulo="Importe"
-                  [class.importe--suma]="!restaDelSaldo(movimiento.tipo)"
-                  [class.importe--resta]="restaDelSaldo(movimiento.tipo)"
-                >
-                  {{ importeConSigno(movimiento) }}
-                </td>
-                <td class="tabla__acciones">
-                  @if (yaRevertido(movimiento)) {
-                    <span class="ayuda">Revertido</span>
-                  } @else if (sePuedeRevertir(movimiento)) {
-                    <button
-                      type="button"
-                      class="boton boton--secundario boton--chico"
-                      [id]="'revertir-' + movimiento.id"
-                      (click)="pedirReversion(movimiento)"
-                    >
-                      Revertir
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de movimientos" />
-      @if (listadoRecortado()) {
-        <p class="ayuda">Se muestran los primeros 50 movimientos de la jornada.</p>
-      }
-    }
-  </section>
-
   <!-- ------------------------------ Arqueo ------------------------------ -->
   @if (panel() === 'arqueo') {
     <app-panel-lateral titulo="Arquear y cerrar" (cerrar)="cerrarPanel()">
@@ -511,53 +418,12 @@
   }
 }
 
-<!--
-  Reversion en un panel lateral (refactor UX/UI del 28/10/2026). Antes se abria en una fila de la
-  tabla de movimientos, que partia el listado; ahora la tabla queda quieta con la fila marcada.
--->
-@if (movimientoEnPanel(); as movimiento) {
-  <app-panel-lateral
-    titulo="Revertir el movimiento"
-    [subtitulo]="movimiento.concepto + ' · ' + importeConSigno(movimiento)"
-    (cerrar)="cancelarReversion()"
-  >
-    @if (falloEn('reversion'); as fallo) {
-      <ng-container
-        [ngTemplateOutlet]="alertaDeOperacion"
-        [ngTemplateOutletContext]="{
-          $implicit: fallo,
-          titulo: 'No pudimos revertir el movimiento',
-        }"
-      />
-    }
-    <p class="ayuda">
-      Revertir no borra nada: asienta un movimiento opuesto en la jornada abierta hoy. Un movimiento
-      se revierte una sola vez.
-    </p>
-    <form (submit)="$event.preventDefault(); confirmarReversion()">
-      <div class="campo campo--ancho">
-        <label [for]="'motivo-reversion-' + movimiento.id">Motivo de la reversión</label>
-        <input
-          [id]="'motivo-reversion-' + movimiento.id"
-          type="text"
-          autocomplete="off"
-          maxlength="200"
-          [value]="motivoReversion()"
-          (input)="motivoReversion.set($any($event.target).value)"
-        />
-      </div>
-      <div class="acciones">
-        <button
-          type="submit"
-          class="boton"
-          [disabled]="motivoReversion().trim() === '' || enviando()"
-        >
-          Confirmar la reversión
-        </button>
-        <button type="button" class="boton boton--secundario" (click)="cancelarReversion()">
-          Cancelar
-        </button>
-      </div>
-    </form>
-  </app-panel-lateral>
+<!-- ======================== Movimientos (abierta o cerrada) ======================== -->
+<!-- Caja y Movimientos son una sola pantalla desde el 08/12/2026: cada fila abre su detalle. -->
+@if (jornada() || cerrada()) {
+  <app-movimientos-de-la-sede
+    [fechaDeLaJornada]="jornada()?.fechaNegocio ?? null"
+    [hayCajaAbierta]="jornada() !== null"
+    (cambio)="movimientosCambiaron()"
+  />
 }

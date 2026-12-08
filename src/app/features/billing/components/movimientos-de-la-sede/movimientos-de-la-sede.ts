@@ -1,4 +1,16 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
@@ -8,6 +20,7 @@ import { FinanciadorResponse } from '../../../../api/generated/model/financiador
 import {
   MovimientoDeCaja,
   MovimientoDeCajaTipoEnum,
+  MovimientoDeCajaTipoOrigenEnum,
 } from '../../../../api/generated/model/movimiento-de-caja';
 import { MovimientoDelPeriodo } from '../../../../api/generated/model/movimiento-del-periodo';
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
@@ -23,17 +36,15 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
-import { RepartoDeIngreso } from '../../components/reparto-de-ingreso/reparto-de-ingreso';
+import { RepartoDeIngreso } from '../reparto-de-ingreso/reparto-de-ingreso';
 import { traducirErrorCaja } from '../../models/caja-errors';
 import { centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
 import {
@@ -42,13 +53,13 @@ import {
   restaDelSaldo,
   tipoDeMovimientoEnPalabras,
 } from '../../models/etiquetas-de-caja';
-import { MEDIOS_DE_COBRO, medioEnPalabras } from '../../models/etiquetas-de-cobro';
+import {
+  MEDIOS_DE_COBRO,
+  instanteEnPalabras,
+  medioEnPalabras,
+} from '../../models/etiquetas-de-cobro';
 import { importeEnPalabras } from '../../models/etiquetas-de-obligacion';
 import { fechaIsoEnPalabras } from '../../models/etiquetas-de-presentacion';
-import {
-  ETIQUETA_PESTANAS_DE_ECONOMIA,
-  pestanasDeEconomia,
-} from '../../models/pestanas-de-economia';
 import { traducirErrorPresentacion } from '../../models/presentacion-errors';
 import { BillingApi } from '../../services/billing-api';
 import { CajaApi } from '../../services/caja-api';
@@ -58,7 +69,7 @@ type Carga = { tipo: 'cargando' } | { tipo: 'listo' } | { tipo: 'error'; mensaje
 
 type Sentido = 'INGRESO' | 'EGRESO';
 
-/** Lo que se puede registrar desde Movimientos; cada clase arma su propio formulario. */
+/** Lo que se puede registrar; cada clase arma su propio formulario. */
 type ClaseDeRegistro = 'OBRA_SOCIAL' | 'PACIENTE' | 'OTRO_INGRESO' | 'FACTURA' | 'GASTO_EN_EL_ACTO';
 
 interface OpcionDeClase {
@@ -67,36 +78,34 @@ interface OpcionDeClase {
   readonly descripcion: string;
 }
 
+/** Adónde lleva el detalle de un movimiento: la pantalla donde vive lo que lo originó. */
+interface EnlaceDeDetalle {
+  readonly etiqueta: string;
+  readonly ruta: readonly (string | number)[];
+}
+
 /** El servidor devuelve hasta 200; con más, se pide acotar las fechas. */
 const LIMITE_DEL_PERIODO = 200;
-
-/** Lunes de la semana de `hoy` (AAAA-MM-DD), sin depender de la zona del navegador. */
-function lunesDe(hoy: string): string {
-  const fecha = new Date(`${hoy}T12:00:00Z`);
-  const dia = fecha.getUTCDay();
-  fecha.setUTCDate(fecha.getUTCDate() - (dia === 0 ? 6 : dia - 1));
-  return fecha.toISOString().slice(0, 10);
-}
 
 function sinTildes(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 /**
- * Movimientos de la sede: una sola lista de todo lo que movió plata —cobros, pagos de obras
- * sociales, pagos de egresos, registros manuales, reintegros y reversiones—, con o sin caja, y el
- * lugar único para registrar un ingreso o un egreso. Se elige Ingreso o Egreso y después qué es;
- * el formulario se adapta.
+ * Movimientos de la sede dentro de la Caja diaria (08/12/2026: Caja y Movimientos pasaron a ser
+ * una sola pantalla). Una sola tabla de todo lo que movió plata —cobros, pagos de obras sociales,
+ * pagos de egresos, registros manuales, reintegros y reversiones—, con o sin cajón; al hacer clic
+ * en una fila se abre el detalle del movimiento, y desde ahí se revierte uno manual.
  *
- * <p>Obligación, Cobro y Caja siguen siendo tres cosas (regla maestra 5): esta pantalla sólo
- * registra lo manual; el cobro a un paciente se hace en su pantalla de cobro, el pago de una obra
- * social se reparte entre sus liquidaciones y una factura nace como egreso en borrador.
+ * <p>Registrar (ingreso o egreso) lo abre la cabecera de la caja con {@link abrirPanel}. Lo que
+ * cambia la caja se avisa con {@link cambio} para que la banda del cajón se relea.
+ *
+ * <p>Obligación, Cobro y Caja siguen siendo tres cosas (regla maestra 5): esta tabla sólo registra
+ * y revierte lo manual; un cobro se anula desde Pagos y saldos del paciente.
  */
 @Component({
-  selector: 'app-movimientos-page',
+  selector: 'app-movimientos-de-la-sede',
   imports: [
-    CabeceraDePagina,
-    Pestanas,
     Ayuda,
     Alerta,
     EstadoVacio,
@@ -109,10 +118,10 @@ function sinTildes(texto: string): string {
     NgTemplateOutlet,
     RepartoDeIngreso,
   ],
-  templateUrl: './movimientos-page.html',
-  styleUrls: ['../../billing.css', '../../economia.css', './movimientos-page.css'],
+  templateUrl: './movimientos-de-la-sede.html',
+  styleUrls: ['../../billing.css', '../../economia.css', './movimientos-de-la-sede.css'],
 })
-export class MovimientosPage {
+export class MovimientosDeLaSede {
   private readonly caja = inject(CajaApi);
   private readonly billing = inject(BillingApi);
   private readonly presentaciones = inject(PresentacionesApi);
@@ -120,9 +129,15 @@ export class MovimientosPage {
   private readonly dia = inject(DiaDeLaSede);
   private readonly avisos = inject(AvisosStore);
   private readonly permisos = inject(PermissionsStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
-  protected readonly pestanas = pestanasDeEconomia(this.permisos);
-  protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_ECONOMIA;
+  /** Día de negocio de la jornada abierta: el período arranca ahí para mostrarla entera. */
+  readonly fechaDeLaJornada = input<string | null>(null);
+  /** Si hay caja abierta: sin ella no se ofrece revertir (la reversión se asienta en la jornada). */
+  readonly hayCajaAbierta = input(false);
+  /** Se registró o revirtió algo: la caja relee su banda. */
+  readonly cambio = output<void>();
 
   protected readonly fecha = fechaIsoEnPalabras;
   protected readonly tipoEnPalabras = tipoDeMovimientoEnPalabras;
@@ -133,11 +148,15 @@ export class MovimientosPage {
   protected readonly origenes = ORIGENES_DE_MOVIMIENTO;
   protected readonly medios = MEDIOS_DE_COBRO;
   protected readonly tipos = Object.values(MovimientoDeCajaTipoEnum);
+  protected readonly instante = (valor: string | undefined): string =>
+    instanteEnPalabras(valor, this.dia.zona());
 
   // ------------------------------------------------------------------ Listado
 
-  protected readonly desde = signal(lunesDe(this.dia.hoy()));
+  protected readonly desde = signal(this.dia.hoy());
   protected readonly hasta = signal(this.dia.hoy());
+  /** Si la persona eligió las fechas, la jornada ya no las mueve. */
+  private fechasElegidas = false;
   protected readonly busqueda = signal('');
   protected readonly filtroTipo = signal('');
   protected readonly filtroOrigen = signal('');
@@ -172,13 +191,59 @@ export class MovimientosPage {
 
   protected readonly tabla = tablaLocal(this.filas, {
     columnas: {
-      fecha: (f) => `${f.movimiento?.fechaNegocio ?? ''} ${f.movimiento?.registradoEn ?? ''}`,
+      fecha: (f) => f.movimiento?.registradoEn ?? f.movimiento?.fechaNegocio,
       tipo: (f) => tipoDeMovimientoEnPalabras(f.movimiento?.tipo),
-      origen: (f) => origenDeMovimientoEnPalabras(f.movimiento?.tipoOrigen),
       quien: (f) => f.contraparte?.nombre ?? f.movimiento?.concepto,
       medio: (f) => medioEnPalabras(f.movimiento?.medio),
       importe: (f) => (restaDelSaldo(f.movimiento?.tipo) ? -1 : 1) * (f.movimiento?.importe ?? 0),
     },
+  });
+
+  // ------------------------------------------------------------------ Detalle
+
+  protected readonly detalle = signal<MovimientoDelPeriodo | null>(null);
+  protected readonly motivoReversion = signal('');
+  protected readonly revirtiendo = signal(false);
+  protected readonly enviandoReversion = signal(false);
+  protected readonly errorReversion = signal('');
+
+  /** Id del movimiento original → la reversión que lo compensa (si está en el período). */
+  private readonly reversiones = computed(() => {
+    const mapa = new Map<number, MovimientoDeCaja>();
+    for (const { movimiento } of this.todos()) {
+      if (movimiento?.movimientoOrigenId != null) {
+        mapa.set(movimiento.movimientoOrigenId, movimiento);
+      }
+    }
+    return mapa;
+  });
+
+  protected readonly revertidoPor = computed(() => {
+    const id = this.detalle()?.movimiento?.id;
+    return id === undefined ? null : (this.reversiones().get(id) ?? null);
+  });
+
+  /** El original que revierte el movimiento del detalle, si cayó en el período. */
+  protected readonly revierteA = computed(() => {
+    const origenId = this.detalle()?.movimiento?.movimientoOrigenId;
+    if (origenId == null) {
+      return null;
+    }
+    return this.todos().find((f) => f.movimiento?.id === origenId)?.movimiento ?? null;
+  });
+
+  /**
+   * Sólo lo manual se revierte acá: un cobro se deshace anulándolo en Pagos y saldos (revertirlo
+   * dejaría el comprobante vigente). El backend decide igual; esto es UX.
+   */
+  protected readonly sePuedeRevertir = computed(() => {
+    const m = this.detalle()?.movimiento;
+    return (
+      this.hayCajaAbierta() &&
+      m?.id !== undefined &&
+      m.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.MANUAL &&
+      this.revertidoPor() === null
+    );
   });
 
   // ------------------------------------------------------------------ Registrar
@@ -275,7 +340,9 @@ export class MovimientosPage {
       () => this.hasta(),
       (hoy) => {
         this.hasta.set(hoy);
-        this.desde.set(lunesDe(hoy));
+        if (!this.fechasElegidas) {
+          this.desde.set(this.inicioDelPeriodo(hoy));
+        }
         this.cargar();
       },
     );
@@ -286,14 +353,37 @@ export class MovimientosPage {
         this.cancelarPedidosDelPanel();
         this.pedidoDeFinanciadores?.unsubscribe();
         this.enviandoManual.set(false);
+        this.enviandoReversion.set(false);
         this.cerrarPanel();
+        this.cerrarDetalle();
         this.financiadores.set([]);
+        this.fechasElegidas = false;
         this.cargar();
+      });
+    });
+    effect(() => {
+      // La jornada abierta puede venir de días atrás: el período arranca en su día para mostrarla.
+      const jornada = this.fechaDeLaJornada();
+      untracked(() => {
+        if (this.fechasElegidas || jornada === null) {
+          return;
+        }
+        const desde = this.inicioDelPeriodo(this.hasta());
+        if (desde !== this.desde()) {
+          this.desde.set(desde);
+          this.cargar();
+        }
       });
     });
   }
 
-  protected cargar(): void {
+  /** El día de la jornada abierta si es anterior a `hoy`; si no, `hoy`. */
+  private inicioDelPeriodo(hoy: string): string {
+    const jornada = this.fechaDeLaJornada();
+    return jornada !== null && jornada < hoy ? jornada : hoy;
+  }
+
+  cargar(): void {
     const consultorioId = this.tenant.consultorioId();
     const desde = this.desde();
     const hasta = this.hasta();
@@ -307,7 +397,10 @@ export class MovimientosPage {
       this.carga.set({ tipo: 'error', mensaje: 'La fecha desde no puede ser posterior a hasta.' });
       return;
     }
-    this.carga.set({ tipo: 'cargando' });
+    // Una relectura con la tabla a la vista no la desmonta: sólo la primera carga muestra el aviso.
+    if (this.carga().tipo !== 'listo') {
+      this.carga.set({ tipo: 'cargando' });
+    }
     this.pedidoDeLista?.unsubscribe();
     this.pedidoDeLista = forkJoin({
       lista: this.caja.movimientosDelPeriodo({
@@ -333,12 +426,16 @@ export class MovimientosPage {
   }
 
   protected cambiarDesde(valor: string): void {
+    this.fechasElegidas = true;
     this.desde.set(valor);
+    this.carga.set({ tipo: 'cargando' });
     this.cargar();
   }
 
   protected cambiarHasta(valor: string): void {
+    this.fechasElegidas = true;
     this.hasta.set(valor);
+    this.carga.set({ tipo: 'cargando' });
     this.cargar();
   }
 
@@ -358,27 +455,112 @@ export class MovimientosPage {
     return restaDelSaldo(movimiento?.tipo) ? `− ${texto}` : `+ ${texto}`;
   }
 
-  /** Adónde lleva el nombre de quien pagó o cobró: su cuenta, su estado de cuenta o el egreso. */
-  protected enlaceDe(fila: MovimientoDelPeriodo): readonly (string | number)[] | null {
+  /** Adónde ir desde el detalle: la cuenta del paciente, el estado de cuenta o el egreso. */
+  protected enlacesDe(fila: MovimientoDelPeriodo): readonly EnlaceDeDetalle[] {
     const c = fila.contraparte;
     if (c?.id === undefined) {
-      return null;
+      return [];
     }
     switch (c.tipo) {
       case 'PACIENTE':
-        return ['/pacientes', c.id, 'cuenta-corriente'];
+        return fila.movimiento?.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.COBRO
+          ? [
+              {
+                etiqueta: 'Ver el cobro',
+                ruta: ['/pacientes', c.id, 'cuenta-corriente', 'cobros'],
+              },
+              { etiqueta: 'Pagos y saldos', ruta: ['/pacientes', c.id, 'cuenta-corriente'] },
+            ]
+          : [{ etiqueta: 'Pagos y saldos', ruta: ['/pacientes', c.id, 'cuenta-corriente'] }];
       case 'FINANCIADOR':
-        return ['/presentaciones/obras-sociales', c.id];
+        return [{ etiqueta: 'Estado de cuenta', ruta: ['/presentaciones/obras-sociales', c.id] }];
       case 'EGRESO':
-        return ['/egresos', c.id];
+        return [{ etiqueta: 'Ver el egreso', ruta: ['/egresos', c.id] }];
       default:
-        return null;
+        return [];
     }
   }
 
-  // ------------------------------------------------------------------ Panel
+  protected esDetalle(fila: MovimientoDelPeriodo): boolean {
+    const id = this.detalle()?.movimiento?.id;
+    return id !== undefined && id === fila.movimiento?.id;
+  }
 
-  protected abrirPanel(): void {
+  // ------------------------------------------------------------------ Detalle
+
+  protected verDetalle(fila: MovimientoDelPeriodo): void {
+    if (this.esDetalle(fila)) {
+      return;
+    }
+    this.detalle.set(fila);
+    this.revirtiendo.set(false);
+    this.motivoReversion.set('');
+    this.errorReversion.set('');
+  }
+
+  /** Cierra el detalle y devuelve el foco a la fila que lo abrió (WCAG 2.4.3). */
+  protected cerrarDetalle(): void {
+    const id = this.detalle()?.movimiento?.id;
+    if (this.enviandoReversion()) {
+      return;
+    }
+    this.detalle.set(null);
+    this.revirtiendo.set(false);
+    this.motivoReversion.set('');
+    this.errorReversion.set('');
+    if (id !== undefined) {
+      this.enfocarDespues(`#ver-movimiento-${id}`);
+    }
+  }
+
+  protected pedirReversion(): void {
+    this.revirtiendo.set(true);
+    this.errorReversion.set('');
+    this.enfocarDespues('#motivo-reversion');
+  }
+
+  protected confirmarReversion(evento: Event): void {
+    evento.preventDefault();
+    const consultorioId = this.tenant.consultorioId();
+    const movimientoId = this.detalle()?.movimiento?.id;
+    const motivo = this.motivoReversion().trim();
+    if (
+      consultorioId === null ||
+      movimientoId === undefined ||
+      motivo === '' ||
+      this.enviandoReversion()
+    ) {
+      return;
+    }
+    this.enviandoReversion.set(true);
+    this.errorReversion.set('');
+    this.caja.revertir(consultorioId, movimientoId, motivo).subscribe({
+      next: () => {
+        this.enviandoReversion.set(false);
+        this.avisos.exito('Movimiento revertido', {
+          descripcion: 'El original queda en el listado, compensado.',
+        });
+        this.cerrarDetalle();
+        this.cargar();
+        this.cambio.emit();
+      },
+      error: (error: unknown) => {
+        this.enviandoReversion.set(false);
+        this.errorReversion.set(traducirErrorCaja(error).mensaje);
+      },
+    });
+  }
+
+  private enfocarDespues(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  // ------------------------------------------------------------------ Panel de registro
+
+  abrirPanel(): void {
+    this.cerrarDetalle();
     this.sentido.set('INGRESO');
     this.clase.set(null);
     this.panelAbierto.set(true);
@@ -468,6 +650,7 @@ export class MovimientosPage {
   protected ingresoDeFinanciadorRegistrado(): void {
     this.cerrarPanel();
     this.cargar();
+    this.cambio.emit();
   }
 
   // Paciente
@@ -575,6 +758,7 @@ export class MovimientosPage {
           );
           this.cerrarPanel();
           this.cargar();
+          this.cambio.emit();
         },
         error: (error: unknown) => {
           this.enviandoManual.set(false);

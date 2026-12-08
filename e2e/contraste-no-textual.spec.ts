@@ -147,17 +147,22 @@ test.describe('Contraste no textual, foco y teclado', () => {
       await expect(menu).toBeFocused();
     });
 
-    test('caja: Revertir y Cancelar', async ({ page }) => {
+    test('caja: detalle del movimiento, Revertir y cerrar', async ({ page }) => {
       await instalarApiDelRecorrido(page);
       await page.goto('/caja');
 
-      await page.getByRole('button', { name: 'Revertir' }).focus();
+      // Caja y Movimientos en una pantalla (08/12/2026): el concepto abre el detalle.
+      const fila = page.getByRole('button', { name: 'Cambio para el dia', exact: true });
+      await fila.focus();
       await page.keyboard.press('Enter');
-      await expect(page.getByLabel('Motivo de la reversión')).toBeFocused();
+      const panel = page.getByRole('dialog');
+      await panel.getByRole('button', { name: 'Revertir el movimiento' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(panel.getByLabel('Motivo de la reversión')).toBeFocused();
 
-      await page.getByRole('button', { name: 'Cancelar' }).focus();
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('button', { name: 'Revertir' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(fila).toBeFocused();
     });
 
     test('cobros: Ver el comprobante y Cerrar el comprobante', async ({ page }) => {

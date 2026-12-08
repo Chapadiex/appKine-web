@@ -26,7 +26,6 @@ export function pestanasDeEconomia(permisos: PermissionsStore): Signal<readonly 
       ...(caja
         ? [
             { etiqueta: 'Caja diaria', ruta: '/caja' },
-            { etiqueta: 'Movimientos', ruta: '/movimientos' },
             // `exacta`: si no, Egresos quedaria marcada tambien en Honorarios.
             { etiqueta: 'Egresos por pagar', ruta: '/egresos', exacta: true },
             { etiqueta: 'Honorarios', ruta: '/egresos/honorarios' },

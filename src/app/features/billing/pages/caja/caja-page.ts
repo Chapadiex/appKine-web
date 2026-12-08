@@ -1,28 +1,13 @@
-import {
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 
 import { CajaApi } from '../../services/caja-api';
 import { JornadaCaja } from '../../../../api/generated/model/jornada-caja';
-import {
-  MovimientoDeCaja,
-  MovimientoDeCajaTipoOrigenEnum,
-} from '../../../../api/generated/model/movimiento-de-caja';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ErrorCaja, traducirErrorCaja } from '../../models/caja-errors';
 import { aCentavos, centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
-import { restaDelSaldo, tipoDeMovimientoEnPalabras } from '../../models/etiquetas-de-caja';
 import { instanteEnPalabras, medioEnPalabras } from '../../models/etiquetas-de-cobro';
 import { fechaEnPalabras, importeEnPalabras } from '../../models/etiquetas-de-obligacion';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
@@ -38,41 +23,31 @@ import {
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 
 import { Alerta } from '../../../../shared/components/alerta/alerta';
-import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
-import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
-import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
-import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import { MovimientosDeLaSede } from '../../components/movimientos-de-la-sede/movimientos-de-la-sede';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 
 /** Seccion de la pantalla donde se hizo una operacion: su rechazo se muestra ahi. */
-type OperacionDeCaja = 'abrir' | 'reversion' | 'cierre';
+type OperacionDeCaja = 'abrir' | 'cierre';
 
 type FalloDeCaja = ErrorCaja & { readonly en: OperacionDeCaja };
 
-/** Lo que se abre a pedido desde la cabecera (UX-15). La reversion lleva su propio estado. */
+/** Lo que se abre a pedido desde la cabecera (UX-15). */
 type PanelDeCaja = 'arqueo' | 'medios';
 
 type EstadoCaja =
   | { readonly tipo: 'cargando' }
   | { readonly tipo: 'cerrada' }
-  | {
-      readonly tipo: 'abierta';
-      readonly jornada: JornadaCaja;
-      readonly movimientos: readonly MovimientoDeCaja[];
-    }
+  | { readonly tipo: 'abierta'; readonly jornada: JornadaCaja }
   | { readonly tipo: 'error'; readonly mensaje: string; readonly faltaContexto: boolean };
-
-/** El listado de movimientos usa el tamano de pagina por defecto del contrato. */
-const PAGINA_DE_MOVIMIENTOS = 50;
 
 /**
  * Caja diaria de la sede del contexto (M20, AKINE-07.03).
  *
- * <p>Una sola pantalla para el turno de caja entero: ver si esta abierta, abrirla, cargar
- * movimientos manuales, revertirlos y arquear. Son pasos de una misma persona parada frente al
- * mismo cajon, y partirlos en rutas obligaria a navegar en medio de un conteo.
- * Mide lo que la ventana (UX-15): la banda y los movimientos a la vista; cargar, arquear y el
- * detalle en paneles a pedido.
+ * <p>Una sola pantalla para el turno de caja entero: ver si esta abierta, abrirla, ver y
+ * registrar movimientos, revertirlos y arquear. Desde el 08/12/2026 tambien es la pantalla de
+ * Movimientos: la tabla es la de {@link MovimientosDeLaSede} (todo lo que movio plata, con o sin
+ * cajon), y cada fila abre su detalle. Mide lo que la ventana (UX-15): la banda y la tabla a la
+ * vista; registrar, arquear y el detalle en paneles a pedido.
  *
  * <h2>Lo que la pantalla NO calcula</h2>
  *
@@ -81,13 +56,6 @@ const PAGINA_DE_MOVIMIENTOS = 50;
  * es efectivo, o lo que entro desde otra computadora sin releer—. La unica cuenta local es la
  * diferencia que se esta por declarar (contado − teorico), en centavos enteros, y es solo un
  * aviso: <b>la diferencia que vale es la que calcula el servidor al cerrar</b>.
- *
- * <h2>Revertir: solo movimientos manuales</h2>
- *
- * <p>El contrato permite revertir cualquier movimiento que no sea ya una reversion, pero el de un
- * cobro se deshace anulando el cobro (M19): revertirlo aca dejaria el comprobante vigente y la
- * plata afuera. Por eso el boton solo se ofrece en movimientos de origen `MANUAL`. El backend
- * decide igual; esto es UX.
  *
  * <h2>Cambio de contexto</h2>
  *
@@ -105,9 +73,7 @@ const PAGINA_DE_MOVIMIENTOS = 50;
     PanelLateral,
     Alerta,
     NgTemplateOutlet,
-    EstadoVacio,
-    ColumnaOrdenable,
-    PieDeTabla,
+    MovimientosDeLaSede,
   ],
   templateUrl: './caja-page.html',
   styleUrls: ['../../billing.css', '../../economia.css', './caja-page.css'],
@@ -120,11 +86,10 @@ export class CajaPage {
   private readonly api = inject(CajaApi);
   private readonly avisos = inject(AvisosStore);
   private readonly tenantContext = inject(TenantContextStore);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
+  /** La tabla de movimientos: la cabecera le pide abrir Registrar y releer. */
+  private readonly movimientosDeLaSede = viewChild(MovimientosDeLaSede);
 
   protected readonly medioEnPalabras = medioEnPalabras;
-  protected readonly tipoEnPalabras = tipoDeMovimientoEnPalabras;
   protected readonly instanteEnPalabras = (valor: string | undefined): string =>
     instanteEnPalabras(valor, this.diaDeLaSede.zona());
   protected readonly fechaEnPalabras = (valor: string | undefined): string =>
@@ -144,19 +109,6 @@ export class CajaPage {
   protected readonly moneda = signal('ARS');
   protected readonly saldoInicial = signal('');
 
-  // Reversion
-  protected readonly revirtiendo = signal<number | null>(null);
-  protected readonly motivoReversion = signal('');
-
-  /**
-   * El movimiento que se esta revirtiendo. El panel lateral vive fuera de la tabla (refactor UX/UI
-   * del 28/10/2026), asi que lo busca en la lista en vez de recibirlo del `@for` de la fila.
-   */
-  protected readonly movimientoEnPanel = computed(() => {
-    const id = this.revirtiendo();
-    return id === null ? null : (this.movimientos().find((m) => m.id === id) ?? null);
-  });
-
   // Arqueo
   protected readonly saldoDeclarado = signal('');
   protected readonly motivoDiferencia = signal('');
@@ -172,27 +124,6 @@ export class CajaPage {
     return actual.tipo === 'abierta' ? actual.jornada : null;
   });
 
-  protected readonly movimientos = computed<readonly MovimientoDeCaja[]>(() => {
-    const actual = this.estado();
-    return actual.tipo === 'abierta' ? actual.movimientos : [];
-  });
-
-  /** Movimientos de la jornada: tabla interna con orden y pie (UX-14). Llega completa (hasta 50). */
-  protected readonly tabla = tablaLocal(this.movimientos, {
-    columnas: {
-      hora: (movimiento) => movimiento.registradoEn,
-      tipo: (movimiento) => tipoDeMovimientoEnPalabras(movimiento.tipo),
-      medio: (movimiento) => medioEnPalabras(movimiento.medio),
-      concepto: (movimiento) => movimiento.concepto,
-      importe: (movimiento) =>
-        restaDelSaldo(movimiento.tipo) ? -(movimiento.importe ?? 0) : movimiento.importe,
-    },
-  });
-
-  protected readonly listadoRecortado = computed(
-    () => this.movimientos().length >= PAGINA_DE_MOVIMIENTOS,
-  );
-
   protected readonly mensajeDeCarga = computed(() => {
     const actual = this.estado();
     return actual.tipo === 'error' ? actual.mensaje : null;
@@ -202,16 +133,6 @@ export class CajaPage {
     const actual = this.estado();
     return actual.tipo === 'error' && actual.faltaContexto;
   });
-
-  /** Ids de movimientos que ya tienen su reversion en el listado. */
-  private readonly revertidos = computed(
-    () =>
-      new Set(
-        this.movimientos()
-          .map((m) => m.movimientoOrigenId)
-          .filter((id): id is number => id !== undefined && id !== null),
-      ),
-  );
 
   protected readonly saldoInicialValido = computed(
     () => centavosDeTexto(this.saldoInicial()) !== null,
@@ -256,6 +177,18 @@ export class CajaPage {
    */
   protected recargar(): void {
     this.cargar(true);
+    this.movimientosDeLaSede()?.cargar();
+  }
+
+  /** Registrar abre el panel de la tabla: un solo lugar para cargar ingresos y egresos. */
+  protected registrar(): void {
+    this.panel.set(null);
+    this.movimientosDeLaSede()?.abrirPanel();
+  }
+
+  /** Algo se registro o revirtio en la tabla: la banda del cajon se relee sin desmontarse. */
+  protected movimientosCambiaron(): void {
+    this.cargar(true);
   }
 
   protected cargar(conservarPantalla = false): void {
@@ -287,23 +220,16 @@ export class CajaPage {
           if (id === undefined) {
             return of(null);
           }
-          return forkJoin({
-            jornada: this.api.verJornada(consultorioId, id),
-            movimientos: this.api.movimientos(consultorioId, id),
-          });
+          return this.api.verJornada(consultorioId, id);
         }),
       )
       .subscribe({
-        next: (resultado) => {
+        next: (jornada) => {
           if (generacion !== this.generacion) {
             return;
           }
           this.actualizando.set(false);
-          this.estado.set(
-            resultado === null
-              ? { tipo: 'cerrada' }
-              : { tipo: 'abierta', jornada: resultado.jornada, movimientos: resultado.movimientos },
-          );
+          this.estado.set(jornada === null ? { tipo: 'cerrada' } : { tipo: 'abierta', jornada });
         },
         error: (error: unknown) => {
           if (generacion !== this.generacion) {
@@ -349,73 +275,6 @@ export class CajaPage {
 
   /** Al salir de un campo de importe se completan los decimales: `1500` queda `1500,00`. */
   protected readonly importeConDecimales = importeConDecimales;
-
-  // -------------------------------------------------------------------------------------
-  // Reversion
-  // -------------------------------------------------------------------------------------
-
-  protected sePuedeRevertir(movimiento: MovimientoDeCaja): boolean {
-    return (
-      movimiento.id !== undefined &&
-      movimiento.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.MANUAL &&
-      !this.revertidos().has(movimiento.id)
-    );
-  }
-
-  protected yaRevertido(movimiento: MovimientoDeCaja): boolean {
-    return movimiento.id !== undefined && this.revertidos().has(movimiento.id);
-  }
-
-  /**
-   * Abre el panel de reversion bajo la fila.
-   *
-   * <p>El boton "Revertir" desaparece al abrirse el panel, asi que el foco se lleva al motivo: si
-   * no, cae al `body` y quien usa teclado vuelve al principio del documento (WCAG 2.4.3).
-   */
-  protected pedirReversion(movimiento: MovimientoDeCaja): void {
-    this.revirtiendo.set(movimiento.id ?? null);
-    this.motivoReversion.set('');
-    this.error.set(null);
-    this.enfocarDespues(`#motivo-reversion-${movimiento.id}`);
-  }
-
-  /** Cierra el panel y devuelve el foco al "Revertir" que lo abrio. */
-  protected cancelarReversion(): void {
-    const movimientoId = this.revirtiendo();
-    this.revirtiendo.set(null);
-    this.motivoReversion.set('');
-    if (movimientoId !== null) {
-      this.enfocarDespues(`#revertir-${movimientoId}`);
-    }
-  }
-
-  private enfocarDespues(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected confirmarReversion(): void {
-    const consultorioId = this.tenantContext.consultorioId();
-    const movimientoId = this.revirtiendo();
-    const motivo = this.motivoReversion().trim();
-    if (consultorioId === null || movimientoId === null || motivo === '' || this.enviando()) {
-      return;
-    }
-
-    this.iniciarEnvio();
-    this.api.revertir(consultorioId, movimientoId, motivo).subscribe({
-      next: () => {
-        this.enviando.set(false);
-        this.cancelarReversion();
-        this.avisos.exito('Movimiento revertido', {
-          descripcion: 'El original queda en el listado, compensado.',
-        });
-        this.recargar();
-      },
-      error: (error: unknown) => this.fallar(error, 'reversion'),
-    });
-  }
 
   // -------------------------------------------------------------------------------------
   // Arqueo y cierre
@@ -467,14 +326,6 @@ export class CajaPage {
 
   protected importe(valor: number | undefined, moneda?: string): string {
     return importeEnPalabras(valor, moneda ?? this.jornada()?.moneda);
-  }
-
-  /** Si el movimiento resta del cajón: pinta el importe en rojo, y en verde si suma. */
-  protected readonly restaDelSaldo = restaDelSaldo;
-
-  protected importeConSigno(movimiento: MovimientoDeCaja): string {
-    const texto = importeEnPalabras(movimiento.importe, movimiento.moneda);
-    return restaDelSaldo(movimiento.tipo) ? `− ${texto}` : `+ ${texto}`;
   }
 
   /**
@@ -542,8 +393,6 @@ export class CajaPage {
     this.error.set(null);
     this.panel.set(null);
     this.saldoInicial.set('');
-    this.revirtiendo.set(null);
-    this.motivoReversion.set('');
     this.saldoDeclarado.set('');
     this.motivoDiferencia.set('');
   }
