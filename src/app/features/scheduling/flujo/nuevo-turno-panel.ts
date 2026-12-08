@@ -238,10 +238,10 @@ export class NuevoTurnoPanel implements OnInit {
         : 'Seleccioná un paciente.';
     }
     if (this.ofertaId() === null) {
-      return 'Seleccioná una prestación.';
+      return 'Seleccioná una práctica.';
     }
     if (this.planAgotado()) {
-      return 'Ese plan no tiene sesiones pendientes para esta prestación.';
+      return 'Ese plan no tiene sesiones pendientes para esta práctica.';
     }
     if (this.horario() === null) {
       return 'Seleccioná un horario.';

@@ -108,7 +108,7 @@
   />
 
   <div class="campo">
-    <label for="recepcion-prestacion">Prestación</label>
+    <label for="recepcion-prestacion">Práctica</label>
     <select
       id="recepcion-prestacion"
       name="recepcion-prestacion"
@@ -204,7 +204,7 @@
             <tr>
               <th scope="col" appOrdenable [tabla]="tabla" columna="hora">Hora</th>
               <th scope="col" appOrdenable [tabla]="tabla" columna="paciente">Paciente</th>
-              <th scope="col" class="tabla__col--secundaria">Prestación</th>
+              <th scope="col" class="tabla__col--secundaria">Práctica</th>
               <th scope="col" appOrdenable [tabla]="tabla" columna="estado">Turno</th>
               <th scope="col">Recepción</th>
               <th scope="col">Llegada</th>
@@ -238,7 +238,9 @@
                   }
                 </td>
 
-                <td class="tabla__col--secundaria">{{ turno.ofertaNombre }}</td>
+                <td class="tabla__col--secundaria">
+                  {{ turno.practicaNombre || turno.ofertaNombre }}
+                </td>
 
                 <td>
                   <!--
@@ -540,6 +542,16 @@
         [conCobertura]="conCobertura(abierto.turno)"
         [puedeEditar]="puedeOperar()"
       />
+    } @else if (abierto.tipo === 'practica') {
+      <!-- 0.222.0: el turno es de una práctica y es la que se cobra; se cambia antes del cierre. -->
+      @if (consultorioId(); as sede) {
+        <app-cambio-de-practica
+          [consultorioId]="sede"
+          [turno]="abierto.turno"
+          (cambiado)="trasCambiarPractica($event)"
+          (volver)="cerrarPanel()"
+        />
+      }
     } @else if (abierto.tipo === 'particular') {
       <app-confirmacion-con-motivo
         idCampo="recepcion-motivo-particular"

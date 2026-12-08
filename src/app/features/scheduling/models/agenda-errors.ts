@@ -100,6 +100,8 @@ export type CausaAgenda =
    * prueba de que la atencion ocurrio.
    */
   | 'turno-con-atencion'
+  /** 409 `turno-con-atencion-cerrada`: la practica ya no se cambia; se corrige anulando la deuda. */
+  | 'turno-con-atencion-cerrada'
   /**
    * 409 `recepcion-transicion-no-permitida`: el estado de la RECEPCION no admite esa transicion
    * (AKINE E-4, DP-16). Viaja con `motivo`. Distinto del de turno: lo que quedo viejo es la
@@ -319,6 +321,9 @@ const MENSAJE_TURNO_CON_ATENCION =
   'ni marcar como ausente: eso borraria la prueba de que la atención ocurrio. Si la atención se ' +
   'abrio por error, resolvela desde la pantalla de atención clínica.';
 
+/** Cambiar la practica con la atencion cerrada (0.222.0): la deuda ya se devengo. */
+const MENSAJE_ATENCION_CERRADA = 'La atención ya se cerró: anulá la deuda para corregirla.';
+
 const MENSAJE_CONFLICTO =
   'El servidor rechazo la operación por un conflicto con lo que ya hay guardado. Recarga la ' +
   'agenda para ver el estado actual.';
@@ -423,7 +428,7 @@ export function traducirErrorAgenda(error: unknown): ErrorAgenda {
       );
     case 'espacio-no-elegible':
       return base(
-        'Ese box no se puede usar para esta prestación en ese horario. Elegí otro o dejá que se asigne solo.',
+        'Ese box no se puede usar para esta práctica en ese horario. Elegí otro o dejá que se asigne solo.',
         'espacio-no-elegible',
         'elegir-otro',
       );
@@ -460,6 +465,8 @@ export function traducirErrorAgenda(error: unknown): ErrorAgenda {
         ),
         motivo: textoDeExtension(error, 'motivo'),
       };
+    case 'turno-con-atencion-cerrada':
+      return base(MENSAJE_ATENCION_CERRADA, 'turno-con-atencion-cerrada', 'ninguna');
     case 'turno-con-atencion':
       return base(MENSAJE_TURNO_CON_ATENCION, 'turno-con-atencion', 'resolver-atencion');
     case 'oferta-inactiva':

@@ -123,7 +123,9 @@ export class CobroDelTurno {
   protected readonly esCoseguro = computed(() => this.prepago()?.concepto === 'COSEGURO');
 
   /** La práctica de la cuenta: el servicio del turno. */
-  protected readonly practica = computed(() => this.turno().ofertaNombre || 'Práctica');
+  protected readonly practica = computed(
+    () => this.turno().practicaNombre || this.turno().ofertaNombre || 'Práctica',
+  );
   protected readonly textoTotal = computed(() =>
     importeCorto(this.prepago()?.importeTotal, this.prepago()?.moneda),
   );
