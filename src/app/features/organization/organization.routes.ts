@@ -162,6 +162,12 @@ export const routes: Routes = [
     title: 'AKINE - Recepción',
   },
   {
+    path: 'arca',
+    canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
+    loadComponent: () => import('./pages/arca/arca-page').then((m) => m.ArcaPage),
+    title: 'AKINE - ARCA',
+  },
+  {
     path: 'permisos',
     canActivate: [permissionGuard(PERMISO_TENANT_UPDATE)],
     loadComponent: () =>

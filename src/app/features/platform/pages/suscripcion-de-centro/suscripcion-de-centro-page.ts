@@ -75,6 +75,7 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DatosDeCentro } from '../../components/datos-de-centro/datos-de-centro';
 import { ConsumoDeIaDeCentro } from '../../components/consumo-de-ia-de-centro/consumo-de-ia-de-centro';
+import { ConfiguracionArcaComponent } from '../../../../shared/components/configuracion-arca/configuracion-arca';
 
 type Estado =
   | { readonly tipo: 'inicial' }
@@ -148,6 +149,7 @@ interface OpcionDeFiltro {
     RouterLink,
     DatosDeCentro,
     ConsumoDeIaDeCentro,
+    ConfiguracionArcaComponent,
   ],
   templateUrl: './suscripcion-de-centro-page.html',
   styleUrl: './suscripcion-de-centro-page.css',
@@ -412,7 +414,7 @@ export class SuscripcionDeCentroPage implements OnInit {
 
   /** Pestaña del panel: la suscripción, o el historial de cobros en tabla. */
   protected readonly pestanaDelPanel = signal<
-    'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'ia'
+    'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'arca' | 'ia'
   >('suscripcion');
   protected readonly COBROS_POR_PAGINA = 10;
   protected readonly paginaDeCobros = signal(0);

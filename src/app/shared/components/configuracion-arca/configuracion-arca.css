@@ -1,0 +1,104 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-6);
+}
+
+.arca__titulo {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tipo-lg);
+}
+
+.arca__nota {
+  margin: var(--esp-2) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.arca__pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--esp-5);
+}
+
+.arca-estado__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--esp-4);
+}
+
+.arca-estado__linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: center;
+  margin: 0;
+}
+
+.arca-estado__ambiente {
+  color: var(--color-texto-suave);
+}
+
+.arca-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--esp-5) var(--esp-6);
+  margin-bottom: var(--esp-5);
+}
+
+.arca-grilla > .campo {
+  margin-bottom: 0;
+}
+
+.arca-pasos {
+  display: grid;
+  gap: var(--esp-6);
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-6);
+}
+
+.arca-pasos > li > p:first-child {
+  margin-top: 0;
+}
+
+.arca-pasos__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  align-items: center;
+}
+
+.arca__etiqueta {
+  display: block;
+  margin: var(--esp-4) 0 var(--esp-2);
+  font-weight: var(--peso-medio);
+}
+
+.arca__pem {
+  width: 100%;
+  font-family: var(--fuente-mono, ui-monospace, monospace);
+  font-size: var(--tipo-xs);
+}
+
+.arca__sujeto {
+  overflow-wrap: anywhere;
+}
+
+.arca__casilla {
+  display: flex;
+  gap: var(--esp-3);
+  align-items: center;
+  margin: var(--esp-4) 0;
+}
+
+.arca-pasos > li {
+  min-width: 0;
+}
+
+.arca-pasos input[type='file'] {
+  max-width: 100%;
+  margin-top: var(--esp-2);
+}
