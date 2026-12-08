@@ -176,4 +176,9 @@ describe('ConsumoDeIaPage', () => {
     await fixture.whenStable();
     expect(filas().length).toBe(4);
   });
+
+  it('muestra el porcentaje redondeado como la barra', async () => {
+    await abrir({ ...PANTALLA, clientes: [cliente(1, 'Kine', { porcentajeDelCupo: 62.4567 })] });
+    expect(html().querySelector('.consumo__uso')?.textContent?.trim()).toBe('62 %');
+  });
 });

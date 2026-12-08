@@ -49,4 +49,10 @@ describe('traducirErrorDictado', () => {
       'Volvé a grabar',
     );
   });
+
+  it('asistente-sin-servicio se muestra con el texto del backend', () => {
+    const e = traducirErrorDictado(problema(503, 'asistente-sin-servicio', 'Sin servicio de IA.'));
+    expect(e.mensaje).toBe('Sin servicio de IA.');
+    expect(e.causa).toBe('no-disponible');
+  });
 });

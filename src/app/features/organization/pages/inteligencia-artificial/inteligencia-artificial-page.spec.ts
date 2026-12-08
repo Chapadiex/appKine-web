@@ -243,4 +243,16 @@ describe('InteligenciaArtificialPage', () => {
       ]);
     });
   });
+
+  it('la pestaña Servicio de IA no se destruye ni se vacía al recargar o fallar las funciones', async () => {
+    const servicio = (): Element | null => raiz().querySelector('app-servicio-de-ia');
+    const antes = servicio();
+    (fixture.componentInstance as unknown as { cargar(): void }).cargar();
+    await fixture.whenStable();
+    expect(servicio()).toBe(antes);
+    httpMock.expectOne(FUNCIONES).flush({ status: 500 }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(antes).not.toBeNull();
+    expect(servicio()).toBe(antes);
+  });
 });

@@ -63,4 +63,12 @@ describe('traducirErrorBiblioteca', () => {
   it('algo que no es AkineHttpError es otro', () => {
     expect(traducirErrorBiblioteca(new Error('x')).causa).toBe('otro');
   });
+
+  it('asistente-sin-servicio muestra el mensaje del backend', () => {
+    const e = traducirErrorBiblioteca(
+      problema('asistente-sin-servicio', 503, { detail: 'Sin servicio de IA.' }),
+    );
+    expect(e.mensaje).toBe('Sin servicio de IA.');
+    expect(e.causa).toBe('asistente-no-disponible');
+  });
 });

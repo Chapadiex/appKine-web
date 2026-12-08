@@ -16,6 +16,10 @@ import { Subscription } from 'rxjs';
 import { OpcionDeAclaracionResponse } from '../../../../api/generated/model/opcion-de-aclaracion-response';
 import { FuenteDeConsultaResponse } from '../../../../api/generated/model/fuente-de-consulta-response';
 import { TurnoDeConsultaRequestRolEnum } from '../../../../api/generated/model/turno-de-consulta-request';
+import {
+  mensajeDeCupoAgotado,
+  mensajeDeSinServicio,
+} from '../../../../core/models/cupo-de-ia-agotado';
 import { PERMISO_BIBLIOTECA_MANAGE } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
@@ -50,6 +54,19 @@ export interface MensajeDeCharla {
   readonly opciones?: readonly OpcionDeAclaracionResponse[];
   /** Respuesta a "Profundizar": no ofrece profundizar de nuevo. */
   readonly profunda?: boolean;
+}
+
+/** El evento `error` del stream solo trae el `problemType`: el texto lo pone la pantalla. */
+function mensajeDelEventoDeError(type: string): string {
+  if (type.endsWith('ia-cupo-agotado')) {
+    return mensajeDeCupoAgotado(null);
+  }
+  if (type.endsWith('asistente-sin-servicio')) {
+    return mensajeDeSinServicio(null);
+  }
+  return type.endsWith('asistente-no-disponible')
+    ? 'El asistente no está disponible en este momento.'
+    : 'No se pudo completar la consulta. Volvé a intentar en un momento.';
 }
 
 /**
@@ -324,11 +341,7 @@ export class ConsultaPage {
         this.anuncio.set('Respuesta lista');
         break;
       case 'error':
-        this.terminarConError(
-          evento.type.endsWith('asistente-no-disponible')
-            ? 'El asistente no está disponible en este momento.'
-            : 'No se pudo completar la consulta. Volvé a intentar en un momento.',
-        );
+        this.terminarConError(mensajeDelEventoDeError(evento.type));
         break;
     }
   }

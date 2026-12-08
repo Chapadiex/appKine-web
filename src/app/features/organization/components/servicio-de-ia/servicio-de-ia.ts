@@ -124,7 +124,7 @@ export class ServicioDeIaDelCentro {
 
   protected readonly campoClave = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(300)],
+    validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(300)],
   });
 
   constructor() {
@@ -136,6 +136,7 @@ export class ServicioDeIaDelCentro {
         this.prueba.set(null);
         this.error.set(null);
         this.servicio.set(null);
+        this.ocupado.set(null);
         this.campoClave.reset();
         this.cargar();
       });
@@ -144,12 +145,14 @@ export class ServicioDeIaDelCentro {
 
   protected cargar(): void {
     const orgId = this.tenant.organizationId();
+    // La lectura se corta si llega otra más nueva o al destruir; las escrituras, nunca.
+    this.lectura?.unsubscribe();
+    this.error.set(null);
     if (orgId === null) {
+      this.estado.set('oculto');
       return;
     }
     this.estado.set('cargando');
-    // La lectura se corta si llega otra más nueva o al destruir; las escrituras, nunca.
-    this.lectura?.unsubscribe();
     this.lectura = this.delContextoActual(this.api.getServicioDeIa({ orgId }))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

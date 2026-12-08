@@ -17,7 +17,10 @@ import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-i
 import { HistorialDeIa } from '../../../../api/generated/model/historial-de-ia';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import {
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import {
@@ -42,6 +45,9 @@ import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistorialDeIaPage {
+  /** El número que acompaña a la barra: mismo redondeo que ella, en es-AR. */
+  protected readonly porcentaje = (valor: number | undefined): string =>
+    porcentajeEntero(valor).toLocaleString('es-AR');
   private readonly api = inject(IAIntegradaPlataformaService);
 
   /** Ruta `centros/:orgId/consumo-de-ia`, por `withComponentInputBinding`. */
@@ -54,7 +60,7 @@ export class HistorialDeIaPage {
   protected readonly cupo = formatearCupo;
   protected readonly nombreDelMes = nombreDelMes;
 
-  protected readonly estado = signal<'cargando' | 'listo' | 'error'>('cargando');
+  protected readonly estado = signal<'cargando' | 'listo' | 'error' | 'invalido'>('cargando');
   protected readonly historial = signal<HistorialDeIa | null>(null);
   protected readonly mensajeError = signal<string | null>(null);
   protected readonly pagina = signal(0);
@@ -78,12 +84,17 @@ export class HistorialDeIaPage {
   }
 
   protected cargar(): void {
-    this.estado.set('cargando');
     // El último pedido gana: paginar rápido o cambiar de centro cancela el anterior.
     this.pedido?.unsubscribe();
+    const orgId = Number(this.orgId());
+    if (!Number.isInteger(orgId) || orgId <= 0) {
+      this.estado.set('invalido');
+      return;
+    }
+    this.estado.set('cargando');
     this.pedido = this.api
       .getHistorialDeIa({
-        orgId: Number(this.orgId()),
+        orgId,
         page: this.pagina(),
         size: this.porPagina(),
       })

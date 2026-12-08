@@ -370,4 +370,42 @@ describe('ServicioDeIaDelCentro', () => {
     borrado.flush(SIN_CLAVE);
     expect(exito).toHaveBeenCalled();
   });
+
+  it('al reintentar con éxito se va la alerta del fallo anterior', async () => {
+    httpMock.expectOne(URL).flush({ status: 500 }, estado(500));
+    await fixture.whenStable();
+    expect(html().querySelector('app-alerta')).not.toBeNull();
+    boton('Reintentar')!.click();
+    await cargar(INCLUIDA);
+    expect(html().querySelector('app-alerta')).toBeNull();
+  });
+
+  it('al cambiar de centro con una escritura en vuelo no queda ocupado', async () => {
+    await cargar(CON_CLAVE);
+    boton('Probar')!.click();
+    const prueba = httpMock.expectOne({ method: 'POST', url: `${URL_CLAVE}/prueba` });
+    TestBed.inject(TenantContextStore).select({ organizationId: 2, organizationName: 'Centro B' });
+    await fixture.whenStable();
+    httpMock.expectOne('/api/v1/organizations/2/ia/servicio').flush(CON_CLAVE);
+    prueba.flush({ resultado: 'VALIDA' });
+    await fixture.whenStable();
+    expect(boton('Probar')!.disabled).toBe(false);
+  });
+
+  it('una clave de solo espacios es inválida y no sale a la red', async () => {
+    await cargar(SIN_CLAVE);
+    campo().value = '   ';
+    campo().dispatchEvent(new Event('input'));
+    boton('Verificar y guardar')!.click();
+    await fixture.whenStable();
+    httpMock.expectNone({ method: 'PUT', url: URL_CLAVE });
+    expect(html().textContent).toContain('Pegá la clave');
+  });
+
+  it('sin centro elegido no queda consultando', async () => {
+    httpMock.expectOne(URL);
+    TestBed.inject(TenantContextStore).clear();
+    await fixture.whenStable();
+    expect(html().textContent).not.toContain('Consultando');
+  });
 });

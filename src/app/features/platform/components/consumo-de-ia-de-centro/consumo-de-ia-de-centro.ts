@@ -89,6 +89,12 @@ type Estado =
               </tbody>
             </table>
           </div>
+        } @else if (e.ia.estado === 'NO_FUNCIONA') {
+          @let m = marca('NO_FUNCIONA');
+          <p>
+            <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
+            La IA de este centro no está funcionando.
+          </p>
         } @else {
           <p>Todavía no hay consumo registrado.</p>
         }

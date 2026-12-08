@@ -132,4 +132,21 @@ describe('HistorialDeIaPage', () => {
     expect(html().textContent).toContain('No pudimos leer el historial de IA');
     expect(html().textContent).toContain('El centro no tiene IA integrada');
   });
+
+  it('muestra el porcentaje redondeado como la barra', async () => {
+    await abrir({
+      content: [mes('2026-12', { porcentajeDelCupo: 1234.567 })],
+      page: 0,
+      size: 10,
+      totalElements: 1,
+    });
+    expect(html().querySelector('.historial__uso')?.textContent).toContain('1.235 %');
+  });
+
+  it.each(['abc', '0', '-3', '1.5'])('el centro "%s" de la ruta no sale a la red', async (id) => {
+    fixture = TestBed.createComponent(HistorialDeIaPage);
+    fixture.componentRef.setInput('orgId', id);
+    await fixture.whenStable();
+    expect(html().textContent).toContain('Ese centro no existe');
+  });
 });

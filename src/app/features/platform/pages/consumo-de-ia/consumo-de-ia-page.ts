@@ -15,7 +15,10 @@ import { ClienteDeIa, ClienteDeIaEstadoEnum } from '../../../../api/generated/mo
 import { PantallaDeConsumoDeIa } from '../../../../api/generated/model/pantalla-de-consumo-de-ia';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import {
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
@@ -63,6 +66,9 @@ type Filtro = 'TODOS' | ClienteDeIaEstadoEnum;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConsumoDeIaPage {
+  /** El número que acompaña a la barra: mismo redondeo que ella, en es-AR. */
+  protected readonly porcentaje = (valor: number | undefined): string =>
+    porcentajeEntero(valor).toLocaleString('es-AR');
   private readonly api = inject(IAIntegradaPlataformaService);
 
   protected readonly pestanas = PESTANAS_DE_COBROS;

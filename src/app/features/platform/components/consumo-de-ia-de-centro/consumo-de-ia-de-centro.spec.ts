@@ -57,4 +57,10 @@ describe('ConsumoDeIaDeCentro', () => {
     expect(html().textContent).toContain('AKINE no ve su consumo');
     expect(html().querySelector('table')).toBeNull();
   });
+
+  it('IA integrada que no funciona y sin consumo lo dice', async () => {
+    await abrir({ nivelIa: 'INTEGRADA', estado: 'NO_FUNCIONA', adminConfigurada: false });
+    expect(html().textContent).toContain('no está funcionando');
+    expect(html().textContent).not.toContain('Todavía no hay consumo');
+  });
 });

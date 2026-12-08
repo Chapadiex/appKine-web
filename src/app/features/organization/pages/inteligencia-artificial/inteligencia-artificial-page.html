@@ -22,7 +22,8 @@
   />
 </app-cabecera-de-pagina>
 
-<div aria-live="polite">
+<!-- La pestaña Servicio de IA lee lo suyo: no depende de la lectura de las funciones. -->
+<div aria-live="polite" [hidden]="pestana() === 'servicio'">
   @switch (estado()) {
     @case ('cargando') {
       <p class="estado estado--cargando">
@@ -159,9 +160,7 @@
   aria-labelledby="pestana-servicio"
   [hidden]="pestana() !== 'servicio'"
 >
-  @if (estado() === 'listo') {
-    <app-servicio-de-ia />
-  }
+  <app-servicio-de-ia />
 </div>
 
 <div

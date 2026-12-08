@@ -21,6 +21,11 @@
     @case ('cargando') {
       <p class="estado estado--cargando" role="status">Leyendo el historial&hellip;</p>
     }
+    @case ('invalido') {
+      <app-alerta tipo="error" titulo="Ese centro no existe">
+        <p>La dirección no identifica a ningún centro. Volvé a la ficha y abrí su historial.</p>
+      </app-alerta>
+    }
     @case ('error') {
       <app-alerta tipo="error" titulo="No pudimos leer el historial de IA">
         <p>{{ mensajeError() }}</p>
@@ -77,7 +82,7 @@
                           [etiqueta]="'Cupo usado en ' + nombreDelMes(m.mes)"
                           [compacta]="true"
                         />
-                        <span>{{ m.porcentajeDelCupo }} %</span>
+                        <span>{{ porcentaje(m.porcentajeDelCupo) }} %</span>
                       </span>
                     </td>
                   </tr>
