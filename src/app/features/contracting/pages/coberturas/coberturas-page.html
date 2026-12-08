@@ -107,6 +107,15 @@
         <div class="coberturas__planes" role="group" aria-labelledby="coberturas-planes-rotulo">
           <span id="coberturas-planes-rotulo" class="coberturas__rotulo">Plan</span>
           <div class="coberturas__chips">
+            <button
+              type="button"
+              class="plan"
+              [attr.aria-pressed]="planId() === null"
+              title="Las reglas que valen para todos los planes"
+              (click)="elegirPlan(null)"
+            >
+              Todos
+            </button>
             @for (plan of fin.planes; track plan.id) {
               <button
                 type="button"
