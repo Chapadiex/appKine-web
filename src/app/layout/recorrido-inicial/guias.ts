@@ -166,7 +166,7 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
       {
         titulo: 'Que la sede atienda la práctica',
         texto:
-          'Los turnos con obra social son de una práctica: habilitala en Actividades y prácticas → Prácticas de la sede. Las actividades grupales no van a obra social.',
+          'Los turnos con obra social son de una práctica: habilitala en Prácticas y clases → Prácticas. Las clases grupales no van a obra social.',
       },
     ],
   },

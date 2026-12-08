@@ -165,7 +165,7 @@ type Heredable = '' | 'true' | 'false';
 })
 export class OfertasDeLaSedePage {
   /** Única pantalla de servicios del centro desde el 02/12/2026: sin pestañas ni catálogo arriba. */
-  private readonly migasDeLaBarra = publicarMigas(() => [{ etiqueta: 'Actividades' }]);
+  private readonly migasDeLaBarra = publicarMigas(() => [{ etiqueta: 'Clases grupales' }]);
 
   private readonly api = inject(OfferingApi);
   private readonly avisos = inject(AvisosStore);

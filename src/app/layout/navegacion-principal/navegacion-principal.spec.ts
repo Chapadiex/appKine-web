@@ -199,15 +199,15 @@ describe('NavegacionPrincipal', () => {
     responderPermisos([]);
     fixture.detectChanges();
 
-    // Sin catalogo:read, Actividades y prácticas queda con Actividades y Prácticas de la sede
-    // (turno por práctica); Espacios y horarios, sin Espacios habilitados (04/12/2026), queda con
+    // Prácticas y clases queda con Prácticas y Clases grupales (turno por práctica), y sin
+    // catalogo:read Configuración no muestra el Catálogo clínico; Espacios y horarios, sin Espacios habilitados (04/12/2026), queda con
     // Espacios y boxes sola.
-    expect(rotulos(fixture)).toEqual(['Actividades y prácticas', 'Configuración']);
-    expect(enlaces(fixture)).toContain('Prácticas de la sede');
+    expect(rotulos(fixture)).toEqual(['Prácticas y clases', 'Configuración']);
+    expect(enlaces(fixture)).toContain('Prácticas');
     expect(enlaces(fixture)).not.toContain('Catálogo clínico');
     expect(enlaces(fixture)).toContain('Espacios y boxes');
     expect(enlaces(fixture)).not.toContain('Catálogo de servicios');
-    expect(enlaces(fixture)).toContain('Actividades');
+    expect(enlaces(fixture)).toContain('Clases grupales');
     expect(enlaces(fixture)).not.toContain('Espacios habilitados');
     expect(enlaces(fixture)).toContain('Agenda');
     expect(enlaces(fixture)).not.toContain('Buscar disponibilidad');
@@ -226,7 +226,7 @@ describe('NavegacionPrincipal', () => {
       .flush({ permissions: [PERMISO_TURNO_READ, 'clase:read', 'inscripcion:read'] });
     fixture.detectChanges();
 
-    expect(rotulos(fixture)).toEqual(['Actividades', 'Actividades y prácticas', 'Configuración']);
+    expect(rotulos(fixture)).toEqual(['Clases', 'Prácticas y clases', 'Configuración']);
   });
 
   /** Acordeon: llega desplegado el grupo de la pantalla actual, y solo ese. */
