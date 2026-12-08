@@ -151,6 +151,24 @@ export function coberturaParaReservar(cobertura: CoberturaResponse): string {
 }
 
 /**
+ * La cobertura con la que se reserva si nadie elige otra: la que ya estaba elegida si sigue en la
+ * lista, si no la principal, si no la unica. Con varias y ninguna principal no se adivina.
+ */
+export function coberturaPorDefecto(
+  coberturas: readonly CoberturaResponse[],
+  elegida: number | null,
+): number | null {
+  if (elegida !== null && coberturas.some((c) => c.id === elegida)) {
+    return elegida;
+  }
+  const principal = coberturas.find((c) => c.principal === true);
+  if (principal?.id !== undefined) {
+    return principal.id;
+  }
+  return coberturas.length === 1 ? (coberturas[0].id ?? null) : null;
+}
+
+/**
  * El estado que muestra la agenda, con texto: el color nunca es la unica senal (TURNO.md §33). Es la
  * foto combinada de reserva, recepcion y atencion que deriva el backend (`OperativoDeTurno`).
  */

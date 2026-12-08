@@ -100,6 +100,11 @@ describe('DetalleDeTurnoPanel', () => {
     httpMock
       .match((pedido) => /[/]organizations[/][0-9]+[/]consultorios[/][0-9]+$/.test(pedido.url))
       .forEach((pedido) => pedido.flush({ id: 3, name: 'Belgrano' }));
+    // Las coberturas del paciente se leen siempre, para no mostrar Particular a quien tiene obra
+    // social aunque el turno no la haya elegido: se responde sin coberturas.
+    httpMock
+      .match((pedido) => /[/]personas[/][0-9]+[/]coberturas$/.test(pedido.url))
+      .forEach((pedido) => pedido.flush([]));
     httpMock.verify();
   });
 
