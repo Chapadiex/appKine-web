@@ -21,9 +21,5 @@ export interface DefinirArancelDePracticaRequest {
      * Version leida del arancel. Se omite solo si la practica todavia no tenia arancel
      */
     expectedVersion?: number;
-    /**
-     * Servicio al que pertenece la practica. Opcional; omitido, no cambia
-     */
-    servicioId?: number;
 }
 

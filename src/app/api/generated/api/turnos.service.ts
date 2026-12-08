@@ -25,6 +25,8 @@ import { AsociarContextoDeTurno } from '../model/asociar-contexto-de-turno';
 // @ts-ignore
 import { CambiarPoliticaDeAgenda } from '../model/cambiar-politica-de-agenda';
 // @ts-ignore
+import { CambiarPracticaDeTurno } from '../model/cambiar-practica-de-turno';
+// @ts-ignore
 import { CancelacionEnLote } from '../model/cancelacion-en-lote';
 // @ts-ignore
 import { CancelarTurno } from '../model/cancelar-turno';
@@ -68,6 +70,7 @@ import {
     ActualizarObservacionesDeTurnoRequestParams,
     AsociarContextoDeTurnoRequestParams,
     CambiarPoliticaDeAgendaRequestParams,
+    CambiarPracticaDeTurnoRequestParams,
     CancelarTurnoRequestParams,
     CancelarTurnosEnLoteRequestParams,
     ConfirmarTurnoRequestParams,
@@ -323,6 +326,86 @@ export class TurnosService extends BaseService implements TurnosServiceInterface
             {
                 context: localVarHttpContext,
                 body: cambiarPoliticaDeAgenda,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Cambiar la practica de un turno
+     * Recepcion cambia la practica del turno antes del cierre de la atencion: la oferta y la       practica cambian juntas. La nueva tiene que ser una practica de la misma sede, vigente el dia       del turno. El horario no cambia. Queda en el historial (&#x60;PRACTICA_CAMBIADA&#x60;) y en la auditoria. 
+     * @endpoint put /api/v1/consultorios/{consultorioId}/turnos/{turnoId}/practica
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cambiarPracticaDeTurno(requestParameters: CambiarPracticaDeTurnoRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Turno>;
+    public cambiarPracticaDeTurno(requestParameters: CambiarPracticaDeTurnoRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Turno>>;
+    public cambiarPracticaDeTurno(requestParameters: CambiarPracticaDeTurnoRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Turno>>;
+    public cambiarPracticaDeTurno(requestParameters: CambiarPracticaDeTurnoRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling cambiarPracticaDeTurno.');
+        }
+        const turnoId = requestParameters?.turnoId;
+        if (turnoId === null || turnoId === undefined) {
+            throw new Error('Required parameter turnoId was null or undefined when calling cambiarPracticaDeTurno.');
+        }
+        const cambiarPracticaDeTurno = requestParameters?.cambiarPracticaDeTurno;
+        if (cambiarPracticaDeTurno === null || cambiarPracticaDeTurno === undefined) {
+            throw new Error('Required parameter cambiarPracticaDeTurno was null or undefined when calling cambiarPracticaDeTurno.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/turnos/${this.configuration.encodeParam({name: "turnoId", value: turnoId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/practica`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Turno>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: cambiarPracticaDeTurno,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

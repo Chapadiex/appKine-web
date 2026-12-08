@@ -15,6 +15,7 @@ import { ActualizarObservacionesDeTurno } from '../model/models';
 import { AgendaDelDia } from '../model/models';
 import { AsociarContextoDeTurno } from '../model/models';
 import { CambiarPoliticaDeAgenda } from '../model/models';
+import { CambiarPracticaDeTurno } from '../model/models';
 import { CancelacionEnLote } from '../model/models';
 import { CancelarTurno } from '../model/models';
 import { CancelarTurnosEnLote } from '../model/models';
@@ -52,6 +53,12 @@ export interface AsociarContextoDeTurnoRequestParams {
 export interface CambiarPoliticaDeAgendaRequestParams {
     consultorioId: number;
     cambiarPoliticaDeAgenda: CambiarPoliticaDeAgenda;
+}
+
+export interface CambiarPracticaDeTurnoRequestParams {
+    consultorioId: number;
+    turnoId: number;
+    cambiarPracticaDeTurno: CambiarPracticaDeTurno;
 }
 
 export interface CancelarTurnoRequestParams {
@@ -175,6 +182,14 @@ export interface TurnosServiceInterface {
 * @param requestParameters
      */
     cambiarPoliticaDeAgenda(requestParameters: CambiarPoliticaDeAgendaRequestParams, extraHttpRequestParams?: any): Observable<PoliticaDeAgenda>;
+
+    /**
+     * Cambiar la practica de un turno
+     * Recepcion cambia la practica del turno antes del cierre de la atencion: la oferta y la       practica cambian juntas. La nueva tiene que ser una practica de la misma sede, vigente el dia       del turno. El horario no cambia. Queda en el historial (&#x60;PRACTICA_CAMBIADA&#x60;) y en la auditoria. 
+     * @endpoint put /api/v1/consultorios/{consultorioId}/turnos/{turnoId}/practica
+* @param requestParameters
+     */
+    cambiarPracticaDeTurno(requestParameters: CambiarPracticaDeTurnoRequestParams, extraHttpRequestParams?: any): Observable<Turno>;
 
     /**
      * Cancelar un turno futuro
