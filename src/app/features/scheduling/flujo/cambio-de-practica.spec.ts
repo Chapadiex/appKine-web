@@ -128,4 +128,23 @@ describe('CambioDePractica', () => {
     expect(elemento(fixture).textContent).toContain('no tiene otra práctica habilitada');
     expect(elemento(fixture).querySelector('select')).toBeNull();
   });
+  it('volver avisa al panel y un error al leer las prácticas se muestra', () => {
+    const fixture = montar();
+    let volvio = false;
+    fixture.componentInstance.volver.subscribe(() => (volvio = true));
+    [...elemento(fixture).querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Volver')
+      ?.click();
+    expect(volvio).toBe(true);
+
+    const otro = TestBed.createComponent(CambioDePractica);
+    otro.componentRef.setInput('consultorioId', 3);
+    otro.componentRef.setInput('turno', { id: 7, version: 4, ofertaId: 10 });
+    otro.detectChanges();
+    httpMock
+      .expectOne((p) => p.url === `${SEDE}/ofertas`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    otro.detectChanges();
+    expect(otro.componentInstance['error']()).not.toBeNull();
+  });
 });

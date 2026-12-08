@@ -151,4 +151,108 @@ describe('PracticasDeLaSedePage', () => {
     // Las acciones de fila consultan los permisos; acá no interesan.
     httpMock.match(RUTA_PERMISOS_EFECTIVOS).forEach((p) => p.flush({ permissions: [] }));
   });
+
+  it('abre_y_cierra_los_paneles_desde_la_pantalla_y_recarga_tras_un_404', async () => {
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: SEDE,
+      consultorioName: 'Sede Centro',
+    });
+    TestBed.inject(PermissionsStore).cargar().subscribe();
+    httpMock
+      .expectOne(RUTA_PERMISOS_EFECTIVOS)
+      .flush({ permissions: [PERMISO_CONSULTORIO_MANAGE] });
+    const practica = { id: 4, practicaId: 55, duracionMinutos: 30, version: 2 };
+    const fixture = TestBed.createComponent(PracticasDeLaSedePage);
+    const anfitrion = fixture.nativeElement as HTMLElement;
+    const pendientes = (): void => {
+      httpMock
+        .match((p) => p.url.endsWith('/catalogos/practicas'))
+        .forEach((p) => p.flush({ content: [{ id: 55, codigo: 'KSES', name: 'Sesión' }] }));
+      httpMock
+        .match(RUTA_PERMISOS_EFECTIVOS)
+        .forEach((p) => p.flush({ permissions: [PERMISO_CONSULTORIO_MANAGE] }));
+    };
+    const refrescar = async (): Promise<void> => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const listar = async (): Promise<void> => {
+      httpMock
+        .expectOne((p: HttpRequest<unknown>) => p.method === 'GET' && p.url === OFERTAS)
+        .flush([practica]);
+      pendientes();
+      await refrescar();
+    };
+    const panel = (): HTMLElement => anfitrion.querySelector('app-panel-lateral') as HTMLElement;
+    const pulsar = async (texto: string, dentro: ParentNode = anfitrion): Promise<void> => {
+      const encontrado = [...dentro.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === texto,
+      );
+      expect(encontrado, texto).toBeDefined();
+      encontrado?.click();
+      await refrescar();
+    };
+    const cerrarConLaCruz = async (): Promise<void> => {
+      anfitrion.querySelector<HTMLButtonElement>('.panel-lateral__cerrar')?.click();
+      await refrescar();
+      expect(fixture.componentInstance['panel']()).toBeNull();
+    };
+
+    // El listado falla y se reintenta desde la alerta.
+    fixture.detectChanges();
+    httpMock
+      .expectOne((p: HttpRequest<unknown>) => p.method === 'GET' && p.url === OFERTAS)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    pendientes();
+    await refrescar();
+    await pulsar('Reintentar');
+    await listar();
+
+    // Edicion: se cancela, se cierra con la cruz y un 404 al guardar ofrece recargar.
+    await pulsar('Editar');
+    await pulsar('Cancelar', panel());
+    expect(fixture.componentInstance['panel']()).toBeNull();
+    await pulsar('Editar');
+    await cerrarConLaCruz();
+    await pulsar('Editar');
+    const duracion = anfitrion.querySelector<HTMLInputElement>('#editar-practica-duracion');
+    if (duracion !== null) {
+      duracion.value = '50';
+      duracion.dispatchEvent(new Event('input'));
+    }
+    panel().querySelector('form')?.dispatchEvent(new Event('submit'));
+    httpMock
+      .expectOne(`${OFERTAS}/4`)
+      .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+    await refrescar();
+    await pulsar('Recargar el listado', panel());
+    await listar();
+    await cerrarConLaCruz();
+
+    // Baja: se cancela desde la confirmacion, y un 404 tambien ofrece recargar.
+    fixture.componentInstance['abrirBaja'](practica);
+    fixture.detectChanges();
+    await pulsar('Cancelar', panel());
+    expect(fixture.componentInstance['panel']()).toBeNull();
+    fixture.componentInstance['abrirBaja'](practica);
+    fixture.detectChanges();
+    fixture.componentInstance['enviarBaja']('Sin demanda');
+    httpMock
+      .expectOne((p) => p.method === 'DELETE' && p.url === `${OFERTAS}/4`)
+      .flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+    await refrescar();
+    await pulsar('Recargar el listado', panel());
+    await listar();
+    await cerrarConLaCruz();
+
+    // Alta: se cancela y se cierra con la cruz.
+    await pulsar('Habilitar una práctica');
+    await pulsar('Cancelar', panel());
+    expect(fixture.componentInstance['panel']()).toBeNull();
+    await pulsar('Habilitar una práctica');
+    await cerrarConLaCruz();
+    pendientes();
+  });
 });
