@@ -360,10 +360,11 @@ export class CargaDeArancelesPage {
       return;
     }
     this.estado.set({ tipo: 'cargando' });
+    const sede = this.tenantContext.consultorioId();
     const reglas: Observable<readonly ReglaCoberturaResponse[]> =
       c.tipo === 'obra-social' ? this.api.reglas(c.financiadorId) : of([]);
     forkJoin({
-      catalogo: this.api.practicasDelCatalogo(),
+      catalogo: sede === null ? of([]) : this.api.practicasDelCentro(sede),
       conArancel: this.api.practicas({ financiadorId: null, planId: null, consultorioId: null }),
       cubiertas:
         c.tipo === 'obra-social'
@@ -611,7 +612,7 @@ export function unir(
   };
   const filas = new Map<number, PracticaConArancel>();
   for (const c of catalogo) {
-    filas.set(c.id, fila(c.id, c.codigo, c.nombre));
+    filas.set(c.id, fila(c.id, c.codigo || (porId.get(c.id)?.codigo ?? ''), c.nombre));
   }
   for (const [id, p] of porId) {
     if (!filas.has(id)) {
