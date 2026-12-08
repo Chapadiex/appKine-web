@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 import { provideApi } from '../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../core/interceptors/error.interceptor';
 import {
+  PERMISO_COBRO_REGISTER,
   PERMISO_HC_READ,
   PERMISO_SESION_REGISTER,
   PERMISO_TURNO_MANAGE,
@@ -309,6 +310,18 @@ describe('DetalleDeTurnoPanel', () => {
       expect(texto(fixture)).toContain('Pagado');
       expect(texto(fixture)).toContain('5.000,00');
       expect(texto(fixture)).not.toContain('Se imputa solo al cerrar');
+    });
+
+    it('cobrado, ya no ofrece Cobrar ni Cambiar la práctica', async () => {
+      const pagado = { estado: 'REGISTRADO', importe: 5000, moneda: 'ARS' };
+      const llegada = { id: 9, estado: 'LLEGO', version: 1 };
+      const permisos = [PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER];
+      const cobrado = await abierto(
+        turno('PRESENTE', { prepago: pagado, recepcion: llegada }),
+        permisos,
+      );
+      expect(botones(cobrado)).not.toContain('Cobrar');
+      expect(botones(cobrado)).not.toContain('Cambiar la práctica');
     });
 
     it('sin prepago exigido no dice nada', async () => {

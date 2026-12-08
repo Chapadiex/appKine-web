@@ -921,8 +921,13 @@ export class DetalleDeTurnoPanel implements OnInit {
   }
 
   protected irA(ruta: readonly (string | number)[]): void {
+    // Ida y vuelta (08/12/2026): la pantalla de destino ofrece «Volver al turno».
+    const origen = this.router.url;
     this.router.navigate([...ruta]).catch(() => undefined);
     this.cerrar.emit();
+    if (ruta[0] !== '/seleccionar-contexto') {
+      this.flujo.recordarRegreso(this.turnoId(), origen);
+    }
   }
 
   protected rutaDelCaso(): readonly (string | number)[] {

@@ -18,12 +18,10 @@
           {{ atencion }}
         </span>
       }
-      @if (prepagoPagado(); as importe) {
-        <span class="marca-estado marca-estado--activa">
-          <app-icono nombre="tilde" /> Pagado {{ importe }}
-        </span>
-      } @else if (prepagoPagado() === '') {
-        <span class="marca-estado marca-estado--activa"><app-icono nombre="tilde" /> Pagado</span>
+      @if (prepagoPagado() !== null) {
+        <span class="marca-estado marca-estado--activa flujo__pagado"
+          >Pagado {{ prepagoPagado() }}</span
+        >
       }
     </p>
   }
@@ -382,7 +380,7 @@
                   Cambiar de sede
                 </button>
               }
-              @if (puedeCambiarPractica() && puedeOperar()) {
+              @if (puedeCambiarPractica() && puedeOperar() && prepagoPagado() === null) {
                 <button type="button" class="boton boton--secundario" (click)="abrir('practica')">
                   <app-icono nombre="servicios" />
                   Cambiar la práctica
@@ -412,7 +410,7 @@
                 Ver paciente
               </button>
               <!-- Cobrar al paciente que llegó o ya se atendió, sin salir del panel: particular o coseguro. -->
-              @if (enElCentro() || enAtencion() || atendido()) {
+              @if ((enElCentro() || enAtencion() || atendido()) && prepagoPagado() === null) {
                 <button
                   *akinePermiso="PERMISO_COBRO_REGISTER"
                   type="button"

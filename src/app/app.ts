@@ -286,6 +286,7 @@ export class App {
   }
 
   protected readonly avisoDeServicio = this.servicio.aviso;
+  protected readonly flujoTurnos = inject(FlujoDeTurnosStore);
 
   protected readonly cambiandoDeSede = inject(CambioDeSede).cambiandoA;
 

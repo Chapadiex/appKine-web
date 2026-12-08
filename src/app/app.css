@@ -270,3 +270,19 @@
   margin: 0;
   padding: 0;
 }
+
+/* «Volver al turno» (08/12/2026): después de salir del detalle hacia otra pantalla. */
+.volver-al-turno {
+  position: fixed;
+  z-index: 40;
+  bottom: var(--esp-5);
+  left: 50%;
+  display: flex;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-flotante);
+  transform: translateX(-50%);
+}

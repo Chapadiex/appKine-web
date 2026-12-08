@@ -283,6 +283,9 @@
                               [cobroId]="detalle.id"
                               [anulado]="estaAnulado(detalle)"
                               [personaId]="numeroDePersona()"
+                              [comprobanteNumero]="detalle.comprobanteNumero"
+                              [total]="importe(detalle, detalle.total)"
+                              [cobradoEn]="instanteEnPalabras(detalle.cobradoEn)"
                             />
                           }
                         }

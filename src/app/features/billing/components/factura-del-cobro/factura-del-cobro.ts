@@ -60,6 +60,13 @@ export class FacturaDelCobro {
   readonly anulado = input(false);
   /** La persona del cobro, para mostrar el correo de su ficha al reenviar. */
   readonly personaId = input<number | null>(null);
+  /** Datos del cobro para el panel de confirmación (08/12/2026). */
+  readonly comprobanteNumero = input<number | undefined>(undefined);
+  readonly total = input('');
+  readonly cobradoEn = input('');
+
+  /** Qué se está por emitir: se confirma en un panel lateral antes de pedirlo a ARCA. */
+  protected readonly aConfirmar = signal<'facturar' | 'nota-de-credito' | null>(null);
 
   protected readonly comprobantes = signal<readonly ComprobanteFiscal[] | null>(null);
   protected readonly Estado = Estado;
@@ -134,18 +141,31 @@ export class FacturaDelCobro {
     return `${dia}/${mes}/${anio}`;
   }
 
-  protected facturar(): void {
-    this.escribir('facturar', () =>
-      this.facturas.facturarCobro({ consultorioId: this.consultorioId(), cobroId: this.cobroId() }),
-    );
+  protected pedirConfirmacion(operacion: 'facturar' | 'nota-de-credito'): void {
+    this.error.set(null);
+    this.aConfirmar.set(operacion);
+    this.buscarCorreoDeLaFicha();
   }
 
-  protected emitirNotaDeCredito(): void {
-    this.escribir('nota-de-credito', () =>
-      this.facturas.emitirNotaDeCreditoDeCobro({
-        consultorioId: this.consultorioId(),
-        cobroId: this.cobroId(),
-      }),
+  protected cerrarConfirmacion(): void {
+    if (this.ocupado() === null) {
+      this.aConfirmar.set(null);
+    }
+  }
+
+  protected confirmar(): void {
+    const operacion = this.aConfirmar();
+    if (operacion === null) {
+      return;
+    }
+    const pedido = { consultorioId: this.consultorioId(), cobroId: this.cobroId() };
+    this.escribir(
+      operacion,
+      () =>
+        operacion === 'facturar'
+          ? this.facturas.facturarCobro(pedido)
+          : this.facturas.emitirNotaDeCreditoDeCobro(pedido),
+      () => this.aConfirmar.set(null),
     );
   }
 
@@ -185,6 +205,10 @@ export class FacturaDelCobro {
     this.envioIntentado.set(false);
     this.errorEnvio.set(null);
     this.enviadoA.set(null);
+    this.buscarCorreoDeLaFicha();
+  }
+
+  private buscarCorreoDeLaFicha(): void {
     const personaId = this.personaId();
     if (personaId === null) {
       this.correoDeLaFicha.set(null);
@@ -249,7 +273,11 @@ export class FacturaDelCobro {
     });
   }
 
-  private escribir(operacion: Operacion, llamada: () => Observable<ComprobanteFiscal[]>): void {
+  private escribir(
+    operacion: Operacion,
+    llamada: () => Observable<ComprobanteFiscal[]>,
+    alTerminar?: () => void,
+  ): void {
     if (this.ocupado() !== null) {
       return;
     }
@@ -260,9 +288,11 @@ export class FacturaDelCobro {
       next: (lista) => {
         this.ocupado.set(null);
         this.comprobantes.set(lista);
+        alTerminar?.();
       },
       error: (falla: unknown) => {
         this.ocupado.set(null);
+        alTerminar?.();
         if (falla instanceof AkineHttpError && falla.problemType === 'arca-no-configurada') {
           this.sinArca.set(true);
           return;
