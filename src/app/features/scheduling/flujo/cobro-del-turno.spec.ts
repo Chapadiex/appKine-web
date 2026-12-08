@@ -131,6 +131,23 @@ describe('CobroDelTurno', () => {
     expect(cambios).toEqual([null]);
   });
 
+  it('una recepción observada se revalida una vez al abrir; si sigue observada, cobra como particular', () => {
+    const fixture = montar(
+      turno({
+        coberturaId: 46,
+        recepcion: { id: 1, turnoId: 7, estado: 'OBSERVADA', version: 3 },
+        prepago: { estado: 'NO_EXIGIDO', concepto: 'PARTICULAR', importeSugerido: 24000 },
+      }),
+    );
+    const pedido = httpMock.expectOne(`${SEDE}/turnos/7/recepcion/validacion`);
+    expect(pedido.request.body).toMatchObject({ expectedVersion: 3, coberturaId: 46 });
+    pedido.flush({ id: 1, estado: 'OBSERVADA' });
+    fixture.detectChanges();
+
+    expect(boton(fixture, 'Cobrar $ 24.000')).toBeDefined();
+    httpMock.expectNone(`${SEDE}/turnos/7/recepcion/validacion`);
+  });
+
   it('turno reservado sin cobertura y paciente con obra social: valida con la del paciente', () => {
     const fixture = TestBed.createComponent(CobroDelTurno);
     fixture.componentRef.setInput(

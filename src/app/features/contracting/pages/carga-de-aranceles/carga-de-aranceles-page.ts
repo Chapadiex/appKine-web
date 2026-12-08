@@ -62,6 +62,13 @@ export interface PracticaConArancel {
   readonly version: number | undefined;
   readonly paga: number | null;
   readonly regla: ReglaCoberturaResponse | null;
+  /** Con un plan elegido, la regla de "Todos los planes" que la práctica hereda si no tiene propia. */
+  readonly general?: ReglaCoberturaResponse | null;
+}
+
+/** La regla que hoy vale para la práctica: la propia del plan o, si no tiene, la de todos los planes. */
+function vigente(p: PracticaConArancel): ReglaCoberturaResponse | null {
+  return p.regla ?? p.general ?? null;
 }
 
 type Filtro = 'todas' | 'sin' | 'con';
@@ -205,21 +212,26 @@ export class CargaDeArancelesPage {
 
   /** El arancel que esta pantalla edita: el precio particular, o lo que paga la obra social. */
   protected actual(p: PracticaConArancel): number | null {
-    return this.financiador() === null ? p.arancel : (p.regla?.valor ?? null);
+    return this.financiador() === null ? p.arancel : (vigente(p)?.valor ?? null);
   }
 
   /** El $ o % del renglón: lo elegido, o el de su regla. */
   protected tipoDe(p: PracticaConArancel): TipoDeArancel {
-    return this.tipos().get(p.id) ?? tipoDeRegla(p.regla);
+    return this.tipos().get(p.id) ?? tipoDeRegla(vigente(p));
   }
 
   /** "$ 5.000,00", "60 %" o "Sin arancel". */
   protected textoActual(p: PracticaConArancel): string {
     const valor = this.actual(p);
-    if (valor !== null && this.financiador() && p.regla?.tipo === 'PORCENTAJE') {
+    if (valor !== null && this.financiador() && vigente(p)?.tipo === 'PORCENTAJE') {
       return `${formatearImporte(valor).replace(/,00$/, '')} %`;
     }
     return this.pesos(valor);
+  }
+
+  /** La práctica no tiene regla propia en el plan elegido y usa la de todos los planes. */
+  protected heredada(p: PracticaConArancel): boolean {
+    return p.regla === null && (p.general ?? null) !== null;
   }
 
   /** Con obra social, una práctica sin precio particular no admite arancel. */
@@ -379,9 +391,14 @@ export class CargaDeArancelesPage {
       next: ({ catalogo, conArancel, cubiertas, reglas }) => {
         const propias =
           c.tipo === 'obra-social' ? reglasPropias(reglas, c.planId) : new Map<number, never>();
+        // Con un plan elegido, lo cargado en "Todos los planes" también vale para él.
+        const generales =
+          c.tipo === 'obra-social' && c.planId !== null
+            ? reglasPropias(reglas, null)
+            : new Map<number, never>();
         this.estado.set({
           tipo: 'listo',
-          pagina: unir(catalogo, conArancel, cubiertas, propias),
+          pagina: unir(catalogo, conArancel, cubiertas, propias, generales),
         });
       },
       error: (error: unknown) =>
@@ -523,7 +540,7 @@ export class CargaDeArancelesPage {
   /** Lo escrito; sin escribir (sólo cambió el tipo), el valor de su regla. */
   private valorAGuardar(p: PracticaConArancel): number | null {
     const escrito = this.escrito(p).trim();
-    return escrito === '' ? (p.regla?.valor ?? null) : numeroDeclarado(escrito);
+    return escrito === '' ? (vigente(p)?.valor ?? null) : numeroDeclarado(escrito);
   }
 
   /** Particular: el precio de la práctica. Obra social: la regla de la práctica, nueva o la suya. */
@@ -589,6 +606,7 @@ export function unir(
   conArancel: readonly CoberturaPracticaResponse[],
   cubiertas: readonly CoberturaPracticaResponse[] = [],
   propias: ReadonlyMap<number, ReglaCoberturaResponse> = new Map(),
+  generales: ReadonlyMap<number, ReglaCoberturaResponse> = new Map(),
 ): PracticaConArancel[] {
   const porId = new Map(
     conArancel.filter((p) => p.practicaId !== undefined).map((p) => [p.practicaId as number, p]),
@@ -608,6 +626,7 @@ export function unir(
       version: precio?.arancelVersion,
       paga: pagas.get(id) ?? null,
       regla: propias.get(id) ?? null,
+      general: generales.get(id) ?? null,
     };
   };
   const filas = new Map<number, PracticaConArancel>();

@@ -3,13 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
+import type { ReglaCoberturaResponse } from '../../../../api/generated/model/regla-cobertura-response';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
-import { CargaDeArancelesPage } from './carga-de-aranceles-page';
+import { CargaDeArancelesPage, reglasPropias, unir } from './carga-de-aranceles-page';
 
 const CON_ARANCEL = {
   practicaId: 1,
@@ -294,3 +295,22 @@ function escribir(html: HTMLElement, selector: string, valor: string): void {
   campo.value = valor;
   campo.dispatchEvent(new Event('input'));
 }
+
+describe('unir con un plan elegido', () => {
+  it('la práctica sin regla propia hereda la de todos los planes; la propia gana', () => {
+    const reglas = [
+      { id: 1, planId: null, practicaId: 21, tipo: 'PORCENTAJE', valor: 50, vigente: true },
+      { id: 2, planId: null, practicaId: 22, tipo: 'PORCENTAJE', valor: 50, vigente: true },
+      { id: 3, planId: 5, practicaId: 22, tipo: 'PORCENTAJE', valor: 80, vigente: true },
+    ] as unknown as ReglaCoberturaResponse[];
+    const catalogo = [
+      { id: 21, codigo: 'A', nombre: 'A' },
+      { id: 22, codigo: 'B', nombre: 'B' },
+    ];
+    const filas = unir(catalogo, [], [], reglasPropias(reglas, 5), reglasPropias(reglas, null));
+
+    expect(filas[0].regla).toBeNull();
+    expect(filas[0].general?.valor).toBe(50);
+    expect(filas[1].regla?.valor).toBe(80);
+  });
+});
