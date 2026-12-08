@@ -81,7 +81,7 @@ const PANTALLAS: readonly Pantalla[] = [
     nombre: 'busqueda de disponibilidad',
     ruta: '/agenda/disponibilidad',
     listo: async (page) => {
-      await page.getByLabel('Prestación', { exact: true }).selectOption({ index: 1 });
+      await page.getByLabel('Práctica', { exact: true }).selectOption({ index: 1 });
       await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
     },
   },

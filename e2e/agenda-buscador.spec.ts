@@ -118,7 +118,7 @@ test.describe('Buscador de agenda contra el backend real', () => {
     const oferta = await crearOferta(api, centro);
     const desde = fechaLocal(centro.timezone);
     await navegar(page, '/agenda/disponibilidad');
-    await page.getByLabel('Prestación', { exact: true }).selectOption({ label: oferta.nombre });
+    await page.getByLabel('Práctica', { exact: true }).selectOption({ label: oferta.nombre });
     await expect(page.getByRole('heading', { name: oferta.nombre, level: 2 })).toBeVisible();
 
     const rechazo = respuestaDe(page, 'GET', /\/ofertas\/\d+\/agenda$/);

@@ -12,8 +12,8 @@ import {
 import {
   ApiAkine,
   abrirLosFeriadosCercanos,
+  crearOferta,
   fechaLocal,
-  servicioAgendable,
   sumarDias,
 } from './support/sembrado';
 
@@ -179,13 +179,10 @@ test.describe('Flujo unico de turnos', () => {
     // Ausente solo se marca sobre un turno que ya empezo, y nada se maquilla en la base: una prestacion
     // de un minuto tiene horarios cada minuto, y se espera a que pase el proximo. Va primero porque
     // despues los turnos de la profesional ocupan lo que viene de hoy.
-    const oferta = await admin.exigir<{ id: number }>('POST', ruta('/ofertas'), {
-      servicioId: await servicioAgendable(admin),
-      nombreComercial: `Un minuto ${Date.now()}`,
-      capacidad: 1,
+    // Una práctica de la sede (V83): cualquier profesional de la sede la atiende, sin box.
+    const oferta = await crearOferta(admin, sembrada, {
+      nombre: `Un minuto ${Date.now()}`,
       duracionMinutos: 1,
-      requiereProfesional: true,
-      requiereEspacio: false,
     });
     const inicio = new Date(Math.ceil((Date.now() + 60_000) / 60_000) * 60_000);
     const turno = await admin.exigir<Turno>('POST', ruta(`/turnos/ofertas/${oferta.id}`), {
@@ -262,7 +259,7 @@ test.describe('Flujo unico de turnos', () => {
     // Lo que ya se sabe no se vuelve a preguntar.
     await expect(dialogo.getByRole('combobox', { name: 'Paciente', exact: true })).toBeHidden();
     await expect(dialogo.getByText(sembrada.nombreCompleto).first()).toBeVisible();
-    await expect(dialogo.getByLabel('Prestación', { exact: true })).toBeHidden();
+    await expect(dialogo.getByLabel('Práctica', { exact: true })).toBeHidden();
 
     await dialogo.getByRole('button', { name: 'Primer disponible' }).click();
     await dialogo.getByRole('button', { name: 'Confirmar turno' }).click();
@@ -646,59 +643,6 @@ test.describe('Flujo unico de turnos', () => {
     expect(despues.content.map((e) => e.estado)).toEqual(['ASIGNADA']);
   });
 
-  test('Box: la celda de un box lo deja elegido y el turno se ve en su columna', async ({
-    page,
-  }) => {
-    const nombreBox = `Box E2E ${Date.now()}`;
-    const espacio = await admin.exigir<{ id: number }>(
-      'POST',
-      `/api/v1/organizations/${sembrada.organizationId}/consultorios/${sembrada.consultorioId}/espacios`,
-      { name: nombreBox, tipo: 'BOX', capacidad: 1 },
-    );
-    const nombreOferta = `Magneto ${Date.now()}`;
-    const oferta = await admin.exigir<{ id: number; version: number }>('POST', ruta('/ofertas'), {
-      servicioId: await servicioAgendable(admin),
-      nombreComercial: nombreOferta,
-      capacidad: 1,
-      duracionMinutos: 30,
-      requiereProfesional: true,
-      requiereEspacio: true,
-    });
-    const conProfesional = await admin.exigir<{ ofertaVersion: number }>(
-      'PUT',
-      ruta(`/ofertas/${oferta.id}/habilitaciones/profesionales`),
-      { expectedVersion: oferta.version, ids: [sembrada.membershipId] },
-    );
-    await admin.exigir('PUT', ruta(`/ofertas/${oferta.id}/habilitaciones/espacios`), {
-      expectedVersion: conProfesional.ofertaVersion,
-      ids: [espacio.id],
-    });
-
-    await entrarComoAdministradora(page, sembrada);
-    await navegar(page, `/agenda?fecha=${dia}&por=box`);
-    await page
-      .getByRole('button', { name: new RegExp(`Nuevo turno ${dia} a las 09:00, ${nombreBox}`) })
-      .click();
-    const dialogo = panel(page, 'Nuevo turno');
-    await elegirPaciente(dialogo);
-    await dialogo
-      .getByLabel('Prestación', { exact: true })
-      .selectOption({ label: `${nombreOferta} · 30 min` });
-    await expect(dialogo.getByRole('button', { name: 'Confirmar turno' })).toBeEnabled();
-    await dialogo.getByRole('button', { name: 'Confirmar turno' }).click();
-    await expect(avisos(page).getByText('Turno creado correctamente.')).toBeVisible();
-
-    await expect(page).toHaveURL(/por=box/);
-    await expect(
-      page.getByRole('button', { name: new RegExp(`^09:00 a .*${apellido()}`) }),
-    ).toBeVisible();
-    const delBox = await admin.exigir<{
-      turnos: { turno: { espacioId?: number; inicio: string } }[];
-    }>(
-      'GET',
-      ruta(`/agenda/operativa?desde=${dia}&hasta=${sumarDias(dia, 1)}&espacioId=${espacio.id}`),
-    );
-    expect(delBox.turnos.map((t) => t.turno.inicio)).toEqual([instante(dia, '09:00')]);
-    expect(delBox.turnos[0].turno.espacioId).toBe(espacio.id);
-  });
+  // El test "Box: la celda de un box lo deja elegido" salió con V83: el turno individual es de
+  // una práctica de la sede y no ocupa box, así que no hay turno que caiga en la columna de un box.
 });

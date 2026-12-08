@@ -814,7 +814,8 @@ export function leerCentro(): Centro {
  */
 export async function crearOferta(
   api: ApiAkine,
-  centro: Centro,
+  // La práctica de la sede sólo necesita la sede; la actividad grupal, además el servicio.
+  centro: Pick<Centro, 'consultorioId'> & Partial<Centro>,
   opciones: {
     nombre?: string;
     duracionMinutos?: number;
