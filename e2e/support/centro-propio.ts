@@ -47,7 +47,7 @@ export function dato(contenedor: Page | Locator, termino: string): Locator {
 /** Fila de la tabla de movimientos de la caja abierta por su concepto. */
 export function movimientoDeCaja(page: Page, concepto: string | RegExp): Locator {
   return page
-    .getByRole('region', { name: 'Movimientos de esta jornada' })
+    .getByRole('region', { name: 'Listado de movimientos' })
     .getByRole('row')
     .filter({ hasText: concepto });
 }

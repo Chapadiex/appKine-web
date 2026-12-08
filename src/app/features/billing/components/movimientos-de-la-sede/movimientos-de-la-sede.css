@@ -133,3 +133,75 @@ fieldset.clases-de-registro {
   background: var(--color-seleccion);
   border-color: var(--color-acento);
 }
+
+/* Caja y Movimientos en una pantalla (08/12/2026): la fila entera abre el detalle. */
+.fila--con-detalle {
+  cursor: pointer;
+}
+
+.fila--con-detalle:hover > td {
+  background: var(--color-seleccion);
+}
+
+/* El concepto es un botón para llegar al detalle con teclado; se lee como texto de la celda. */
+.ver-movimiento {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-texto-fuerte);
+  font: inherit;
+  font-weight: var(--peso-semi);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ver-movimiento:hover {
+  text-decoration: underline;
+}
+
+.resumen-del-periodo {
+  margin: var(--esp-3) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.detalle-importe {
+  margin: 0 0 var(--esp-5);
+  font-size: var(--tipo-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle-movimiento {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-5);
+}
+
+.detalle-movimiento > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 40%) 1fr;
+  gap: var(--esp-3);
+  padding-bottom: var(--esp-3);
+  border-bottom: var(--borde-fino) solid var(--color-borde);
+}
+
+.detalle-movimiento dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.detalle-movimiento dd {
+  margin: 0;
+  color: var(--color-texto);
+}
+
+.detalle-reversion {
+  margin-top: var(--esp-5);
+  padding-top: var(--esp-5);
+  border-top: var(--borde-fino) solid var(--color-borde);
+}
+
+.detalle-reversion h3 {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--tipo-md);
+}

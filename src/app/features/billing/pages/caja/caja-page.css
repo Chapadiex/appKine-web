@@ -144,19 +144,6 @@
   color: var(--color-enlace);
 }
 
-/* --- Movimientos -------------------------------------------------------------------------- */
-
-.caja-movimientos {
-  margin-bottom: 0;
-  padding: var(--esp-4) var(--esp-5);
-}
-
-/* El motivo de una reversion en la misma linea: una fila densa no se parte en dos. */
-.celda-nota {
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-2xs);
-}
-
 /* --- Formularios de los paneles ----------------------------------------------------------- */
 
 .panel-ayuda {
@@ -242,20 +229,6 @@
 
   .banda-de-caja .cifras {
     grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  }
-
-  .caja-movimientos {
-    display: flex;
-    flex: 0 1 auto;
-    flex-direction: column;
-    min-height: 0;
-    padding: 0 var(--esp-5) var(--esp-2);
-  }
-
-  .caja-movimientos .tabla-scroll {
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: none;
   }
 
   .tabla--densa th,

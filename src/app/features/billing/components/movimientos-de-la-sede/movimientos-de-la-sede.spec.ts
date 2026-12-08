@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { MovimientosPage } from './movimientos-page';
+import { MovimientosDeLaSede } from './movimientos-de-la-sede';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -53,15 +53,15 @@ const RESUMEN = {
 };
 
 /**
- * Spec de Movimientos: la lista única del período con quién pagó o cobró, y el registro de un
- * ingreso suelto, que es lo único que esta pantalla escribe por sí misma.
+ * Spec de la tabla de movimientos de la caja: la lista única del período con quién pagó o cobró,
+ * el detalle de cada movimiento con su reversión, y el registro de un ingreso suelto.
  */
-describe('MovimientosPage', () => {
+describe('MovimientosDeLaSede', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MovimientosPage],
+      imports: [MovimientosDeLaSede],
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
@@ -82,7 +82,7 @@ describe('MovimientosPage', () => {
     httpMock.verify();
   });
 
-  it('lista todo lo que movió plata con quién y enlaza a su cuenta', async () => {
+  it('lista todo lo que movió plata con quién, y el detalle enlaza a su cuenta', async () => {
     const fixture = await montar([DE_COBRO, GASTO]);
     const raiz = fixture.nativeElement as HTMLElement;
 
@@ -90,19 +90,52 @@ describe('MovimientosPage', () => {
     expect(filas).toHaveLength(2);
     expect(filas[0].textContent).toContain('Cobro a paciente');
     expect(filas[0].textContent).toContain('+ $');
-    expect(raiz.querySelector('a[href="/pacientes/40/cuenta-corriente"]')?.textContent).toContain(
-      'Pérez, Ana',
-    );
+    expect(filas[0].textContent).toContain('Pérez, Ana');
     expect(filas[1].textContent).toContain('Insumos de limpieza');
     expect(filas[1].textContent).toContain('− $');
-    expect((raiz.textContent ?? '').replace(/\s+/g, '')).toContain('Neto$1.700,00');
+    expect((raiz.textContent ?? '').replace(/\s+/g, '')).toContain('neto$1.700,00');
+
+    (filas[0] as HTMLElement).click();
+    fixture.detectChanges();
+    const panel = raiz.querySelector('app-panel-lateral')!;
+    expect(panel.textContent).toContain('Pérez, Ana');
+    expect(panel.querySelector('a[href="/pacientes/40/cuenta-corriente"]')).not.toBeNull();
+    expect(panel.textContent).toContain('se anula desde Pagos y saldos');
+  });
+
+  it('un gasto manual se revierte desde su detalle con motivo, sólo con caja abierta', async () => {
+    const fixture = await montar([GASTO]);
+    const raiz = fixture.nativeElement as HTMLElement;
+    let cambios = 0;
+    fixture.componentInstance.cambio.subscribe(() => cambios++);
+
+    boton(raiz, 'Insumos de limpieza').click();
+    fixture.detectChanges();
+    expect(raiz.textContent).not.toContain('Revertir el movimiento');
+
+    fixture.componentRef.setInput('hayCajaAbierta', true);
+    fixture.detectChanges();
+    boton(raiz, 'Revertir el movimiento').click();
+    fixture.detectChanges();
+    tipear(fixture, '#motivo-reversion', 'Mal cargado');
+    raiz.querySelector('#motivo-reversion')!.closest('form')!.dispatchEvent(new Event('submit'));
+    const pedido = httpMock.expectOne(
+      (p) => p.method === 'POST' && p.url === `${BASE}/caja/movimientos/2/reversion`,
+    );
+    expect(pedido.request.body).toEqual({ motivo: 'Mal cargado' });
+    pedido.flush({ id: 3 });
+
+    responder([]);
+    await estabilizar(fixture);
+    expect(raiz.querySelector('app-panel-lateral')).toBeNull();
+    expect(cambios).toBe(1);
   });
 
   it('registra otro ingreso con clave de idempotencia y relee la lista', async () => {
     const fixture = await montar([]);
     const raiz = fixture.nativeElement as HTMLElement;
 
-    boton(raiz, 'Registrar').click();
+    fixture.componentInstance.abrirPanel();
     fixture.detectChanges();
     const opcion = raiz.querySelector<HTMLInputElement>('input[value="OTRO_INGRESO"]')!;
     opcion.checked = true;
@@ -178,7 +211,7 @@ describe('MovimientosPage', () => {
     const fixture = await montar([], ['cobro:register']);
     const raiz = fixture.nativeElement as HTMLElement;
 
-    boton(raiz, 'Registrar').click();
+    fixture.componentInstance.abrirPanel();
     fixture.detectChanges();
     elegirClase(fixture, 'OBRA_SOCIAL');
     httpMock.expectOne('/api/v1/financiadores').flush([{ id: 5, nombre: 'Obra Social Demo' }]);
@@ -205,7 +238,7 @@ describe('MovimientosPage', () => {
     const fixture = await montar([], ['cobro:register', 'paciente:read']);
     const raiz = fixture.nativeElement as HTMLElement;
 
-    boton(raiz, 'Registrar').click();
+    fixture.componentInstance.abrirPanel();
     fixture.detectChanges();
     elegirClase(fixture, 'PACIENTE');
     tipear(fixture, '#registrar-paciente', 'Perez');
@@ -225,7 +258,7 @@ describe('MovimientosPage', () => {
     const fixture = await montar([]);
     const raiz = fixture.nativeElement as HTMLElement;
 
-    boton(raiz, 'Registrar').click();
+    fixture.componentInstance.abrirPanel();
     fixture.detectChanges();
     boton(raiz, 'Egreso').click();
     fixture.detectChanges();
@@ -255,12 +288,12 @@ describe('MovimientosPage', () => {
   async function montar(
     filas: object[],
     otorgados: string[] = [],
-  ): Promise<ComponentFixture<MovimientosPage>> {
+  ): Promise<ComponentFixture<MovimientosDeLaSede>> {
     if (otorgados.length > 0) {
       TestBed.inject(PermissionsStore).cargar().subscribe();
       httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: otorgados });
     }
-    const fixture = TestBed.createComponent(MovimientosPage);
+    const fixture = TestBed.createComponent(MovimientosDeLaSede);
     fixture.detectChanges();
     responder(filas);
     await estabilizar(fixture);
@@ -279,7 +312,7 @@ describe('MovimientosPage', () => {
       .flush(RESUMEN);
   }
 
-  async function estabilizar(fixture: ComponentFixture<MovimientosPage>): Promise<void> {
+  async function estabilizar(fixture: ComponentFixture<MovimientosDeLaSede>): Promise<void> {
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -294,7 +327,7 @@ describe('MovimientosPage', () => {
     return encontrado;
   }
 
-  function elegirClase(fixture: ComponentFixture<MovimientosPage>, clase: string): void {
+  function elegirClase(fixture: ComponentFixture<MovimientosDeLaSede>, clase: string): void {
     const opcion = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       `input[value="${clase}"]`,
     )!;
@@ -304,7 +337,7 @@ describe('MovimientosPage', () => {
   }
 
   function elegirOpcion(
-    fixture: ComponentFixture<MovimientosPage>,
+    fixture: ComponentFixture<MovimientosDeLaSede>,
     selector: string,
     valor: string,
   ): void {
@@ -317,7 +350,7 @@ describe('MovimientosPage', () => {
   }
 
   function cambiarFecha(
-    fixture: ComponentFixture<MovimientosPage>,
+    fixture: ComponentFixture<MovimientosDeLaSede>,
     selector: string,
     valor: string,
   ): void {
@@ -328,7 +361,7 @@ describe('MovimientosPage', () => {
   }
 
   function tipear(
-    fixture: ComponentFixture<MovimientosPage>,
+    fixture: ComponentFixture<MovimientosDeLaSede>,
     selector: string,
     valor: string,
   ): void {

@@ -704,6 +704,11 @@ export async function instalarApiDelRecorrido(
     if (camino === `${base}/caja/jornadas` && metodo === 'GET') return json([JORNADA]);
     if (camino === `${base}/caja/jornadas/${JORNADA.id}` && metodo === 'GET') return json(JORNADA);
     if (camino === `${base}/caja/movimientos` && metodo === 'GET') return json(MOVIMIENTOS);
+    // La tabla unica de la caja (08/12/2026): movimientos del periodo con su contraparte.
+    if (camino === `${base}/movimientos` && metodo === 'GET')
+      return json(MOVIMIENTOS.map((movimiento) => ({ movimiento })));
+    if (camino === `${base}/movimientos/resumen` && metodo === 'GET')
+      return json({ desde: FECHA, hasta: FECHA, ingresos: 500.5, egresos: 0, neto: 500.5 });
     if (camino === `${base}/cobros` && metodo === 'GET') return json([COBRO]);
     if (camino === `${base}/cobros/${COBRO.id}` && metodo === 'GET') return json(COBRO);
     if (camino === `/api/v1/personas/${PERSONA_ID}` && metodo === 'GET') return json(PERSONA);

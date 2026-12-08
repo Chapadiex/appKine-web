@@ -227,7 +227,6 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     icono: 'economia',
     secciones: [
       { etiqueta: 'Caja diaria', ruta: '/caja', permisos: [PERMISO_CAJA_OPERATE] },
-      { etiqueta: 'Movimientos', ruta: '/movimientos', permisos: [PERMISO_CAJA_OPERATE] },
       { etiqueta: 'Egresos por pagar', ruta: '/egresos', permisos: [PERMISO_CAJA_OPERATE] },
       { etiqueta: 'Honorarios', ruta: '/egresos/honorarios', permisos: [PERMISO_CAJA_OPERATE] },
       {

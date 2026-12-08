@@ -45,7 +45,7 @@ function dato(page: Page, termino: string): Locator {
 /** Fila de la tabla de movimientos por su concepto (unico por test). */
 function movimiento(page: Page, concepto: string | RegExp): Locator {
   return page
-    .getByRole('region', { name: 'Movimientos de esta jornada' })
+    .getByRole('region', { name: 'Listado de movimientos' })
     .getByRole('row')
     .filter({ hasText: concepto });
 }
@@ -74,11 +74,9 @@ test.describe('Caja diaria contra el backend real', () => {
     await expect(page.getByRole('heading', { name: 'Caja abierta' })).toBeVisible();
     await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.000,00');
 
-    // Ingreso manual en efectivo: se registra en Movimientos y suma al teorico de la caja.
+    // Ingreso manual en efectivo: se registra desde la misma caja y suma al teorico.
     const panel = page.getByRole('dialog');
     await cerrarAvisos(page);
-    await page.getByRole('link', { name: 'Registrar en Movimientos' }).click();
-    await expect(page.getByRole('heading', { name: 'Movimientos', level: 1 })).toBeVisible();
     await page
       .locator('app-cabecera-de-pagina')
       .getByRole('button', { name: 'Registrar', exact: true })
@@ -113,13 +111,19 @@ test.describe('Caja diaria contra el backend real', () => {
     await page.goto('/caja');
     await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.250,00');
 
-    // Revertir no borra: asienta el opuesto y deja el original marcado.
-    await movimiento(page, concepto).getByRole('button', { name: 'Revertir' }).click();
-    await page.getByLabel('Motivo de la reversión').fill('Se cargo dos veces');
-    await page.getByRole('button', { name: 'Confirmar la reversión' }).click();
+    // Revertir no borra: asienta el opuesto. Se hace desde el detalle del movimiento.
+    await movimiento(page, concepto).first().click();
+    await panel.getByRole('button', { name: 'Revertir el movimiento' }).click();
+    await panel.getByLabel('Motivo de la reversión').fill('Se cargo dos veces');
+    await panel.getByRole('button', { name: 'Confirmar la reversión' }).click();
     await expect(avisos.getByText('Movimiento revertido', { exact: true })).toBeVisible();
-    await expect(movimiento(page, concepto).first()).toContainText('Revertido');
     await expect(movimiento(page, 'Reversión de ingreso')).toHaveCount(1);
+    await movimiento(page, concepto).filter({ hasText: '+ $' }).click();
+    await expect(panel.getByText('Revertido', { exact: true })).toBeVisible();
+    await panel
+      .getByRole('button', { name: /Cerrar/ })
+      .first()
+      .click();
     await expect(dato(page, 'Debería haber en el cajón')).toContainText('1.000,00');
 
     // Mientras se cuenta, otra computadora mete efectivo: el cierre se rechaza, no se registra
@@ -259,7 +263,7 @@ test.describe('Cobro en efectivo de una sesion cerrada contra el backend real', 
     await expect(filaCobro).toContainText('Ingreso');
     await expect(filaCobro).toContainText('Efectivo');
     await expect(filaCobro).toContainText('+ $');
-    await expect(filaCobro.getByRole('button', { name: 'Revertir' })).toHaveCount(0);
+    await expect(filaCobro.getByRole('button', { name: 'Revertir el movimiento' })).toHaveCount(0);
 
     await dejarLaCajaCerrada(api, centro);
   });
@@ -335,7 +339,7 @@ test.describe('Egreso pagado en efectivo contra el backend real', () => {
     await expect(salida).toContainText('Egreso');
     await expect(salida).toContainText('Efectivo');
     await expect(salida).toContainText('− $');
-    await expect(salida.getByRole('button', { name: 'Revertir' })).toHaveCount(0);
+    await expect(salida.getByRole('button', { name: 'Revertir el movimiento' })).toHaveCount(0);
 
     // Anular el pago devuelve la plata al cajon y el saldo al egreso.
     await navegar(page, `/egresos/${egresoId}`);
