@@ -145,13 +145,26 @@ export class GlobosDeAyuda {
       contenedor.appendChild(globo);
     }
     globo.textContent = texto;
-    globo.classList.remove('globo-de-ayuda--abajo');
+    globo.classList.remove('globo-de-ayuda--abajo', 'globo-de-ayuda--derecha');
     globo.style.left = '0px';
     globo.style.top = '0px';
     globo.classList.add('globo-de-ayuda--visible');
 
     const caja = elemento.getBoundingClientRect();
     const propio = globo.getBoundingClientRect();
+    // `data-globo-lado="derecha"`: al costado y centrado en alto (barra lateral contraída).
+    if (
+      contenedor === this.documento.body &&
+      elemento.getAttribute('data-globo-lado') === 'derecha'
+    ) {
+      const medio = caja.top + caja.height / 2;
+      const arriba = Math.max(SEPARACION_PX, medio - propio.height / 2);
+      globo.classList.add('globo-de-ayuda--derecha');
+      globo.style.left = `${Math.round(caja.right + SEPARACION_PX + window.scrollX)}px`;
+      globo.style.top = `${Math.round(arriba + window.scrollY)}px`;
+      globo.style.setProperty('--globo-flecha', `${Math.round(medio - arriba)}px`);
+      return;
+    }
     // Límites: la ventana, o el dialog si el globo vive adentro (fuera de él se recorta).
     const enDialogo = contenedor !== this.documento.body;
     const marco = enDialogo

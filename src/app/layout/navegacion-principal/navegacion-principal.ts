@@ -1,11 +1,14 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
   linkedSignal,
   output,
+  signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -266,6 +269,39 @@ export class NavegacionPrincipal {
   protected verGuiaRapida(): void {
     this.cerrar.emit();
     this.primerosPasos.mostrarGuias();
+  }
+
+  /** Escritorio (≥ 64rem): sólo ahí la barra se contrae; en tablet es un panel que se abre entero. */
+  private readonly escritorio = this.medirEscritorio();
+
+  /** La barra contraída a sólo íconos: la preferencia del navegador, aplicada en escritorio. */
+  protected readonly colapsada = computed(
+    () => this.escritorio() && this.preferencias.barraColapsada(),
+  );
+
+  protected alternarColapso(): void {
+    this.preferencias.colapsarBarra(!this.preferencias.barraColapsada());
+  }
+
+  /** Contraída, un grupo no se despliega debajo de su ícono: la barra se expande con él abierto. */
+  protected alTocarGrupo(grupo: GrupoDeSecciones, evento: Event): void {
+    if (!this.colapsada()) {
+      return;
+    }
+    evento.preventDefault();
+    this.grupoAbierto.set(grupo.etiqueta);
+    this.preferencias.colapsarBarra(false);
+  }
+
+  private medirEscritorio() {
+    const consulta = inject(DOCUMENT).defaultView?.matchMedia?.('(min-width: 64rem)');
+    const escritorio = signal(consulta?.matches ?? true);
+    if (consulta) {
+      const alCambiar = (e: MediaQueryListEvent) => escritorio.set(e.matches);
+      consulta.addEventListener('change', alCambiar);
+      inject(DestroyRef).onDestroy(() => consulta.removeEventListener('change', alCambiar));
+    }
+    return escritorio.asReadonly();
   }
 
   protected readonly asistenteDisponible = computed(

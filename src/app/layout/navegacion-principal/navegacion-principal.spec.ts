@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -152,6 +153,27 @@ describe('NavegacionPrincipal', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('nav')).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent?.trim()).toBe('');
+  });
+
+  it('contraída deja los íconos con su globo y tocar un grupo la vuelve a expandir', () => {
+    conContexto();
+    const fixture = montar();
+    responderPermisos([]);
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+
+    (html.querySelector('.nav__colapsar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(html.querySelector('nav')?.classList).toContain('barra-lateral--colapsada');
+    const resumen = html.querySelector('summary') as HTMLElement;
+    expect(resumen.getAttribute('data-globo')).toBeTruthy();
+    expect(resumen.getAttribute('data-globo-lado')).toBe('derecha');
+
+    resumen.click();
+    fixture.detectChanges();
+    expect(html.querySelector('nav')?.classList).not.toContain('barra-lateral--colapsada');
+    expect(resumen.hasAttribute('data-globo')).toBe(false);
+    TestBed.inject(DOCUMENT).defaultView?.localStorage.removeItem('akine.preferencias.barra');
   });
 
   it('esconde la sección cuyo permiso falta y la muestra cuando llega', async () => {

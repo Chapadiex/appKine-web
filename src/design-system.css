@@ -278,6 +278,7 @@
 
   /* --- Shell (UX-01) ---------------------------------------------------------------- */
   --ancho-barra-lateral: 15.5rem;
+  --ancho-barra-lateral-colapsada: 4.5rem;
   --alto-barra-superior: 3rem;
 
   /* --- Medidas de control y de composicion ------------------------------------------- */
@@ -1933,6 +1934,23 @@ input[type='checkbox']:disabled {
   border: 6px solid transparent;
   border-top-color: var(--color-texto-fuerte);
   transform: translateX(-50%);
+}
+
+/* Globo a la derecha del elemento (barra lateral contraída): la flecha apunta a la izquierda. */
+.globo-de-ayuda--derecha::after {
+  top: var(--globo-flecha, 50%);
+  right: 100%;
+  left: auto;
+  border-top-color: transparent;
+  border-right-color: var(--color-texto-fuerte);
+  transform: translateY(-50%);
+}
+
+/* Barra lateral contraída (08/12/2026): sólo en escritorio; en tablet la barra es un panel. */
+@media (min-width: 64rem) {
+  :root[data-barra='colapsada'] {
+    --ancho-barra-lateral: var(--ancho-barra-lateral-colapsada);
+  }
 }
 
 .globo-de-ayuda--abajo::after {
