@@ -1,0 +1,47 @@
+<p class="ayuda">
+  Cada turno es de una práctica y esa práctica es la que se cobra. El horario no cambia; el importe
+  a cobrar se recalcula con el arancel de la práctica nueva y la cobertura del paciente.
+</p>
+
+@if (actual(); as nombre) {
+  <p class="flujo__dato">
+    <span class="flujo__dato-etiqueta">Práctica actual</span>
+    <b>{{ nombre }}</b>
+  </p>
+}
+
+@if (error(); as fallo) {
+  <app-alerta tipo="error" titulo="No pudimos cambiar la práctica">
+    <p>{{ fallo.mensaje }}</p>
+  </app-alerta>
+}
+
+@if (leyendo()) {
+  <p class="estado estado--cargando">Leyendo las prácticas de la sede…</p>
+} @else if (opciones().length === 0) {
+  <p class="estado estado--vacio">Esta sede no tiene otra práctica habilitada.</p>
+} @else {
+  <div class="campo">
+    <label for="cambio-de-practica-oferta">Práctica</label>
+    <select id="cambio-de-practica-oferta" (change)="elegir($any($event.target).value)">
+      <option value="" [selected]="elegida() === null">Elegí la práctica nueva</option>
+      @for (oferta of opciones(); track oferta.id) {
+        <option [value]="oferta.id" [selected]="oferta.id === elegida()">
+          {{ rotulo(oferta) }}
+        </option>
+      }
+    </select>
+  </div>
+}
+
+<div class="acciones acciones--pie">
+  <button type="button" class="boton boton--secundario" (click)="volver.emit()">Volver</button>
+  <button
+    type="button"
+    class="boton"
+    [disabled]="enviando() || elegida() === null"
+    (click)="confirmar()"
+  >
+    Cambiar la práctica
+  </button>
+</div>

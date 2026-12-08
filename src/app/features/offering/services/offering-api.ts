@@ -4,11 +4,9 @@ import { Observable } from 'rxjs';
 import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
 import { CatalogoConceptoPageResponse } from '../../../api/generated/model/catalogo-concepto-page-response';
 import { CreateOfertaRequest } from '../../../api/generated/model/create-oferta-request';
-import { PracticasDeOfertaResponse } from '../../../api/generated/model/practicas-de-oferta-response';
 import { CreateServicioRequest } from '../../../api/generated/model/create-servicio-request';
 import { ColaboradoresService } from '../../../api/generated/api/colaboradores.service';
 import { EspaciosService } from '../../../api/generated/api/espacios.service';
-import { DuracionPropiaPedida } from '../../../api/generated/model/duracion-propia-pedida';
 import { HabilitacionesResponse } from '../../../api/generated/model/habilitaciones-response';
 import { OfertaResponse } from '../../../api/generated/model/oferta-response';
 import { CreateHonorarioPorClaseRequest } from '../../../api/generated/model/create-honorario-por-clase-request';
@@ -245,24 +243,6 @@ export class OfferingApi {
     });
   }
 
-  /**
-   * Fija cuanto tarda cada profesional en la oferta (TURNO - Tecnico §47). Reemplaza el conjunto: quien
-   * no viene vuelve a la duracion de la oferta. No restringe nada: se puede cargar en una oferta que
-   * cualquiera puede prestar.
-   */
-  fijarDuracionesPropias(
-    consultorioId: number,
-    ofertaId: number,
-    duraciones: readonly DuracionPropiaPedida[],
-    expectedVersion: number,
-  ): Observable<HabilitacionesResponse> {
-    return this.api.reemplazarDuracionesPropias({
-      consultorioId,
-      ofertaId,
-      reemplazarDuracionesPropiasRequest: { duraciones: [...duraciones], expectedVersion },
-    });
-  }
-
   /** Fija el conjunto completo de espacios habilitados. Mismo criterio que el anterior. */
   fijarEspaciosHabilitados(
     consultorioId: number,
@@ -324,40 +304,22 @@ export class OfferingApi {
   }
 
   // ---------------------------------------------------------------------------------------
-  // Practicas de una oferta (AKINE A-9, DP-11). Lectura por pertenencia; el reemplazo exige
-  // `consultorio:manage` y comparte la version de la OFERTA con las habilitaciones.
+  // Practicas del catalogo, para el alta de una practica de la sede (contrato 0.222.0).
   // ---------------------------------------------------------------------------------------
 
-  verPracticas(consultorioId: number, ofertaId: number): Observable<PracticasDeOfertaResponse> {
-    return this.api.getPracticasDeOferta({ consultorioId, ofertaId });
-  }
-
-  fijarPracticas(
-    consultorioId: number,
-    ofertaId: number,
-    practicaIds: readonly number[],
-    practicaPrincipalId: number | null,
-    expectedVersion: number,
-  ): Observable<PracticasDeOfertaResponse> {
-    return this.api.reemplazarPracticasDeOferta({
-      consultorioId,
-      ofertaId,
-      reemplazarPracticasRequest:
-        practicaPrincipalId === null
-          ? { practicaIds: [...practicaIds], expectedVersion }
-          : { practicaIds: [...practicaIds], practicaPrincipalId, expectedVersion },
-    });
-  }
-
-  /** Practicas vigentes del catalogo (de plataforma y propias del centro) que se pueden sumar. */
-  buscarPracticasDelCatalogo(texto: string): Observable<CatalogoConceptoPageResponse> {
-    const q = texto.trim();
+  /**
+   * Practicas generales activas del catalogo (de plataforma y propias del centro): las que se
+   * pueden habilitar en una sede. Solo `PRACTICA`: una tecnica se registra en la atencion y el
+   * backend la rechaza con 400. Se traen todas de una vez y el selector filtra en el navegador.
+   */
+  practicasHabilitables(): Observable<CatalogoConceptoPageResponse> {
     return this.catalogo.searchCatalogo({
       tipo: 'practicas',
-      q: q === '' ? undefined : q,
+      tipoPractica: 'PRACTICA',
       estado: 'ACTIVO',
       alcance: 'TODOS',
-      size: 20,
+      sort: 'nombre,asc',
+      size: 200,
     });
   }
 

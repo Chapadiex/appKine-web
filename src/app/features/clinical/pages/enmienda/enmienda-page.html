@@ -300,8 +300,8 @@
         <h2 id="titulo-enmienda-tratamientos">Tratamientos</h2>
         <app-ayuda titulo="Tratamientos">
           <p>
-            Se corrige cómo se hizo cada uno, no cuál se hizo: las prácticas realizadas no cambian.
-            Si no tocás nada de esta sección, los tratamientos quedan como estaban.
+            Se corrige cómo se aplicó cada técnica. Lo que se cobra es la práctica del turno y no
+            cambia. Si no tocás nada de esta sección, los tratamientos quedan como estaban.
           </p>
         </app-ayuda>
       </div>
@@ -330,7 +330,7 @@
             @if (!t.quitado) {
               <div class="grilla-12">
                 <div class="campo campo--4">
-                  <label [for]="'enmienda-tecnica-' + i">Técnica de {{ t.practicaNombre }}</label>
+                  <label [for]="'enmienda-tecnica-' + i">Maniobra de {{ t.practicaNombre }}</label>
                   <input
                     [id]="'enmienda-tecnica-' + i"
                     type="text"

@@ -36,6 +36,9 @@ import { AkineHttpError } from '../../../../core/interceptors/error.interceptor'
 import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { TurnoDelDia, TurnoDelDiaEstadoEnum } from '../../../../api/generated/model/turno-del-dia';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { CambioDePractica } from '../../flujo/cambio-de-practica';
+import { OperativoDeTurnoEstadoOperativoEnum } from '../../../../api/generated/model/operativo-de-turno';
+import { Turno } from '../../../../api/generated/model/turno';
 import { CausaAgenda, ErrorAgenda, traducirErrorRecepcion } from '../../models/agenda-errors';
 import {
   fechaEnPalabras,
@@ -109,7 +112,7 @@ interface AccionDeFila {
 }
 
 /** Las dos transiciones que piden un motivo antes de mandarse. */
-type TipoDePanel = 'particular' | 'anular' | 'retiro' | 'cobro' | 'documentos';
+type TipoDePanel = 'particular' | 'anular' | 'retiro' | 'cobro' | 'documentos' | 'practica';
 
 /**
  * Como se anuncia una transicion que salio bien (UX-12): aviso global con un titulo concreto y,
@@ -229,6 +232,7 @@ const CAUSAS_QUE_RELEEN: ReadonlySet<CausaAgenda> = new Set<CausaAgenda>([
     FiltrosRapidos,
     PanelLateral,
     DocumentosDePrestacion,
+    CambioDePractica,
   ],
   templateUrl: './recepcion-del-dia-page.html',
   styleUrls: ['../../agenda.css', '../../estados-de-turno.css'],
@@ -304,7 +308,7 @@ export class RecepcionDelDiaPage {
   });
 
   /**
-   * Filtro avanzado por prestacion (UX-14): las del dia que ya se leyo, sin pedir nada. La elegida
+   * Filtro avanzado por practica (UX-14): las del dia que ya se leyo, sin pedir nada. La elegida
    * se conserva al cambiar de dia, y sigue en la lista aunque ese dia no la tenga.
    */
   protected readonly prestacion = signal('');
@@ -312,7 +316,7 @@ export class RecepcionDelDiaPage {
   protected readonly prestaciones = computed(() => {
     const nombres = new Set(
       this.turnos()
-        .map((t) => t.ofertaNombre ?? '')
+        .map((t) => practicaDe(t))
         .filter((n) => n !== ''),
     );
     if (this.prestacion() !== '') {
@@ -331,7 +335,7 @@ export class RecepcionDelDiaPage {
     return this.turnos().filter(
       (t) =>
         (grupo === 'todos' || grupoDeRecepcion(t) === grupo) &&
-        (prestacion === '' || t.ofertaNombre === prestacion) &&
+        (prestacion === '' || practicaDe(t) === prestacion) &&
         (texto === '' ||
           `${t.personaNombre ?? ''} ${t.documento ?? ''}`.toLocaleLowerCase('es').includes(texto)),
     );
@@ -859,6 +863,35 @@ export class RecepcionDelDiaPage {
     return admiteRetiro(turno.recepcion);
   }
 
+  /**
+   * La práctica se cambia mientras la atención no esté cerrada (0.222.0): con la reserva viva y el
+   * turno sin atender. Una clase no tiene práctica, así que no lo ofrece.
+   */
+  protected admiteCambiarPractica(turno: TurnoDelDia): boolean {
+    const reservaViva =
+      turno.estado !== TurnoDelDiaEstadoEnum.CANCELADO &&
+      turno.estado !== TurnoDelDiaEstadoEnum.AUSENTE;
+    return (
+      turno.practicaId != null &&
+      reservaViva &&
+      turno.operativo?.estadoOperativo !== OperativoDeTurnoEstadoOperativoEnum.ATENDIDO
+    );
+  }
+
+  /**
+   * La práctica cambió: la fila y su cobro salen del servidor (el prepago se recotiza con el
+   * arancel de la práctica nueva), así que se relee el día en el lugar.
+   */
+  protected trasCambiarPractica(actualizado: Turno): void {
+    this.cerrarPanel();
+    this.avisos.exito('Cambiamos la práctica del turno', {
+      descripcion: actualizado.practicaNombre
+        ? `Ahora es ${actualizado.practicaNombre}. El importe a cobrar se recalculó.`
+        : 'El importe a cobrar se recalculó.',
+    });
+    this.releerEnElLugar();
+  }
+
   protected retirado(turno: TurnoDelDia): boolean {
     return recepcionRetirada(turno.recepcion);
   }
@@ -918,6 +951,9 @@ export class RecepcionDelDiaPage {
       // U-21: la llegada vale y el turno no cambia; el motivo es obligatorio.
       agregar('retiro', 'Se retiro sin ser atendido', () => this.abrirPanel(turno, 'retiro'), true);
     }
+    if (this.admiteCambiarPractica(turno)) {
+      agregar('practica', 'Cambiar la práctica', () => this.abrirPanel(turno, 'practica'), true);
+    }
     if (this.abierta(turno)) {
       // Anular NO es idempotente: el segundo intento responde 409, que se explica arriba.
       agregar('anular', 'Anular la llegada', () => this.abrirPanel(turno, 'anular'), true, true);
@@ -949,6 +985,8 @@ export class RecepcionDelDiaPage {
         return 'Falta cobrar antes de pasar a la sala de espera';
       case 'documentos':
         return `Documentos de ${quien ?? 'el paciente'}`;
+      case 'practica':
+        return `Cambiar la práctica del turno de ${quien ?? 'el paciente'}`;
       case 'particular':
         return `Atender como Particular a ${quien ?? 'el paciente'}`;
       case 'retiro':
@@ -1218,4 +1256,9 @@ function versionDe(turno: TurnoDelDia): number {
 function enEstado(turno: TurnoDelDia, ...estados: readonly RecepcionEstadoEnum[]): boolean {
   const actual = turno.recepcion?.estado;
   return actual !== undefined && estados.includes(actual);
+}
+
+/** La práctica del turno (0.222.0); un turno viejo sin práctica cae en el nombre de la oferta. */
+function practicaDe(turno: TurnoDelDia): string {
+  return turno.practicaNombre || turno.ofertaNombre || '';
 }

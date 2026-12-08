@@ -45,7 +45,6 @@ import {
   fechaEnPalabras,
   horaEnZona,
   hoyEnZona,
-  minutosDeLaPrestacion,
   textoSinMotivoDeBusqueda,
 } from '../models/etiquetas-de-agenda';
 import { coberturaParaReservar } from '../models/etiquetas-de-turno';
@@ -239,10 +238,10 @@ export class NuevoTurnoPanel implements OnInit {
         : 'Seleccioná un paciente.';
     }
     if (this.ofertaId() === null) {
-      return 'Seleccioná una prestación.';
+      return 'Seleccioná una práctica.';
     }
     if (this.planAgotado()) {
-      return 'Ese plan no tiene sesiones pendientes para esta prestación.';
+      return 'Ese plan no tiene sesiones pendientes para esta práctica.';
     }
     if (this.horario() === null) {
       return 'Seleccioná un horario.';
@@ -280,38 +279,16 @@ export class NuevoTurnoPanel implements OnInit {
       return '';
     }
     const zona = this.zona();
-    const fin = elegido.hasta ?? this.finSegunLaValidacion(elegido);
+    const fin = elegido.hasta ?? this.validacion()?.fin;
     return (
       `${fechaEnPalabras(diaEnZona(elegido.desde, zona))} · ${horaEnZona(elegido.desde, zona)}` +
       (fin ? ` a ${horaEnZona(fin, zona)}` : '')
     );
   });
 
-  /**
-   * El fin de un horario que no vino de la lista, sino de una celda de la agenda. Con "cualquier
-   * profesional" y varios libres, el `fin` de la validacion es el de la prestacion: si alguno tiene
-   * duracion propia, hasta que se elija no se sabe, y no se afirma.
-   */
-  private finSegunLaValidacion(elegido: HorarioDisponible): string | undefined {
-    const validacion = this.validacion();
-    const libres = validacion?.profesionales ?? [];
-    const propia = libres.find((p) => p.id === elegido.profesionalId)?.duracionPropiaMinutos;
-    if (propia && elegido.desde) {
-      return new Date(Date.parse(elegido.desde) + propia * 60_000).toISOString();
-    }
-    return elegido.profesionalId === undefined && libres.some((p) => p.duracionPropiaMinutos)
-      ? undefined
-      : validacion?.fin;
-  }
-
-  /** La duracion de la prestacion, o la del profesional elegido si en esta tiene una propia. */
+  /** La duracion de la practica: desde el contrato 0.222.0 no hay duraciones por profesional. */
   protected minutosDe(oferta: OfertaResponse): number | undefined {
-    return minutosDeLaPrestacion(
-      oferta,
-      this.ofertaId(),
-      this.profesionales(),
-      this.profesionalId(),
-    );
+    return oferta.duracionMinutos;
   }
 
   protected readonly rotuloDelEspacio = computed(() => {

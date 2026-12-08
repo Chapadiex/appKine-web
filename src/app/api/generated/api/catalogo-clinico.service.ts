@@ -780,6 +780,7 @@ export class CatalogoClinicoService extends BaseService implements CatalogoClini
         const estado = requestParameters?.estado;
         const alcance = requestParameters?.alcance;
         const especialidadId = requestParameters?.especialidadId;
+        const tipoPractica = requestParameters?.tipoPractica;
         const page = requestParameters?.page;
         const size = requestParameters?.size;
         const sort = requestParameters?.sort;
@@ -817,6 +818,15 @@ export class CatalogoClinicoService extends BaseService implements CatalogoClini
             localVarQueryParameters,
             'especialidadId',
             <any>especialidadId,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'tipoPractica',
+            <any>tipoPractica,
             QueryParamStyle.Form,
             true,
         );

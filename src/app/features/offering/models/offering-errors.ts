@@ -40,6 +40,8 @@ export type CausaOffering =
   | 'suscripcion-suspendida'
   /** 409 practica-no-utilizable: una practica que ENTRA esta dada de baja o fuera de vigencia (A-9). */
   | 'practica-no-utilizable'
+  /** 409 practica-ya-habilitada-en-sede: la practica ya esta cargada en esta sede. */
+  | 'practica-ya-habilitada'
   /** 409 oferta-inactiva: la oferta esta dada de baja y no admite cambios. */
   | 'oferta-inactiva'
   /** 409 consultorio-no-operable: la sede no admite cambios ahora. */
@@ -155,6 +157,10 @@ const MENSAJE_PRACTICA_NO_UTILIZABLE =
   'así que no se puede sumar a la actividad. Sacala de la lista y volvé a guardar. Las que la actividad ' +
   'ya tenia no se revalidan: siguen valiendo aunque el catalogo las haya dado de baja.';
 
+/** Mismo texto que la ficha del manual de Prácticas de la sede, más la salida. */
+const MENSAJE_PRACTICA_YA_HABILITADA =
+  'Esa práctica ya está habilitada en la sede. Si querés otra duración, editá la que ya está.';
+
 const MENSAJE_OFERTA_INACTIVA =
   'Esta actividad esta dada de baja, así que no admite cambios. Volvé al listado de actividades de la sede.';
 
@@ -231,6 +237,8 @@ export function traducirErrorOffering(error: unknown, ambito: AmbitoOffering): E
       return base(MENSAJE_HONORARIO_INACTIVO, 'honorario-inactivo');
     case 'practica-no-utilizable':
       return base(MENSAJE_PRACTICA_NO_UTILIZABLE, 'practica-no-utilizable');
+    case 'practica-ya-habilitada-en-sede':
+      return base(MENSAJE_PRACTICA_YA_HABILITADA, 'practica-ya-habilitada');
     case 'oferta-inactiva':
       return base(MENSAJE_OFERTA_INACTIVA, 'oferta-inactiva');
     case 'consultorio-no-operable':

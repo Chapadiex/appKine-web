@@ -205,11 +205,11 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     ],
   },
   {
-    etiqueta: 'Actividades',
+    etiqueta: 'Clases',
     icono: 'actividades',
     secciones: [
       {
-        etiqueta: 'Clases',
+        etiqueta: 'Clases de la semana',
         ruta: RUTA_CLASES,
         permisos: [PERMISO_CLASE_READ],
         servicio: 'ACTIVIDADES',
@@ -240,14 +240,18 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     ],
   },
   {
-    etiqueta: 'Actividades y prácticas',
+    // Prácticas y clases (08/12/2026): primero lo que se da en turno y se cobra, después las clases
+    // grupales. El catálogo clínico pasó a Configuración: se toca al armar el centro, no a diario.
+    etiqueta: 'Prácticas y clases',
     icono: 'servicios',
     secciones: [
       // Catálogo de servicios sale del menú del centro (02/12/2026): las actividades se eligen del
       // catálogo precargado al darlas de alta. La plataforma lo sigue teniendo en su menú.
       // Sin servicio: una sede publica tanto kinesiologia como actividades (offering.routes.ts).
-      { etiqueta: 'Actividades', ruta: '/servicios/ofertas' },
-      { etiqueta: 'Prácticas', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
+      // Turno por práctica (contrato 0.222.0): lo individual se habilita acá, con el mismo criterio
+      // de acceso que las clases (lectura por pertenencia, acciones con consultorio:manage).
+      { etiqueta: 'Prácticas', ruta: '/servicios/practicas' },
+      { etiqueta: 'Clases grupales', ruta: '/servicios/ofertas' },
     ],
   },
   {
@@ -263,7 +267,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         servicio: 'KINESIOLOGIA',
       },
       {
-        etiqueta: 'Aranceles',
+        etiqueta: 'Aranceles y coseguro',
         ruta: '/contratacion/coberturas',
         tambien: ['/contratacion/convenios'],
         permisos: [PERMISO_CONVENIO_READ],
@@ -306,6 +310,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         ruta: '/organizacion/colaboradores',
         permisos: [PERMISO_COLABORADOR_READ],
       },
+      { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
       { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
       {
         etiqueta: 'Inteligencia artificial',

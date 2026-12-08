@@ -20,15 +20,10 @@ import {
   Persona,
   abrirLaCaja,
   cajaAbierta,
-  crearConvenio,
-  crearFinanciador,
   crearOferta,
   crearPersona,
-  darCobertura,
   dejarLaCajaCerrada,
   fechaLocal,
-  practicaGlobal,
-  sumarDias,
   uriDeProblema,
 } from './support/sembrado';
 import { instanteEnZona } from './support/sembrado-asistencia';
@@ -46,15 +41,10 @@ import { JUSTIFICACION, exigirCon, ingresarAlCentro } from './support/sembrado-p
  * cobra en la caja es la que nacio en `activity` (la venta del pase) o en `billing` al cerrar la
  * Sesion que abrio `clinical` desde la derivacion de `activity`.
  *
- * <p>Dos caminos economicos, uno por test, porque el backend los separa (U-42, AKINE-08.05):
- *
- * <ol>
- *   <li><b>Con pase</b>: la clase se cobra por su esquema, sobre la ASISTENCIA. Cerrar la Sesion de
- *       una participante sin cobertura <b>no devenga</b> otra deuda —seria cobrar dos veces la misma
- *       clase—, y lo que se cobra en la caja es la venta del pase.</li>
- *   <li><b>Con obra social</b>: cerrar la Sesion de una participante con cobertura devenga por
- *       convenio la deuda del financiador y el coseguro, y el coseguro se cobra en la caja.</li>
- * </ol>
+ * <p><b>Con pase</b>: la clase se cobra por su esquema, sobre la ASISTENCIA. Cerrar la Sesion de una
+ * participante <b>no devenga</b> otra deuda —seria cobrar dos veces la misma clase—, y lo que se
+ * cobra en la caja es la venta del pase. El camino con obra social se fue con el turno por practica
+ * (V83): una actividad grupal nunca se cobra a una obra social.
  *
  * <p><b>Centro propio</b> (`support/centro-propio.ts`): abre y cierra la caja, que es una por sede.
  * La derivacion se hace por pantalla, como la profesional, desde el panel de atencion grupal
@@ -66,7 +56,6 @@ test.describe.configure({ mode: 'default' });
 const DIAS_DE_LA_CLASE = { desde: 4, hasta: 10 } as const;
 const PRECIO_DEL_PASE = 15_000;
 const INICIAL = 1_000;
-const IMPORTES = { total: 12_000, financiador: 9_000, coseguro: 3_000 } as const;
 const LOTE = /\/clases\/\d+\/asistencias\/lote$/;
 
 interface Clase {
@@ -76,7 +65,6 @@ interface Clase {
 
 interface DeudaDeLaPersona extends Obligacion {
   readonly version: number;
-  readonly convenio?: { readonly convenioNombre?: string };
 }
 
 test.describe('Circuito de F9 de punta a punta contra el backend real', () => {
@@ -270,108 +258,6 @@ test.describe('Circuito de F9 de punta a punta contra el backend real', () => {
     await expect(dato(page, 'Debería haber en el cajón')).toContainText('16.000,00');
     await expect(movimientoDeCaja(page, `Cobro ${cobro.id}`)).toContainText('+ $');
     expect((await cajaAbierta(api, centro))?.saldoTeorico).toBe(INICIAL + PRECIO_DEL_PASE);
-  });
-
-  test('con obra social: la Sesion grupal devenga financiador y coseguro, y el coseguro se cobra', async ({
-    page,
-    browser,
-  }) => {
-    test.setTimeout(300_000);
-    const { api, profesional, centro } = propio;
-    const base = `/api/v1/consultorios/${centro.consultorioId}`;
-    const desde = sumarDias(fechaLocal(centro.timezone), -30);
-
-    // --- Sembrado: oferta grupal con practica, convenio con arancel y persona con cobertura ----
-    const practicaId = await practicaGlobal(api, 'KIN_SESION');
-    const oferta = await crearOferta(api, centro, {
-      nombre: `Rehabilitacion grupal OS E2E ${nonce()}`,
-      habilitarProfesional: false,
-      extra: {
-        modalidad: 'GRUPAL',
-        capacidad: 8,
-        requiereProfesional: false,
-        generaRegistroClinico: true,
-        admiteObraSocial: true,
-        precioBase: IMPORTES.total,
-        moneda: 'ARS',
-      },
-    });
-    await api.exigir('PUT', `${base}/ofertas/${oferta.id}/practicas`, {
-      practicaIds: [practicaId],
-      practicaPrincipalId: practicaId,
-      expectedVersion: oferta.version,
-    });
-    const financiador = await crearFinanciador(api, desde);
-    const convenio = await crearConvenio(api, centro, financiador, desde);
-    await api.exigir('POST', `${base}/convenios/${convenio.id}/aranceles`, {
-      practicaId,
-      importeTotal: IMPORTES.total,
-      importeFinanciador: IMPORTES.financiador,
-      coseguro: IMPORTES.coseguro,
-      vigenciaDesde: desde,
-    });
-    const dora = await crearPersona(api, { nombre: 'Dora' });
-    await darCobertura(api, dora, financiador, desde);
-
-    // --- Clase, inscripcion y asistencia por la API (las pantallas las recorre el otro test) ---
-    const clase = await programarClase(api, centro, oferta.id, 4);
-    const { inscripcion } = await api.exigir<{ inscripcion: { id: number } }>(
-      'POST',
-      `${base}/clases/${clase.id}/inscripciones`,
-      { personaId: dora.id, aceptaListaEspera: false, idempotencyKey: randomUUID() },
-    );
-    await api.exigir('POST', `${base}/clases/${clase.id}/inicio`);
-    await api.exigir('POST', `${base}/clases/${clase.id}/asistencias/lote`, {
-      items: [{ inscripcionId: inscripcion.id, resultado: 'PRESENTE' }],
-    });
-
-    // --- Derivacion, atencion grupal y cierre, como la profesional ---------------------------
-    const caso = await casoDe(profesional, dora, oferta.id);
-    const sesionId = await atenderYCerrar(
-      browser,
-      centro,
-      clase,
-      dora,
-      caso,
-      'Gonartrosis: seguimiento clinico en la clase',
-    );
-
-    // --- La deuda: coseguro de la persona y parte del financiador, las dos de esta Sesion -----
-    const deudas = await deudasDe(api, base, dora);
-    expect(deudas.map((d) => d.concepto)).toEqual(['COSEGURO']);
-    const [coseguro] = deudas;
-    expect(coseguro).toEqual(
-      expect.objectContaining({ sesionId, estado: 'PENDIENTE', saldo: IMPORTES.coseguro }),
-    );
-    const hoy = fechaLocal(centro.timezone);
-    const elegibles = await api.exigir<Obligacion[]>(
-      'GET',
-      `${base}/prestaciones-elegibles?financiadorId=${financiador.id}&desde=${sumarDias(hoy, -1)}&hasta=${sumarDias(hoy, 1)}`,
-    );
-    expect(elegibles.find((d) => d.sesionId === sesionId)).toEqual(
-      expect.objectContaining({ personaId: dora.id, saldo: IMPORTES.financiador }),
-    );
-
-    await ingresar(page, centro);
-    await navegar(page, `/pacientes/${dora.id}/cuenta-corriente`);
-    const tabla = page.getByRole('region', { name: 'Cargos de la persona' });
-    const fila = tabla.getByRole('row').filter({ hasText: 'Coseguro' });
-    await expect(fila).toContainText(`Convenio ${convenio.nombre}`);
-    await expect(fila).toContainText('3.000,00');
-    await expect(tabla.getByText('A cargo de la obra social')).toHaveCount(0);
-
-    // --- Cobro del coseguro en efectivo -----------------------------------------------------
-    await dejarLaCajaCerrada(api, centro);
-    await abrirLaCaja(api, centro, INICIAL);
-    const cobro = await cobrarEnEfectivo(page, dora);
-    const pagado = await api.exigir<{ estado: string; saldo: number }>(
-      'GET',
-      `${base}/obligaciones/${coseguro.id}`,
-    );
-    expect(pagado).toEqual(expect.objectContaining({ estado: 'PAGADA', saldo: 0 }));
-    await navegar(page, '/caja');
-    await expect(dato(page, 'Debería haber en el cajón')).toContainText('4.000,00');
-    await expect(movimientoDeCaja(page, `Cobro ${cobro.id}`)).toContainText('+ $');
   });
 });
 

@@ -64,10 +64,8 @@ export type CausaContracting =
   | 'referencia-inactiva'
   /** 409 *-already-inactive: la baja ya se hizo. No es un fallo del usuario. */
   | 'ya-dada-de-baja'
-  /** 409 oferta-sin-obra-social: el arancel por oferta exige una oferta que admita obra social. */
-  | 'oferta-sin-obra-social'
-  /** 409 practica-no-habilitada-en-oferta: la oferta no declara la practica del arancel. */
-  | 'practica-fuera-de-la-oferta'
+  /** 409 practica-sin-arancel: la practica no tiene arancel propio (contrato 0.222.0). */
+  | 'practica-sin-arancel'
   /** Cualquier otro 409. Gana el `detail` del backend, que nombra el conflicto concreto. */
   | 'conflicto'
   /** 429: hay que esperar. Ver `segundosDeEspera`. */
@@ -91,17 +89,7 @@ export interface ErrorContracting {
  * El resto de los mensajes es identico para las cuatro entidades, y por eso no hay cuatro
  * traductores.
  */
-export type AmbitoContracting =
-  | 'financiador'
-  | 'plan'
-  | 'convenio'
-  | 'arancel'
-  // B-3: el alta de un arancel atado a una oferta. El 404 que mas probablemente produce es la
-  // OFERTA —dada de baja o de otra sede—, y decirle "ese arancel ya no existe" a quien todavia no
-  // lo creo manda a recargar una grilla que no tiene nada que ver.
-  | 'arancel-de-oferta'
-  | 'regla'
-  | 'practica';
+export type AmbitoContracting = 'financiador' | 'plan' | 'convenio' | 'regla' | 'practica';
 
 const MENSAJE_GENERICO = 'No pudimos completar la operación. Volvé a intentar en un momento.';
 const MENSAJE_DE_RED = 'No se pudo contactar al servidor. Revisa tu conexión y volvé a intentar.';
@@ -139,11 +127,6 @@ const MENSAJE_NO_ENCONTRADO: Readonly<Record<AmbitoContracting, string>> = {
   convenio:
     'Ese convenio ya no existe, o no es de esta sede. Recarga el listado para ver los que hay ' +
     'ahora.',
-  arancel: 'Ese arancel ya no existe. Recargá la grilla del convenio para ver los que hay ahora.',
-  'arancel-de-oferta':
-    'No encontramos la actividad elegida en esta sede: puede haberse dado de baja o ser de otra ' +
-    'sede. Recargá la página para ver las actividades vigentes, o dejá el arancel como general del ' +
-    'convenio.',
   regla:
     'Esa regla de cobertura ya no existe, o la obra social no es de tu organización. Recargá las ' +
     'reglas para ver las que hay ahora.',
@@ -219,17 +202,12 @@ const MENSAJE_REFERENCIA_INACTIVA =
   'ficha; no hay reactivación.';
 
 /**
- * El arancel por oferta (RF-M16-008) sobre una oferta que no admite obra social.
- *
- * <p>Ese arancel nunca resolveria: la cobertura aplicable corta antes, en la oferta.
+ * La practica no tiene arancel propio. Desde el contrato 0.222.0 el arancel es de la practica y lo
+ * que paga la obra social es una regla: sin arancel no hay de donde calcular el coseguro.
  */
-const MENSAJE_OFERTA_SIN_OBRA_SOCIAL =
-  'Esa actividad no admite obra social, así que un arancel del convenio para ella nunca se usaría. ' +
-  'Carga el arancel como general, o habilita la obra social en la actividad primero.';
-
-const MENSAJE_PRACTICA_FUERA_DE_LA_OFERTA =
-  'Esa actividad no declara la práctica de este arancel. Agregale la práctica a la actividad, o elegí ' +
-  'otra actividad, o dejalo como arancel general del convenio.';
+const MENSAJE_PRACTICA_SIN_ARANCEL =
+  'Esa práctica todavía no tiene arancel. Cargalo en Coberturas, en "Cargar aranceles", y volvé a ' +
+  'intentar.';
 
 const MENSAJE_YA_DADA_DE_BAJA =
   'Esto ya estaba dado de baja, así que no hay nada que hacer. Recarga el listado para verlo con ' +
@@ -292,7 +270,6 @@ export function traducirErrorContracting(
       return base(MENSAJE_CUIT_REPETIDO, 'cuit-repetido');
 
     case 'convenio-solapado':
-    case 'arancel-solapado':
       return base(MENSAJE_SOLAPAMIENTO, 'solapamiento');
 
     case 'regla-cobertura-solapada':
@@ -301,20 +278,15 @@ export function traducirErrorContracting(
     case 'financiador-inactivo':
     case 'plan-cobertura-inactivo':
     case 'convenio-inactivo':
-    case 'arancel-inactivo':
       return base(conDetalle(error, MENSAJE_REFERENCIA_INACTIVA), 'referencia-inactiva');
 
     case 'financiador-already-inactive':
     case 'plan-cobertura-already-inactive':
     case 'convenio-already-inactive':
-    case 'arancel-already-inactive':
       return base(MENSAJE_YA_DADA_DE_BAJA, 'ya-dada-de-baja');
 
-    case 'oferta-sin-obra-social':
-      return base(MENSAJE_OFERTA_SIN_OBRA_SOCIAL, 'oferta-sin-obra-social');
-
-    case 'practica-no-habilitada-en-oferta':
-      return base(MENSAJE_PRACTICA_FUERA_DE_LA_OFERTA, 'practica-fuera-de-la-oferta');
+    case 'practica-sin-arancel':
+      return base(MENSAJE_PRACTICA_SIN_ARANCEL, 'practica-sin-arancel');
 
     default:
       break;

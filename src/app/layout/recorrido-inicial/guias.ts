@@ -164,9 +164,9 @@ export const GUIAS: readonly DefinicionDeGuia[] = [
         objetivo: { selector: 'app-cabecera-de-pagina' },
       },
       {
-        titulo: 'Que la actividad la acepte',
+        titulo: 'Que la sede atienda la práctica',
         texto:
-          'Para atender con obra social, la actividad tiene que tener prendido «Admite obra social» (Servicios → Actividades de la sede).',
+          'Los turnos con obra social son de una práctica: habilitala en Prácticas y clases → Prácticas. Las clases grupales no van a obra social.',
       },
     ],
   },

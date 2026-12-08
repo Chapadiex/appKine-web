@@ -75,6 +75,14 @@ export interface Turno {
      */
     planId?: number;
     /**
+     * Practica de la sede que se atiende y se cobra: la de la oferta al reservar, o la que puso la recepcion despues. Ausente en una clase grupal.
+     */
+    practicaId?: number;
+    /**
+     * Nombre de la practica, del catalogo. Ausente si no tiene practica.
+     */
+    practicaNombre?: string;
+    /**
      * Membership del profesional. Ausente si la oferta no lo requiere.
      */
     profesionalId?: number;

@@ -85,7 +85,7 @@
       <!-- Prestacion: si el plan define una sola, es un dato y no una pregunta. -->
       @if (ofertaFija() && ofertaElegida(); as oferta) {
         <p class="flujo__dato campo--mitad">
-          <span class="flujo__dato-etiqueta">Prestación</span>
+          <span class="flujo__dato-etiqueta">Práctica</span>
           <b>{{ oferta.nombreComercial }}</b>
           @if (minutosDe(oferta); as minutos) {
             <span class="flujo__secundario">{{ minutos }} minutos</span>
@@ -93,13 +93,13 @@
         </p>
       } @else {
         <div class="campo campo--mitad">
-          <label for="flujo-oferta">Prestación</label>
+          <label for="flujo-oferta">Práctica</label>
           <select
             id="flujo-oferta"
             [value]="ofertaId() ?? ''"
             (change)="elegirOferta($any($event.target).value)"
           >
-            <option value="">Elegí una prestación</option>
+            <option value="">Elegí una práctica</option>
             @for (oferta of ofertasPosibles(); track oferta.id) {
               <option [value]="oferta.id" [selected]="oferta.id === ofertaId()">
                 {{ oferta.nombreComercial }} · {{ minutosDe(oferta) }} min
@@ -153,10 +153,7 @@
       </p>
     }
     @if (planAgotado()) {
-      <app-alerta
-        tipo="advertencia"
-        titulo="No se pueden programar más turnos para esta prestación"
-      >
+      <app-alerta tipo="advertencia" titulo="No se pueden programar más turnos para esta práctica">
         <p>
           El plan ya tiene todas sus sesiones realizadas o programadas. Elegí otro plan o modificá
           este.

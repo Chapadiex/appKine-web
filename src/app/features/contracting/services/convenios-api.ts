@@ -1,19 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { ArancelResponse } from '../../../api/generated/model/arancel-response';
 import { ConvenioResponse } from '../../../api/generated/model/convenio-response';
 import { ConveniosYArancelesService } from '../../../api/generated/api/convenios-y-aranceles.service';
-import { CreateArancelRequest } from '../../../api/generated/model/create-arancel-request';
 import { CreateConvenioRequest } from '../../../api/generated/model/create-convenio-request';
 import { DeactivateContractingRequest } from '../../../api/generated/model/deactivate-contracting-request';
-import { ImportacionArancelesResponse } from '../../../api/generated/model/importacion-aranceles-response';
-import { ImportarArancelesRequest } from '../../../api/generated/model/importar-aranceles-request';
-import { UpdateArancelRequest } from '../../../api/generated/model/update-arancel-request';
 import { UpdateConvenioRequest } from '../../../api/generated/model/update-convenio-request';
-import { OfertaResponse } from '../../../api/generated/model/oferta-response';
-import { PracticasDeOfertaResponse } from '../../../api/generated/model/practicas-de-oferta-response';
-import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
 import { FiltroEstado } from './contracting-api';
 
 /**
@@ -57,23 +49,6 @@ export class ConveniosApi {
   /** Devuelve el convenio del plan y lo crea si falta. Exige convenio:manage. */
   asegurarConvenioDelPlan(financiadorId: number, planId: number): Observable<ConvenioResponse> {
     return this.api.asegurarConvenioDelPlan({ financiadorId, planId });
-  }
-
-  // El arancel por oferta (RF-M16-008) necesita saber que ofertas tiene la sede y que practicas
-  // declara cada una. Se lee del servicio generado y no de `features/offering`: un feature no
-  // importa de otro (AGENT.md 4.4).
-  private readonly ofertas = inject(ServiciosYOfertasService);
-
-  /** Todas las ofertas de la sede, tambien las dadas de baja: nombran aranceles viejos. */
-  ofertasDeLaSede(consultorioId: number): Observable<OfertaResponse[]> {
-    return this.ofertas.listOfertas({ consultorioId, estado: 'TODOS' });
-  }
-
-  practicasDeOferta(
-    consultorioId: number,
-    ofertaId: number,
-  ): Observable<PracticasDeOfertaResponse> {
-    return this.ofertas.getPracticasDeOferta({ consultorioId, ofertaId });
   }
 
   /**
@@ -172,110 +147,6 @@ export class ConveniosApi {
       consultorioId,
       convenioId,
       deactivateContractingRequest: cuerpo,
-    });
-  }
-
-  /**
-   * La grilla de vigencias de un convenio, del arancel mas nuevo al mas viejo.
-   *
-   * <p>Igual que en los convenios: `estado` filtra el ciclo de vida, `fecha` solo decide contra
-   * que dia se calcula `vigente`. <b>Dos aranceles de la misma practica conviven</b> —el de 2026
-   * y el de 2027— y esa convivencia es el caso normal, no un dato duplicado.
-   */
-  listarAranceles(
-    consultorioId: number,
-    convenioId: number,
-    filtros: { readonly estado?: FiltroEstado; readonly fecha?: string } = {},
-  ): Observable<ArancelResponse[]> {
-    return this.api.listAranceles({
-      consultorioId,
-      convenioId,
-      estado: filtros.estado,
-      fecha: filtros.fecha,
-    });
-  }
-
-  /**
-   * Define el arancel de una practica bajo un convenio.
-   *
-   * <p>Lleva sólo lo que paga la obra social (contrato 0.185.0): el coseguro lo calcula el backend
-   * al cerrar cada sesión, precio de la actividad menos este importe.
-   *
-   * <p><b>La moneda no viaja en el cuerpo</b>: la hereda del convenio. Y la vigencia del arancel
-   * tiene que estar <b>contenida</b> en la del convenio, porque fuera de ella nunca podria
-   * resolver — la resolucion exige primero un convenio aplicable.
-   */
-  crearArancel(
-    consultorioId: number,
-    convenioId: number,
-    cuerpo: CreateArancelRequest,
-  ): Observable<ArancelResponse> {
-    return this.api.createArancel({ consultorioId, convenioId, createArancelRequest: cuerpo });
-  }
-
-  /**
-   * Edita un arancel.
-   *
-   * <p><b>Esta NO es la forma correcta de subir un precio</b>: para eso se cierra la vigencia del
-   * arancel actual y se crea otro, y asi lo de antes se sigue explicando con su propio precio.
-   * Editar el importe de una ventana ya transcurrida se admite —a veces hay que corregir una
-   * carga— y no reescribe nada de lo ya liquidado, que guardo su snapshot congelado.
-   *
-   * <p>Los importes se validan <b>como terna aunque llegue uno solo</b>: subir el total sin tocar
-   * las partes rompe la invariante y se rechaza con 400. Ni la practica ni el convenio se pueden
-   * cambiar: no seria editar este arancel, seria inventar otro.
-   */
-  editarArancel(
-    consultorioId: number,
-    convenioId: number,
-    arancelId: number,
-    cuerpo: UpdateArancelRequest,
-  ): Observable<ArancelResponse> {
-    return this.api.updateArancel({
-      consultorioId,
-      convenioId,
-      arancelId,
-      updateArancelRequest: cuerpo,
-    });
-  }
-
-  /**
-   * Baja logica del arancel, con motivo obligatorio.
-   *
-   * <p><b>Libera el periodo</b>: el no-solapamiento solo mira los activos, asi que se puede
-   * volver a cargar un arancel de esa practica para las mismas fechas. Lo ya liquidado guarda su
-   * snapshot y no se toca.
-   */
-  darDeBajaArancel(
-    consultorioId: number,
-    convenioId: number,
-    arancelId: number,
-    cuerpo: DeactivateContractingRequest,
-  ): Observable<unknown> {
-    return this.api.deactivateArancel({
-      consultorioId,
-      convenioId,
-      arancelId,
-      deactivateContractingRequest: cuerpo,
-    });
-  }
-
-  /**
-   * Vista previa o confirmacion de una importacion masiva de aranceles (RF-M16-007, AKINE-B-7).
-   *
-   * <p>Una sola operacion con `modo`: el preview y la confirmacion reciben <b>el mismo cuerpo</b>,
-   * y la pantalla manda el mismo lote dos veces cambiando una palabra. La confirmacion es todo o
-   * nada: si una fila no entra responde `409 importacion-aranceles-rechazada` y no escribe nada.
-   */
-  importarAranceles(
-    consultorioId: number,
-    convenioId: number,
-    cuerpo: ImportarArancelesRequest,
-  ): Observable<ImportacionArancelesResponse> {
-    return this.api.importArancelesDeConvenio({
-      consultorioId,
-      convenioId,
-      importarArancelesRequest: cuerpo,
     });
   }
 }

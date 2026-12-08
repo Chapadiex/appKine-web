@@ -23,6 +23,7 @@ import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacio
 import {
   CreateCatalogoConceptoRequest,
   CreateCatalogoConceptoRequestAlcanceEnum,
+  CreateCatalogoConceptoRequestTipoPracticaEnum,
 } from '../../../../api/generated/model/create-catalogo-concepto-request';
 import { EstadoDeListado, vistaDeListado } from '../../../../shared/utils/estado-de-listado';
 import { PERMISO_CATALOGO_MANAGE } from '../../../../core/models/permisos';
@@ -376,6 +377,7 @@ export class CatalogosPage {
         estado: this.filtroEstado(),
         alcance: this.filtroAlcance(),
         especialidadId: especialidadId ?? undefined,
+        tipoPractica: datos.tipoPractica,
         page: this.paginaActual(),
         size: this.porPagina(),
         sort: this.orden.sort(),
@@ -549,6 +551,9 @@ export class CatalogosPage {
       codigo: valores.codigo.trim(),
       name: valores.name.trim(),
       alcance: CreateCatalogoConceptoRequestAlcanceEnum.ORGANIZACION,
+      ...(datos.tipoPractica === undefined
+        ? {}
+        : { tipoPractica: CreateCatalogoConceptoRequestTipoPracticaEnum[datos.tipoPractica] }),
     };
 
     const descripcion = valores.descripcion.trim();

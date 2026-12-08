@@ -13,7 +13,7 @@ import {
   registrarPorApi,
 } from './akine';
 import { navegar } from './agenda-real';
-import { ApiAkine, servicioAgendable } from './sembrado';
+import { ApiAkine } from './sembrado';
 
 /**
  * Sembrado de una Historia Clinica contra el backend real (D-a, D-b, D-c, D-e).
@@ -94,7 +94,7 @@ export async function sembrarHistoria(request: APIRequestContext): Promise<Histo
       },
     );
 
-    const oferta = await crearOfertaClinica(admin, consultorioId, membershipId);
+    const oferta = await crearOfertaClinica(admin, consultorioId);
     const persona = await crearPaciente(request, emailAdmin, organizationId, consultorioId);
 
     const profesional = await comoMiembroNuevo(email, organizationId);
@@ -168,30 +168,34 @@ async function exigirClinico<T>(
   return (await respuesta.json()) as T;
 }
 
+/**
+ * Práctica de la sede propia de la historia (V83): una práctica nueva del centro + duración, con
+ * su arancel para que la sesión se pueda cerrar. La atiende cualquier profesional con horario en
+ * la sede, así que ya no se habilita a la profesional.
+ */
 async function crearOfertaClinica(
   admin: ApiAkine,
   consultorioId: number,
-  membershipId: number,
 ): Promise<{ id: number; nombre: string }> {
-  const servicioId = await servicioAgendable(admin);
   const nombre = `Kinesiologia HC ${nonce()}`;
-  const oferta = await admin.exigir<{ id: number; version: number }>(
+  const [especialidad] = await admin.exigir<{ id: number }[]>(
+    'GET',
+    '/api/v1/catalogos/especialidades',
+  );
+  const practica = await admin.exigir<{ id: number }>('POST', '/api/v1/catalogos/practicas', {
+    codigo: `HC${nonce()}`.toUpperCase(),
+    name: nombre,
+    especialidadId: especialidad.id,
+    tipoPractica: 'PRACTICA',
+  });
+  const oferta = await admin.exigir<{ id: number }>(
     'POST',
     `/api/v1/consultorios/${consultorioId}/ofertas`,
-    {
-      servicioId,
-      nombreComercial: nombre,
-      capacidad: 1,
-      duracionMinutos: 45,
-      requiereProfesional: true,
-      requiereEspacio: false,
-    },
+    { practicaId: practica.id, nombreComercial: nombre, duracionMinutos: 45 },
   );
-  await admin.exigir(
-    'PUT',
-    `/api/v1/consultorios/${consultorioId}/ofertas/${oferta.id}/habilitaciones/profesionales`,
-    { expectedVersion: oferta.version, ids: [membershipId] },
-  );
+  await admin.exigir('PUT', `/api/v1/coberturas/practicas/${practica.id}/arancel`, {
+    arancel: 1000,
+  });
   return { id: oferta.id, nombre };
 }
 

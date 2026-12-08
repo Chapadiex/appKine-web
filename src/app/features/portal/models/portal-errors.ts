@@ -7,14 +7,14 @@ import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 const MENSAJES: Partial<Record<string, string>> = {
   'portal-sin-acceso': 'Tu acceso al portal no está activo. Consultá con tu centro.',
   'portal-oferta-no-reservable':
-    'Este servicio no se reserva desde el portal. Consultá con tu centro.',
+    'Esta práctica no se reserva desde el portal. Consultá con tu centro.',
   'portal-fuera-de-ventana': 'Ese horario está fuera de lo que se puede reservar desde el portal.',
   'portal-tope-de-turnos':
     'Ya tenés el máximo de turnos reservados desde el portal. Cancelá uno o llamá al centro.',
   'portal-cancelacion-fuera-de-plazo':
     'Este turno ya no se puede cancelar desde el portal. Llamá al centro.',
   'portal-plan-sin-sesiones':
-    'Tu plan de tratamiento no tiene sesiones disponibles para este servicio. Consultá con tu profesional.',
+    'Tu plan de tratamiento no tiene sesiones disponibles para esta práctica. Consultá con tu profesional.',
   'slot-no-disponible': 'Ese horario se acaba de ocupar. Elegí otro.',
   'slot-completo': 'Ese horario se acaba de ocupar. Elegí otro.',
   'recurso-ocupado': 'Ese horario se acaba de ocupar. Elegí otro.',

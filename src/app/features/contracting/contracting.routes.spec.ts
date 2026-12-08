@@ -2,9 +2,7 @@ import { ActivatedRouteSnapshot, Router, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 
-import { ArancelesDelConvenioPage } from './pages/aranceles-del-convenio/aranceles-del-convenio-page';
 import { FinanciadoresPage } from './pages/financiadores/financiadores-page';
-import { ImportarArancelesPage } from './pages/importar-aranceles/importar-aranceles-page';
 import { NotFound } from '../../shared/pages/not-found/not-found';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { SessionService } from '../../core/services/session.service';
@@ -65,16 +63,12 @@ describe('Rutas de /contratacion', () => {
     expect(await componenteDe('/contratacion/financiadores')).toBe(FinanciadoresPage);
     // Los planes se ven desplegando la fila de su obra social (02/12/2026): no hay pantalla aparte.
     expect(await componenteDe('/contratacion/financiadores/10/planes')).toBe(NotFound);
-    expect(await componenteDe('/contratacion/convenios/7/aranceles')).toBe(
-      ArancelesDelConvenioPage,
-    );
-    expect(await componenteDe('/contratacion/convenios/7/aranceles/importar')).toBe(
-      ImportarArancelesPage,
-    );
+    // Los aranceles por convenio dejaron de existir (contrato 0.222.0).
+    expect(await componenteDe('/contratacion/convenios/7/aranceles')).toBe(NotFound);
   });
 
   it('ninguna de las tres URLs cae en el comodin', async () => {
-    const urls = ['/contratacion/financiadores', '/contratacion/convenios/7/aranceles'];
+    const urls = ['/contratacion/financiadores', '/contratacion/coberturas'];
     for (const url of urls) {
       expect(await componenteDe(url)).not.toBe(NotFound);
     }
@@ -82,11 +76,7 @@ describe('Rutas de /contratacion', () => {
 
   it('sin convenio:read ninguna de las tres pantallas abre, aunque tenga convenio:manage (DP-36)', async () => {
     concedidos = new Set([PERMISO_CONVENIO_MANAGE]);
-    for (const url of [
-      '/contratacion/financiadores',
-      '/contratacion/convenios/7/aranceles',
-      '/contratacion/convenios/7/aranceles/importar',
-    ]) {
+    for (const url of ['/contratacion/financiadores', '/contratacion/coberturas']) {
       await router.navigateByUrl(url);
       expect(router.url).toBe(RUTA_SIN_PERMISO);
     }

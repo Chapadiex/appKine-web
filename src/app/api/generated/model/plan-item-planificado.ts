@@ -51,9 +51,9 @@ export interface PlanItemPlanificado {
      */
     origenAutorizacion?: PlanItemPlanificadoOrigenAutorizacionEnum;
     /**
-     * COPIA del servicio que la oferta prestaba al planificar
+     * COPIA del servicio que la oferta prestaba al planificar. Null si la oferta es una practica de la sede (V83)
      */
-    servicioId?: number;
+    servicioId?: number | null;
 }
 export enum PlanItemPlanificadoOrigenAutorizacionEnum {
     DECLARADA = 'DECLARADA',

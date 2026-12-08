@@ -18,7 +18,7 @@ import { Medicion } from '../../../api/generated/model/medicion';
 import { MedicionDefinicionResponse } from '../../../api/generated/model/medicion-definicion-response';
 import { MedicionesDeSesion } from '../../../api/generated/model/mediciones-de-sesion';
 import { MedicionesDeSesionService } from '../../../api/generated/api/mediciones-de-sesion.service';
-import { PracticaDeOferta } from '../../../api/generated/model/practica-de-oferta';
+import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
 import { RegistrarMedicion } from '../../../api/generated/model/registrar-medicion';
 import { RegistrarTratamiento } from '../../../api/generated/model/registrar-tratamiento';
 import { ServiciosYOfertasService } from '../../../api/generated/api/servicios-y-ofertas.service';
@@ -66,6 +66,28 @@ export interface CasosDelTurno {
   readonly casos: readonly CasoAdministrativoResponse[];
 }
 
+/** Una tecnica del catalogo que se puede asentar como tratamiento. */
+export interface TecnicaAsentable {
+  readonly practicaId: number;
+  readonly nombre: string;
+}
+
+/**
+ * Lo que se cobra por la atencion (bloque "Se cobra" del cierre): la practica del turno y, si el
+ * servidor la pudo cotizar, la cuenta que ya muestra la recepcion (prepago del turno). Es solo
+ * lectura: cerrar no cobra.
+ */
+export interface CuentaDeLaAtencion {
+  readonly practica: string;
+  /** Arancel de la practica. Ausente si no hay cotizacion (atencion sin turno, por ejemplo). */
+  readonly arancel?: number;
+  /** Lo que paga la obra social o prepaga. Ausente si se atiende como particular. */
+  readonly cobertura?: number;
+  /** Lo que paga el paciente: coseguro con cobertura, el arancel entero sin ella. */
+  readonly paciente?: number;
+  readonly moneda?: string;
+}
+
 /**
  * Unico punto de la feature `clinical` que toca el cliente generado (M14, AKINE-06.01 a 06.06).
  *
@@ -76,7 +98,8 @@ export interface CasosDelTurno {
  *
  * <p><b>No hay nada economico.</b> Cerrar una atencion no cobra (DP-06): la deuda se devenga del
  * lado del backend. Un metodo de cobro colgado de esta fachada sugeriria que el cierre depende del
- * pago, que es exactamente la confusion que la regla maestra 5 existe para evitar.
+ * pago, que es exactamente la confusion que la regla maestra 5 existe para evitar. Lo unico que se
+ * lee es la cuenta del turno ({@link cuentaDeLaAtencion}), para mostrar que se cobra.
  *
  * <p><b>Enmendar no es editar</b> (AKINE-06.06, C-6): una sesion cerrada no admite borrador,
  * evaluacion, mediciones ni tratamientos; se corrige con {@link enmendar}, que exige motivo y deja
@@ -89,6 +112,7 @@ export class ClinicalApi {
   private readonly definiciones = inject(DefinicionesDeMedicionService);
   private readonly tratamientos = inject(TratamientosRealizadosService);
   private readonly ofertas = inject(ServiciosYOfertasService);
+  private readonly catalogo = inject(CatalogoClinicoService);
   private readonly espacios = inject(EspaciosService);
   private readonly turnos = inject(TurnosService);
   private readonly historias = inject(HistoriaClinicaService);
@@ -143,6 +167,47 @@ export class ClinicalApi {
           );
       }),
       catchError(() => of<CasosDelTurno>({ casos: [] })),
+    );
+  }
+
+  /**
+   * La cuenta de la atencion para el bloque "Se cobra": con turno, la practica y la cotizacion que
+   * el servidor calcula al leer el turno (la misma que muestra la recepcion); sin turno, solo el
+   * nombre de la actividad. <b>Nunca falla</b>: si no se puede leer, `null` y el bloque no aparece.
+   */
+  cuentaDeLaAtencion(
+    consultorioId: number,
+    turnoId: number | undefined,
+    ofertaId: number | undefined,
+  ): Observable<CuentaDeLaAtencion | null> {
+    if (turnoId !== undefined) {
+      return this.turnos.verTurno({ consultorioId, turnoId }).pipe(
+        map((turno): CuentaDeLaAtencion => {
+          const prepago = turno.prepago;
+          const arancel = prepago?.importeTotal;
+          const cobertura = prepago?.importeCobertura;
+          const paciente =
+            arancel !== undefined ? arancel - (cobertura ?? 0) : prepago?.importeSugerido;
+          return {
+            practica: turno.practicaNombre || turno.ofertaNombre || 'Práctica del turno',
+            arancel,
+            cobertura,
+            paciente: paciente === undefined ? undefined : Math.max(paciente, 0),
+            moneda: prepago?.moneda,
+          };
+        }),
+        catchError(() => of(null)),
+      );
+    }
+    if (ofertaId === undefined) {
+      return of(null);
+    }
+    return this.ofertas.listOfertas({ consultorioId, estado: 'TODOS' }).pipe(
+      map((ofertas) => {
+        const oferta = (Array.isArray(ofertas) ? ofertas : []).find((o) => o.id === ofertaId);
+        return oferta?.nombreComercial ? { practica: oferta.nombreComercial } : null;
+      }),
+      catchError(() => of(null)),
     );
   }
 
@@ -339,17 +404,25 @@ export class ClinicalApi {
   }
 
   /**
-   * Practicas que la oferta declara (DP-11), activas y vigentes en el catalogo. Es la lista de lo
-   * que se puede asentar: una practica fuera de la oferta es 409 `practica-no-habilitada-en-oferta`.
+   * Tecnicas vigentes del catalogo clinico: es lo que se asienta como tratamiento desde el contrato
+   * 0.222.0 (una practica que no es tecnica es 409 `practica-no-es-tecnica`). Arreglo minimo: la
+   * atencion con el bloque "Se hizo" es otra tarea.
    */
-  practicasDeLaOferta(consultorioId: number, ofertaId: number): Observable<PracticaDeOferta[]> {
-    return this.ofertas
-      .getPracticasDeOferta({ consultorioId, ofertaId })
+  tecnicasAsentables(): Observable<TecnicaAsentable[]> {
+    return this.catalogo
+      .searchCatalogo({
+        tipo: 'practicas',
+        tipoPractica: 'TECNICA',
+        estado: 'ACTIVO',
+        alcance: 'TODOS',
+        sort: 'nombre,asc',
+        size: 200,
+      })
       .pipe(
-        map((respuesta) =>
-          (respuesta.practicas ?? []).filter(
-            (practica) => practica.estado === 'ACTIVO' && practica.vigenteEnCatalogo !== false,
-          ),
+        map((pagina) =>
+          (pagina.content ?? [])
+            .filter((concepto) => concepto.id !== undefined && concepto.vigente !== false)
+            .map((concepto) => ({ practicaId: concepto.id ?? 0, nombre: concepto.name ?? '' })),
         ),
       );
   }
