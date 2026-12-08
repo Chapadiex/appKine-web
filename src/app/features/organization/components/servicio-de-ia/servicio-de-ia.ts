@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -18,15 +20,15 @@ import { AkineHttpError } from '../../../../core/interceptors/error.interceptor'
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
-import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
-import { Icono } from '../../../../shared/components/icono/icono';
 import {
-  diaYMes,
-  formatearCupo,
-  formatearDolares,
-  mesSiguiente,
-  nombreDelMes,
-} from '../../../../shared/utils/dolares';
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import { Icono } from '../../../../shared/components/icono/icono';
+import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
+import { formatearInstante } from '../../../../shared/utils/instantes';
+import { diaYMes, mesSiguiente, nombreDelMes } from '../../../../shared/utils/meses';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 type Resultado = PruebaDeClave['resultado'];
 
@@ -71,6 +73,7 @@ export class ServicioDeIaDelCentro {
   private readonly api = inject(ServicioDeIADelCentroService);
   private readonly tenant = inject(TenantContextStore);
   private readonly avisos = inject(AvisosStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly estado = signal<'cargando' | 'listo' | 'oculto' | 'error'>('cargando');
   protected readonly servicio = signal<ServicioDeIa | null>(null);
@@ -88,7 +91,7 @@ export class ServicioDeIaDelCentro {
   protected readonly mesDelConsumo = computed(() => nombreDelMes(this.consumo()?.mes ?? ''));
   protected readonly mesDeRenovacion = computed(() => mesSiguiente(this.consumo()?.mes ?? ''));
   protected readonly porcentajeTexto = computed(() =>
-    Math.round(this.consumo()?.porcentajeDelCupo ?? 0).toLocaleString('es-AR'),
+    porcentajeEntero(this.consumo()?.porcentajeDelCupo).toLocaleString('es-AR'),
   );
   protected readonly alcanzaHasta = computed(() =>
     diaYMes(this.consumo()?.fechaEstimadaDeAgotamiento),
@@ -153,7 +156,7 @@ export class ServicioDeIaDelCentro {
         if (error instanceof AkineHttpError && error.status === 403) {
           this.estado.set('oculto');
         } else {
-          this.error.set(mensajeDe(error));
+          this.error.set(mensajeDeError(error));
           this.estado.set('error');
         }
       },
@@ -187,7 +190,7 @@ export class ServicioDeIaDelCentro {
       },
       error: (error: unknown) => {
         this.ocupado.set(null);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -207,7 +210,7 @@ export class ServicioDeIaDelCentro {
       },
       error: (error: unknown) => {
         this.ocupado.set(null);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -229,7 +232,7 @@ export class ServicioDeIaDelCentro {
       },
       error: (error: unknown) => {
         this.ocupado.set(null);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -239,15 +242,8 @@ export class ServicioDeIaDelCentro {
     this.campoClave.reset();
   }
 
-  /** "26/11/2026 10:30"; el dato es un instante. */
   protected fechaYHora(instante: string | undefined): string {
-    return instante
-      ? new Date(instante).toLocaleString('es-AR', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-          hourCycle: 'h23',
-        })
-      : '';
+    return formatearInstante(instante) ?? '';
   }
 
   /** Descarta la respuesta de un pedido que salio con otro centro elegido. */
@@ -260,10 +256,6 @@ export class ServicioDeIaDelCentro {
         error: (error: unknown) => vigente() && destino.error(error),
         complete: () => destino.complete(),
       }),
-    );
+    ).pipe(takeUntilDestroyed(this.destroyRef));
   }
-}
-
-function mensajeDe(error: unknown): string {
-  return error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.';
 }

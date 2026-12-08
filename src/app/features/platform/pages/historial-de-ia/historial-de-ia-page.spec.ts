@@ -98,6 +98,18 @@ describe('HistorialDeIaPage', () => {
     expect(html().querySelectorAll('tbody tr').length).toBe(1);
   });
 
+  it('paginar rápido cancela el pedido anterior: gana el último', async () => {
+    await abrir({ content: [mes('2026-12')], page: 0, size: 10, totalElements: 25 });
+    html().querySelector<HTMLButtonElement>('[aria-label="Página siguiente"]')!.click();
+    await fixture.whenStable();
+    const anterior = pedido(1);
+    fixture.componentInstance['irA'](2);
+    expect(anterior.cancelled).toBe(true);
+    pedido(2).flush({ content: [mes('2024-01')], page: 2, size: 10, totalElements: 25 });
+    await fixture.whenStable();
+    expect(html().querySelector('tbody')?.textContent).toContain('enero de 2024');
+  });
+
   it('sin consumo registrado muestra el estado vacío', async () => {
     await abrir({ content: [], page: 0, size: 10, totalElements: 0 });
     expect(html().querySelector('table')).toBeNull();

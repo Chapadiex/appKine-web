@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+/** El porcentaje como se muestra: entero, y 0 sin dato. */
+export function porcentajeEntero(valor: number | undefined): number {
+  return Math.round(valor ?? 0);
+}
+
 /**
  * Barra de uso de algo que tiene tope (un cupo, una cuota): relleno proporcional, marca en el
  * umbral de aviso y color por tramo (normal, desde el umbral, tope alcanzado).
@@ -42,7 +47,7 @@ export class BarraDeUso {
   readonly compacta = input(false);
 
   protected readonly relleno = computed(() =>
-    Math.min(100, Math.max(0, Math.round(this.porcentaje()))),
+    Math.min(100, Math.max(0, porcentajeEntero(this.porcentaje()))),
   );
   protected readonly tramo = computed<'normal' | 'aviso' | 'tope'>(() => {
     const p = this.porcentaje();
@@ -52,5 +57,5 @@ export class BarraDeUso {
     const umbral = this.umbral();
     return umbral !== null && p >= umbral ? 'aviso' : 'normal';
   });
-  protected readonly texto = computed(() => `${Math.round(this.porcentaje())} % usado`);
+  protected readonly texto = computed(() => `${porcentajeEntero(this.porcentaje())} % usado`);
 }

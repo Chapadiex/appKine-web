@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -9,9 +10,10 @@ import {
   untracked,
 } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { catchError, forkJoin, Observable, of } from 'rxjs';
 
 import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-integrada-plataforma.service';
 import { IaDePlataforma } from '../../../../api/generated/model/ia-de-plataforma';
@@ -21,33 +23,22 @@ import { AkineHttpError } from '../../../../core/interceptors/error.interceptor'
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
 import {
-  diaYMes,
-  formatearCupo,
-  formatearDolares,
-  nombreDelMes,
-} from '../../../../shared/utils/dolares';
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
+import { diaYMes, nombreDelMes } from '../../../../shared/utils/meses';
 import { leerImporte } from '../../../../shared/utils/importe-en-texto';
 import { formatearInstante } from '../../../../shared/utils/instantes';
+import { MODELOS_DE_IA } from '../../models/modelos-de-ia';
 import { rutaHistorialDeIa } from '../../models/rutas-de-plataforma';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 type Ocupado = 'guardando' | 'probando' | 'workspace' | 'modelo' | 'cupo' | null;
 
 /** Cuántos meses anteriores se muestran en la ficha; el resto va al historial completo. */
 const MESES_ANTERIORES = 3;
-
-/** Lo que cada modelo permitido significa para quien administra, en lenguaje llano. */
-const MODELOS: Readonly<Record<string, { nombre: string; texto: string }>> = {
-  'claude-sonnet-5-5': {
-    nombre: 'Sonnet 5.5 — recomendado',
-    texto: 'Responde mejor las preguntas difíciles.',
-  },
-  'claude-haiku-5-5': {
-    nombre: 'Haiku 5.5 — económico',
-    texto: 'Más rápido y mucho más barato; puede fallar más en preguntas complejas.',
-  },
-};
 
 /**
  * Plataforma → Suscripciones → ficha del centro → Inteligencia artificial (F3, contrato 0.223.0).
@@ -84,6 +75,7 @@ const MODELOS: Readonly<Record<string, { nombre: string; texto: string }>> = {
 export class IaDelCentro {
   private readonly api = inject(IAIntegradaPlataformaService);
   private readonly avisos = inject(AvisosStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly orgId = input.required<number>();
 
@@ -100,6 +92,7 @@ export class IaDelCentro {
   protected readonly anteriores = signal<readonly MesDeIa[]>([]);
   protected readonly anterioresError = signal<string | null>(null);
   protected readonly campoCupo = new FormControl('', { nonNullable: true });
+  private readonly cupoEscrito = toSignal(this.campoCupo.valueChanges, { initialValue: '' });
   protected readonly errorDeCupo = signal<string | null>(null);
 
   protected readonly campoClave = new FormControl('', {
@@ -124,18 +117,21 @@ export class IaDelCentro {
       this.integrada() && (this.faltaClave() || this.reemplazando()) && !this.pideWorkspaceAntes(),
   );
   protected readonly modelos = computed(() =>
-    (this.ia()?.modelosPermitidos ?? []).map((id) => ({
-      id,
-      nombre: MODELOS[id]?.nombre ?? id,
-      texto: MODELOS[id]?.texto ?? null,
-    })),
+    (this.ia()?.modelosPermitidos ?? []).map((id) => {
+      const m = MODELOS_DE_IA[id];
+      return {
+        id,
+        nombre: m ? `${m.nombre} — ${m.etiqueta}` : id,
+        texto: m?.texto ?? null,
+      };
+    }),
   );
   protected readonly modeloCambiado = computed(
     () => this.modeloElegido() !== null && this.modeloElegido() !== this.ia()?.modelo,
   );
   protected readonly nombreDelModelo = computed(() => {
     const id = this.ia()?.modelo;
-    return id ? (MODELOS[id]?.nombre.split(' — ')[0] ?? id) : null;
+    return id ? (MODELOS_DE_IA[id]?.nombre ?? id) : null;
   });
   protected readonly consumo = computed(() => this.ia()?.consumo ?? null);
   protected readonly nombreDelMesEnCurso = computed(() => nombreDelMes(this.consumo()?.mes ?? ''));
@@ -144,23 +140,19 @@ export class IaDelCentro {
     () => !this.agotado() && this.consumo()?.superoAviso === true,
   );
   protected readonly porcentaje = computed(() =>
-    Math.round(this.consumo()?.porcentajeDelCupo ?? 0),
+    porcentajeEntero(this.consumo()?.porcentajeDelCupo),
   );
   protected readonly alcanzaHasta = computed(() =>
     diaYMes(this.consumo()?.fechaEstimadaDeAgotamiento),
   );
   protected readonly rutaDelHistorial = computed(() => rutaHistorialDeIa(this.orgId()));
   protected readonly cupoCambiado = computed(() => {
-    this.campoCupoValor();
-    const nuevo = leerImporte(this.campoCupo.value);
+    const nuevo = leerImporte(this.cupoEscrito());
     return nuevo !== null && nuevo !== this.consumo()?.cupoUsd;
   });
-  private readonly campoCupoValor = signal('');
   protected readonly dolares = formatearDolares;
   protected readonly cupo = formatearCupo;
   protected readonly nombreDelMes = nombreDelMes;
-  /** Un error de Anthropic ya visto abre el diagnóstico sin que haya que buscarlo. */
-  protected readonly diagnosticoAbierto = computed(() => this.noFunciona());
 
   constructor() {
     effect(() => {
@@ -184,32 +176,37 @@ export class IaDelCentro {
   protected cargar(): void {
     this.estado.set('cargando');
     this.errorDeLectura.set(null);
-    this.delCentroActual(this.api.getIaDePlataforma({ orgId: this.orgId() })).subscribe({
-      next: (ia) => {
+    this.anterioresError.set(null);
+    const orgId = this.orgId();
+    // La ficha y el historial se piden juntos. Sin IA integrada el historial responde 409
+    // `ia-no-incluida`: su falla se guarda aparte y solo se muestra si el centro la tiene.
+    this.delCentroActual(
+      forkJoin({
+        ia: this.api.getIaDePlataforma({ orgId }),
+        historial: this.api
+          .getHistorialDeIa({ orgId, page: 0, size: MESES_ANTERIORES + 1 })
+          .pipe(catchError((error: unknown) => of({ error }))),
+      }),
+    ).subscribe({
+      next: ({ ia, historial }) => {
         this.aplicar(ia);
         this.estado.set('listo');
-        if (ia.nivelIa === 'INTEGRADA') {
-          this.cargarAnteriores(ia.consumo?.mes);
+        if (ia.nivelIa !== 'INTEGRADA') {
+          return;
         }
+        if ('error' in historial) {
+          this.anterioresError.set(mensajeDeError(historial.error));
+          return;
+        }
+        // El historial trae también el mes en curso: quedan los tres previos.
+        this.anteriores.set(
+          historial.content.filter((m) => m.mes !== ia.consumo?.mes).slice(0, MESES_ANTERIORES),
+        );
       },
       error: (error: unknown) => {
-        this.errorDeLectura.set(mensajeDe(error));
+        this.errorDeLectura.set(mensajeDeError(error));
         this.estado.set('error');
       },
-    });
-  }
-
-  /** Los tres meses previos al en curso; el historial completo trae también el actual. */
-  private cargarAnteriores(mesEnCurso: string | undefined): void {
-    this.anterioresError.set(null);
-    this.delCentroActual(
-      this.api.getHistorialDeIa({ orgId: this.orgId(), page: 0, size: MESES_ANTERIORES + 1 }),
-    ).subscribe({
-      next: (historial) =>
-        this.anteriores.set(
-          historial.content.filter((m) => m.mes !== mesEnCurso).slice(0, MESES_ANTERIORES),
-        ),
-      error: (error: unknown) => this.anterioresError.set(mensajeDe(error)),
     });
   }
 
@@ -240,19 +237,14 @@ export class IaDelCentro {
         // Devuelve el mes en curso con el cupo nuevo: se actualiza sin releer la ficha.
         this.ia.update((ia) => (ia === null ? ia : { ...ia, consumo }));
         this.campoCupo.setValue('');
-        this.campoCupoValor.set('');
         this.ocupado.set(null);
         this.avisos.exito('Cupo mensual actualizado');
       },
       error: (error: unknown) => {
         this.ocupado.set(null);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
-  }
-
-  protected alEscribirCupo(): void {
-    this.campoCupoValor.set(this.campoCupo.value);
   }
 
   protected guardarClave(evento?: Event): void {
@@ -339,7 +331,7 @@ export class IaDelCentro {
       },
       error: (error: unknown) => {
         this.ocupado.set(null);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -393,12 +385,8 @@ export class IaDelCentro {
         error: (error: unknown) => vigente() && destino.error(error),
         complete: () => destino.complete(),
       }),
-    );
+    ).pipe(takeUntilDestroyed(this.destroyRef));
   }
-}
-
-function mensajeDe(error: unknown): string {
-  return error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.';
 }
 
 /** Los rechazos de la clave traen la explicación real (otro espacio de trabajo, token, etc.). */
@@ -412,5 +400,5 @@ function mensajeDeClave(error: unknown): string {
     }
     return error.mensaje;
   }
-  return 'Volvé a intentar en un momento.';
+  return mensajeDeError(error);
 }

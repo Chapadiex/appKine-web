@@ -104,6 +104,7 @@ describe('InteligenciaArtificialPage', () => {
       .forEach((r) => r.flush({ conectado: false }));
     httpMock
       .match((r) => r.url.endsWith('/ia/servicio'))
+      .filter((r) => !r.cancelled)
       .forEach((r) => r.flush({ nivelIa: 'INTEGRADA' }));
     httpMock.verify();
   });

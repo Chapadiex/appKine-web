@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-integrada-plataforma.service';
 import { ClienteDeIa, ClienteDeIaEstadoEnum } from '../../../../api/generated/model/cliente-de-ia';
 import { PantallaDeConsumoDeIa } from '../../../../api/generated/model/pantalla-de-consumo-de-ia';
-import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
@@ -16,27 +24,18 @@ import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
-import { formatearCupo, formatearDolares, nombreDelMes } from '../../../../shared/utils/dolares';
+import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
+import { nombreDelMes } from '../../../../shared/utils/meses';
 import {
   ETIQUETA_PESTANAS_DE_PLATAFORMA,
   PESTANAS_DE_COBROS,
 } from '../../models/pestanas-de-plataforma';
+import { MarcaDeIa, marcaDeIa } from '../../models/marca-de-ia';
 import { RUTA_SUSCRIPCIONES_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 type Estado = 'cargando' | 'listo' | 'error';
 type Filtro = 'TODOS' | ClienteDeIaEstadoEnum;
-
-interface MarcaDeEstado {
-  readonly texto: string;
-  readonly clase: 'activa' | 'suspendida' | 'revocada';
-}
-
-const MARCAS: Readonly<Record<ClienteDeIaEstadoEnum, MarcaDeEstado>> = {
-  [ClienteDeIaEstadoEnum.ACTIVO]: { texto: 'Activo', clase: 'activa' },
-  [ClienteDeIaEstadoEnum.CERCA_DEL_CUPO]: { texto: 'Cerca del cupo', clase: 'suspendida' },
-  [ClienteDeIaEstadoEnum.CUPO_AGOTADO]: { texto: 'Cupo agotado', clase: 'revocada' },
-  [ClienteDeIaEstadoEnum.FALTA_LA_CLAVE]: { texto: 'Falta la clave', clase: 'suspendida' },
-};
 
 /**
  * Plataforma → Cobros → Consumo de IA (F4, contrato 0.224.0): una fila por cliente con IA integrada
@@ -121,9 +120,12 @@ export class ConsumoDeIaPage {
       oficial: (c) => c.costoOficialUsd,
       cupo: (c) => c.cupoUsd,
       uso: (c) => c.porcentajeDelCupo,
-      estado: (c) => MARCAS[c.estado].texto,
+      estado: (c) => marcaDeIa(c.estado).texto,
     },
   });
+
+  private readonly destroyRef = inject(DestroyRef);
+  private pedido?: Subscription;
 
   constructor() {
     this.cargar();
@@ -132,18 +134,21 @@ export class ConsumoDeIaPage {
   protected cargar(): void {
     this.estado.set('cargando');
     const mes = this.mes();
-    this.api.getConsumoDeIaDePlataforma(mes === '' ? {} : { mes }).subscribe({
-      next: (pantalla) => {
-        this.pantalla.set(pantalla);
-        this.estado.set('listo');
-      },
-      error: (error: unknown) => {
-        this.mensajeError.set(
-          error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.',
-        );
-        this.estado.set('error');
-      },
-    });
+    // El último pedido gana: cambiar de mes rápido cancela el anterior.
+    this.pedido?.unsubscribe();
+    this.pedido = this.api
+      .getConsumoDeIaDePlataforma(mes === '' ? {} : { mes })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pantalla) => {
+          this.pantalla.set(pantalla);
+          this.estado.set('listo');
+        },
+        error: (error: unknown) => {
+          this.mensajeError.set(mensajeDeError(error));
+          this.estado.set('error');
+        },
+      });
   }
 
   protected cambiarMes(valor: string): void {
@@ -158,8 +163,8 @@ export class ConsumoDeIaPage {
     this.filtroEstado.set('TODOS');
   }
 
-  protected marca(cliente: ClienteDeIa): MarcaDeEstado {
-    return MARCAS[cliente.estado];
+  protected marca(cliente: ClienteDeIa): MarcaDeIa {
+    return marcaDeIa(cliente.estado);
   }
 }
 

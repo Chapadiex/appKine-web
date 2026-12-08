@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 
 import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-integrada-plataforma.service';
 import { IaDePlataforma } from '../../../../api/generated/model/ia-de-plataforma';
-import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
-import { BarraDeUso } from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import {
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
 import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
-
-const MODELOS: Readonly<Record<string, string>> = {
-  'claude-sonnet-5-5': 'Sonnet 5.5',
-  'claude-haiku-5-5': 'Haiku 5.5',
-};
+import { marcaDeIa } from '../../models/marca-de-ia';
+import { MODELOS_DE_IA } from '../../models/modelos-de-ia';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -39,8 +39,9 @@ type Estado =
         } @else if (e.ia.nivelIa === 'NINGUNA') {
           <p>No contrató IA.</p>
         } @else if (e.ia.estado === 'FALTA_CLAVE') {
+          @let m = marca('FALTA_LA_CLAVE');
           <p>
-            <span class="marca-estado marca-estado--suspendida">Falta la clave</span>
+            <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
             La IA de este centro no funciona todavía.
           </p>
         } @else if (e.ia.consumo; as c) {
@@ -72,15 +73,17 @@ type Estado =
                     />
                   </td>
                   <td>
-                    @if (e.ia.estado === 'NO_FUNCIONA') {
-                      <span class="marca-estado marca-estado--revocada">No funciona</span>
-                    } @else if (c.agotado) {
-                      <span class="marca-estado marca-estado--revocada">Cupo agotado</span>
-                    } @else if (c.superoAviso) {
-                      <span class="marca-estado marca-estado--suspendida">Cerca del tope</span>
-                    } @else {
-                      <span class="marca-estado marca-estado--activa">Funcionando</span>
-                    }
+                    @let m =
+                      marca(
+                        e.ia.estado === 'NO_FUNCIONA'
+                          ? 'NO_FUNCIONA'
+                          : c.agotado
+                            ? 'CUPO_AGOTADO'
+                            : c.superoAviso
+                              ? 'CERCA_DEL_CUPO'
+                              : 'ACTIVO'
+                      );
+                    <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -123,6 +126,8 @@ export class ConsumoDeIaDeCentro {
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   protected readonly dolares = formatearDolares;
   protected readonly cupo = formatearCupo;
+  protected readonly marca = marcaDeIa;
+  protected readonly porcentaje = porcentajeEntero;
 
   constructor() {
     effect((alLimpiar) => {
@@ -134,8 +139,7 @@ export class ConsumoDeIaDeCentro {
         error: (error: unknown) =>
           this.estado.set({
             tipo: 'error',
-            mensaje:
-              error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.',
+            mensaje: mensajeDeError(error),
           }),
       });
       alLimpiar(() => pedido.unsubscribe());
@@ -143,10 +147,6 @@ export class ConsumoDeIaDeCentro {
   }
 
   protected modelo(id: string | undefined): string {
-    return id ? (MODELOS[id] ?? id) : '—';
-  }
-
-  protected porcentaje(valor: number | undefined): number {
-    return Math.round(valor ?? 0);
+    return id ? (MODELOS_DE_IA[id]?.nombre ?? id) : '—';
   }
 }

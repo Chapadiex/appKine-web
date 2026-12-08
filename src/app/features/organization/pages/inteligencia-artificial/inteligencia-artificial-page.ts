@@ -27,6 +27,7 @@ import {
 } from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { ServicioDeIaDelCentro } from '../../components/servicio-de-ia/servicio-de-ia';
 import { TelegramDelCentro } from '../../components/telegram-del-centro/telegram-del-centro';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 /** Lo que la pantalla dice de cada funcion: nombre, para que sirve y que pantallas prende. */
 interface DescripcionDeFuncion {
@@ -92,7 +93,7 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
 }
 
 /**
- * Organizacion → Inteligencia artificial: que funciones de IA usa el centro y y el servicio que las presta
+ * Organizacion → Inteligencia artificial: que funciones de IA usa el centro y el servicio que las presta
  * (pestaña Servicio de IA).
  *
  * <p><b>Cada interruptor guarda al tocarlo</b>, con la version leida: es una sola decision por vez y
@@ -192,7 +193,7 @@ export class InteligenciaArtificialPage {
         }
       },
       error: (error: unknown) => {
-        this.mensajeDeCarga.set(mensajeDe(error));
+        this.mensajeDeCarga.set(mensajeDeError(error));
         this.estado.set('error');
       },
     });
@@ -229,7 +230,7 @@ export class InteligenciaArtificialPage {
         this.errorDelConsentimiento.set(
           cambio
             ? 'El texto del consentimiento cambió mientras lo leías. Te mostramos el nuevo: leelo y aceptalo de nuevo.'
-            : mensajeDe(error),
+            : mensajeDeError(error),
         );
         if (cambio) {
           this.textoDelConsentimiento.set(null);
@@ -253,7 +254,7 @@ export class InteligenciaArtificialPage {
   private cargarTextoDelConsentimiento(orgId: number): void {
     this.delContextoActual(this.api.getConsentimientoIa({ orgId })).subscribe({
       next: (texto) => this.textoDelConsentimiento.set(texto),
-      error: (error: unknown) => this.errorDelConsentimiento.set(mensajeDe(error)),
+      error: (error: unknown) => this.errorDelConsentimiento.set(mensajeDeError(error)),
     });
   }
 
@@ -295,7 +296,7 @@ export class InteligenciaArtificialPage {
         this.errorAlGuardar.set(
           conflicto
             ? 'Otra persona cambió esta configuración recién. Recargamos lo último: revisalo y volvé a intentar.'
-            : mensajeDe(error),
+            : mensajeDeError(error),
         );
         // Angular no repinta [checked] si el valor ligado no cambio: el interruptor vuelve a mano.
         interruptor.checked = !prendida;
@@ -356,8 +357,4 @@ export class InteligenciaArtificialPage {
       }),
     );
   }
-}
-
-function mensajeDe(error: unknown): string {
-  return error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.';
 }

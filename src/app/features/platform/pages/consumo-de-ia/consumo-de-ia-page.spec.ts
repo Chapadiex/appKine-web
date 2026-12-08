@@ -101,7 +101,7 @@ describe('ConsumoDeIaPage', () => {
       const estados = Array.from(html().querySelectorAll('tbody .marca-estado')).map((e) =>
         e.textContent!.trim(),
       );
-      expect(estados).toEqual(['Activo', 'Cerca del cupo', 'Cupo agotado', 'Falta la clave']);
+      expect(estados).toEqual(['Funcionando', 'Cerca del cupo', 'Cupo agotado', 'Falta la clave']);
       expect(html().querySelectorAll('tbody [role="meter"]').length).toBe(4);
       expect(html().querySelector('[data-testid="consumo-nota"]')?.textContent).toContain(
         'hasta 24 h de demora',
@@ -127,6 +127,17 @@ describe('ConsumoDeIaPage', () => {
       'Ninguno',
     );
     expect(html().querySelector('caption')?.textContent).toContain('noviembre de 2026');
+  });
+
+  it('cambiar de mes rápido cancela el pedido anterior: gana el último', async () => {
+    await abrir();
+    fixture.componentInstance['cambiarMes']('2026-11');
+    const anterior = pedido('2026-11');
+    fixture.componentInstance['cambiarMes']('2026-10');
+    expect(anterior.cancelled).toBe(true);
+    pedido('2026-10').flush({ ...PANTALLA, mes: '2026-10', clientes: [cliente(1, 'Octubre')] });
+    await fixture.whenStable();
+    expect(filas()).toEqual(['Octubre']);
   });
 
   it('busca por cliente y filtra por estado', async () => {

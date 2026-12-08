@@ -1,3 +1,4 @@
+import { mensajeDeCupoAgotado } from '../../../core/models/cupo-de-ia-agotado';
 import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 
 /**
@@ -92,9 +93,7 @@ export function traducirErrorBiblioteca(error: unknown): ErrorBiblioteca {
     case 'ia-cupo-agotado':
       // El backend redacta el aviso del cupo: se muestra tal cual.
       return {
-        mensaje:
-          error.detalle ||
-          'La IA del centro llegó al cupo de este mes. Avisale a quien administra el centro.',
+        mensaje: mensajeDeCupoAgotado(error.detalle),
         causa: 'asistente-no-disponible',
         recargar: false,
       };

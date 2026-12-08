@@ -373,7 +373,6 @@
                     autocomplete="off"
                     [formControl]="campoCupo"
                     [placeholder]="c.cupoUsd === undefined ? '' : '' + c.cupoUsd"
-                    (input)="alEscribirCupo()"
                     [attr.aria-invalid]="errorDeCupo() ? true : null"
                     aria-describedby="ia-cupo-ayuda"
                   />
@@ -398,7 +397,7 @@
             }
 
             <!-- 5. Clave, espacio de trabajo y diagnóstico -->
-            <details class="ia__tecnico" [open]="diagnosticoAbierto()" data-testid="ia-tecnico">
+            <details class="ia__tecnico" [open]="noFunciona()" data-testid="ia-tecnico">
               <summary>Clave, espacio de trabajo y diagnóstico</summary>
               <dl class="ia__datos">
                 <dt>Clave</dt>
