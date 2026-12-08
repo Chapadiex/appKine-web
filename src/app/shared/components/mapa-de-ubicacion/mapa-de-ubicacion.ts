@@ -16,6 +16,8 @@ import {
 } from '@angular/core';
 import type * as Leaflet from 'leaflet';
 
+import { cargarLeaflet } from './cargar-leaflet';
+
 /**
  * Donde se centra el mapa cuando todavía no hay coordenadas: la ciudad de Córdoba (20/11/2026),
  * donde está la mayoría de los centros; antes era la Argentina entera y había que hacer zoom.
@@ -154,7 +156,7 @@ export class MapaDeUbicacion {
   private async iniciar(): Promise<void> {
     let L: typeof Leaflet;
     try {
-      L = await import('leaflet');
+      L = await cargarLeaflet();
     } catch {
       this.estado.set('error');
       return;

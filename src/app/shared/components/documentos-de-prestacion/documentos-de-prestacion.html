@@ -136,6 +136,7 @@
           type="file"
           class="visualmente-oculto"
           tabindex="-1"
+          accept="application/pdf,image/png,image/jpeg"
           [attr.aria-labelledby]="id + '-archivo-rotulo'"
           [attr.aria-describedby]="
             errorDeSubida() ? id + '-archivo-ayuda ' + id + '-archivo-error' : id + '-archivo-ayuda'
@@ -149,13 +150,11 @@
           class="visualmente-oculto"
           tabindex="-1"
           aria-hidden="true"
-          accept="image/*"
+          accept="image/jpeg,image/png"
           capture="environment"
           (change)="elegirArchivo($event.target)"
         />
-        <p class="ayuda ayuda--fija" [id]="id + '-archivo-ayuda'">
-          Cualquier documento o foto, hasta 25 MB.
-        </p>
+        <p class="ayuda ayuda--fija" [id]="id + '-archivo-ayuda'">PDF, PNG o JPEG.</p>
         @if (errorDeSubida(); as mensaje) {
           <p class="campo__error" [id]="id + '-archivo-error'" role="alert">{{ mensaje }}</p>
         }
