@@ -122,6 +122,8 @@ export class NuevoTurnoPanel implements OnInit {
   protected readonly coberturaId = signal<number | null>(null);
   /** Ya se sabe si tiene cobertura: sin esto, "Particular" se mostraria mientras se lee. */
   protected readonly coberturasLeidas = signal(false);
+  /** "Modificar" abre la eleccion entre particular y cada obra social. */
+  protected readonly eligiendoCobertura = signal(false);
 
   /** La zona de la sede: la de la busqueda, o la del contexto hasta que llegue. */
   protected readonly timezone = signal('');
@@ -445,6 +447,7 @@ export class NuevoTurnoPanel implements OnInit {
     this.coberturas.set([]);
     this.coberturaId.set(null);
     this.coberturasLeidas.set(false);
+    this.eligiendoCobertura.set(false);
     this.clave = '';
     this.validarSiCorresponde();
   }
@@ -585,6 +588,13 @@ export class NuevoTurnoPanel implements OnInit {
   protected elegirCobertura(valor: string): void {
     const id = Number(valor);
     this.coberturaId.set(valor !== '' && Number.isFinite(id) ? id : null);
+    this.eligiendoCobertura.set(false);
+    this.clave = '';
+  }
+
+  /** La "x" del distintivo: se atiende como particular. */
+  protected quitarCobertura(): void {
+    this.coberturaId.set(null);
     this.clave = '';
   }
 

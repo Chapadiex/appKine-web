@@ -68,8 +68,48 @@
 
 /* La obra social del paciente, al lado del nombre: con qué se va a atender. */
 .flujo__cobertura {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
   margin-inline-start: var(--esp-2);
   vertical-align: middle;
+}
+
+/* Con qué se atiende se lee de un vistazo: tinte de la marca para la obra social, info para particular. */
+.flujo__cobertura[data-cobertura="elegida"] {
+  border-color: var(--color-acento);
+  background: var(--color-seleccion);
+  color: var(--color-acento);
+}
+
+.flujo__cobertura[data-cobertura="particular"] {
+  border-color: var(--color-info);
+  background: var(--color-info-fondo);
+  color: var(--color-info-texto);
+}
+
+.flujo__paciente-nombre {
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-fuerte);
+}
+
+/* La "x" que pasa a particular: 24 px de blanco táctil aunque el glifo sea chico (WCAG 2.5.8). */
+.flujo__cobertura-quitar {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  margin-inline-end: calc(-1 * var(--esp-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.flujo__cobertura-quitar:hover {
+  background: var(--color-hover);
 }
 
 /* 24 px de alto como minimo: "Mas opciones" y "Mas acciones" se tocan con el dedo (WCAG 2.5.8). */

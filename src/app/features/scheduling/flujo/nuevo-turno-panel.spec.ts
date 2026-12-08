@@ -658,7 +658,9 @@ describe('NuevoTurnoPanel', () => {
 
       expect(texto(fixture)).toContain('Fuera del horario habitual');
       expect(texto(fixture)).toContain('Asignado automáticamente');
-      // Particular es la ausencia de plan financiado; con varias y ninguna principal no se elige sola.
+      // "Modificar" abre la elección: particular o cada obra social.
+      boton(fixture, 'Modificar')?.click();
+      await asentar(fixture);
       const cobertura = select(fixture, '#flujo-cobertura');
       expect(Array.from(cobertura.options).map((o) => o.textContent?.trim())).toEqual([
         'Particular (sin obra social)',
