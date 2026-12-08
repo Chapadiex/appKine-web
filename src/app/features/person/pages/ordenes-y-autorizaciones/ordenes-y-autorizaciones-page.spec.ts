@@ -195,47 +195,54 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(filas[1]).toContain('2 consumos a revisar');
   });
 
-  it('órdenes y autorizaciones van en una sola lista, con búsqueda, tipo, pie y vacío', async () => {
+  it('cada autorización va debajo de su orden y las sueltas al final', async () => {
     const fixture = await montar({
       ordenes: [ORDEN],
-      autorizaciones: [PENDIENTE, { ...PENDIENTE, id: 99, numero: 'AUT-99' }],
+      autorizaciones: [
+        { ...PENDIENTE, id: 98, numero: 'AUT-SUELTA' },
+        { ...PENDIENTE, id: 99, numero: 'AUT-99', ordenMedicaId: ORDEN.id },
+      ],
     });
     const raiz = fixture.nativeElement as HTMLElement;
     const lista = raiz.querySelector('section[aria-labelledby="titulo-papeles"]')!;
-    const resultados = () => lista.querySelector('.filtros-barra__resultados')?.textContent?.trim();
-    const filas = () => lista.querySelectorAll('tbody tr');
+    const filas = () =>
+      Array.from(lista.querySelectorAll('tbody tr')).map((f) => f.textContent ?? '');
 
-    expect(resultados()).toBe('3 papeles');
-    expect(filas()[0]?.textContent).toContain('Orden');
-    expect(lista.querySelector('app-paginacion')?.textContent).toContain('Mostrando 1–3 de 3');
-    // Las dos altas van en la cabecera de la tarjeta.
-    expect(lista.textContent).toContain('Registrar una orden');
-    expect(lista.textContent).toContain('Registrar una autorización');
+    expect(lista.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
+      '3 papeles',
+    );
+    expect(filas()[0]).toContain('Orden');
+    expect(filas()[1]).toContain('AUT-99');
+    expect(lista.querySelectorAll('tbody tr')[1]?.classList).toContain('papeles__hija');
+    expect(filas()[2]).toContain('AUT-SUELTA');
 
-    const tipo = (etiqueta: string) =>
-      Array.from(lista.querySelectorAll<HTMLButtonElement>('.filtros-rapidos__opcion'))
-        .find((b) => b.textContent?.includes(etiqueta))!
-        .click();
-    tipo('Autorizaciones');
-    fixture.detectChanges();
-    expect(filas()).toHaveLength(2);
-    expect(lista.textContent).not.toContain(ORDEN.profesionalEmisor);
-
+    // Si sólo coincide una autorización, su orden se muestra con ella.
     const busqueda = raiz.querySelector('#papeles-busqueda') as HTMLInputElement;
     busqueda.value = 'aut-99';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(resultados()).toBe('1 papel');
+    expect(filas()).toHaveLength(2);
+    expect(filas()[0]).toContain('Orden');
 
     busqueda.value = 'no existe';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     const vacio = lista.querySelector('app-estado-vacio');
     expect(vacio?.textContent).toContain('No encontramos papeles');
-    // Limpiar vuelve a "Todos" y sin texto.
     (vacio?.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(filas()).toHaveLength(3);
+  });
+
+  it('autorizar una orden abre el alta con la orden, sus sesiones y su vigencia', async () => {
+    const fixture = await montar({ ordenes: [{ ...ORDEN, sesionesPrescriptas: 10 }] });
+
+    apretar(fixture, 'Autorizar');
+    await estabilizar(fixture);
+    const valor = (id: string) =>
+      ((fixture.nativeElement as HTMLElement).querySelector(id) as HTMLInputElement).value;
+    expect(valor('#autorizacion-orden')).toBe(String(ORDEN.id));
+    expect(valor('#autorizacion-cantidad')).toBe('10');
   });
 
   // -------------------------------------------------------------------------------------
@@ -464,7 +471,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('vincular un documento no sube nada: elige entre los que ya tiene la persona', async () => {
     const fixture = await montar({ ordenes: [ORDEN] });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     expect(texto(fixture)).toContain('no se sube nada');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, String(ADJUNTO.id));
     apretar(fixture, 'Guardar el vinculo');
@@ -480,7 +487,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('elegir la opción vacía desvincula, y no da de baja el documento', async () => {
     const fixture = await montar({ ordenes: [{ ...ORDEN, adjuntoId: ADJUNTO.id }] });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, '');
     apretar(fixture, 'Guardar el vinculo');
 
@@ -550,7 +557,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('el comprobante de una autorización se elige entre los documentos ya cargados', async () => {
     const fixture = await montar({ autorizaciones: [PENDIENTE] });
 
-    apretar(fixture, 'Comprobante');
+    apretar(fixture, 'Cambiar comprobante');
     elegirEn(fixture, `#doc-aut-${PENDIENTE.id}`, String(ADJUNTO.id));
     apretar(fixture, 'Guardar el vinculo');
 
@@ -811,7 +818,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
 
     const botones = Array.from(raiz.querySelectorAll('button.tabla__orden')) as HTMLButtonElement[];
-    expect(botones).toHaveLength(5);
+    expect(botones).toHaveLength(3);
     for (const boton of botones) {
       boton.click();
       fixture.detectChanges();
@@ -1189,7 +1196,7 @@ describe('OrdenesYAutorizacionesPage', () => {
       adjuntos: { content: [sinTitulo] },
     });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     expect(texto(fixture)).toContain('escaneo.jpg');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, String(sinTitulo.id));
     apretar(fixture, 'Guardar el vinculo');
@@ -1202,7 +1209,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('No pudimos vincular el documento');
 
-    apretar(fixture, 'Comprobante');
+    apretar(fixture, 'Cambiar comprobante');
     expect(texto(fixture)).toContain('escaneo.jpg');
     apretar(fixture, 'Guardar el vinculo');
     httpMock

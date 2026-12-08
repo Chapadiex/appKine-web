@@ -5,6 +5,7 @@ import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 
@@ -65,10 +66,7 @@ import {
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
-import {
-  FiltroRapido,
-  FiltrosRapidos,
-} from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
+import { VisorDeDocumento } from '../../components/visor-de-documento/visor-de-documento';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
@@ -160,22 +158,28 @@ interface PanelAbierto {
 /** El mismo tope que el backend para cualquier adjunto. */
 const TOPE_DEL_ARCHIVO = 25 * 1024 * 1024;
 
+/** El documento que se está mirando en el panel lateral. */
+interface DocumentoAVer {
+  readonly titulo: string;
+  readonly adjuntoId: number;
+  readonly nombre?: string;
+  readonly cambiar: () => void;
+}
+
 /** Una fila de la lista única: una orden o una autorización, con lo propio de cada una. */
 type Papel =
-  | { readonly tipo: 'orden'; readonly clave: string; readonly orden: OrdenResponse }
+  | {
+      readonly tipo: 'orden';
+      readonly clave: string;
+      readonly orden: OrdenResponse;
+      /** Las autorizaciones cargadas contra esta orden, que se listan debajo de ella. */
+      readonly autorizaciones: readonly AutorizacionResponse[];
+    }
   | {
       readonly tipo: 'autorizacion';
       readonly clave: string;
       readonly autorizacion: AutorizacionResponse;
     };
-
-function tipoDePapel(papel: Papel): string {
-  return papel.tipo === 'orden' ? 'Orden' : 'Autorización';
-}
-
-function numeroDePapel(papel: Papel): string | null {
-  return (papel.tipo === 'orden' ? papel.orden.numero : papel.autorizacion.numero) || null;
-}
 
 function estadoDePapel(papel: Papel): string {
   return papel.tipo === 'orden'
@@ -195,7 +199,8 @@ function estadoDePapel(papel: Papel): string {
     Icono,
     Paginacion,
     PieDeTabla,
-    FiltrosRapidos,
+    NgTemplateOutlet,
+    VisorDeDocumento,
     ReactiveFormsModule,
     RouterLink,
     ConfirmacionConMotivo,
@@ -263,45 +268,71 @@ export class OrdenesYAutorizacionesPage {
   protected readonly autorizaciones = signal<readonly AutorizacionResponse[]>([]);
 
   /**
-   * Órdenes y autorizaciones en una sola lista de papeles (08/12/2026). Cada fila lleva su tipo y
-   * las columnas comunes se leen distinto según cuál sea: el emisor es el médico o el convenio, y
-   * las sesiones son las indicadas o el saldo. Las acciones siguen siendo las de cada tipo.
+   * Órdenes y autorizaciones en una sola lista (08/12/2026). Cada orden es una fila y sus
+   * autorizaciones van debajo, porque el circuito es ése: el paciente trae la orden y después se
+   * carga lo que autorizó el financiador. Las autorizaciones sin orden quedan sueltas, al final.
+   * Ordenar y paginar mueve la orden con sus autorizaciones, nunca las separa.
    */
   protected readonly busquedaDePapeles = signal('');
-  protected readonly filtroDeTipo = signal<string>('todos');
 
-  protected readonly papeles = computed<readonly Papel[]>(() => [
-    ...this.ordenes().map((orden): Papel => ({ tipo: 'orden', clave: 'o' + orden.id, orden })),
-    ...this.autorizaciones().map((autorizacion): Papel => ({
-      tipo: 'autorizacion',
-      clave: 'a' + autorizacion.id,
-      autorizacion,
-    })),
-  ]);
-
-  protected readonly opcionesDeTipo = computed<readonly FiltroRapido[]>(() => [
-    { valor: 'todos', etiqueta: 'Todos', cantidad: this.papeles().length },
-    { valor: 'orden', etiqueta: 'Órdenes', cantidad: this.ordenes().length },
-    { valor: 'autorizacion', etiqueta: 'Autorizaciones', cantidad: this.autorizaciones().length },
-  ]);
-
-  protected readonly papelesBuscados = computed(() => {
-    const tipo = this.filtroDeTipo();
-    const delTipo = this.papeles().filter((papel) => tipo === 'todos' || papel.tipo === tipo);
-    return filtrarPorTexto(delTipo, this.busquedaDePapeles(), (papel) => [
-      tipoDePapel(papel),
-      numeroDePapel(papel),
-      this.emisorDePapel(papel),
-      estadoDePapel(papel),
-    ]);
+  protected readonly papeles = computed<readonly Papel[]>(() => {
+    const autorizaciones = this.autorizaciones();
+    const ordenes = this.ordenes();
+    const conOrden = new Set(ordenes.map((orden) => orden.id));
+    return [
+      ...ordenes.map((orden): Papel => ({
+        tipo: 'orden',
+        clave: 'o' + orden.id,
+        orden,
+        autorizaciones: autorizaciones.filter((a) => a.ordenMedicaId === orden.id),
+      })),
+      ...autorizaciones
+        .filter((a) => a.ordenMedicaId === undefined || !conOrden.has(a.ordenMedicaId))
+        .map((autorizacion): Papel => ({
+          tipo: 'autorizacion',
+          clave: 'a' + autorizacion.id,
+          autorizacion,
+        })),
+    ];
   });
+
+  /**
+   * Una orden queda si ella o alguna de sus autorizaciones coincide; si coincide sólo una
+   * autorización, la orden se muestra con esa sola, para no esconder de quién es.
+   */
+  protected readonly papelesBuscados = computed<readonly Papel[]>(() => {
+    const texto = this.busquedaDePapeles();
+    const coincide = (valores: readonly (string | null | undefined)[]) =>
+      filtrarPorTexto([valores], texto, (v) => v).length > 0;
+    return this.papeles().flatMap((papel): Papel[] => {
+      if (papel.tipo === 'autorizacion') {
+        return coincide(this.textosDeAutorizacion(papel.autorizacion)) ? [papel] : [];
+      }
+      const orden = papel.orden;
+      if (coincide(['orden', orden.numero, emisorEnPalabras(orden), situacionDeOrden(orden)])) {
+        return [papel];
+      }
+      const hijas = papel.autorizaciones.filter((a) => coincide(this.textosDeAutorizacion(a)));
+      return hijas.length > 0 ? [{ ...papel, autorizaciones: hijas }] : [];
+    });
+  });
+
+  private textosDeAutorizacion(autorizacion: AutorizacionResponse): (string | undefined)[] {
+    return [
+      'autorización',
+      autorizacion.numero,
+      this.financiadorDe(autorizacion),
+      estadoDeAutorizacion(autorizacion),
+    ];
+  }
 
   /** Orden y paginado de la lista completa (plan §3.4): el backend devuelve arrays. */
   protected readonly tablaPapeles = tablaLocal(this.papelesBuscados, {
     columnas: {
-      tipo: (papel) => tipoDePapel(papel),
-      numero: (papel) => numeroDePapel(papel),
-      emisor: (papel) => this.emisorDePapel(papel),
+      papel: (papel) =>
+        papel.tipo === 'orden'
+          ? emisorEnPalabras(papel.orden)
+          : this.financiadorDe(papel.autorizacion),
       vigencia: (papel) =>
         (papel.tipo === 'orden' ? papel.orden.vigenciaDesde : papel.autorizacion.vigenciaDesde) ??
         null,
@@ -309,25 +340,34 @@ export class OrdenesYAutorizacionesPage {
     },
   });
 
-  protected readonly tipoDePapel = tipoDePapel;
-  protected readonly numeroDePapel = numeroDePapel;
+  protected readonly cantidadDePapeles = computed(() =>
+    this.papelesBuscados().reduce(
+      (total, papel) => total + 1 + (papel.tipo === 'orden' ? papel.autorizaciones.length : 0),
+      0,
+    ),
+  );
 
   /**
-   * Quién la emite: el médico que firmó la orden, o el financiador y plan de la cobertura contra la
-   * que se autorizó. El convenio queda de respaldo para una cobertura que ya no está en la lista.
+   * El financiador y plan de la cobertura contra la que se autorizó. El convenio queda de respaldo
+   * para una cobertura que ya no está en la lista.
    */
-  protected emisorDePapel(papel: Papel): string {
-    if (papel.tipo === 'orden') {
-      return emisorEnPalabras(papel.orden);
-    }
-    const { coberturaId, convenioNombre } = papel.autorizacion;
-    const cobertura = this.coberturas().find((c) => c.id === coberturaId);
-    return cobertura ? coberturaEnUnaLinea(cobertura) : (convenioNombre ?? 'Financiador');
+  protected financiadorDe(autorizacion: AutorizacionResponse): string {
+    const cobertura = this.coberturas().find((c) => c.id === autorizacion.coberturaId);
+    return cobertura
+      ? coberturaEnUnaLinea(cobertura)
+      : (autorizacion.convenioNombre ?? 'Financiador');
+  }
+
+  /** La vigencia de la autorización sólo se repite si no es la misma que la de su orden. */
+  protected mismaVigencia(autorizacion: AutorizacionResponse, orden: OrdenResponse): boolean {
+    return (
+      autorizacion.vigenciaDesde === orden.vigenciaDesde &&
+      autorizacion.vigenciaHasta === orden.vigenciaHasta
+    );
   }
 
   protected limpiarBusquedaDePapeles(): void {
     this.busquedaDePapeles.set('');
-    this.filtroDeTipo.set('todos');
   }
 
   protected readonly coberturas = signal<readonly CoberturaResponse[]>([]);
@@ -753,6 +793,24 @@ export class OrdenesYAutorizacionesPage {
     this.altaDeAutorizacion.set(true);
   }
 
+  /**
+   * Carga la autorización de una orden: abre el alta con la orden elegida y lo que ya se sabe de
+   * ella (cobertura, sesiones y hasta cuándo vale). Todo se puede cambiar antes de registrar.
+   */
+  protected autorizarOrden(orden: OrdenResponse): void {
+    this.abrirAltaDeAutorizacion();
+    const coberturas = this.coberturas();
+    const cobertura =
+      orden.coberturaId ?? (coberturas.length === 1 ? coberturas[0]?.id : undefined);
+    this.formularioAutorizacion.patchValue({
+      ordenMedicaId: orden.id?.toString() ?? '',
+      coberturaId: cobertura?.toString() ?? '',
+      cantidadAutorizada: orden.sesionesPrescriptas?.toString() ?? '',
+      vigenciaDesde: orden.vigenciaDesde ?? '',
+      vigenciaHasta: orden.vigenciaHasta ?? '',
+    });
+  }
+
   protected enviarAutorizacion(): void {
     const id = this.identificador();
     if (id === null || this.formularioAutorizacion.invalid) {
@@ -1027,6 +1085,34 @@ export class OrdenesYAutorizacionesPage {
   // Vinculo de documentos
   // -------------------------------------------------------------------------------------
 
+  /** El documento vinculado se mira en el panel lateral, sin salir de la pantalla. */
+  protected readonly documentoAVer = signal<DocumentoAVer | null>(null);
+
+  protected verDocumentoDeOrden(orden: OrdenResponse): void {
+    this.verDocumento('Orden ' + (orden.numero || emisorEnPalabras(orden)), orden.adjuntoId, () =>
+      this.abrirDocumentoDeOrden(orden),
+    );
+  }
+
+  protected verDocumentoDeAutorizacion(autorizacion: AutorizacionResponse): void {
+    this.verDocumento('Autorización ' + (autorizacion.numero ?? ''), autorizacion.adjuntoId, () =>
+      this.abrirDocumentoDeAutorizacion(autorizacion),
+    );
+  }
+
+  private verDocumento(titulo: string, adjuntoId: number | undefined, cambiar: () => void): void {
+    if (adjuntoId === undefined) {
+      return;
+    }
+    this.cerrarPaneles();
+    const nombre = this.adjuntos().find((a) => a.id === adjuntoId)?.nombreArchivo;
+    this.documentoAVer.set({ titulo, adjuntoId, nombre, cambiar });
+  }
+
+  protected cerrarDocumento(): void {
+    this.documentoAVer.set(null);
+  }
+
   protected abrirDocumentoDeOrden(orden: OrdenResponse): void {
     this.cerrarPaneles();
     this.formularioDocumento.reset({ adjuntoId: orden.adjuntoId?.toString() ?? '' });
@@ -1083,6 +1169,7 @@ export class OrdenesYAutorizacionesPage {
     this.historial.set(null);
     this.altaDeOrden.set(false);
     this.quitarArchivoDeOrden();
+    this.cerrarDocumento();
     this.altaDeAutorizacion.set(false);
     this.originalOrden.set(null);
     this.originalAutorizacion.set(null);

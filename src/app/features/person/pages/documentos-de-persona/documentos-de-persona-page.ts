@@ -20,6 +20,7 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { PersonApi } from '../../services/person-api';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { VisorDeDocumento } from '../../components/visor-de-documento/visor-de-documento';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PersonaResponse } from '../../../../api/generated/model/persona-response';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
@@ -109,6 +110,7 @@ type TipoAccion = 'reclasificar' | 'baja';
   selector: 'app-documentos-de-persona-page',
   imports: [
     Alerta,
+    VisorDeDocumento,
     CabeceraDeFicha,
     Ayuda,
     ColumnaOrdenable,
@@ -439,6 +441,15 @@ export class DocumentosDePersonaPage {
    * <p>El `objectURL` <b>se revoca siempre</b>, incluso si el click fallo. Sin eso el navegador
    * retiene el contenido completo hasta que se cierra la pestaña.
    */
+  /** El documento abierto en el visor del panel lateral (08/12/2026). */
+  protected readonly aVer = signal<AdjuntoResponse | null>(null);
+  protected readonly personaNumerica = computed(() => this.identificador());
+
+  protected ver(adjunto: AdjuntoResponse): void {
+    this.cerrarPaneles();
+    this.aVer.set(adjunto);
+  }
+
   protected descargar(adjunto: AdjuntoResponse): void {
     const id = this.identificador();
     const adjuntoId = adjunto.id;
@@ -560,6 +571,7 @@ export class DocumentosDePersonaPage {
 
   protected cerrarPaneles(): void {
     this.panel.set(null);
+    this.aVer.set(null);
     this.subidaAbierta.set(false);
     this.limpiarAvisos();
   }

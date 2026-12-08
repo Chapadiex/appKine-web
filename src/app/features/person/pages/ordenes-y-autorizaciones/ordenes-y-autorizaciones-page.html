@@ -94,7 +94,7 @@
       }
     </div>
 
-    <app-filtros sinAvanzados [resultados]="tablaPapeles.total()" [unidad]="['papel', 'papeles']">
+    <app-filtros sinAvanzados [resultados]="cantidadDePapeles()" [unidad]="['papel', 'papeles']">
       <div class="campo" filtro-principal>
         <label class="visualmente-oculto" for="papeles-busqueda"
           >Buscar órdenes y autorizaciones</label
@@ -110,12 +110,6 @@
           />
         </div>
       </div>
-      <app-filtros-rapidos
-        filtro-frecuente
-        etiqueta="Filtrar por tipo de papel"
-        [opciones]="opcionesDeTipo()"
-        [(valor)]="filtroDeTipo"
-      />
     </app-filtros>
 
     @if (papeles().length === 0) {
@@ -143,9 +137,9 @@
         }
       </app-estado-vacio>
     } @else if (tablaPapeles.total() === 0) {
-      <app-estado-vacio titulo="No encontramos papeles" texto="Probá con otra búsqueda o tipo.">
+      <app-estado-vacio titulo="No encontramos papeles" texto="Probá con otra búsqueda.">
         <button type="button" class="boton boton--secundario" (click)="limpiarBusquedaDePapeles()">
-          Limpiar filtros
+          Limpiar la búsqueda
         </button>
       </app-estado-vacio>
     } @else {
@@ -155,14 +149,10 @@
         role="region"
         aria-label="Listado de órdenes y autorizaciones"
       >
-        <table class="tabla">
+        <table class="tabla papeles">
           <thead>
             <tr>
-              <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="tipo">Tipo</th>
-              <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="numero">Número</th>
-              <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="emisor">
-                Emisor / Financiador
-              </th>
+              <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="papel">Papel</th>
               <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="vigencia">Vigencia</th>
               <th scope="col" class="tabla__col--secundaria">Sesiones</th>
               <th scope="col" appOrdenable [tabla]="tablaPapeles" columna="estado">Estado</th>
@@ -174,10 +164,15 @@
             @for (papel of tablaPapeles.visibles(); track papel.clave) {
               @if (papel.tipo === 'orden') {
                 @let orden = papel.orden;
-                <tr [class.fila--seleccionada]="ordenEnPanel()?.id === orden.id">
-                  <td><span class="marca-estado marca-estado--info">Orden</span></td>
-                  <td>{{ orden.numero || '—' }}</td>
-                  <td>{{ emisorEnPalabras(orden) }}</td>
+                <tr
+                  class="papeles__orden"
+                  [class.fila--seleccionada]="ordenEnPanel()?.id === orden.id"
+                >
+                  <td>
+                    <span class="marca-estado marca-estado--info">Orden</span>
+                    <b class="papeles__numero">{{ orden.numero || 'Sin número' }}</b>
+                    <span class="papeles__sub">{{ emisorEnPalabras(orden) }}</span>
+                  </td>
                   <td>
                     {{ vigenciaDeDocumento(orden.vigenciaDesde, orden.vigenciaHasta) }}
                     @if (avisoDeVencimiento(orden.diasParaVencer); as aviso) {
@@ -192,7 +187,21 @@
                     }
                   </td>
                   <td class="tabla__col--secundaria">
-                    {{ orden.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
+                    @if (orden.adjuntoId) {
+                      <button
+                        type="button"
+                        class="enlace papeles__ver"
+                        [attr.aria-label]="
+                          'Ver el documento de la orden ' +
+                          (orden.numero || emisorEnPalabras(orden))
+                        "
+                        (click)="verDocumentoDeOrden(orden)"
+                      >
+                        Ver
+                      </button>
+                    } @else {
+                      <span class="papeles__sub">Sin documento</span>
+                    }
                   </td>
                   <td class="tabla__acciones">
                     <!-- Todas piden paciente:manage y solo valen en una orden vigente. -->
@@ -204,12 +213,15 @@
                           principal
                           type="button"
                           class="boton boton--secundario boton--chico"
-                          (click)="abrirEdicionDeOrden(orden)"
+                          [disabled]="sinCoberturas()"
+                          [title]="sinCoberturas() ? 'Primero hay que cargar una cobertura' : ''"
+                          (click)="autorizarOrden(orden)"
                         >
-                          Corregir
+                          Autorizar
                         </button>
+                        <button type="button" (click)="abrirEdicionDeOrden(orden)">Corregir</button>
                         <button type="button" (click)="abrirDocumentoDeOrden(orden)">
-                          Escaneo
+                          Cambiar documento
                         </button>
                         <button
                           type="button"
@@ -222,89 +234,21 @@
                     }
                   </td>
                 </tr>
+                @for (autorizacion of papel.autorizaciones; track autorizacion.id) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      filaDeAutorizacion;
+                      context: { $implicit: autorizacion, orden: orden }
+                    "
+                  />
+                }
               } @else {
-                @let autorizacion = papel.autorizacion;
-                <tr
-                  [class.fila-senalada]="estaSenalada(autorizacion)"
-                  [class.fila--seleccionada]="autorizacionEnPanel()?.id === autorizacion.id"
-                >
-                  <td><span class="marca-estado marca-estado--neutra">Autorización</span></td>
-                  <td>
-                    {{ autorizacion.numero }}
-                    @if (estaSenalada(autorizacion)) {
-                      <span class="etiqueta">Es la que se pisa</span>
-                    }
-                  </td>
-                  <td>{{ emisorDePapel(papel) }}</td>
-                  <td>
-                    {{
-                      vigenciaDeDocumento(autorizacion.vigenciaDesde, autorizacion.vigenciaHasta)
-                    }}
-                    @if (avisoDeVencimiento(autorizacion.diasParaVencer); as aviso) {
-                      <span class="etiqueta">{{ aviso }}</span>
-                    }
-                  </td>
-                  <td class="tabla__col--secundaria">
-                    {{ saldoEnPalabras(autorizacion) }}
-                    @if (consumosARevisar(autorizacion); as marca) {
-                      <span class="etiqueta">{{ marca }}</span>
-                    }
-                  </td>
-                  <td>
-                    {{ estadoDeAutorizacion(autorizacion) }}
-                    @if (autorizacionInactiva(autorizacion)) {
-                      — dada de baja
-                    }
-                    @if (autorizacion.motivo) {
-                      — {{ autorizacion.motivo }}
-                    }
-                    <span class="papeles__veredicto">{{ habilitaEnPalabras(autorizacion) }}</span>
-                  </td>
-                  <td class="tabla__col--secundaria">
-                    {{ autorizacion.adjuntoId ? 'Vinculado' : 'Sin vincular' }}
-                  </td>
-                  <td class="tabla__acciones">
-                    <!-- Sin permiso o dada de baja solo quedan las dos de lectura. -->
-                    <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
-                      <button
-                        principal
-                        type="button"
-                        class="boton boton--secundario boton--chico"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
-                        (click)="alternarConsumo(autorizacion)"
-                      >
-                        Saldo
-                      </button>
-                      <button
-                        type="button"
-                        [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
-                        (click)="alternarHistorial(autorizacion)"
-                      >
-                        Historial
-                      </button>
-                      @if (!autorizacionInactiva(autorizacion) && puedeGestionar()) {
-                        @if (admiteResolucion(autorizacion)) {
-                          <button type="button" (click)="abrirResolucion(autorizacion)">
-                            Respuesta del financiador
-                          </button>
-                        }
-                        <button type="button" (click)="abrirEdicionDeAutorizacion(autorizacion)">
-                          Corregir
-                        </button>
-                        <button type="button" (click)="abrirDocumentoDeAutorizacion(autorizacion)">
-                          Comprobante
-                        </button>
-                        <button
-                          type="button"
-                          class="accion--peligro"
-                          (click)="abrirBajaDeAutorizacion(autorizacion)"
-                        >
-                          Dar de baja la autorización
-                        </button>
-                      }
-                    </app-acciones-de-fila>
-                  </td>
-                </tr>
+                <ng-container
+                  *ngTemplateOutlet="
+                    filaDeAutorizacion;
+                    context: { $implicit: papel.autorizacion, orden: null }
+                  "
+                />
               }
             }
           </tbody>
@@ -313,6 +257,125 @@
       <app-pie-de-tabla [tabla]="tablaPapeles" etiqueta="Páginas de órdenes y autorizaciones" />
     }
   </section>
+}
+
+<!-- Una autorización, suelta o debajo de su orden: la misma fila en los dos lugares. -->
+<ng-template #filaDeAutorizacion let-autorizacion let-orden="orden">
+  <tr
+    [class.papeles__hija]="orden !== null"
+    [class.fila-senalada]="estaSenalada(autorizacion)"
+    [class.fila--seleccionada]="autorizacionEnPanel()?.id === autorizacion.id"
+  >
+    <td>
+      @if (orden !== null) {
+        <span class="papeles__rama" aria-hidden="true">↳</span>
+      }
+      <span class="marca-estado marca-estado--neutra">Autorización</span>
+      <b class="papeles__numero">{{ autorizacion.numero }}</b>
+      @if (estaSenalada(autorizacion)) {
+        <span class="etiqueta">Es la que se pisa</span>
+      }
+      <span class="papeles__sub">{{ financiadorDe(autorizacion) }}</span>
+    </td>
+    <td>
+      @if (orden !== null && mismaVigencia(autorizacion, orden)) {
+        <span class="papeles__sub">Igual que la orden</span>
+      } @else {
+        {{ vigenciaDeDocumento(autorizacion.vigenciaDesde, autorizacion.vigenciaHasta) }}
+      }
+      @if (avisoDeVencimiento(autorizacion.diasParaVencer); as aviso) {
+        <span class="etiqueta">{{ aviso }}</span>
+      }
+    </td>
+    <td class="tabla__col--secundaria">
+      {{ saldoEnPalabras(autorizacion) }}
+      @if (consumosARevisar(autorizacion); as marca) {
+        <span class="etiqueta">{{ marca }}</span>
+      }
+    </td>
+    <td>
+      {{ estadoDeAutorizacion(autorizacion) }}
+      @if (autorizacionInactiva(autorizacion)) {
+        — dada de baja
+      }
+      @if (autorizacion.motivo) {
+        — {{ autorizacion.motivo }}
+      }
+      <span class="papeles__sub">{{ habilitaEnPalabras(autorizacion) }}</span>
+    </td>
+    <td class="tabla__col--secundaria">
+      @if (autorizacion.adjuntoId) {
+        <button
+          type="button"
+          class="enlace papeles__ver"
+          [attr.aria-label]="'Ver el comprobante de la autorización ' + autorizacion.numero"
+          (click)="verDocumentoDeAutorizacion(autorizacion)"
+        >
+          Ver
+        </button>
+      } @else {
+        <span class="papeles__sub">Sin documento</span>
+      }
+    </td>
+    <td class="tabla__acciones">
+      <!-- Sin permiso o dada de baja solo quedan las dos de lectura. -->
+      <app-acciones-de-fila [de]="'autorización ' + autorizacion.numero">
+        <button
+          principal
+          type="button"
+          class="boton boton--secundario boton--chico"
+          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'consumo')"
+          (click)="alternarConsumo(autorizacion)"
+        >
+          Saldo
+        </button>
+        <button
+          type="button"
+          [attr.aria-expanded]="esPanelDeAutorizacion(autorizacion, 'historial')"
+          (click)="alternarHistorial(autorizacion)"
+        >
+          Historial
+        </button>
+        @if (!autorizacionInactiva(autorizacion) && puedeGestionar()) {
+          @if (admiteResolucion(autorizacion)) {
+            <button type="button" (click)="abrirResolucion(autorizacion)">
+              Respuesta del financiador
+            </button>
+          }
+          <button type="button" (click)="abrirEdicionDeAutorizacion(autorizacion)">Corregir</button>
+          <button type="button" (click)="abrirDocumentoDeAutorizacion(autorizacion)">
+            Cambiar comprobante
+          </button>
+          <button
+            type="button"
+            class="accion--peligro"
+            (click)="abrirBajaDeAutorizacion(autorizacion)"
+          >
+            Dar de baja la autorización
+          </button>
+        }
+      </app-acciones-de-fila>
+    </td>
+  </tr>
+</ng-template>
+
+<!-- El documento vinculado se mira acá, sin salir de la pantalla. -->
+@if (documentoAVer(); as doc) {
+  @if (identificadorNumerico(); as personaId) {
+    <app-visor-de-documento
+      [personaId]="personaId"
+      [adjuntoId]="doc.adjuntoId"
+      [titulo]="doc.titulo"
+      [nombre]="doc.nombre"
+      (cerrar)="cerrarDocumento()"
+    >
+      @if (puedeGestionar()) {
+        <button type="button" class="boton boton--secundario" (click)="doc.cambiar()">
+          Cambiar documento
+        </button>
+      }
+    </app-visor-de-documento>
+  }
 }
 
 <!--

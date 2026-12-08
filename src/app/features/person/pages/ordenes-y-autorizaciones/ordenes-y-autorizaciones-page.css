@@ -65,8 +65,36 @@
   gap: 0.5rem;
 }
 
-.papeles__veredicto {
+.papeles__numero {
+  margin-inline-start: 0.375rem;
+}
+
+.papeles__sub {
   display: block;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
+}
+
+/* La autorización de una orden va debajo de ella, corrida y sin el borde de separación. */
+.papeles__hija > td {
+  border-top: 0;
+}
+
+.papeles__hija > td:first-child {
+  padding-inline-start: 1.75rem;
+}
+
+.papeles__rama {
+  margin-inline-end: 0.25rem;
+  color: var(--color-texto-suave);
+}
+
+.papeles__ver {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 1.5rem;
 }
