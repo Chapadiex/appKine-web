@@ -412,6 +412,14 @@
         </p>
       }
 
+      @if (problema.causa === 'practica-sin-arancel') {
+        <p class="alerta__acciones">
+          <a class="boton boton--secundario" [routerLink]="['/contratacion/coberturas']">
+            Cargar el arancel en Coberturas
+          </a>
+        </p>
+      }
+
       @if (problema.causa === 'oferta-sin-precio' && problema.ofertaId) {
         <p class="alerta__acciones">
           <a
@@ -973,6 +981,12 @@
             (cerrar)="cierreAbierto.set(false)"
           >
             <div class="cierre-panel">
+              <!-- Turno por práctica (0.222.0): lo que se hizo no se cobra; se cobra la práctica. -->
+              <app-resumen-de-cierre
+                [tecnicas]="tecnicasDelCierre()"
+                [cuenta]="cuentaDelCierre()"
+                [cargando]="leyendoCuenta()"
+              />
               <!-- Micrófono rojo, como el de la evaluación y la ficha: dicta y carga los campos. -->
               <div class="cierre-panel__dictado">
                 <span class="cierre-panel__dictado-texto">Dictar el cierre</span>

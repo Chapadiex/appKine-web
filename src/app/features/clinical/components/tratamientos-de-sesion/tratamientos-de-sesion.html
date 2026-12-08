@@ -48,18 +48,18 @@
         </p>
       } @else {
         <!--
-          Carga en una fila (13/11/2026), igual que la medicion: practica, zona, lado con un clic,
-          minutos y "+". Tecnica, espacio, parametros y observacion quedan en "Mas datos".
+          Carga en una fila (13/11/2026), igual que la medicion: tecnica, zona, lado con un clic,
+          minutos y "+". Maniobra, espacio, parametros y observacion quedan en "Mas datos".
         -->
         <div class="carga-medicion carga-medicion--tratamiento">
           <div class="campo">
-            <label for="tratamiento-practica">Práctica</label>
+            <label for="tratamiento-practica">Técnica</label>
             <select
               id="tratamiento-practica"
               name="tratamiento-practica"
               (change)="elegirPractica($any($event.target).value)"
             >
-              <option value="" [selected]="practicaId() === null">Elegí una práctica</option>
+              <option value="" [selected]="practicaId() === null">Elegí una técnica</option>
               @for (opcion of practicas(); track opcion.practicaId) {
                 <option [value]="opcion.practicaId" [selected]="practicaId() === opcion.practicaId">
                   {{ opcion.nombre }}
@@ -182,7 +182,7 @@
             <app-icono nombre="configuracion" />
             Más datos
             <span class="seccion-plegable__resumen"
-              >Técnica, espacio, parámetros y una nota (opcionales)</span
+              >Maniobra, espacio, parámetros y una nota (opcionales)</span
             >
           </summary>
           <!--
@@ -194,7 +194,7 @@
               <app-texto-opcional
                 class="campo"
                 idCampo="tratamiento-tecnica"
-                etiqueta="Técnica o maniobra"
+                etiqueta="Maniobra"
                 [maxlength]="200"
                 [valor]="tecnica()"
                 (valorChange)="tecnica.set($event)"
@@ -366,7 +366,7 @@
         <thead>
           <tr>
             <th scope="col">#</th>
-            <th scope="col">Práctica</th>
+            <th scope="col">Técnica</th>
             <th scope="col">Zona</th>
             <th scope="col">Lado</th>
             <th scope="col">Minutos</th>

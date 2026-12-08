@@ -66,7 +66,7 @@ describe('TratamientosDeSesion', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('ofrece solo las técnicas vigentes del catálogo y preselecciona la primera', async () => {
+  it('ofrece solo las técnicas vigentes del catálogo sin preseleccionar ninguna', async () => {
     const fixture = await montar();
 
     const opciones = Array.from(
@@ -79,11 +79,12 @@ describe('TratamientosDeSesion', () => {
     expect(opciones).not.toContain('Laser');
     expect(
       (fixture.nativeElement.querySelector('#tratamiento-practica') as HTMLSelectElement).value,
-    ).toBe('70');
+    ).toBe('');
   });
 
   it('registra con la versión recibida, parametros tipados, y devuelve la versión nueva', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
     const versiones: number[] = [];
     const enVuelo: boolean[] = [];
     fixture.componentInstance.versionCambio.subscribe((v) => versiones.push(v));
@@ -123,6 +124,7 @@ describe('TratamientosDeSesion', () => {
 
   it('un parametro sin nombre o un número que no es número no sale', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
 
     apretar(fixture, 'Agregar un parámetro');
     apretar(fixture, 'Registrar el tratamiento');
@@ -137,6 +139,7 @@ describe('TratamientosDeSesion', () => {
 
   it('la duración va en minutos enteros', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
     escribir(fixture, '#tratamiento-duracion', '7,5');
     apretar(fixture, 'Registrar el tratamiento');
     expect(texto(fixture)).toContain('minutos enteros');
@@ -145,6 +148,7 @@ describe('TratamientosDeSesion', () => {
 
   it('cambiar el tipo de un parametro limpia el valor, y quitarlo lo saca de la lista', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
     apretar(fixture, 'Agregar un parámetro');
     escribir(fixture, '#parametro-valor-0', '20');
     marcar(fixture, '#parametro-tipo-0', 'BOOLEANO');
@@ -188,6 +192,7 @@ describe('TratamientosDeSesion', () => {
 
   it('un 409 de versión se le pasa a la pantalla, que es la que sabe releer', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
     const problemas: unknown[] = [];
     fixture.componentInstance.problema.subscribe((p) => problemas.push(p));
 
@@ -210,6 +215,7 @@ describe('TratamientosDeSesion', () => {
 
   it('una práctica dada de baja se explica acá, sin molestar a la pantalla', async () => {
     const fixture = await montar();
+    elegir(fixture, '#tratamiento-practica', '70');
     const problemas: unknown[] = [];
     fixture.componentInstance.problema.subscribe((p) => problemas.push(p));
 

@@ -54,6 +54,11 @@ export type CausaAtencion =
    * vigente ese dia. La sesion sigue abierta: se carga el precio y se reintenta. Ver `ofertaId`.
    */
   | 'oferta-sin-precio'
+  /**
+   * 409 `practica-sin-arancel` (0.222.0): se cobra la practica del turno y no tiene arancel. La
+   * sesion sigue abierta: se carga el arancel en Coberturas y se reintenta.
+   */
+  | 'practica-sin-arancel'
   /** 400 `medicion-fuera-de-rango`: el valor cae fuera del rango vigente. Ver `minimo`/`maximo`. */
   | 'fuera-de-rango'
   /** 400 `medicion-tipo-incompatible`: falta el valor o sobra otro, segun el tipo de la medida. */
@@ -172,6 +177,10 @@ const MENSAJE_PRACTICA_NO_ES_TECNICA =
   'Eso no es una técnica del catálogo: en la atención se asienta lo que se hizo (técnicas), y la ' +
   'práctica del turno es la que se cobra. Elegí una técnica.';
 
+const MENSAJE_PRACTICA_SIN_ARANCEL =
+  'La práctica del turno no tiene arancel, y es lo que se cobra. Cargá el arancel de la práctica ' +
+  'en Coberturas y volvé a cerrar: la atención sigue abierta y no se perdió nada.';
+
 const MENSAJE_PARAMETRO_INVALIDO =
   'Un parametro no se puede interpretar: cada uno necesita su tipo, y la unidad va solo en los ' +
   'numericos.';
@@ -287,6 +296,8 @@ export function traducirErrorAtencion(error: unknown): ErrorAtencion {
         motivo: '',
         ofertaId: error.numeroDeExtension('ofertaId'),
       };
+    case 'practica-sin-arancel':
+      return { mensaje: MENSAJE_PRACTICA_SIN_ARANCEL, causa: 'practica-sin-arancel', motivo: '' };
     case 'sesion-cerrada':
       return { mensaje: MENSAJE_SESION_CERRADA, causa: 'sesion-cerrada', motivo: '' };
     case 'validation-error':

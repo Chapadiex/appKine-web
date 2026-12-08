@@ -54,6 +54,8 @@ export class CoberturasApi {
     const pagina = (page: number) =>
       this.catalogo.searchCatalogo({
         tipo: 'practicas',
+        // Solo prácticas: las técnicas no se cobran y no tienen arancel (0.222.0).
+        tipoPractica: 'PRACTICA',
         estado: 'ACTIVO',
         page,
         size: PRACTICAS_POR_PAGINA,

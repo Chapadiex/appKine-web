@@ -12,9 +12,20 @@ import { Pestana } from '../../../shared/components/pestanas/pestanas';
  */
 export type TipoDeCatalogo = 'especialidades' | 'practicas' | 'nomencladores';
 
+/**
+ * Practica general o tecnica (contrato 0.222.0). Las dos viven en `/catalogos/practicas`: la
+ * practica se reserva y se cobra; la tecnica solo se registra en la atencion.
+ */
+export type TipoDePractica = 'PRACTICA' | 'TECNICA';
+
 /** Como se llama cada tipo cuando hay que nombrarlo en pantalla. */
 export interface DatosDeTipo {
+  /** Segmento de la URL (`/catalogo/:ruta`). Prácticas y Técnicas comparten el slug del contrato. */
+  readonly ruta: string;
+  /** Slug del contrato: `/api/v1/catalogos/{slug}`. */
   readonly slug: TipoDeCatalogo;
+  /** Solo en prácticas y técnicas: filtra el listado y va en el alta. */
+  readonly tipoPractica?: TipoDePractica;
   /** Nombre en singular, para botones y titulos de panel. */
   readonly singular: string;
   /** Nombre en plural, para titulos de listado y pestañas. */
@@ -27,6 +38,7 @@ export interface DatosDeTipo {
 
 export const TIPOS_DE_CATALOGO: readonly DatosDeTipo[] = [
   {
+    ruta: 'especialidades',
     slug: 'especialidades',
     singular: 'especialidad',
     plural: 'Especialidades',
@@ -36,15 +48,29 @@ export const TIPOS_DE_CATALOGO: readonly DatosDeTipo[] = [
     exigeEspecialidad: false,
   },
   {
+    ruta: 'practicas',
     slug: 'practicas',
+    tipoPractica: 'PRACTICA',
     singular: 'práctica',
     plural: 'Prácticas',
     descripcion:
-      'Lo que efectivamente se hace en una sesión. Cada práctica pertenece a una especialidad y ' +
-      'es lo que los nomencladores codifican.',
+      'Lo que se reserva en un turno y lo que se cobra: tiene arancel y las obras sociales la ' +
+      'reconocen. Cada práctica cuelga de una especialidad.',
     exigeEspecialidad: true,
   },
   {
+    ruta: 'tecnicas',
+    slug: 'practicas',
+    tipoPractica: 'TECNICA',
+    singular: 'técnica',
+    plural: 'Técnicas',
+    descripcion:
+      'Lo que el profesional aplica dentro de una sesión, como masoterapia, TENS o ultrasonido. ' +
+      'Se registra en la atención como tratamiento aplicado y no se cobra.',
+    exigeEspecialidad: true,
+  },
+  {
+    ruta: 'nomencladores',
     slug: 'nomencladores',
     singular: 'nomenclador',
     plural: 'Nomencladores',
@@ -55,14 +81,14 @@ export const TIPOS_DE_CATALOGO: readonly DatosDeTipo[] = [
   },
 ];
 
-/** `true` si el segmento de la URL es uno de los tres tipos. */
+/** `true` si el valor es un slug del contrato. */
 export function esTipoDeCatalogo(valor: string | null | undefined): valor is TipoDeCatalogo {
   return TIPOS_DE_CATALOGO.some((tipo) => tipo.slug === valor);
 }
 
-/** Datos del tipo, o `null` si el segmento no es ninguno de los tres. */
+/** Datos del tipo, o `null` si el segmento de la URL no es ninguno. */
 export function datosDeTipo(valor: string | null | undefined): DatosDeTipo | null {
-  return TIPOS_DE_CATALOGO.find((tipo) => tipo.slug === valor) ?? null;
+  return TIPOS_DE_CATALOGO.find((tipo) => tipo.ruta === valor) ?? null;
 }
 
 /**
@@ -89,11 +115,12 @@ export const ETIQUETA_PESTANAS_DE_CATALOGO = 'Tipo de catálogo';
 /**
  * Una pestana por tipo: cada una es una ruta propia (`/catalogo/:tipo`). Nomencladores y
  * Especialidades no van (02/12/2026, pedido del usuario): sus rutas redirigen a Practicas.
+ * Prácticas y Técnicas son el mismo catálogo filtrado por `tipoPractica` (0.222.0).
  */
 export const PESTANAS_DE_CATALOGO: readonly Pestana[] = [
-  ...TIPOS_DE_CATALOGO.filter((tipo) => tipo.slug === 'practicas').map((tipo) => ({
+  ...TIPOS_DE_CATALOGO.filter((tipo) => tipo.tipoPractica !== undefined).map((tipo) => ({
     etiqueta: tipo.plural,
-    ruta: `/catalogo/${tipo.slug}`,
+    ruta: `/catalogo/${tipo.ruta}`,
     exacta: true,
   })),
   // Las medidas del examen fisico no son un tipo de concepto: tienen tipo de valor, unidad, rango y
