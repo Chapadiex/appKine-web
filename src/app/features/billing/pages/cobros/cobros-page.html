@@ -258,6 +258,16 @@
                         El saldo que quedo en cada deuda vive en la obligacion, no acá: esto dice
                         cuanto aplico <b>este</b> cobro.
                       </p>
+
+                      @if (tenantContext.consultorioId(); as consultorioId) {
+                        @if (detalle.id !== undefined) {
+                          <app-factura-del-cobro
+                            [consultorioId]="consultorioId"
+                            [cobroId]="detalle.id"
+                            [anulado]="estaAnulado(detalle)"
+                          />
+                        }
+                      }
                     }
                   </td>
                 </tr>

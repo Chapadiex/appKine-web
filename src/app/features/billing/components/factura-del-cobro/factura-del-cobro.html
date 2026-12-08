@@ -1,0 +1,111 @@
+<section class="factura" aria-labelledby="factura-titulo">
+  <h4 id="factura-titulo">Factura electrónica</h4>
+
+  @if (comprobantes() === null) {
+    <p class="ayuda" role="status">Buscando la factura…</p>
+  } @else {
+    @if (factura(); as f) {
+      <div class="factura__comprobante">
+        @switch (f.estado) {
+          @case (Estado.AUTORIZADO) {
+            <p>
+              <span class="marca-estado marca-estado--activa">Autorizada</span>
+              <b>{{ titulo(f) }}</b>
+            </p>
+            <p class="ayuda">CAE {{ f.cae }} · vence el {{ fecha(f.caeVence) }}</p>
+            <button
+              type="button"
+              class="boton boton--secundario"
+              [disabled]="ocupado() !== null"
+              (click)="verPdf(f)"
+            >
+              {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver factura' }}
+            </button>
+          }
+          @case (Estado.RECHAZADO) {
+            <app-alerta tipo="advertencia" titulo="ARCA rechazó la factura">
+              <p>{{ f.detalleRechazo || 'Sin detalle del rechazo.' }}</p>
+            </app-alerta>
+          }
+          @default {
+            <p>
+              <span class="marca-estado marca-estado--info">Pendiente</span> La factura se está
+              pidiendo a ARCA.
+            </p>
+          }
+        }
+      </div>
+    } @else {
+      <p class="ayuda">Este cobro todavía no tiene factura.</p>
+    }
+
+    @if (notaDeCredito(); as nc) {
+      <div class="factura__comprobante">
+        @if (nc.estado === Estado.AUTORIZADO) {
+          <p>
+            <span class="marca-estado marca-estado--neutra">Anula la factura</span>
+            <b>{{ titulo(nc) }}</b>
+          </p>
+          <p class="ayuda">CAE {{ nc.cae }} · vence el {{ fecha(nc.caeVence) }}</p>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            [disabled]="ocupado() !== null"
+            (click)="verPdf(nc)"
+          >
+            {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver nota de crédito' }}
+          </button>
+        } @else if (nc.estado === Estado.RECHAZADO) {
+          <app-alerta tipo="advertencia" titulo="ARCA rechazó la nota de crédito">
+            <p>{{ nc.detalleRechazo || 'Sin detalle del rechazo.' }}</p>
+          </app-alerta>
+        }
+      </div>
+    }
+
+    @if (sinArca()) {
+      <app-alerta tipo="advertencia" titulo="El centro no tiene ARCA lista para facturar">
+        <p>
+          Cargá el CUIT, el punto de venta y el ambiente.
+          @if (puedeConfigurarArca()) {
+            <a routerLink="/organizacion/arca">Configurar ARCA</a>
+          } @else {
+            Pedíselo al administrador del centro.
+          }
+        </p>
+      </app-alerta>
+    }
+
+    @if (error(); as mensaje) {
+      <app-alerta tipo="error" titulo="No pudimos completar la operación">
+        <p>{{ mensaje }}</p>
+      </app-alerta>
+    }
+
+    @if (puedeFacturar() || puedeEmitirNota()) {
+      <p class="factura__acciones">
+        @if (puedeFacturar()) {
+          <button type="button" class="boton" [disabled]="ocupado() !== null" (click)="facturar()">
+            {{
+              ocupado() === 'facturar'
+                ? 'Facturando…'
+                : factura()?.estado === Estado.RECHAZADO
+                  ? 'Volver a facturar'
+                  : 'Facturar'
+            }}
+          </button>
+        }
+        @if (puedeEmitirNota()) {
+          <button
+            type="button"
+            class="boton"
+            [disabled]="ocupado() !== null"
+            (click)="emitirNotaDeCredito()"
+          >
+            {{ ocupado() === 'nota-de-credito' ? 'Emitiendo…' : 'Emitir nota de crédito' }}
+          </button>
+        }
+      </p>
+    }
+  }
+</section>

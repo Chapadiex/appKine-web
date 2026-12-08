@@ -26,6 +26,10 @@ export interface UpdateArcaRequest {
      */
     cuit: string;
     /**
+     * true: cada cobro nuevo se factura apenas se registra; false: con el boton Facturar. Sin el campo no cambia
+     */
+    facturarCobrosAutomaticamente?: boolean | null;
+    /**
      * Punto de venta de tipo web services
      */
     puntoVenta: number;

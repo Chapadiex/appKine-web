@@ -131,6 +131,7 @@ export class ConfiguracionArcaComponent {
     ambiente: new FormControl<string>(ConfiguracionArcaAmbienteEnum.SIMULADO, {
       nonNullable: true,
     }),
+    facturarCobrosAutomaticamente: new FormControl(false, { nonNullable: true }),
   });
   protected readonly certificado = new FormControl('', { nonNullable: true });
   protected readonly clavePrivada = new FormControl('', { nonNullable: true });
@@ -185,6 +186,7 @@ export class ConfiguracionArcaComponent {
       condicionIva: valor.condicionIva as UpdateArcaRequest['condicionIva'],
       puntoVenta: Number(valor.puntoVenta),
       ambiente: valor.ambiente as UpdateArcaRequest['ambiente'],
+      facturarCobrosAutomaticamente: valor.facturarCobrosAutomaticamente,
       version: actual.version,
     };
     this.escribir('guardar', this.actualizar(pedido), (config) => {
@@ -330,6 +332,7 @@ export class ConfiguracionArcaComponent {
       condicionIva: config.condicionIva ?? '',
       puntoVenta: config.puntoVenta ?? null,
       ambiente: config.ambiente,
+      facturarCobrosAutomaticamente: config.facturarCobrosAutomaticamente,
     });
     this.formulario.markAsPristine();
   }

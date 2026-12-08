@@ -34,6 +34,7 @@ import {
 } from '../../models/operaciones-de-cobro';
 
 import { BillingApi } from '../../services/billing-api';
+import { FacturaDelCobro } from '../../components/factura-del-cobro/factura-del-cobro';
 import { Cobro } from '../../../../api/generated/model/cobro';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ErrorCobro, OperacionDeCobro, traducirErrorCobro } from '../../models/cobro-errors';
@@ -95,6 +96,7 @@ interface OperacionAbierta {
 @Component({
   selector: 'app-cobros-page',
   imports: [
+    FacturaDelCobro,
     Importe,
     PanelLateral,
 
@@ -118,7 +120,7 @@ export class CobrosPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly api = inject(BillingApi);
   private readonly avisos = inject(AvisosStore);
-  private readonly tenantContext = inject(TenantContextStore);
+  protected readonly tenantContext = inject(TenantContextStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly permisos = inject(PermissionsStore);

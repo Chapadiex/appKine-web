@@ -83,6 +83,8 @@ api/evolucion-del-caso.service.ts
 api/evolucion-del-caso.serviceInterface.ts
 api/excepciones-de-disponibilidad.service.ts
 api/excepciones-de-disponibilidad.serviceInterface.ts
+api/facturas.service.ts
+api/facturas.serviceInterface.ts
 api/financiadores-y-planes.service.ts
 api/financiadores-y-planes.serviceInterface.ts
 api/historia-clinica.service.ts
@@ -320,6 +322,7 @@ model/colores-de-interfaz.ts
 model/comparacion-de-mediciones.ts
 model/compra-directa-request.ts
 model/compra-iniciada-response.ts
+model/comprobante-fiscal.ts
 model/conectar-bot-de-telegram.ts
 model/configuracion-arca.ts
 model/configuracion-de-renovacion-de-abono.ts
@@ -587,6 +590,7 @@ model/opcion-de-tarjeta.ts
 model/operativo-de-turno.ts
 model/orden-response.ts
 model/organization-response.ts
+model/pagina-de-comprobantes-fiscales.ts
 model/pagina-de-movimientos-de-pase.ts
 model/pago-de-egreso.ts
 model/pago-de-financiador.ts

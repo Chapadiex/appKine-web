@@ -83,6 +83,8 @@ describe('CobrosPage', () => {
   });
 
   afterEach(() => {
+    // La factura del cobro (app-factura-del-cobro) se pide al abrir el comprobante: no es de este spec.
+    httpMock.match((r) => r.url.endsWith('/comprobantes')).forEach((r) => r.flush([]));
     httpMock.verify();
   });
 
