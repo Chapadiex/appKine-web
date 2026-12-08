@@ -19,6 +19,10 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { ComprobanteFiscal } from '../model/comprobante-fiscal';
 // @ts-ignore
+import { EnvioDeComprobante } from '../model/envio-de-comprobante';
+// @ts-ignore
+import { EnvioDeComprobanteRequest } from '../model/envio-de-comprobante-request';
+// @ts-ignore
 import { PaginaDeComprobantesFiscales } from '../model/pagina-de-comprobantes-fiscales';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
@@ -33,7 +37,8 @@ import {
     EmitirNotaDeCreditoDeCobroRequestParams,
     FacturarCobroRequestParams,
     ListarComprobantesDeCobroRequestParams,
-    ListarComprobantesFiscalesRequestParams
+    ListarComprobantesFiscalesRequestParams,
+    ReenviarComprobanteFiscalRequestParams
 } from './facturas.serviceInterface';
 
 
@@ -375,6 +380,83 @@ export class FacturasService extends BaseService implements FacturasServiceInter
             {
                 context: localVarHttpContext,
                 params: localVarQueryParameters.toHttpParams(),
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Reenviar un comprobante por correo
+     * Vuelve a mandar el comprobante autorizado al correo del paciente, con el PDF adjunto. La factura ya sale sola al autorizarse; esto la manda otra vez. Cada pedido es un envio nuevo, y con &#x60;destinatario&#x60; sale a ese correo sin tocar la ficha. El correo sale despues, por el outbox: 202 dice que quedo en cola, no que llego.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/comprobantes-fiscales/{comprobanteId}/envio
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public reenviarComprobanteFiscal(requestParameters: ReenviarComprobanteFiscalRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<EnvioDeComprobante>;
+    public reenviarComprobanteFiscal(requestParameters: ReenviarComprobanteFiscalRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<EnvioDeComprobante>>;
+    public reenviarComprobanteFiscal(requestParameters: ReenviarComprobanteFiscalRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<EnvioDeComprobante>>;
+    public reenviarComprobanteFiscal(requestParameters: ReenviarComprobanteFiscalRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling reenviarComprobanteFiscal.');
+        }
+        const comprobanteId = requestParameters?.comprobanteId;
+        if (comprobanteId === null || comprobanteId === undefined) {
+            throw new Error('Required parameter comprobanteId was null or undefined when calling reenviarComprobanteFiscal.');
+        }
+        const envioDeComprobanteRequest = requestParameters?.envioDeComprobanteRequest;
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/comprobantes-fiscales/${this.configuration.encodeParam({name: "comprobanteId", value: comprobanteId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/envio`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<EnvioDeComprobante>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: envioDeComprobanteRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

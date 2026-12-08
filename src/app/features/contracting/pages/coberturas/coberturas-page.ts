@@ -516,7 +516,8 @@ export class CoberturasPage {
     this.cargarReglas();
   }
 
-  protected elegirPlan(planId: number | undefined): void {
+  /** `null` es "Todos los planes": las reglas sin plan, que valen para cualquiera de la obra social. */
+  protected elegirPlan(planId: number | null | undefined): void {
     const actual = this.eleccion();
     if (actual.tipo !== 'obra-social' || planId === undefined) {
       return;

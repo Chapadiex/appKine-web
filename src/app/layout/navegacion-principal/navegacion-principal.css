@@ -28,13 +28,43 @@
   color: var(--color-marca-texto);
 }
 
+/* Marca y botón de contraer en una fila. */
+.barra-lateral__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-6);
+}
+
+.nav__colapsar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-md);
+  background: none;
+  color: var(--color-marca-texto-suave);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.nav__colapsar:hover {
+  background: var(--color-marca-hover);
+  color: var(--color-marca-texto);
+}
+
 /* Logo: cuadrado azul con la inicial y el nombre. */
 .marca {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   gap: var(--esp-4);
   min-height: 2.25rem;
-  margin-bottom: var(--esp-6);
   padding: 0 var(--esp-4);
   color: var(--color-marca-texto);
   text-decoration: none;
@@ -277,6 +307,87 @@
   .nav__cabecera {
     min-height: 2.75rem;
   }
+
+  /* En tablet la barra es un panel que se abre entero: no hay nada que contraer. */
+  .nav__colapsar {
+    display: none;
+  }
+}
+
+/*
+  Barra contraída (08/12/2026): sólo los íconos, centrados; el nombre lo dice un globo a la
+  derecha. El texto queda visualmente oculto (no `display: none`): sigue siendo el nombre
+  accesible del enlace. La clase sólo se pone en escritorio (`colapsada` mira el ancho).
+*/
+.barra-lateral--colapsada {
+  padding-inline: var(--esp-3);
+}
+
+.barra-lateral--colapsada .barra-lateral__cabecera {
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.barra-lateral--colapsada .nav__texto,
+.barra-lateral--colapsada .nav__rotulo,
+.barra-lateral--colapsada .marca__nombre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.barra-lateral--colapsada .nav__flecha,
+.barra-lateral--colapsada .nav__lista {
+  display: none;
+}
+
+.barra-lateral--colapsada .marca,
+.barra-lateral--colapsada .nav__cabecera,
+.barra-lateral--colapsada .nav__enlace--grupo {
+  position: relative;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0;
+}
+
+/* El grupo que contiene la pantalla actual: el mismo fondo que la entrada actual, y su punto. */
+.barra-lateral--colapsada .nav__cabecera--actual {
+  background: var(--color-marca-superficie-activa);
+}
+
+.barra-lateral--colapsada .nav__cabecera--actual .nav__icono {
+  color: var(--color-marca-activo-texto);
+}
+
+.barra-lateral--colapsada .nav__punto {
+  position: absolute;
+  top: var(--esp-2);
+  right: var(--esp-2);
+}
+
+.barra-lateral--colapsada .nav__insignia {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.125rem;
+  padding: 0 var(--esp-1);
+  line-height: 1.125rem;
+}
+
+.barra-lateral--colapsada .nav__pie {
+  grid-auto-flow: row;
+}
+
+.barra-lateral--colapsada .nav__ayuda {
+  padding-block: var(--esp-3);
+  font-size: 1.125rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

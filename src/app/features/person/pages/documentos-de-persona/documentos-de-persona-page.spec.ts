@@ -352,6 +352,24 @@ describe('DocumentosDePersonaPage', () => {
     expect(texto(fixture)).toContain('Vencida.');
   });
 
+  it('Ver abre el documento en el panel lateral, y Descargar queda en el menú', async () => {
+    const fixture = await montar([CREDENCIAL]);
+    Object.assign(URL, { createObjectURL: () => 'blob:prueba', revokeObjectURL: () => undefined });
+
+    expect(rotulosDeBoton(fixture)).toContain('Descargar');
+    const ver = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Ver',
+    );
+    ver?.click();
+    await estabilizar(fixture);
+
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === `${ADJUNTOS}/${CREDENCIAL.id}/contenido`)
+      .flush(new Blob(['x'], { type: 'image/png' }));
+    await estabilizar(fixture);
+    expect(document.body.querySelector('app-visor-de-documento img')).not.toBeNull();
+  });
+
   // -------------------------------------------------------------------------------------
   // 5. Estados de error del listado
   //

@@ -1,5 +1,5 @@
 <section class="factura" aria-labelledby="factura-titulo">
-  <h4 id="factura-titulo">Factura electrónica</h4>
+  <p id="factura-titulo" class="visualmente-oculto">Factura electrónica</p>
 
   @if (comprobantes() === null) {
     <p class="ayuda" role="status">Buscando la factura…</p>
@@ -8,19 +8,30 @@
       <div class="factura__comprobante">
         @switch (f.estado) {
           @case (Estado.AUTORIZADO) {
-            <p>
-              <span class="marca-estado marca-estado--activa">Autorizada</span>
-              <b>{{ titulo(f) }}</b>
-            </p>
-            <p class="ayuda">CAE {{ f.cae }} · vence el {{ fecha(f.caeVence) }}</p>
-            <button
-              type="button"
-              class="boton boton--secundario"
-              [disabled]="ocupado() !== null"
-              (click)="verPdf(f)"
-            >
-              {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver factura' }}
-            </button>
+            <b>{{ titulo(f) }}</b>
+            <span class="marca-estado marca-estado--activa">Autorizada</span>
+            <span class="factura__cae">CAE {{ f.cae }} · vence el {{ fecha(f.caeVence) }}</span>
+            <span class="factura__botones">
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="ocupado() !== null"
+                [attr.aria-label]="'Ver PDF de la ' + titulo(f)"
+                (click)="verPdf(f)"
+              >
+                {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver PDF' }}
+              </button>
+              @if (puedeReenviar()) {
+                <button
+                  type="button"
+                  class="boton boton--secundario boton--chico"
+                  [disabled]="ocupado() !== null"
+                  (click)="abrirReenvio(f)"
+                >
+                  Reenviar
+                </button>
+              }
+            </span>
           }
           @case (Estado.RECHAZADO) {
             <app-alerta tipo="advertencia" titulo="ARCA rechazó la factura">
@@ -28,33 +39,42 @@
             </app-alerta>
           }
           @default {
-            <p>
-              <span class="marca-estado marca-estado--info">Pendiente</span> La factura se está
-              pidiendo a ARCA.
-            </p>
+            <span class="marca-estado marca-estado--info">Pendiente</span>
+            <span class="factura__cae">La factura se está pidiendo a ARCA.</span>
           }
         }
       </div>
     } @else {
-      <p class="ayuda">Este cobro todavía no tiene factura.</p>
+      <p class="factura__comprobante factura__cae">Este cobro todavía no tiene factura.</p>
     }
 
     @if (notaDeCredito(); as nc) {
       <div class="factura__comprobante">
         @if (nc.estado === Estado.AUTORIZADO) {
-          <p>
-            <span class="marca-estado marca-estado--neutra">Anula la factura</span>
-            <b>{{ titulo(nc) }}</b>
-          </p>
-          <p class="ayuda">CAE {{ nc.cae }} · vence el {{ fecha(nc.caeVence) }}</p>
-          <button
-            type="button"
-            class="boton boton--secundario"
-            [disabled]="ocupado() !== null"
-            (click)="verPdf(nc)"
-          >
-            {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver nota de crédito' }}
-          </button>
+          <span class="marca-estado marca-estado--neutra">Anula la factura</span>
+          <b>{{ titulo(nc) }}</b>
+          <span class="factura__cae">CAE {{ nc.cae }} · vence el {{ fecha(nc.caeVence) }}</span>
+          <span class="factura__botones">
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [disabled]="ocupado() !== null"
+              [attr.aria-label]="'Ver PDF de la ' + titulo(nc)"
+              (click)="verPdf(nc)"
+            >
+              {{ ocupado() === 'pdf' ? 'Abriendo…' : 'Ver PDF' }}
+            </button>
+            @if (puedeReenviar()) {
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="ocupado() !== null"
+                (click)="abrirReenvio(nc)"
+              >
+                Reenviar
+              </button>
+            }
+          </span>
         } @else if (nc.estado === Estado.RECHAZADO) {
           <app-alerta tipo="advertencia" titulo="ARCA rechazó la nota de crédito">
             <p>{{ nc.detalleRechazo || 'Sin detalle del rechazo.' }}</p>
@@ -76,6 +96,10 @@
       </app-alerta>
     }
 
+    @if (enviadoA(); as correo) {
+      <p class="ayuda" role="status">Enviado a {{ correo }}.</p>
+    }
+
     @if (error(); as mensaje) {
       <app-alerta tipo="error" titulo="No pudimos completar la operación">
         <p>{{ mensaje }}</p>
@@ -85,7 +109,12 @@
     @if (puedeFacturar() || puedeEmitirNota()) {
       <p class="factura__acciones">
         @if (puedeFacturar()) {
-          <button type="button" class="boton" [disabled]="ocupado() !== null" (click)="facturar()">
+          <button
+            type="button"
+            class="boton boton--chico"
+            [disabled]="ocupado() !== null"
+            (click)="facturar()"
+          >
             {{
               ocupado() === 'facturar'
                 ? 'Facturando…'
@@ -98,7 +127,7 @@
         @if (puedeEmitirNota()) {
           <button
             type="button"
-            class="boton"
+            class="boton boton--chico"
             [disabled]="ocupado() !== null"
             (click)="emitirNotaDeCredito()"
           >
@@ -109,3 +138,77 @@
     }
   }
 </section>
+
+@if (aReenviar(); as c) {
+  <app-panel-lateral
+    [titulo]="'Reenviar ' + titulo(c)"
+    [subtitulo]="importe(c) + ' · CAE ' + c.cae"
+    (cerrar)="cerrarReenvio()"
+  >
+    <form (submit)="$event.preventDefault(); enviar()">
+      @if (errorEnvio(); as mensaje) {
+        <app-alerta tipo="error" titulo="No pudimos enviarlo">
+          <p>{{ mensaje }}</p>
+        </app-alerta>
+      }
+
+      <dl class="reenvio__datos">
+        <dt>Comprobante</dt>
+        <dd>{{ titulo(c) }}</dd>
+        <dt>Fecha</dt>
+        <dd>{{ fecha(c.fecha) }}</dd>
+        <dt>Importe</dt>
+        <dd class="importe">{{ importe(c) }}</dd>
+        <dt>Correo de la ficha</dt>
+        <dd>
+          @if (correoDeLaFicha() === undefined) {
+            Buscando…
+          } @else {
+            {{ correoDeLaFicha() || 'Sin correo cargado' }}
+          }
+        </dd>
+      </dl>
+
+      <div class="campo">
+        <label for="reenvio-destino">
+          Enviar a otro correo <span class="campo__opcional">(opcional)</span>
+        </label>
+        <input
+          id="reenvio-destino"
+          type="email"
+          autocomplete="email"
+          maxlength="254"
+          placeholder="otro@correo.com"
+          [value]="destino()"
+          [attr.aria-invalid]="envioIntentado() && problemaDelDestino() !== null"
+          [attr.aria-describedby]="
+            envioIntentado() && problemaDelDestino()
+              ? 'reenvio-destino-error reenvio-destino-ayuda'
+              : 'reenvio-destino-ayuda'
+          "
+          (input)="destino.set($any($event.target).value)"
+        />
+        @if (envioIntentado() && problemaDelDestino(); as problema) {
+          <p class="campo__error" id="reenvio-destino-error">{{ problema }}</p>
+        }
+        <p class="ayuda ayuda--fija" id="reenvio-destino-ayuda">
+          Sólo para este envío: la ficha del paciente no cambia.
+        </p>
+      </div>
+
+      <div class="acciones">
+        <button type="submit" class="boton" [disabled]="ocupado() !== null">
+          {{ ocupado() === 'correo' ? 'Enviando…' : 'Enviar' }}
+        </button>
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="ocupado() === 'correo'"
+          (click)="cerrarReenvio()"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </app-panel-lateral>
+}

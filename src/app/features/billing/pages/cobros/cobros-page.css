@@ -1,0 +1,68 @@
+/*
+ * Detalle de un comprobante, dentro de la fila expandida (08/12/2026): una tabla chica con cada
+ * medio, a qué se aplicó y el total, y debajo la factura en un renglón.
+ */
+.comprobante {
+  display: grid;
+  gap: var(--esp-3);
+  max-width: 44rem;
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.comprobante__tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.comprobante__tabla caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding-block-end: var(--esp-2);
+  text-align: start;
+}
+
+.comprobante__fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.comprobante__tabla th,
+.comprobante__tabla td {
+  padding: var(--esp-2) 0;
+  border-block-start: var(--borde-fino) solid var(--color-borde);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.comprobante__tabla th app-icono {
+  margin-inline-end: var(--esp-2);
+  color: var(--color-acento);
+  vertical-align: -0.15em;
+}
+
+.comprobante__tabla td.importe {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.comprobante__nota {
+  margin-inline-start: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.comprobante__tabla tfoot th,
+.comprobante__tabla tfoot td {
+  border-block-start-width: 2px;
+  font-weight: var(--peso-semi);
+}

@@ -47,10 +47,10 @@ function dato(panel: Locator, termino: string): Locator {
 async function abrirElSaldo(page: Page, personaId: number, numero: string): Promise<Locator> {
   await navegar(page, `/pacientes/${personaId}/autorizaciones`);
   await page
-    .getByRole('region', { name: 'Listado de autorizaciones' })
+    .getByRole('region', { name: 'Listado de órdenes y autorizaciones' })
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name: new RegExp(`^${numero}(\\s|$)`) }) })
-    .getByRole('button', { name: 'Saldo y consumos' })
+    .getByRole('button', { name: 'Saldo', exact: true })
     .click();
   const panel = page.getByRole('region', { name: `Saldo y consumos de la autorización ${numero}` });
   await expect(panel.getByRole('heading', { name: 'Saldo', level: 3 })).toBeVisible();

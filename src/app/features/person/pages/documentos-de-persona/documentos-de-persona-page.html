@@ -178,10 +178,17 @@
                       principal
                       type="button"
                       class="boton boton--secundario boton--chico"
+                      (click)="ver(adjunto)"
+                      [disabled]="adjuntoNoDisponible(adjunto)"
+                    >
+                      Ver
+                    </button>
+                    <button
+                      type="button"
                       (click)="descargar(adjunto)"
                       [disabled]="adjuntoNoDisponible(adjunto)"
                     >
-                      <app-icono nombre="descargar" /> Descargar
+                      Descargar
                     </button>
                     <button type="button" (click)="abrirReclasificacion(adjunto)">
                       Reclasificar
@@ -191,14 +198,24 @@
                     </button>
                   </app-acciones-de-fila>
                 } @else {
-                  <button
-                    type="button"
-                    class="boton boton--secundario boton--chico"
-                    (click)="descargar(adjunto)"
-                    [disabled]="adjuntoNoDisponible(adjunto)"
-                  >
-                    <app-icono nombre="descargar" /> Descargar
-                  </button>
+                  <app-acciones-de-fila [de]="nombreDeAdjunto(adjunto)">
+                    <button
+                      principal
+                      type="button"
+                      class="boton boton--secundario boton--chico"
+                      (click)="ver(adjunto)"
+                      [disabled]="adjuntoNoDisponible(adjunto)"
+                    >
+                      Ver
+                    </button>
+                    <button
+                      type="button"
+                      (click)="descargar(adjunto)"
+                      [disabled]="adjuntoNoDisponible(adjunto)"
+                    >
+                      Descargar
+                    </button>
+                  </app-acciones-de-fila>
                 }
               </td>
             </tr>
@@ -427,5 +444,18 @@
         (cancelado)="cerrarPaneles()"
       />
     </app-panel-lateral>
+  }
+}
+
+<!-- Ver el documento sin salir de la pantalla (08/12/2026). -->
+@if (aVer(); as adjunto) {
+  @if (personaNumerica(); as personaId) {
+    <app-visor-de-documento
+      [personaId]="personaId"
+      [adjuntoId]="adjunto.id!"
+      [titulo]="nombreDeAdjunto(adjunto)"
+      [nombre]="adjunto.nombreArchivo"
+      (cerrar)="aVer.set(null)"
+    />
   }
 }

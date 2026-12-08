@@ -40,7 +40,8 @@
   </app-alerta>
 }
 
-@if (!mensajeError()) {
+<!-- Sin cargos no se muestra la lista de cargos: queda sólo el saldo a favor (08/12/2026). -->
+@if (!mensajeError() && !vacia()) {
   <section class="tarjeta" aria-label="Cargos">
     <!-- Patron de listado (UX-14 §1): busqueda, situacion y contador pegados a la tabla. -->
     <app-filtros
@@ -82,12 +83,7 @@
       <p class="estado estado--cargando">Cargando pagos y saldos…</p>
     }
 
-    @if (vacia()) {
-      <app-estado-vacio
-        titulo="Esta persona no tiene ningún cargo registrado"
-        texto="Los cargos se generan al cerrar una atención o al vender un pase: no se cargan a mano."
-      />
-    } @else if (obligaciones().length > 0 && tabla.total() === 0) {
+    @if (obligaciones().length > 0 && tabla.total() === 0) {
       <app-estado-vacio
         titulo="No hay cargos con esa búsqueda"
         texto="Probá con otra prestación o concepto."

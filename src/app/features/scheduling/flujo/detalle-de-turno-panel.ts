@@ -51,6 +51,7 @@ import {
 } from '../models/agenda-errors';
 import { horaEnZona } from '../models/etiquetas-de-agenda';
 import {
+  importeDePrepago,
   llegadaVigente,
   nombreDeEstadoDeRecepcion,
   textoDeEventoDeRecepcion,
@@ -58,6 +59,7 @@ import {
 } from '../models/etiquetas-de-recepcion';
 import {
   coberturaParaReservar,
+  coberturaPorDefecto,
   MOTIVOS_DE_CANCELACION,
   MOTIVOS_DE_REPROGRAMACION,
   ORIGENES_DE_CANCELACION,
@@ -268,6 +270,8 @@ export class DetalleDeTurnoPanel implements OnInit {
   protected readonly cobertura = signal('');
   /** Cómo se atiende, para la cabecera: Particular, Obra social, Prepaga o ART. */
   protected readonly tipoDeCobertura = signal('');
+  /** Turno sin cobertura elegida y paciente con obra social: con esta se valida y se cobra. */
+  protected readonly coberturaDelPaciente = signal<number | null>(null);
   /** "Obra social · Obra Social Demo Salud — Plan 210", o "Particular". */
   protected readonly coberturaDeCabecera = computed(() => {
     // El nombre ya dice si es obra social o prepaga: el tipo queda en el globo del chip.
@@ -439,10 +443,29 @@ export class DetalleDeTurnoPanel implements OnInit {
    * bloquea (DP-06). Un `PENDIENTE` en un turno que ya cayo deja de valer; un `REGISTRADO` sigue
    * siendo cierto, porque es un anticipo que hay que reintegrar.
    */
+  /**
+   * Prepago registrado de un turno vivo: va como marca «Pagado» en la cabecera, sin cartel
+   * (08/12/2026). Devuelve el importe, o '' si no vino; null si no corresponde.
+   */
+  protected readonly prepagoPagado = computed(() => {
+    const turno = this.turno();
+    const prepago = turno?.prepago;
+    if (
+      prepago?.estado !== PrepagoDeRecepcionEstadoEnum.REGISTRADO ||
+      esTerminal(turno?.estado ?? '')
+    ) {
+      return null;
+    }
+    return importeDePrepago(prepago.importe, prepago.moneda);
+  });
+
   protected readonly avisoDePrepago = computed(() => {
     const turno = this.turno();
     const caido = esTerminal(turno?.estado ?? '');
-    if (caido && turno?.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE) {
+    if (
+      this.prepagoPagado() !== null ||
+      (caido && turno?.prepago?.estado === PrepagoDeRecepcionEstadoEnum.PENDIENTE)
+    ) {
       return '';
     }
     return textoDePrepago(turno?.prepago, {
@@ -617,24 +640,43 @@ export class DetalleDeTurnoPanel implements OnInit {
     this.leer();
   }
 
-  /** El turno trae el id de la cobertura elegida: el nombre se lee de las del paciente. */
+  /**
+   * El turno trae el id de la cobertura elegida: el nombre se lee de las del paciente. Si el turno
+   * no eligio ninguna pero el paciente tiene obra social vigente ese dia, se muestra y se cobra con
+   * esa (la principal o la unica): un turno reservado sin elegirla no vuelve particular al paciente.
+   */
   private leerCobertura(turno: TurnoDelDia): void {
     this.cobertura.set('');
+    this.coberturaDelPaciente.set(null);
     const { personaId, coberturaId, inicio } = turno;
-    if (personaId === undefined || coberturaId === undefined || coberturaId === null) {
+    if (personaId === undefined) {
       this.tipoDeCobertura.set('Particular');
       return;
     }
-    this.tipoDeCobertura.set('Cobertura');
+    const delTurno = coberturaId ?? null;
+    this.tipoDeCobertura.set(delTurno === null ? '' : 'Cobertura');
     this.api.coberturasElegibles(personaId, diaEnZona(inicio, this.timezone())).subscribe({
       next: (lista) => {
-        const elegida = lista.find((c) => c.id === coberturaId);
+        const id = delTurno ?? coberturaPorDefecto(lista, null);
+        const elegida = lista.find((c) => c.id === id);
+        if (delTurno === null && elegida === undefined) {
+          this.tipoDeCobertura.set('Particular');
+          return;
+        }
+        if (delTurno === null) {
+          this.coberturaDelPaciente.set(id);
+        }
         this.cobertura.set(elegida ? coberturaParaReservar(elegida) : '');
         this.tipoDeCobertura.set(
           TIPO_DE_FINANCIADOR[elegida?.financiadorTipo ?? ''] ?? 'Cobertura',
         );
       },
-      error: () => this.cobertura.set(''),
+      error: () => {
+        this.cobertura.set('');
+        if (delTurno === null) {
+          this.tipoDeCobertura.set('Particular');
+        }
+      },
     });
   }
 

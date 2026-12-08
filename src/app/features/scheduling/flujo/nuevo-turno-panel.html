@@ -1,10 +1,5 @@
-<app-panel-lateral
-  titulo="Nuevo turno"
-  [subtitulo]="persona() ? persona()!.apellido + ', ' + persona()!.nombre : null"
-  ancho="grande"
-  (cerrar)="cerrar.emit()"
->
-  <div class="flujo">
+<app-panel-lateral titulo="Nuevo turno" ancho="grande" (cerrar)="cerrar.emit()">
+  <div class="flujo flujo--nuevo">
     @if (rechazo(); as fallo) {
       <app-alerta
         [tipo]="conflictoDeLugar() ? 'advertencia' : 'error'"
@@ -37,9 +32,39 @@
       <div class="flujo__persona-elegida">
         <p class="flujo__dato">
           <span class="flujo__dato-etiqueta">Paciente</span>
-          {{ elegida.apellido }}, {{ elegida.nombre }}
+          <strong class="flujo__paciente-nombre"
+            >{{ elegida.apellido }}, {{ elegida.nombre }}</strong
+          >
           @if (elegida.numeroDocumento) {
             <span class="ayuda">· {{ elegida.tipoDocumento }} {{ elegida.numeroDocumento }}</span>
+          }
+          @if (coberturaElegida(); as cobertura) {
+            <span class="marca-estado flujo__cobertura" data-cobertura="elegida">
+              <app-icono nombre="contratacion" />
+              {{ cobertura.financiadorNombre }}
+              @if (cobertura.planNombre) {
+                · {{ cobertura.planNombre }}
+              }
+              <button
+                type="button"
+                class="flujo__cobertura-quitar"
+                aria-label="Quitar la obra social: se atiende como particular"
+                title="Atender como particular"
+                (click)="quitarCobertura()"
+              >
+                <app-icono nombre="cerrar" />
+              </button>
+            </span>
+          } @else if (coberturasLeidas()) {
+            <span class="marca-estado flujo__cobertura" data-cobertura="particular">
+              <app-icono nombre="perfil" />
+              Particular
+            </span>
+          }
+          @if (coberturas().length > 0 && !eligiendoCobertura()) {
+            <button type="button" class="boton-texto" (click)="eligiendoCobertura.set(true)">
+              Modificar
+            </button>
           }
         </p>
         @if (contexto().personaId === undefined) {
@@ -55,6 +80,26 @@
             </button>
           </p>
         </app-alerta>
+      }
+      <!-- "Modificar": se elige entre particular y cada obra social; al elegir se cierra. -->
+      @if (eligiendoCobertura()) {
+        <div class="campo">
+          <label for="flujo-cobertura">Se atiende con</label>
+          <select
+            id="flujo-cobertura"
+            [value]="coberturaId() ?? ''"
+            (change)="elegirCobertura($any($event.target).value)"
+          >
+            <option value="" [selected]="coberturaId() === null">
+              Particular (sin obra social)
+            </option>
+            @for (cobertura of coberturas(); track cobertura.id) {
+              <option [value]="cobertura.id" [selected]="cobertura.id === coberturaId()">
+                {{ rotuloDeCobertura(cobertura) }}
+              </option>
+            }
+          </select>
+        </div>
       }
     } @else if (leyendoPersona()) {
       <p class="estado estado--cargando">Leyendo el paciente…</p>
@@ -271,15 +316,15 @@
             </div>
           } @else {
             <!--
-              Seis horarios del primer dia y tres de los siguientes; cada dia se expande con "Ver
+              Ocho horarios del primer dia y cuatro de los siguientes (filas de cuatro); cada dia se expande con "Ver
               todos los horarios", y "Ver más horarios" pide mas dias al servidor.
             -->
             <app-lista-de-horarios
               [horarios]="horarios()"
               [timezone]="timezone()"
               [elegido]="horario()"
-              [limitePrimerDia]="6"
-              [limiteOtrosDias]="3"
+              [limitePrimerDia]="8"
+              [limiteOtrosDias]="4"
               (elegir)="elegirHorario($event)"
             />
             @if (truncado()) {
@@ -350,21 +395,6 @@
 
       <details>
         <summary>Más opciones</summary>
-        @if (coberturas().length > 0) {
-          <div class="campo">
-            <label for="flujo-cobertura">Cobertura con la que se piensa atender (opcional)</label>
-            <select
-              id="flujo-cobertura"
-              [value]="coberturaId() ?? ''"
-              (change)="elegirCobertura($any($event.target).value)"
-            >
-              <option value="">No elegir ahora</option>
-              @for (cobertura of coberturas(); track cobertura.id) {
-                <option [value]="cobertura.id">{{ rotuloDeCobertura(cobertura) }}</option>
-              }
-            </select>
-          </div>
-        }
         <div class="campo">
           <label for="flujo-observaciones">Observaciones (opcional)</label>
           <textarea

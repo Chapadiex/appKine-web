@@ -47,7 +47,7 @@ import {
   hoyEnZona,
   textoSinMotivoDeBusqueda,
 } from '../models/etiquetas-de-agenda';
-import { coberturaParaReservar } from '../models/etiquetas-de-turno';
+import { coberturaParaReservar, coberturaPorDefecto } from '../models/etiquetas-de-turno';
 import { diaEnZona } from '../models/semana';
 import { SchedulingApi } from '../services/scheduling-api';
 import { BuscadorDePaciente } from './buscador-de-paciente';
@@ -120,6 +120,10 @@ export class NuevoTurnoPanel implements OnInit {
   protected readonly profesionalId = signal<number | null>(null);
   protected readonly coberturas = signal<readonly CoberturaResponse[]>([]);
   protected readonly coberturaId = signal<number | null>(null);
+  /** Ya se sabe si tiene cobertura: sin esto, "Particular" se mostraria mientras se lee. */
+  protected readonly coberturasLeidas = signal(false);
+  /** "Modificar" abre la eleccion entre particular y cada obra social. */
+  protected readonly eligiendoCobertura = signal(false);
 
   /** La zona de la sede: la de la busqueda, o la del contexto hasta que llegue. */
   protected readonly timezone = signal('');
@@ -442,6 +446,8 @@ export class NuevoTurnoPanel implements OnInit {
     this.contextoClinico.set('');
     this.coberturas.set([]);
     this.coberturaId.set(null);
+    this.coberturasLeidas.set(false);
+    this.eligiendoCobertura.set(false);
     this.clave = '';
     this.validarSiCorresponde();
   }
@@ -540,27 +546,55 @@ export class NuevoTurnoPanel implements OnInit {
     }
   }
 
+  /**
+   * Las coberturas del paciente se leen apenas se lo conoce, para mostrarlas al lado del nombre, y
+   * se releen al elegir horario porque la vigencia se evalua ese dia. La principal (o la unica) viene
+   * elegida: reservar como particular a quien tiene obra social le cobra de mas en la recepcion.
+   */
   private cargarCoberturas(): void {
     const persona = this.persona();
     const elegido = this.horario();
-    this.coberturas.set([]);
-    this.coberturaId.set(null);
-    if (persona?.id === undefined || elegido === null) {
+    const anterior = this.coberturaId();
+    if (persona?.id === undefined) {
+      this.coberturas.set([]);
+      this.coberturaId.set(null);
+      this.coberturasLeidas.set(false);
       return;
     }
-    this.api.coberturasElegibles(persona.id, diaEnZona(elegido.desde, this.zona())).subscribe({
+    const dia =
+      elegido !== null ? diaEnZona(elegido.desde, this.zona()) : this.desde() || this.hoy();
+    this.api.coberturasElegibles(persona.id, dia).subscribe({
       next: (lista) => {
-        if (this.persona()?.id === persona.id) {
-          this.coberturas.set(lista);
+        if (this.persona()?.id !== persona.id) {
+          return;
         }
+        this.coberturas.set(lista);
+        this.coberturasLeidas.set(true);
+        this.coberturaId.set(coberturaPorDefecto(lista, anterior));
       },
-      error: () => this.coberturas.set([]),
+      error: () => {
+        this.coberturas.set([]);
+        this.coberturaId.set(null);
+        this.coberturasLeidas.set(true);
+      },
     });
   }
+
+  /** La cobertura elegida, para el distintivo al lado del nombre del paciente. */
+  protected readonly coberturaElegida = computed(
+    () => this.coberturas().find((c) => c.id === this.coberturaId()) ?? null,
+  );
 
   protected elegirCobertura(valor: string): void {
     const id = Number(valor);
     this.coberturaId.set(valor !== '' && Number.isFinite(id) ? id : null);
+    this.eligiendoCobertura.set(false);
+    this.clave = '';
+  }
+
+  /** La "x" del distintivo: se atiende como particular. */
+  protected quitarCobertura(): void {
+    this.coberturaId.set(null);
     this.clave = '';
   }
 

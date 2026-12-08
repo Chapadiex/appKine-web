@@ -25,8 +25,14 @@ import {
 } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
+import { PersonasService } from '../../../../api/generated/api/personas.service';
+import { importeEnPalabras } from '../../models/etiquetas-de-obligacion';
 
-type Operacion = 'facturar' | 'nota-de-credito' | 'pdf';
+/** Lo mismo que pide el backend (`@Email`): algo@algo, sin espacios. */
+const CORREO = /^[^\s@]+@[^\s@]+$/;
+
+type Operacion = 'facturar' | 'nota-de-credito' | 'pdf' | 'correo';
 
 /**
  * La factura electrónica de un cobro y su nota de crédito (ARCA, fase 2), dentro del detalle del
@@ -40,23 +46,44 @@ type Operacion = 'facturar' | 'nota-de-credito' | 'pdf';
 @Component({
   selector: 'app-factura-del-cobro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta, RouterLink],
+  imports: [Alerta, PanelLateral, RouterLink],
   templateUrl: './factura-del-cobro.html',
   styleUrl: './factura-del-cobro.css',
 })
 export class FacturaDelCobro {
   private readonly facturas = inject(FacturasService);
   private readonly permisos = inject(PermissionsStore);
+  private readonly personas = inject(PersonasService);
 
   readonly consultorioId = input.required<number>();
   readonly cobroId = input.required<number>();
   readonly anulado = input(false);
+  /** La persona del cobro, para mostrar el correo de su ficha al reenviar. */
+  readonly personaId = input<number | null>(null);
 
   protected readonly comprobantes = signal<readonly ComprobanteFiscal[] | null>(null);
   protected readonly Estado = Estado;
   protected readonly ocupado = signal<Operacion | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly sinArca = signal(false);
+  protected readonly enviadoA = signal<string | null>(null);
+
+  /** El comprobante que se está por reenviar: con valor, el panel lateral está abierto. */
+  protected readonly aReenviar = signal<ComprobanteFiscal | null>(null);
+  /** El correo de la ficha: `undefined` mientras se busca, `null` si no tiene. */
+  protected readonly correoDeLaFicha = signal<string | null | undefined>(undefined);
+  protected readonly destino = signal('');
+  protected readonly envioIntentado = signal(false);
+  protected readonly errorEnvio = signal<string | null>(null);
+  protected readonly problemaDelDestino = computed(() => {
+    const valor = this.destino().trim();
+    if (valor === '') {
+      return this.correoDeLaFicha() ? null : 'Escribí el correo: el paciente no tiene uno cargado.';
+    }
+    return CORREO.test(valor) ? null : 'El correo no tiene un formato válido.';
+  });
+
+  protected readonly puedeReenviar = computed(() => this.permisos.tiene(PERMISO_COBRO_REGISTER));
 
   protected readonly factura = computed(
     () =>
@@ -148,8 +175,69 @@ export class FacturaDelCobro {
       });
   }
 
+  protected importe(c: ComprobanteFiscal): string {
+    return importeEnPalabras(c.importe, c.moneda);
+  }
+
+  protected abrirReenvio(c: ComprobanteFiscal): void {
+    this.aReenviar.set(c);
+    this.destino.set('');
+    this.envioIntentado.set(false);
+    this.errorEnvio.set(null);
+    this.enviadoA.set(null);
+    const personaId = this.personaId();
+    if (personaId === null) {
+      this.correoDeLaFicha.set(null);
+      return;
+    }
+    this.correoDeLaFicha.set(undefined);
+    this.personas.verPersona({ personaId }).subscribe({
+      next: (persona) => this.correoDeLaFicha.set(persona.email?.trim() || null),
+      error: () => this.correoDeLaFicha.set(null),
+    });
+  }
+
+  protected cerrarReenvio(): void {
+    if (this.ocupado() !== 'correo') {
+      this.aReenviar.set(null);
+    }
+  }
+
+  protected enviar(): void {
+    const c = this.aReenviar();
+    if (c === null || this.ocupado() !== null) {
+      return;
+    }
+    this.envioIntentado.set(true);
+    if (this.problemaDelDestino() !== null) {
+      return;
+    }
+    const destinatario = this.destino().trim();
+    this.ocupado.set('correo');
+    this.errorEnvio.set(null);
+    this.facturas
+      .reenviarComprobanteFiscal({
+        consultorioId: this.consultorioId(),
+        comprobanteId: c.id,
+        envioDeComprobanteRequest: destinatario ? { destinatario } : undefined,
+      })
+      .subscribe({
+        next: (envio) => {
+          this.ocupado.set(null);
+          this.aReenviar.set(null);
+          this.enviadoA.set(envio.destinatario);
+        },
+        error: (falla: unknown) => {
+          this.ocupado.set(null);
+          this.errorEnvio.set(this.mensaje(falla));
+        },
+      });
+  }
+
   private cargar(consultorioId: number, cobroId: number): void {
     this.comprobantes.set(null);
+    this.aReenviar.set(null);
+    this.enviadoA.set(null);
     this.error.set(null);
     this.sinArca.set(false);
     this.facturas.listarComprobantesDeCobro({ consultorioId, cobroId }).subscribe({

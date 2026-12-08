@@ -114,7 +114,7 @@ interface OperacionAbierta {
     AccionesDeFila,
   ],
   templateUrl: './cobros-page.html',
-  styleUrls: ['../../billing.css', '../cuenta-corriente/cuenta-corriente.css'],
+  styleUrls: ['../../billing.css', '../cuenta-corriente/cuenta-corriente.css', './cobros-page.css'],
 })
 export class CobrosPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -507,7 +507,7 @@ export class CobrosPage {
     this.cargar();
   }
 
-  private numeroDePersona(): number | null {
+  protected numeroDePersona(): number | null {
     const id = Number(this.personaId());
     return Number.isFinite(id) && id > 0 ? id : null;
   }

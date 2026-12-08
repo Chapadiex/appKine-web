@@ -236,6 +236,8 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_COBRO_NO_ANULADO = 'https://akine.app/problems/cobro-no-anulado',
 
+    HTTPS___AKINE_APP_PROBLEMS_PACIENTE_SIN_CORREO = 'https://akine.app/problems/paciente-sin-correo',
+
     HTTPS___AKINE_APP_PROBLEMS_COBRO_CON_REINTEGROS = 'https://akine.app/problems/cobro-con-reintegros',
 
     HTTPS___AKINE_APP_PROBLEMS_SALDO_A_FAVOR_INSUFICIENTE = 'https://akine.app/problems/saldo-a-favor-insuficiente',

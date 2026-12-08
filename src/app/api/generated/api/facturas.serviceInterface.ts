@@ -12,6 +12,8 @@ import { HttpHeaders }                                       from '@angular/comm
 import { Observable }                                        from 'rxjs';
 
 import { ComprobanteFiscal } from '../model/models';
+import { EnvioDeComprobante } from '../model/models';
+import { EnvioDeComprobanteRequest } from '../model/models';
 import { PaginaDeComprobantesFiscales } from '../model/models';
 import { ProblemDetail } from '../model/models';
 
@@ -43,6 +45,12 @@ export interface ListarComprobantesFiscalesRequestParams {
     consultorioId: number;
     page?: number;
     size?: number;
+}
+
+export interface ReenviarComprobanteFiscalRequestParams {
+    consultorioId: number;
+    comprobanteId: number;
+    envioDeComprobanteRequest?: EnvioDeComprobanteRequest;
 }
 
 
@@ -89,5 +97,13 @@ export interface FacturasServiceInterface {
 * @param requestParameters
      */
     listarComprobantesFiscales(requestParameters: ListarComprobantesFiscalesRequestParams, extraHttpRequestParams?: any): Observable<PaginaDeComprobantesFiscales>;
+
+    /**
+     * Reenviar un comprobante por correo
+     * Vuelve a mandar el comprobante autorizado al correo del paciente, con el PDF adjunto. La factura ya sale sola al autorizarse; esto la manda otra vez. Cada pedido es un envio nuevo, y con &#x60;destinatario&#x60; sale a ese correo sin tocar la ficha. El correo sale despues, por el outbox: 202 dice que quedo en cola, no que llego.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/comprobantes-fiscales/{comprobanteId}/envio
+* @param requestParameters
+     */
+    reenviarComprobanteFiscal(requestParameters: ReenviarComprobanteFiscalRequestParams, extraHttpRequestParams?: any): Observable<EnvioDeComprobante>;
 
 }

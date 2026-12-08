@@ -100,6 +100,11 @@ describe('DetalleDeTurnoPanel', () => {
     httpMock
       .match((pedido) => /[/]organizations[/][0-9]+[/]consultorios[/][0-9]+$/.test(pedido.url))
       .forEach((pedido) => pedido.flush({ id: 3, name: 'Belgrano' }));
+    // Las coberturas del paciente se leen siempre, para no mostrar Particular a quien tiene obra
+    // social aunque el turno no la haya elegido: se responde sin coberturas.
+    httpMock
+      .match((pedido) => /[/]personas[/][0-9]+[/]coberturas$/.test(pedido.url))
+      .forEach((pedido) => pedido.flush([]));
     httpMock.verify();
   });
 
@@ -295,6 +300,15 @@ describe('DetalleDeTurnoPanel', () => {
         }),
       );
       expect(texto(registrado)).toContain('para un turno que no se va a atender');
+    });
+
+    it('con el prepago registrado dice Pagado en la cabecera, sin cartel', async () => {
+      const fixture = await abierto(
+        turno('RESERVADO', { prepago: { estado: 'REGISTRADO', importe: 5000, moneda: 'ARS' } }),
+      );
+      expect(texto(fixture)).toContain('Pagado');
+      expect(texto(fixture)).toContain('5.000,00');
+      expect(texto(fixture)).not.toContain('Se imputa solo al cerrar');
     });
 
     it('sin prepago exigido no dice nada', async () => {

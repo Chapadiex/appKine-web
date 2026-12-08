@@ -187,7 +187,7 @@ describe('OrdenesYAutorizacionesPage', () => {
 
     const filas = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll(
-        '[aria-label="Listado de autorizaciones"] tbody tr',
+        '[aria-label="Listado de órdenes y autorizaciones"] tbody tr',
       ),
     ).map((fila) => fila.textContent ?? '');
     expect(filas).toHaveLength(2);
@@ -195,44 +195,54 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(filas[1]).toContain('2 consumos a revisar');
   });
 
-  it('cada listado sigue el patrón de UX-14: búsqueda, resultados, pie y vacío', async () => {
+  it('cada autorización va debajo de su orden y las sueltas al final', async () => {
     const fixture = await montar({
       ordenes: [ORDEN],
-      autorizaciones: [PENDIENTE, { ...PENDIENTE, id: 99, numero: 'AUT-99' }],
+      autorizaciones: [
+        { ...PENDIENTE, id: 98, numero: 'AUT-SUELTA' },
+        { ...PENDIENTE, id: 99, numero: 'AUT-99', ordenMedicaId: ORDEN.id },
+      ],
     });
     const raiz = fixture.nativeElement as HTMLElement;
-    const autorizaciones = raiz.querySelector('section[aria-labelledby="titulo-autorizaciones"]');
+    const lista = raiz.querySelector('section[aria-labelledby="titulo-papeles"]')!;
+    const filas = () =>
+      Array.from(lista.querySelectorAll('tbody tr')).map((f) => f.textContent ?? '');
 
-    expect(autorizaciones?.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
-      '2 autorizaciones',
+    expect(lista.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
+      '3 papeles',
     );
-    expect(autorizaciones?.querySelector('app-paginacion')?.textContent).toContain(
-      'Mostrando 1–2 de 2',
-    );
-    expect(raiz.querySelector('caption')).toBeNull();
-    // Cada alta va en la cabecera de su tarjeta (05/12/2026).
-    expect(autorizaciones?.textContent).toContain('Registrar una autorización');
-    expect(raiz.querySelector('app-cabecera-de-ficha')?.textContent).not.toContain(
-      'Registrar una autorización',
-    );
+    expect(filas()[0]).toContain('Orden');
+    expect(filas()[1]).toContain('AUT-99');
+    expect(lista.querySelectorAll('tbody tr')[1]?.classList).toContain('papeles__hija');
+    expect(filas()[2]).toContain('AUT-SUELTA');
 
-    const busqueda = raiz.querySelector('#autorizaciones-busqueda') as HTMLInputElement;
+    // Si sólo coincide una autorización, su orden se muestra con ella.
+    const busqueda = raiz.querySelector('#papeles-busqueda') as HTMLInputElement;
     busqueda.value = 'aut-99';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(autorizaciones?.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(autorizaciones?.querySelector('.filtros-barra__resultados')?.textContent?.trim()).toBe(
-      '1 autorización',
-    );
+    expect(filas()).toHaveLength(2);
+    expect(filas()[0]).toContain('Orden');
 
     busqueda.value = 'no existe';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    const vacio = autorizaciones?.querySelector('app-estado-vacio');
-    expect(vacio?.textContent).toContain('No encontramos autorizaciones');
+    const vacio = lista.querySelector('app-estado-vacio');
+    expect(vacio?.textContent).toContain('No encontramos papeles');
     (vacio?.querySelector('button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(autorizaciones?.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(filas()).toHaveLength(3);
+  });
+
+  it('autorizar una orden abre el alta con la orden, sus sesiones y su vigencia', async () => {
+    const fixture = await montar({ ordenes: [{ ...ORDEN, sesionesPrescriptas: 10 }] });
+
+    apretar(fixture, 'Autorizar');
+    await estabilizar(fixture);
+    const valor = (id: string) =>
+      ((fixture.nativeElement as HTMLElement).querySelector(id) as HTMLInputElement).value;
+    expect(valor('#autorizacion-orden')).toBe(String(ORDEN.id));
+    expect(valor('#autorizacion-cantidad')).toBe('10');
   });
 
   // -------------------------------------------------------------------------------------
@@ -404,6 +414,34 @@ describe('OrdenesYAutorizacionesPage', () => {
     await estabilizar(fixture);
   });
 
+  it('la foto elegida en el alta se sube después de crear la orden y se vincula a ella', async () => {
+    const fixture = await montar();
+
+    apretar(fixture, 'Registrar una orden');
+    const campo = fixture.nativeElement.querySelector('#orden-documento') as HTMLInputElement;
+    const foto = new File(['png'], 'orden.png', { type: 'image/png' });
+    Object.defineProperty(campo, 'files', { value: [foto] });
+    campo.dispatchEvent(new Event('change'));
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('orden.png');
+
+    escribirEn(fixture, '#orden-emisor', 'Dr. Lopez');
+    escribirEn(fixture, '#orden-emision', '2026-09-01');
+    apretar(fixture, 'Registrar orden');
+
+    // Primero la orden: si el documento falla, la orden ya quedó y no se pierde lo tipeado.
+    httpMock.expectOne(esAltaDeOrden()).flush(ORDEN);
+    const subida = httpMock.expectOne((p) => p.method === 'POST' && p.url.endsWith('/adjuntos'));
+    expect(subida.request.urlWithParams).toContain('categoria=ORDEN_MEDICA');
+    subida.flush({ id: 77 });
+    const vinculo = httpMock.expectOne((p) => p.url.endsWith(`/ordenes/${ORDEN.id}/documento`));
+    expect(vinculo.request.body).toEqual({ adjuntoId: 77 });
+    vinculo.flush(ORDEN);
+
+    responderCarga(fixture, { ordenes: [ORDEN] });
+    await estabilizar(fixture);
+  });
+
   it('sin emisor no manda el alta de orden', async () => {
     const fixture = await montar();
 
@@ -433,7 +471,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('vincular un documento no sube nada: elige entre los que ya tiene la persona', async () => {
     const fixture = await montar({ ordenes: [ORDEN] });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     expect(texto(fixture)).toContain('no se sube nada');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, String(ADJUNTO.id));
     apretar(fixture, 'Guardar el vinculo');
@@ -449,7 +487,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('elegir la opción vacía desvincula, y no da de baja el documento', async () => {
     const fixture = await montar({ ordenes: [{ ...ORDEN, adjuntoId: ADJUNTO.id }] });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, '');
     apretar(fixture, 'Guardar el vinculo');
 
@@ -519,7 +557,7 @@ describe('OrdenesYAutorizacionesPage', () => {
   it('el comprobante de una autorización se elige entre los documentos ya cargados', async () => {
     const fixture = await montar({ autorizaciones: [PENDIENTE] });
 
-    apretar(fixture, 'Comprobante');
+    apretar(fixture, 'Cambiar comprobante');
     elegirEn(fixture, `#doc-aut-${PENDIENTE.id}`, String(ADJUNTO.id));
     apretar(fixture, 'Guardar el vinculo');
 
@@ -727,7 +765,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     const fixture = await montar({ autorizaciones: [PENDIENTE] });
     const base = `/api/v1/autorizaciones/${PENDIENTE.id}`;
 
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     httpMock.expectOne(esListado(`${base}/saldo`)).flush({ cantidadAutorizada: 20, saldo: 19 });
     httpMock
       .expectOne(esListado(`${base}/movimientos`))
@@ -780,7 +818,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     const raiz = fixture.nativeElement as HTMLElement;
 
     const botones = Array.from(raiz.querySelectorAll('button.tabla__orden')) as HTMLButtonElement[];
-    expect(botones).toHaveLength(9);
+    expect(botones).toHaveLength(3);
     for (const boton of botones) {
       boton.click();
       fixture.detectChanges();
@@ -789,9 +827,9 @@ describe('OrdenesYAutorizacionesPage', () => {
     }
 
     // La orden sin numero se lista con un guion, no con un hueco.
-    expect(raiz.querySelectorAll('[aria-label="Listado de autorizaciones"] tbody tr')).toHaveLength(
-      2,
-    );
+    expect(
+      raiz.querySelectorAll('[aria-label="Listado de órdenes y autorizaciones"] tbody tr'),
+    ).toHaveLength(4);
     expect(texto(fixture)).toContain('—');
     expect(raiz.querySelector('th[aria-sort="descending"]')).not.toBeNull();
   });
@@ -1158,7 +1196,7 @@ describe('OrdenesYAutorizacionesPage', () => {
       adjuntos: { content: [sinTitulo] },
     });
 
-    apretar(fixture, 'Escaneo');
+    apretar(fixture, 'Cambiar documento');
     expect(texto(fixture)).toContain('escaneo.jpg');
     elegirEn(fixture, `#doc-orden-${ORDEN.id}`, String(sinTitulo.id));
     apretar(fixture, 'Guardar el vinculo');
@@ -1171,7 +1209,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('No pudimos vincular el documento');
 
-    apretar(fixture, 'Comprobante');
+    apretar(fixture, 'Cambiar comprobante');
     expect(texto(fixture)).toContain('escaneo.jpg');
     apretar(fixture, 'Guardar el vinculo');
     httpMock
@@ -1265,7 +1303,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     tardio.flush({ content: [] });
     apretar(fixture, 'Historial');
     const tardioConError = httpMock.expectOne(esHistorial(PENDIENTE.id));
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     tardioConError.flush(
       { type: 'https://akine.app/problems/not-found', status: 404 },
       { status: 404, statusText: 'Not Found' },
@@ -1278,7 +1316,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(texto(fixture)).not.toContain('No pudimos leer el historial');
 
     // "Saldo y consumos" otra vez cierra el panel; paginar sin historial abierto no pide nada.
-    apretar(fixture, 'Saldo y consumos');
+    apretar(fixture, 'Saldo');
     (fixture.componentInstance as unknown as Record<string, (p: number) => void>)[
       'paginaDeHistorial'
     ](1);
