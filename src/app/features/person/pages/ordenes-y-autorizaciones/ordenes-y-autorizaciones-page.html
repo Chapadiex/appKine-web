@@ -437,6 +437,60 @@
         </app-alerta>
       }
 
+      <h3 class="formulario__seccion">
+        <app-icono nombre="camara" />Documento de la orden
+        <span class="campo__opcional">(opcional)</span>
+      </h3>
+
+      <div class="campo campo--6 orden-documento">
+        @if (archivoDeOrden(); as archivo) {
+          <div class="orden-documento__elegido">
+            @if (archivoEsImagen() && vistaPreviaDeOrden(); as url) {
+              <a class="orden-documento__miniatura" [href]="url" target="_blank" rel="noopener">
+                <img [src]="url" [alt]="'Foto de la orden: ' + archivo.name" />
+              </a>
+            }
+            <div class="orden-documento__datos">
+              <b class="orden-documento__nombre">{{ archivo.name }}</b>
+              <span class="ayuda"
+                >Se adjunta al registrar la orden. Copiá los datos mirándolo.</span
+              >
+              <span class="orden-documento__acciones">
+                @if (vistaPreviaDeOrden(); as url) {
+                  <a class="enlace" [href]="url" target="_blank" rel="noopener">Ver grande</a>
+                }
+                <label class="enlace orden-documento__cambiar" for="orden-documento">Cambiar</label>
+                <button
+                  type="button"
+                  class="enlace orden-documento__quitar"
+                  (click)="quitarArchivoDeOrden()"
+                >
+                  Quitar
+                </button>
+              </span>
+            </div>
+          </div>
+        } @else {
+          <label class="boton boton--secundario orden-documento__elegir" for="orden-documento">
+            <app-icono nombre="subir" />Adjuntar foto o archivo
+          </label>
+          <p class="ayuda ayuda--fija" id="orden-documento-ayuda">
+            Sacale una foto al papel o elegí el archivo. Después completás los datos.
+          </p>
+        }
+        <input
+          id="orden-documento"
+          class="visualmente-oculto"
+          type="file"
+          accept="image/*,application/pdf"
+          aria-describedby="orden-documento-ayuda"
+          (change)="elegirArchivoDeOrden($event)"
+        />
+        @if (problemaDelArchivo(); as problema) {
+          <p class="campo__error" role="alert">{{ problema }}</p>
+        }
+      </div>
+
       <h3 class="formulario__seccion"><app-icono nombre="perfil" />Quién la firmó</h3>
 
       <div class="campo campo--6">

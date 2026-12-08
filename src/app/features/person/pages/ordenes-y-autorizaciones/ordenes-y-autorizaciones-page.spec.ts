@@ -404,6 +404,34 @@ describe('OrdenesYAutorizacionesPage', () => {
     await estabilizar(fixture);
   });
 
+  it('la foto elegida en el alta se sube después de crear la orden y se vincula a ella', async () => {
+    const fixture = await montar();
+
+    apretar(fixture, 'Registrar una orden');
+    const campo = fixture.nativeElement.querySelector('#orden-documento') as HTMLInputElement;
+    const foto = new File(['png'], 'orden.png', { type: 'image/png' });
+    Object.defineProperty(campo, 'files', { value: [foto] });
+    campo.dispatchEvent(new Event('change'));
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('orden.png');
+
+    escribirEn(fixture, '#orden-emisor', 'Dr. Lopez');
+    escribirEn(fixture, '#orden-emision', '2026-09-01');
+    apretar(fixture, 'Registrar orden');
+
+    // Primero la orden: si el documento falla, la orden ya quedó y no se pierde lo tipeado.
+    httpMock.expectOne(esAltaDeOrden()).flush(ORDEN);
+    const subida = httpMock.expectOne((p) => p.method === 'POST' && p.url.endsWith('/adjuntos'));
+    expect(subida.request.urlWithParams).toContain('categoria=ORDEN_MEDICA');
+    subida.flush({ id: 77 });
+    const vinculo = httpMock.expectOne((p) => p.url.endsWith(`/ordenes/${ORDEN.id}/documento`));
+    expect(vinculo.request.body).toEqual({ adjuntoId: 77 });
+    vinculo.flush(ORDEN);
+
+    responderCarga(fixture, { ordenes: [ORDEN] });
+    await estabilizar(fixture);
+  });
+
   it('sin emisor no manda el alta de orden', async () => {
     const fixture = await montar();
 
