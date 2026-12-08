@@ -147,6 +147,21 @@
         <span leyenda>Ambiente</span>
       </app-opciones-en-tarjetas>
 
+      <div class="campo">
+        <label class="arca__casilla">
+          <input
+            type="checkbox"
+            formControlName="facturarCobrosAutomaticamente"
+            aria-describedby="arca-automatica-nota"
+          />
+          Facturar los cobros automáticamente
+        </label>
+        <p id="arca-automatica-nota" class="arca__nota">
+          Cada cobro al paciente sale facturado apenas se registra. Si no, se factura con «Facturar»
+          desde «Ver el comprobante» del cobro.
+        </p>
+      </div>
+
       <div class="arca__pie">
         <button type="submit" class="boton" [disabled]="ocupado() !== null || formulario.pristine">
           {{ ocupado() === 'guardar' ? 'Guardando…' : 'Guardar' }}
