@@ -13,7 +13,7 @@ import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, Observable, of } from 'rxjs';
+import { catchError, EMPTY, map, Observable, Subscription, switchMap } from 'rxjs';
 
 import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-integrada-plataforma.service';
 import { IaDePlataforma } from '../../../../api/generated/model/ia-de-plataforma';
@@ -76,6 +76,7 @@ export class IaDelCentro {
   private readonly api = inject(IAIntegradaPlataformaService);
   private readonly avisos = inject(AvisosStore);
   private readonly destroyRef = inject(DestroyRef);
+  private lectura?: Subscription;
 
   readonly orgId = input.required<number>();
 
@@ -173,36 +174,35 @@ export class IaDelCentro {
     });
   }
 
+  /** La ficha y, solo con IA integrada, los meses anteriores (sin ella el historial da 409). */
   protected cargar(): void {
     this.estado.set('cargando');
     this.errorDeLectura.set(null);
     this.anterioresError.set(null);
     const orgId = this.orgId();
-    // La ficha y el historial se piden juntos. Sin IA integrada el historial responde 409
-    // `ia-no-incluida`: su falla se guarda aparte y solo se muestra si el centro la tiene.
-    this.delCentroActual(
-      forkJoin({
-        ia: this.api.getIaDePlataforma({ orgId }),
-        historial: this.api
-          .getHistorialDeIa({ orgId, page: 0, size: MESES_ANTERIORES + 1 })
-          .pipe(catchError((error: unknown) => of({ error }))),
-      }),
-    ).subscribe({
-      next: ({ ia, historial }) => {
+    const lectura = this.api.getIaDePlataforma({ orgId }).pipe(
+      switchMap((ia) => {
         this.aplicar(ia);
         this.estado.set('listo');
         if (ia.nivelIa !== 'INTEGRADA') {
-          return;
+          return EMPTY;
         }
-        if ('error' in historial) {
-          this.anterioresError.set(mensajeDeError(historial.error));
-          return;
-        }
-        // El historial trae también el mes en curso: quedan los tres previos.
-        this.anteriores.set(
-          historial.content.filter((m) => m.mes !== ia.consumo?.mes).slice(0, MESES_ANTERIORES),
+        return this.api.getHistorialDeIa({ orgId, page: 0, size: MESES_ANTERIORES + 1 }).pipe(
+          // El historial trae también el mes en curso: quedan los tres previos.
+          map((historial) =>
+            historial.content.filter((m) => m.mes !== ia.consumo?.mes).slice(0, MESES_ANTERIORES),
+          ),
+          catchError((error: unknown) => {
+            this.anterioresError.set(mensajeDeError(error));
+            return EMPTY;
+          }),
         );
-      },
+      }),
+    );
+    // Una lectura se corta si llega otra más nueva o si el componente se destruye.
+    this.lectura?.unsubscribe();
+    this.lectura = lectura.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (anteriores) => this.anteriores.set(anteriores),
       error: (error: unknown) => {
         this.errorDeLectura.set(mensajeDeError(error));
         this.estado.set('error');
@@ -385,7 +385,7 @@ export class IaDelCentro {
         error: (error: unknown) => vigente() && destino.error(error),
         complete: () => destino.complete(),
       }),
-    ).pipe(takeUntilDestroyed(this.destroyRef));
+    );
   }
 }
 

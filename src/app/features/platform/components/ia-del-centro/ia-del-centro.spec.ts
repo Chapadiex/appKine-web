@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
+import { AvisosStore } from '../../../../core/services/avisos.store';
 import { IaDelCentro } from './ia-del-centro';
 
 const URL = '/api/v1/platform/organizations/4/ia';
@@ -73,15 +74,6 @@ describe('IaDelCentro', () => {
     campo(id).dispatchEvent(new Event('input'));
   };
 
-  /** La ficha y el historial salen juntos; sin IA integrada el historial responde 409. */
-  const pedidoDeHistorial = (orgId = 4) =>
-    httpMock.expectOne((r) => r.url === `/api/v1/platform/organizations/${orgId}/ia/historial`);
-  const sinIaIntegrada = (pedido: ReturnType<typeof pedidoDeHistorial>): void =>
-    pedido.flush(
-      { status: 409, type: 'https://akine.app/problems/ia-no-incluida', detail: 'Sin IA' },
-      { status: 409, statusText: 'Conflict' },
-    );
-
   async function abrir(
     respuesta: object,
     orgId = 4,
@@ -90,16 +82,16 @@ describe('IaDelCentro', () => {
     fixture = TestBed.createComponent(IaDelCentro);
     fixture.componentRef.setInput('orgId', orgId);
     await fixture.whenStable();
-    const ficha = httpMock.expectOne(`/api/v1/platform/organizations/${orgId}/ia`);
-    const pedido = pedidoDeHistorial(orgId);
-    expect(pedido.request.params.get('size')).toBe('4');
-    ficha.flush(respuesta);
-    if ((respuesta as { nivelIa: string }).nivelIa === 'INTEGRADA') {
-      pedido.flush({ content: historial, page: 0, size: 4, totalElements: historial.length });
-    } else {
-      sinIaIntegrada(pedido);
-    }
+    httpMock.expectOne(`/api/v1/platform/organizations/${orgId}/ia`).flush(respuesta);
     await fixture.whenStable();
+    if ((respuesta as { nivelIa: string }).nivelIa === 'INTEGRADA') {
+      const pedido = httpMock.expectOne(
+        (r) => r.url === `/api/v1/platform/organizations/${orgId}/ia/historial`,
+      );
+      expect(pedido.request.params.get('size')).toBe('4');
+      pedido.flush({ content: historial, page: 0, size: 4, totalElements: historial.length });
+      await fixture.whenStable();
+    }
   }
 
   beforeEach(async () => {
@@ -472,7 +464,7 @@ describe('IaDelCentro', () => {
     );
   });
 
-  it('con su key: el 409 del historial no se muestra ni hay consumo', async () => {
+  it('con su key: no pide el historial ni muestra consumo', async () => {
     await abrir({ nivelIa: 'PROPIA', adminConfigurada: false });
     expect(html().querySelector('[data-testid="ia-consumo"]')).toBeNull();
     expect(html().querySelector('[data-testid="ia-anteriores"]')).toBeNull();
@@ -485,12 +477,10 @@ describe('IaDelCentro', () => {
     httpMock
       .expectOne(URL)
       .flush({ status: 500, detail: 'Falló' }, { status: 500, statusText: 'Server Error' });
-    expect(pedidoDeHistorial().cancelled).toBe(true);
     await fixture.whenStable();
     expect(html().textContent).toContain('No pudimos leer la IA del centro');
     boton('Reintentar').click();
     httpMock.expectOne(URL).flush({ nivelIa: 'NINGUNA', adminConfigurada: false });
-    sinIaIntegrada(pedidoDeHistorial());
     await fixture.whenStable();
     expect(html().querySelector('[data-testid="ia-sin-ia"]')).not.toBeNull();
   });
@@ -500,44 +490,56 @@ describe('IaDelCentro', () => {
     fixture.componentRef.setInput('orgId', 4);
     await fixture.whenStable();
     const vieja = httpMock.expectOne(URL);
-    const viejoHistorial = pedidoDeHistorial();
     fixture.componentRef.setInput('orgId', 5);
     await fixture.whenStable();
     httpMock.expectOne('/api/v1/platform/organizations/5/ia').flush({
       nivelIa: 'NINGUNA',
       adminConfigurada: false,
     });
-    sinIaIntegrada(pedidoDeHistorial(5));
-    vieja.flush(FUNCIONANDO);
-    viejoHistorial.flush({ content: [], page: 0, size: 4, totalElements: 0 });
+    expect(vieja.cancelled).toBe(true);
     await fixture.whenStable();
     expect(html().querySelector('[data-testid="ia-sin-ia"]')).not.toBeNull();
     expect(html().querySelector('[data-testid="ia-tecnico"]')).toBeNull();
   });
 
+  const urlDeHistorial = (r: { url: string }): boolean => r.url === `${URL}/historial`;
+
   it('si falla solo el historial, la ficha se muestra y lo dice en meses anteriores', async () => {
     fixture = TestBed.createComponent(IaDelCentro);
     fixture.componentRef.setInput('orgId', 4);
     await fixture.whenStable();
-    pedidoDeHistorial().flush(
-      { status: 500, detail: 'Falló el historial' },
-      { status: 500, statusText: 'Server Error' },
-    );
+    httpMock.expectNone(urlDeHistorial);
     httpMock.expectOne(URL).flush(FUNCIONANDO);
+    httpMock
+      .expectOne(urlDeHistorial)
+      .flush(
+        { status: 500, detail: 'Falló el historial' },
+        { status: 500, statusText: 'Server Error' },
+      );
     await fixture.whenStable();
     expect(html().querySelector('[data-testid="ia-anteriores"]')?.textContent).toContain(
       'Falló el historial',
     );
   });
 
-  it('al destruirse corta los pedidos en vuelo', async () => {
+  it('al destruirse corta las lecturas en vuelo', async () => {
     fixture = TestBed.createComponent(IaDelCentro);
     fixture.componentRef.setInput('orgId', 4);
     await fixture.whenStable();
     const ficha = httpMock.expectOne(URL);
-    const historial = pedidoDeHistorial();
     fixture.destroy();
     expect(ficha.cancelled).toBe(true);
-    expect(historial.cancelled).toBe(true);
+  });
+
+  it('al destruirse no corta una escritura en vuelo y su respuesta no rompe', async () => {
+    await abrir(FALTA_CLAVE);
+    const exito = vi.spyOn(TestBed.inject(AvisosStore), 'exito');
+    escribir('#ia-clave', CLAVE);
+    boton('Verificar y activar').click();
+    const put = httpMock.expectOne({ method: 'PUT', url: `${URL}/clave` });
+    fixture.destroy();
+    expect(put.cancelled).toBe(false);
+    put.flush(FUNCIONANDO);
+    expect(exito).toHaveBeenCalled();
   });
 });

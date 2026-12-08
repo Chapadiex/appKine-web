@@ -7,6 +7,7 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { ConsumoDeIa } from '../../../../api/generated/model/consumo-de-ia';
 import { ServicioDeIa } from '../../../../api/generated/model/servicio-de-ia';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { AvisosStore } from '../../../../core/services/avisos.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { ServicioDeIaDelCentro } from './servicio-de-ia';
@@ -349,5 +350,24 @@ describe('ServicioDeIaDelCentro', () => {
     boton('Reintentar')!.click();
     await cargar(INCLUIDA);
     expect(html().textContent).toContain('Asistente incluido en tu plan');
+  });
+
+  it('al destruirse corta la lectura en vuelo', () => {
+    const lectura = httpMock.expectOne(URL);
+    fixture.destroy();
+    expect(lectura.cancelled).toBe(true);
+  });
+
+  it('al destruirse no corta una escritura en vuelo y su respuesta no rompe', async () => {
+    await cargar(CON_CLAVE);
+    boton('Desconectar')!.click();
+    await fixture.whenStable();
+    html().querySelector<HTMLButtonElement>('.boton--peligro')!.click();
+    const borrado = httpMock.expectOne({ method: 'DELETE', url: URL_CLAVE });
+    const exito = vi.spyOn(TestBed.inject(AvisosStore), 'exito');
+    fixture.destroy();
+    expect(borrado.cancelled).toBe(false);
+    borrado.flush(SIN_CLAVE);
+    expect(exito).toHaveBeenCalled();
   });
 });

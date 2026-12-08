@@ -88,11 +88,6 @@ describe('SuscripcionDeCentroPage', () => {
       .match((r) => r.url.endsWith('/contratacion/ajustes') && r.method === 'GET')
       .filter((r) => !r.cancelled)
       .forEach((r) => r.flush({ cargos: [] }));
-    // El historial de IA sale junto con la ficha: sin IA integrada se descarta.
-    httpMock
-      .match((r) => r.url.endsWith('/ia/historial'))
-      .filter((r) => !r.cancelled)
-      .forEach((r) => r.flush({ status: 409 }, { status: 409, statusText: 'Conflict' }));
     httpMock.verify();
   });
 
@@ -239,9 +234,6 @@ describe('SuscripcionDeCentroPage', () => {
     httpMock
       .expectOne('/api/v1/platform/organizations/4/ia')
       .flush({ nivelIa: 'NINGUNA', adminConfigurada: false });
-    httpMock
-      .expectOne((r) => r.url === '/api/v1/platform/organizations/4/ia/historial')
-      .flush({ status: 409 }, { status: 409, statusText: 'Conflict' });
     await estabilizar(fixture);
     expect(texto(fixture, '[data-testid="ia-sin-ia"]')).toContain('No contrató IA');
   });

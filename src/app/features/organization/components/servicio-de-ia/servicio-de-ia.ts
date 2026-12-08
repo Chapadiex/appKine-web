@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 
 import { ServicioDeIADelCentroService } from '../../../../api/generated/api/servicio-de-ia-del-centro.service';
 import { PruebaDeClave } from '../../../../api/generated/model/prueba-de-clave';
@@ -74,6 +74,7 @@ export class ServicioDeIaDelCentro {
   private readonly tenant = inject(TenantContextStore);
   private readonly avisos = inject(AvisosStore);
   private readonly destroyRef = inject(DestroyRef);
+  private lectura?: Subscription;
 
   protected readonly estado = signal<'cargando' | 'listo' | 'oculto' | 'error'>('cargando');
   protected readonly servicio = signal<ServicioDeIa | null>(null);
@@ -147,20 +148,24 @@ export class ServicioDeIaDelCentro {
       return;
     }
     this.estado.set('cargando');
-    this.delContextoActual(this.api.getServicioDeIa({ orgId })).subscribe({
-      next: (servicio) => {
-        this.servicio.set(servicio);
-        this.estado.set('listo');
-      },
-      error: (error: unknown) => {
-        if (error instanceof AkineHttpError && error.status === 403) {
-          this.estado.set('oculto');
-        } else {
-          this.error.set(mensajeDeError(error));
-          this.estado.set('error');
-        }
-      },
-    });
+    // La lectura se corta si llega otra más nueva o al destruir; las escrituras, nunca.
+    this.lectura?.unsubscribe();
+    this.lectura = this.delContextoActual(this.api.getServicioDeIa({ orgId }))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (servicio) => {
+          this.servicio.set(servicio);
+          this.estado.set('listo');
+        },
+        error: (error: unknown) => {
+          if (error instanceof AkineHttpError && error.status === 403) {
+            this.estado.set('oculto');
+          } else {
+            this.error.set(mensajeDeError(error));
+            this.estado.set('error');
+          }
+        },
+      });
   }
 
   protected guardarClave(evento?: Event): void {
@@ -256,6 +261,6 @@ export class ServicioDeIaDelCentro {
         error: (error: unknown) => vigente() && destino.error(error),
         complete: () => destino.complete(),
       }),
-    ).pipe(takeUntilDestroyed(this.destroyRef));
+    );
   }
 }
