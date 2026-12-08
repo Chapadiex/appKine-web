@@ -127,7 +127,7 @@ export class ListaDeEsperaPanel implements OnInit {
       return 'Falta elegir el paciente.';
     }
     if (this.ofertaId() === null) {
-      return 'Falta elegir la prestación.';
+      return 'Falta elegir la práctica.';
     }
     if (this.desde() === '' || this.hasta() === '') {
       return 'Faltan las fechas.';

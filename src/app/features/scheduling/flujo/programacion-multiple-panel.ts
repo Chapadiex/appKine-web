@@ -331,7 +331,7 @@ export class ProgramacionMultiplePanel implements OnInit {
       return null;
     }
     if (ofertaId === null) {
-      this.falta.set('Falta elegir la prestación.');
+      this.falta.set('Falta elegir la práctica.');
       return null;
     }
     if (this.profesionalId() === null && this.ofertaElegida()?.requiereProfesional !== false) {

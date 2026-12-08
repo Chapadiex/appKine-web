@@ -306,7 +306,7 @@ export class AgendaPage {
         this.ofertas().find((o) => o.id === oferta)?.nombreComercial || 'Sin nombre cargado';
       chips.push({
         clave: 'oferta',
-        texto: `Prestación: ${nombre}`,
+        texto: `Práctica: ${nombre}`,
         quitar: () => this.filtrarOferta(''),
       });
     }

@@ -31,11 +31,11 @@ const TEXTOS_SIN_SLOTS: Readonly<Record<DiaDeAgendaMotivoSinSlotsEnum, string>> 
   [DiaDeAgendaMotivoSinSlotsEnum.VINCULO]:
     'El profesional no tiene vinculo vigente con el centro este día.',
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_HORARIO]:
-    'Ningún profesional habilitado tiene horario cargado este día. Se carga desde Horarios.',
+    'Ningún profesional de la sede tiene horario cargado este día. Se carga desde Horarios.',
   [DiaDeAgendaMotivoSinSlotsEnum.OFERTA_NO_VIGENTE]:
-    'La actividad no esta vigente este día. Su vigencia se edita desde Actividades de la sede.',
+    'La práctica no está vigente este día. Su vigencia se edita desde Prácticas de la sede.',
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_PROFESIONAL]:
-    'La actividad necesita un profesional y ninguno de los habilitados atiende este día.',
+    'Ningún profesional de la sede atiende este día.',
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_ESPACIO]:
     'La actividad necesita un espacio y ninguno de los habilitados esta en servicio este día.',
   [DiaDeAgendaMotivoSinSlotsEnum.FRANJA_MAS_CORTA_QUE_LA_OFERTA]:

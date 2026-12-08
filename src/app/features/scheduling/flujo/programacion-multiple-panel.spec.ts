@@ -150,7 +150,7 @@ describe('ProgramacionMultiplePanel', () => {
     await elegirPaciente(fixture);
     clic(fixture, 'Buscar disponibilidad');
     await asentar(fixture);
-    expect(alerta(fixture)).toContain('Falta elegir la prestación.');
+    expect(alerta(fixture)).toContain('Falta elegir la práctica.');
 
     elegirEn(fixture, '#serie-oferta', '14');
     // Dos profesionales: no hay nada que deducir, hay que elegir.

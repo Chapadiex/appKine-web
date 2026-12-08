@@ -214,7 +214,7 @@ describe('NuevoTurnoPanel', () => {
       responderHorarios([HORARIO_9]);
       await asentar(fixture);
 
-      expect(texto(fixture)).toContain('No se pueden programar más turnos para esta prestación');
+      expect(texto(fixture)).toContain('No se pueden programar más turnos para esta práctica');
       expect(raiz(fixture).querySelector('.horario')).toBeNull();
       expect(confirmar(fixture).disabled).toBe(true);
       expect(raiz(fixture).querySelector('#flujo-faltante')?.textContent).toContain(
