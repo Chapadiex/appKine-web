@@ -105,6 +105,21 @@
 -->
 <ng-container #avisos />
 <ng-container #flujoDeTurnos />
+@if (flujoTurnos.turnoDeRegreso() && !flujoTurnos.solicitud()) {
+  <div class="volver-al-turno" role="region" aria-label="Volver al turno">
+    <button type="button" class="boton" (click)="flujoTurnos.volverAlTurno()">
+      ← Volver al turno
+    </button>
+    <button
+      type="button"
+      class="boton boton--secundario"
+      aria-label="Descartar volver al turno"
+      (click)="flujoTurnos.olvidarRegreso()"
+    >
+      ✕
+    </button>
+  </div>
+}
 <!-- Acceso flotante al asistente de datos: decide solo si se dibuja (sesión, sede y permiso). -->
 <ng-container #asistente />
 <!-- Recorrido corto por la app al terminar la configuración inicial: llega en su propio chunk. -->

@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 import {
   ContextoDeTurno,
@@ -20,9 +21,35 @@ import {
 export class FlujoDeTurnosStore {
   private readonly actual = signal<SolicitudDeTurnos | null>(null);
   private readonly contador = signal(0);
+  private readonly router = inject(Router);
+  private readonly regreso = signal<{ turnoId: number; url: string } | null>(null);
 
   readonly solicitud = this.actual.asReadonly();
   readonly cambios = this.contador.asReadonly();
+  /** Turno del que se salió a otra pantalla: el shell ofrece «Volver al turno» (08/12/2026). */
+  readonly turnoDeRegreso = this.regreso.asReadonly();
+
+  /** Recuerda el turno y la pantalla desde la que se abrió, antes de navegar a otra. */
+  recordarRegreso(turnoId: number, url: string): void {
+    this.regreso.set({ turnoId, url });
+  }
+
+  /** Vuelve a la pantalla de origen y reabre el detalle del turno. */
+  volverAlTurno(): void {
+    const regreso = this.regreso();
+    if (regreso === null) {
+      return;
+    }
+    this.regreso.set(null);
+    this.router
+      .navigateByUrl(regreso.url)
+      .then(() => this.verTurno(regreso.turnoId))
+      .catch(() => undefined);
+  }
+
+  olvidarRegreso(): void {
+    this.regreso.set(null);
+  }
 
   nuevoTurno(contexto: ContextoDeTurno): void {
     this.actual.set({ tipo: 'nuevo', contexto });
@@ -33,6 +60,7 @@ export class FlujoDeTurnosStore {
   }
 
   verTurno(turnoId: number, vista?: VistaInicialDeTurno): void {
+    this.regreso.set(null);
     this.actual.set({ tipo: 'detalle', turnoId, vista });
   }
 

@@ -48,6 +48,14 @@ describe('FacturaDelCobro', () => {
   let httpMock: HttpTestingController;
 
   const raiz = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  /** El botón principal del panel de confirmación (08/12/2026). */
+  const confirmarEnPanel = (): void =>
+    raiz()
+      .querySelector<HTMLButtonElement>(
+        'app-panel-lateral .acciones .boton:not(.boton--secundario)',
+      )!
+      .click();
+
   const boton = (texto: string): HTMLButtonElement | undefined =>
     [...raiz().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent?.includes(texto),
@@ -88,6 +96,10 @@ describe('FacturaDelCobro', () => {
     expect(raiz().textContent).toContain('todavía no tiene factura');
 
     boton('Facturar')!.click();
+    fixture.detectChanges();
+    expect(raiz().querySelector('app-panel-lateral')?.textContent).toContain('Facturar el cobro');
+    httpMock.expectNone({ method: 'POST', url: `${BASE}/factura` });
+    confirmarEnPanel();
     httpMock.expectOne({ method: 'POST', url: `${BASE}/factura` }).flush([FACTURA]);
     await fixture.whenStable();
 
@@ -101,6 +113,8 @@ describe('FacturaDelCobro', () => {
   it('sin ARCA lista, lo dice y ofrece configurarla a quien puede', async () => {
     await montar([], { permisos: ['cobro:register', 'tenant:update'] });
     boton('Facturar')!.click();
+    fixture.detectChanges();
+    confirmarEnPanel();
     httpMock.expectOne({ method: 'POST', url: `${BASE}/factura` }).flush(
       {
         type: 'https://akine.app/problems/arca-no-configurada',
@@ -126,6 +140,8 @@ describe('FacturaDelCobro', () => {
     expect(boton('Facturar')).toBeUndefined();
 
     boton('Emitir nota de crédito')!.click();
+    fixture.detectChanges();
+    confirmarEnPanel();
     httpMock
       .expectOne({ method: 'POST', url: `${BASE}/factura/nota-de-credito` })
       .flush([FACTURA, NOTA]);

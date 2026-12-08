@@ -40,6 +40,92 @@
   </app-alerta>
 }
 
+<!--
+  Saldo a favor (F-3). Son cobros, no deudas: se muestran aparte y nunca como una deuda negativa
+  (regla maestra 5). Imputarlo no mueve la caja —la plata entro al cobrar— y por eso pide solo
+  cobro:register, no caja:operate.
+-->
+@if (estado().tipo === 'listo' && (conSaldoAFavor().length > 0 || cobrosNoCargaron() || vacia())) {
+  <section class="tarjeta" aria-labelledby="titulo-saldo-a-favor">
+    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+      <h2 id="titulo-saldo-a-favor"><app-icono nombre="economia" /> Saldo a favor</h2>
+      <app-ayuda titulo="Saldo a favor">
+        <p>
+          Plata que entró y todavía no se aplicó a ningún cargo (anticipos y sobrantes). Se imputa a
+          saldos pendientes <b>de la misma sede y la misma moneda</b> que el cobro; devolverla en
+          dinero se hace desde los cobros registrados.
+        </p>
+      </app-ayuda>
+    </div>
+
+    @if (cobrosNoCargaron()) {
+      <app-alerta tipo="error" titulo="No pudimos leer los cobros">
+        <p>No sabemos si hay saldo a favor. La lista de cargos está bien.</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            Volver a leer
+          </button>
+        </p>
+      </app-alerta>
+    } @else if (conSaldoAFavor().length === 0) {
+      <app-estado-vacio
+        titulo="Esta persona no tiene saldo a favor"
+        texto="No hay anticipos ni sobrantes sin imputar."
+      />
+    } @else {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Cobros con saldo a favor">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col" appOrdenable [tabla]="tablaAFavor" columna="comprobante">
+                Comprobante
+              </th>
+              <th scope="col" appOrdenable [tabla]="tablaAFavor" columna="cobrado">Cobrado</th>
+              <th
+                scope="col"
+                class="importe tabla__col--secundaria"
+                appOrdenable
+                [tabla]="tablaAFavor"
+                columna="total"
+              >
+                Total del cobro
+              </th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tablaAFavor" columna="saldo">
+                Saldo a favor
+              </th>
+              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cobro of tablaAFavor.visibles(); track cobro.id) {
+              <tr [class.fila--seleccionada]="cobroImputando()?.id === cobro.id">
+                <td>N.º {{ cobro.comprobanteNumero }}</td>
+                <td>{{ instanteEnPalabras(cobro.cobradoEn) }}</td>
+                <td class="importe tabla__col--secundaria">
+                  {{ importeEnPalabras(cobro.total, cobro.moneda) }}
+                </td>
+                <td class="importe">{{ importeEnPalabras(cobro.saldoAFavor, cobro.moneda) }}</td>
+                <td class="tabla__acciones">
+                  <button
+                    *akinePermiso="PERMISO_COBRO_REGISTER"
+                    type="button"
+                    class="boton boton--secundario boton--chico"
+                    (click)="abrirImputacion(cobro)"
+                  >
+                    <app-icono nombre="tilde" />
+                    Imputar a pendientes
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pie-de-tabla [tabla]="tablaAFavor" etiqueta="Páginas de cobros con saldo a favor" />
+    }
+  </section>
+}
+
 <!-- Sin cargos no se muestra la lista de cargos: queda sólo el saldo a favor (08/12/2026). -->
 @if (!mensajeError() && !vacia()) {
   <section class="tarjeta" aria-label="Cargos">
@@ -224,92 +310,6 @@
       >
     </p>
   }
-}
-
-<!--
-  Saldo a favor (F-3). Son cobros, no deudas: se muestran aparte y nunca como una deuda negativa
-  (regla maestra 5). Imputarlo no mueve la caja —la plata entro al cobrar— y por eso pide solo
-  cobro:register, no caja:operate.
--->
-@if (estado().tipo === 'listo') {
-  <section class="tarjeta" aria-labelledby="titulo-saldo-a-favor">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-saldo-a-favor"><app-icono nombre="economia" /> Saldo a favor</h2>
-      <app-ayuda titulo="Saldo a favor">
-        <p>
-          Plata que entró y todavía no se aplicó a ningún cargo (anticipos y sobrantes). Se imputa a
-          saldos pendientes <b>de la misma sede y la misma moneda</b> que el cobro; devolverla en
-          dinero se hace desde los cobros registrados.
-        </p>
-      </app-ayuda>
-    </div>
-
-    @if (cobrosNoCargaron()) {
-      <app-alerta tipo="error" titulo="No pudimos leer los cobros">
-        <p>No sabemos si hay saldo a favor. La lista de arriba está bien.</p>
-        <p class="alerta__acciones">
-          <button type="button" class="boton boton--secundario" (click)="cargar()">
-            Volver a leer
-          </button>
-        </p>
-      </app-alerta>
-    } @else if (conSaldoAFavor().length === 0) {
-      <app-estado-vacio
-        titulo="Esta persona no tiene saldo a favor"
-        texto="No hay anticipos ni sobrantes sin imputar."
-      />
-    } @else {
-      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Cobros con saldo a favor">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tablaAFavor" columna="comprobante">
-                Comprobante
-              </th>
-              <th scope="col" appOrdenable [tabla]="tablaAFavor" columna="cobrado">Cobrado</th>
-              <th
-                scope="col"
-                class="importe tabla__col--secundaria"
-                appOrdenable
-                [tabla]="tablaAFavor"
-                columna="total"
-              >
-                Total del cobro
-              </th>
-              <th scope="col" class="importe" appOrdenable [tabla]="tablaAFavor" columna="saldo">
-                Saldo a favor
-              </th>
-              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (cobro of tablaAFavor.visibles(); track cobro.id) {
-              <tr [class.fila--seleccionada]="cobroImputando()?.id === cobro.id">
-                <td>N.º {{ cobro.comprobanteNumero }}</td>
-                <td>{{ instanteEnPalabras(cobro.cobradoEn) }}</td>
-                <td class="importe tabla__col--secundaria">
-                  {{ importeEnPalabras(cobro.total, cobro.moneda) }}
-                </td>
-                <td class="importe">{{ importeEnPalabras(cobro.saldoAFavor, cobro.moneda) }}</td>
-                <td class="tabla__acciones">
-                  <button
-                    *akinePermiso="PERMISO_COBRO_REGISTER"
-                    type="button"
-                    class="boton boton--secundario boton--chico"
-                    (click)="abrirImputacion(cobro)"
-                  >
-                    <app-icono nombre="tilde" />
-                    Imputar a pendientes
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tablaAFavor" etiqueta="Páginas de cobros con saldo a favor" />
-    }
-  </section>
 }
 
 <!--
