@@ -316,15 +316,15 @@
             </div>
           } @else {
             <!--
-              Seis horarios del primer dia y tres de los siguientes; cada dia se expande con "Ver
+              Ocho horarios del primer dia y cuatro de los siguientes (filas de cuatro); cada dia se expande con "Ver
               todos los horarios", y "Ver más horarios" pide mas dias al servidor.
             -->
             <app-lista-de-horarios
               [horarios]="horarios()"
               [timezone]="timezone()"
               [elegido]="horario()"
-              [limitePrimerDia]="6"
-              [limiteOtrosDias]="3"
+              [limitePrimerDia]="8"
+              [limiteOtrosDias]="4"
               (elegir)="elegirHorario($event)"
             />
             @if (truncado()) {

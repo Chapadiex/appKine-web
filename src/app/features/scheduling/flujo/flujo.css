@@ -974,7 +974,15 @@ a.flujo__secundario {
 }
 
 :host-context(.flujo--nuevo) .horarios__lista {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--esp-2);
+}
+
+/* Cuatro por fila en escritorio; en un teléfono siguen siendo dos. */
+@media (max-width: 30rem) {
+  :host-context(.flujo--nuevo) .horarios__lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 :host-context(.flujo--nuevo) .horario {
