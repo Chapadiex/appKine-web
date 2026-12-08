@@ -96,4 +96,59 @@ describe('PracticasDeLaSedePage', () => {
     expect(anfitrion.querySelector('app-panel-lateral')).not.toBeNull();
     expect(TestBed.inject(AvisosStore).avisos()).toEqual([]);
   });
+
+  it('edita_la_duracion_con_la_version_y_da_de_baja_con_motivo', async () => {
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: SEDE,
+      consultorioName: 'Sede Centro',
+    });
+    const practica = { id: 4, practicaId: 55, duracionMinutos: 30, version: 2 };
+    const listar = (): void => {
+      httpMock
+        .expectOne((p: HttpRequest<unknown>) => p.method === 'GET' && p.url === OFERTAS)
+        .flush([practica]);
+    };
+
+    const fixture = TestBed.createComponent(PracticasDeLaSedePage);
+    fixture.detectChanges();
+    listar();
+    httpMock
+      .expectOne((p) => p.url.endsWith('/catalogos/practicas'))
+      .flush({ content: [{ id: 55, codigo: 'KSES', name: 'Sesión de kinesiología' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // Sin nombre comercial, la fila toma el nombre del catálogo.
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sesión de kinesiología');
+
+    const pagina = fixture.componentInstance;
+    pagina['abrirEdicion'](practica);
+    fixture.detectChanges();
+    expect(pagina['formularioEdicion'].controls.duracionMinutos.value).toBe('30');
+    pagina['formularioEdicion'].controls.duracionMinutos.setValue('0');
+    pagina['enviarEdicion']();
+    expect(pagina['mostrarErrorEdicion']()).toBe(true);
+    pagina['formularioEdicion'].controls.duracionMinutos.setValue('45');
+    pagina['enviarEdicion']();
+    const edicion = httpMock.expectOne(`${OFERTAS}/4`);
+    expect(edicion.request.body).toEqual({ duracionMinutos: 45, expectedVersion: 2 });
+    edicion.flush({ ...practica, duracionMinutos: 45, version: 3 });
+    listar();
+    expect(pagina['panel']()).toBeNull();
+
+    pagina['abrirBaja'](practica);
+    pagina['enviarBaja']('Ya no se ofrece');
+    const baja = httpMock.expectOne((p) => p.method === 'DELETE' && p.url === `${OFERTAS}/4`);
+    expect(baja.request.body).toEqual({ reason: 'Ya no se ofrece' });
+    baja.flush(null);
+    listar();
+    expect(
+      TestBed.inject(AvisosStore)
+        .avisos()
+        .map((a) => a.titulo),
+    ).toEqual(['Duración guardada', 'Práctica dada de baja']);
+    // Las acciones de fila consultan los permisos; acá no interesan.
+    httpMock.match(RUTA_PERMISOS_EFECTIVOS).forEach((p) => p.flush({ permissions: [] }));
+  });
 });
