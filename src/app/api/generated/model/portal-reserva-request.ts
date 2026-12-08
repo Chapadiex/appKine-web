@@ -13,6 +13,10 @@
  * Reserva de un turno por el paciente
  */
 export interface PortalReservaRequest { 
+    /**
+     * Sede donde se reserva, como vino en el listado de servicios. Obligatoria cuando el servicio es una práctica del centro y el centro tiene más de una sede activa (V86)
+     */
+    consultorioId?: number;
     inicio: string;
     ofertaId: number;
     /**

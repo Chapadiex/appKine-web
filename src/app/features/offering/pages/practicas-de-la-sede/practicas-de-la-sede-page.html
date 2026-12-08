@@ -1,13 +1,14 @@
-<app-cabecera-de-pagina titulo="Prácticas de la sede">
+<app-cabecera-de-pagina titulo="Prácticas del centro">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
-      Qué prácticas atiende esta sede y cuánto dura cada una. Una práctica de la sede es lo que se
-      reserva en un turno individual y lo que se cobra.
+      Qué prácticas atiende el centro y cuánto dura cada una. Se habilitan una vez y valen en todas
+      las sedes. Una práctica es lo que se reserva en un turno individual y lo que se cobra.
     </p>
     <p>
-      Es sólo <b>práctica + duración</b>: cualquier profesional de la sede puede atenderla. El
-      precio sale del arancel de la práctica en <b>Coberturas</b>. Las técnicas se registran en la
-      atención y las clases van en <b>Actividades</b>.
+      Es sólo <b>práctica + duración</b>: cualquier profesional puede atenderla en cualquier sede.
+      El precio es el arancel de la práctica: se puede cargar al habilitarla y se cambia en
+      <b>Aranceles y coseguro</b>. Las técnicas se registran en la atención y las clases van en
+      <b>Clases grupales</b>.
     </p>
   </app-ayuda>
   <div cabeceraAcciones *akinePermiso="permisoManage">
@@ -18,11 +19,11 @@
   </div>
 </app-cabecera-de-pagina>
 
-<section class="tarjeta" aria-label="Prácticas habilitadas en esta sede">
+<section class="tarjeta" aria-label="Prácticas habilitadas en el centro">
   <div aria-live="polite">
     @switch (estado().tipo) {
       @case ('cargando') {
-        <p class="estado estado--cargando">Cargando las prácticas de la sede&hellip;</p>
+        <p class="estado estado--cargando">Cargando las prácticas del centro&hellip;</p>
       }
 
       @case ('sin-contexto') {
@@ -31,7 +32,7 @@
       }
 
       @case ('error') {
-        <app-alerta tipo="error" titulo="No pudimos leer las prácticas de la sede">
+        <app-alerta tipo="error" titulo="No pudimos leer las prácticas del centro">
           <p>{{ mensajeError() }}</p>
           <p class="alerta__acciones">
             @if (faltaContexto()) {
@@ -50,8 +51,8 @@
       @case ('listo') {
         @if (practicas().length === 0) {
           <app-estado-vacio
-            titulo="Esta sede todavía no tiene prácticas habilitadas"
-            texto="Sin prácticas, no se pueden dar turnos individuales en esta sede."
+            titulo="El centro todavía no tiene prácticas habilitadas"
+            texto="Sin prácticas, no se pueden dar turnos individuales."
           >
             <button
               *akinePermiso="permisoManage"
@@ -63,10 +64,10 @@
             </button>
           </app-estado-vacio>
         } @else {
-          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Prácticas de la sede">
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Prácticas del centro">
             <table class="tabla">
               <caption class="visualmente-oculto">
-                Prácticas habilitadas en la sede activa, con su duración y acciones.
+                Prácticas habilitadas en el centro, con su duración y acciones.
               </caption>
               <thead>
                 <tr>
@@ -169,6 +170,27 @@
               Tiene que ser un número de minutos entre 1 y 1440.
             </p>
           }
+        </div>
+
+        <div class="campo">
+          <label for="alta-practica-arancel">Arancel (opcional)</label>
+          <input
+            id="alta-practica-arancel"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="$ 20.000"
+            formControlName="arancel"
+            aria-describedby="alta-practica-arancel-ayuda"
+            [attr.aria-invalid]="mostrarErrorAlta('arancel') ? 'true' : null"
+          />
+          @if (mostrarErrorAlta('arancel')) {
+            <p class="campo__error" role="alert">Escribí un importe mayor que cero.</p>
+          }
+          <p class="ayuda" id="alta-practica-arancel-ayuda">
+            Lo que vale para el centro y lo que paga un particular, en todas las sedes. Lo que paga
+            cada obra social se carga en Aranceles y coseguro.
+          </p>
         </div>
 
         <p class="acciones">

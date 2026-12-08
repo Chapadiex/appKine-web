@@ -70,7 +70,7 @@ export const routes: Routes = [
       import('./pages/practicas-de-la-sede/practicas-de-la-sede-page').then(
         (m) => m.PracticasDeLaSedePage,
       ),
-    title: 'AKINE - Prácticas de la sede',
+    title: 'AKINE - Prácticas del centro',
   },
   {
     // Cuelga de la oferta y no de un `/habilitaciones` suelto: configurar quien presta QUE no

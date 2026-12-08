@@ -33,7 +33,7 @@ const TEXTOS_SIN_SLOTS: Readonly<Record<DiaDeAgendaMotivoSinSlotsEnum, string>> 
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_HORARIO]:
     'Ningún profesional de la sede tiene horario cargado este día. Se carga desde Horarios.',
   [DiaDeAgendaMotivoSinSlotsEnum.OFERTA_NO_VIGENTE]:
-    'La práctica no está vigente este día. Su vigencia se edita desde Prácticas de la sede.',
+    'La práctica no está vigente este día. Su vigencia se edita desde Prácticas y clases → Prácticas.',
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_PROFESIONAL]:
     'Ningún profesional de la sede atiende este día.',
   [DiaDeAgendaMotivoSinSlotsEnum.SIN_ESPACIO]:

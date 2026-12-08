@@ -18,6 +18,7 @@ import { CatalogoConceptoResponse } from '../../../../api/generated/model/catalo
 import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
 import { PERMISO_CONSULTORIO_MANAGE } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { formatearImporte, leerImporte } from '../../../../shared/utils/importe-en-texto';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
@@ -49,14 +50,14 @@ type Panel =
 const DURACION_SUGERIDA = 45;
 
 /**
- * Practicas de la sede activa (turno por practica, contrato 0.222.0).
+ * Practicas del centro (turno por practica 0.222.0; del centro, para todas las sedes, 0.228.0).
  *
- * <p>Una practica de la sede es una oferta con `practicaId`: practica del catalogo + duracion, y
+ * <p>Una practica del centro es una oferta con `practicaId` y sin sede (V86): practica del catalogo + duracion, y
  * nada mas. El servidor fija lo demas (sin box ni profesionales propios, sin cobro previo propio,
- * admite obra social): cualquier profesional de la sede la atiende y el precio sale del arancel
- * de la practica en Coberturas. Por eso la pantalla tiene dos columnas y dos campos.
+ * admite obra social): cualquier profesional la atiende en cualquier sede y el precio sale del
+ * arancel de la practica (Aranceles y coseguro), que se puede cargar al habilitarla. Por eso la pantalla tiene dos columnas y dos campos.
  *
- * <p>Las actividades (ofertas sin `practicaId`) viven en "Actividades" y no se mezclan aca.
+ * <p>Las actividades (ofertas sin `practicaId`) viven en "Clases grupales" y no se mezclan aca.
  *
  * <p>Cambiar de sede cierra el panel y recarga: un alta a medio llenar apuntando a otra sede es
  * peor que uno vacio.
@@ -84,7 +85,7 @@ const DURACION_SUGERIDA = 45;
   styleUrl: '../../offering.css',
 })
 export class PracticasDeLaSedePage {
-  private readonly migasDeLaBarra = publicarMigas(() => [{ etiqueta: 'Prácticas de la sede' }]);
+  private readonly migasDeLaBarra = publicarMigas(() => [{ etiqueta: 'Prácticas del centro' }]);
 
   private readonly api = inject(OfferingApi);
   private readonly avisos = inject(AvisosStore);
@@ -126,7 +127,7 @@ export class PracticasDeLaSedePage {
   });
 
   /**
-   * Las practicas que todavia no estan en la sede. Cada una va una sola vez por sede: ofrecer una
+   * Las practicas que todavia no estan en el centro. Cada una va una sola vez en el centro: ofrecer una
    * ya habilitada seria ofrecer un 409.
    */
   protected readonly opcionesDePractica = computed<readonly GrupoDeSelector[]>(() => {
@@ -151,6 +152,8 @@ export class PracticasDeLaSedePage {
   protected readonly formularioAlta = this.formBuilder.nonNullable.group({
     practicaId: ['', [Validators.required]],
     duracionMinutos: [String(DURACION_SUGERIDA), [Validators.required]],
+    // Opcional: vacío deja la práctica sin arancel (se carga después en Aranceles y coseguro).
+    arancel: [''],
   });
 
   protected readonly formularioEdicion = this.formBuilder.nonNullable.group({
@@ -203,7 +206,11 @@ export class PracticasDeLaSedePage {
 
   protected abrirAlta(): void {
     this.cerrarPanel();
-    this.formularioAlta.reset({ practicaId: '', duracionMinutos: String(DURACION_SUGERIDA) });
+    this.formularioAlta.reset({
+      practicaId: '',
+      duracionMinutos: String(DURACION_SUGERIDA),
+      arancel: '',
+    });
     this.panel.set({ tipo: 'alta' });
     afterNextRender(() => this.enfocar('#alta-practica'), { injector: this.injector });
   }
@@ -228,7 +235,7 @@ export class PracticasDeLaSedePage {
     this.intentos.set(0);
   }
 
-  protected mostrarErrorAlta(campo: 'practicaId' | 'duracionMinutos'): boolean {
+  protected mostrarErrorAlta(campo: 'practicaId' | 'duracionMinutos' | 'arancel'): boolean {
     const control = this.formularioAlta.controls[campo];
     return control.invalid && (control.touched || this.intentos() > 0);
   }
@@ -249,9 +256,21 @@ export class PracticasDeLaSedePage {
     if (duracion === null) {
       controles.duracionMinutos.setErrors({ min: true });
     }
-    if (this.formularioAlta.invalid || duracion === null) {
+    const textoArancel = controles.arancel.value.trim();
+    const arancel = textoArancel === '' ? null : leerImporte(textoArancel);
+    const arancelInvalido = textoArancel !== '' && (arancel === null || arancel <= 0);
+    if (arancelInvalido) {
+      controles.arancel.setErrors({ importe: true });
+    }
+    if (this.formularioAlta.invalid || duracion === null || arancelInvalido) {
       this.formularioAlta.markAllAsTouched();
-      this.enfocar(controles.practicaId.invalid ? '#alta-practica' : '#alta-practica-duracion');
+      this.enfocar(
+        controles.practicaId.invalid
+          ? '#alta-practica'
+          : duracion === null
+            ? '#alta-practica-duracion'
+            : '#alta-practica-arancel',
+      );
       return;
     }
 
@@ -262,10 +281,23 @@ export class PracticasDeLaSedePage {
     this.api.crearOferta(consultorioId, { practicaId, duracionMinutos: duracion }).subscribe({
       next: (creada) => {
         this.cerrarPanel();
-        this.avisos.exito('Práctica habilitada en la sede', {
-          descripcion: `${this.nombreDe(creada)} · ${duracion} min`,
-        });
         this.cargar();
+        const resumen = `${this.nombreDe(creada)} · ${duracion} min`;
+        if (arancel === null) {
+          this.avisos.exito('Práctica habilitada en el centro', { descripcion: resumen });
+          return;
+        }
+        // La práctica ya quedó: si el arancel falla se avisa aparte y se carga después.
+        this.api.definirArancel(practicaId, arancel).subscribe({
+          next: () =>
+            this.avisos.exito('Práctica habilitada en el centro', {
+              descripcion: `${resumen} · $ ${formatearImporte(arancel)}`,
+            }),
+          error: () =>
+            this.avisos.advertencia('Práctica habilitada, sin arancel', {
+              descripcion: 'No pudimos guardar el arancel. Cargalo en Aranceles y coseguro.',
+            }),
+        });
       },
       error: (error: unknown) => this.fallar(error),
     });

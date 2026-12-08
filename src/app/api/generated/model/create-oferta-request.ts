@@ -50,7 +50,7 @@ export interface CreateOfertaRequest {
      */
     nombreComercial?: string;
     /**
-     * Práctica general del catálogo (tipo PRACTICA). Presente = práctica de la sede: sólo cuentan la duración, la vigencia y el nombre; el servidor fija lo demás (sin box ni profesionales propios, sin cobro previo propio, admite obra social). Una técnica responde 400; una práctica ya cargada en la sede, 409 practica-ya-habilitada-en-sede
+     * Práctica general del catálogo (tipo PRACTICA). Presente = práctica del centro (V86): vale en todas las sedes, no lleva sede propia y exige consultorio:manage de toda la organización. Sólo cuentan la duración, la vigencia y el nombre; el servidor fija lo demás (sin box ni profesionales propios, sin cobro previo propio, admite obra social). Una técnica responde 400; una práctica ya cargada en el centro, 409 practica-ya-habilitada-en-sede
      */
     practicaId?: number;
     /**

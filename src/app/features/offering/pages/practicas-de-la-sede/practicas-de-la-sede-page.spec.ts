@@ -91,10 +91,66 @@ describe('PracticasDeLaSedePage', () => {
     fixture.detectChanges();
 
     const alerta = anfitrion.querySelector('form app-alerta');
-    expect(alerta?.textContent).toContain('Esa práctica ya está habilitada en la sede');
+    expect(alerta?.textContent).toContain('Esa práctica ya está habilitada en el centro');
     // El panel sigue abierto y no se anuncia nada como hecho.
     expect(anfitrion.querySelector('app-panel-lateral')).not.toBeNull();
     expect(TestBed.inject(AvisosStore).avisos()).toEqual([]);
+  });
+
+  it('habilita_la_practica_para_el_centro_y_le_carga_el_arancel', async () => {
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: SEDE,
+      consultorioName: 'Sede Centro',
+    });
+    TestBed.inject(PermissionsStore).cargar().subscribe();
+    httpMock
+      .expectOne(RUTA_PERMISOS_EFECTIVOS)
+      .flush({ permissions: [PERMISO_CONSULTORIO_MANAGE] });
+    const fixture = TestBed.createComponent(PracticasDeLaSedePage);
+    fixture.detectChanges();
+    httpMock.expectOne((p) => p.method === 'GET' && p.url === OFERTAS).flush([]);
+    httpMock
+      .expectOne((p) => p.url.endsWith('/catalogos/practicas'))
+      .flush({ content: [{ id: 113, codigo: 'RAMI', name: 'RAMI' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const anfitrion = fixture.nativeElement as HTMLElement;
+    expect(anfitrion.textContent).toContain('Prácticas del centro');
+    [...anfitrion.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Habilitar una práctica')
+      ?.click();
+    fixture.detectChanges();
+    anfitrion.querySelector('#alta-practica')?.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    anfitrion
+      .querySelector<HTMLElement>('app-selector-con-buscador [role="option"][data-valor="113"]')
+      ?.click();
+    const arancel = anfitrion.querySelector<HTMLInputElement>('#alta-practica-arancel');
+    if (arancel !== null) {
+      arancel.value = '25.000';
+      arancel.dispatchEvent(new Event('input'));
+    }
+    anfitrion.querySelector('form')?.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne((p) => p.method === 'POST' && p.url === OFERTAS)
+      .flush({ id: 9, practicaId: 113, nombreComercial: 'RAMI', duracionMinutos: 45 });
+    httpMock.expectOne((p) => p.method === 'GET' && p.url === OFERTAS).flush([]);
+    // Ya tenía arancel: se manda la versión leída.
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === '/api/v1/coberturas/practicas')
+      .flush([{ practicaId: 113, nombre: 'RAMI', arancel: 20000, arancelVersion: 2 }]);
+    const pedido = httpMock.expectOne('/api/v1/coberturas/practicas/113/arancel');
+    expect(pedido.request.body).toEqual({ arancel: 25000, expectedVersion: 2 });
+    pedido.flush({ practicaId: 113, arancel: 25000, version: 0 });
+
+    expect(TestBed.inject(AvisosStore).avisos()[0]).toEqual(
+      expect.objectContaining({ titulo: 'Práctica habilitada en el centro' }),
+    );
   });
 
   it('edita_la_duracion_con_la_version_y_da_de_baja_con_motivo', async () => {

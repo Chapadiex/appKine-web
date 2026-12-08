@@ -159,7 +159,7 @@ const MENSAJE_PRACTICA_NO_UTILIZABLE =
 
 /** Mismo texto que la ficha del manual de Prácticas de la sede, más la salida. */
 const MENSAJE_PRACTICA_YA_HABILITADA =
-  'Esa práctica ya está habilitada en la sede. Si querés otra duración, editá la que ya está.';
+  'Esa práctica ya está habilitada en el centro (vale en todas las sedes). Si querés otra duración, editá la que ya está.';
 
 const MENSAJE_OFERTA_INACTIVA =
   'Esta actividad esta dada de baja, así que no admite cambios. Volvé al listado de actividades de la sede.';

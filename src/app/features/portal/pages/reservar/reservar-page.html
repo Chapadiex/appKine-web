@@ -133,12 +133,12 @@
         </label>
       }
       <div class="opciones" role="radiogroup" aria-labelledby="paso-practica">
-        @for (o of ofertasFiltradas(); track o.ofertaId) {
+        @for (o of ofertasFiltradas(); track o.ofertaId + '-' + o.consultorioId) {
           <button
             type="button"
             class="opcion"
             role="radio"
-            [attr.aria-checked]="oferta()?.ofertaId === o.ofertaId"
+            [attr.aria-checked]="oferta() === o"
             (click)="elegirOferta(o)"
           >
             <span class="opcion__titulo">{{ o.nombre }}</span>

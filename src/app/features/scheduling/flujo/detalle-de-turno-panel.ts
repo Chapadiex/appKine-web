@@ -349,6 +349,13 @@ export class DetalleDeTurnoPanel implements OnInit {
   protected readonly puedeOperar = computed(
     () => this.permisos.tiene(PERMISO_TURNO_MANAGE) && !this.esAjeno(),
   );
+  /**
+   * El paciente ya esta en el centro y quien mira no puede atender (`sesion:register` es del
+   * profesional): sin este aviso la seccion de seguimiento queda vacia y no explica por que.
+   */
+  protected readonly atiendeOtro = computed(
+    () => (this.enElCentro() || this.enAtencion()) && !this.permisos.tiene(PERMISO_SESION_REGISTER),
+  );
 
   // Observaciones del turno: administrativas, nunca clinicas.
   protected readonly editandoObservaciones = signal(false);
