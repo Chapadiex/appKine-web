@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 
 import { CatalogoClinicoService } from '../../../api/generated/api/catalogo-clinico.service';
 import { CoberturasService } from '../../../api/generated/api/coberturas.service';
@@ -171,10 +171,17 @@ export class OfferingApi {
    * particular. Se carga al habilitar la práctica; después se edita en Aranceles y coseguro.
    */
   definirArancel(practicaId: number, arancel: number): Observable<unknown> {
-    return this.coberturas.definirArancelDePractica({
-      practicaId,
-      definirArancelDePracticaRequest: { arancel },
-    });
+    // Si la práctica ya tenía arancel (se habilitó antes y se dio de baja, o venía del catálogo con
+    // uno), el backend pide la versión leída: se lee primero para no chocar con un 409.
+    return this.coberturas.resolverCoberturaDePracticas({}).pipe(
+      map((practicas) => practicas.find((p) => p.practicaId === practicaId)?.arancelVersion),
+      switchMap((expectedVersion) =>
+        this.coberturas.definirArancelDePractica({
+          practicaId,
+          definirArancelDePracticaRequest: { arancel, expectedVersion },
+        }),
+      ),
+    );
   }
 
   editarOferta(

@@ -140,8 +140,12 @@ describe('PracticasDeLaSedePage', () => {
       .expectOne((p) => p.method === 'POST' && p.url === OFERTAS)
       .flush({ id: 9, practicaId: 113, nombreComercial: 'RAMI', duracionMinutos: 45 });
     httpMock.expectOne((p) => p.method === 'GET' && p.url === OFERTAS).flush([]);
+    // Ya tenía arancel: se manda la versión leída.
+    httpMock
+      .expectOne((p) => p.method === 'GET' && p.url === '/api/v1/coberturas/practicas')
+      .flush([{ practicaId: 113, nombre: 'RAMI', arancel: 20000, arancelVersion: 2 }]);
     const pedido = httpMock.expectOne('/api/v1/coberturas/practicas/113/arancel');
-    expect(pedido.request.body).toEqual({ arancel: 25000 });
+    expect(pedido.request.body).toEqual({ arancel: 25000, expectedVersion: 2 });
     pedido.flush({ practicaId: 113, arancel: 25000, version: 0 });
 
     expect(TestBed.inject(AvisosStore).avisos()[0]).toEqual(
