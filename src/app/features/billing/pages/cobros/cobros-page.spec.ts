@@ -137,7 +137,7 @@ describe('CobrosPage', () => {
     expect(contenido).toContain('Efectivo');
     expect(contenido).toContain('Tarjeta de debito');
     expect(contenido).toContain('op-99182');
-    expect(contenido).toContain('Deuda #9001');
+    expect(contenido).toContain('Cargo N.º 9001');
   });
 
   it('si el comprobante no se puede abrir, el listado sigue en pie', async () => {

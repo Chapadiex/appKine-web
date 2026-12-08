@@ -1,33 +1,106 @@
+/*
+ * Una línea por comprobante (08/12/2026): estado, número, CAE y, a la derecha, las acciones. El
+ * rótulo «Factura electrónica» va al costado, chico, como los demás datos del cobro.
+ */
 .factura {
-  margin-block-start: var(--esp-4);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
   padding-block-start: var(--esp-3);
   border-block-start: 1px solid var(--color-borde);
 }
 
-.factura__comprobante {
-  display: grid;
-  gap: var(--esp-1);
-  justify-items: start;
-  margin-block-end: var(--esp-3);
+.factura > * {
+  grid-column: 2;
+  margin: 0;
 }
 
-.factura__comprobante p {
-  margin: 0;
+.factura__rotulo {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  padding-block-start: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: 400;
+}
+
+.factura__comprobante {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-2);
+  gap: var(--esp-2) var(--esp-3);
+  min-height: 2.25rem;
 }
 
+.factura__cae {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.factura__botones,
 .factura__acciones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-2);
-  margin: var(--esp-2) 0 0;
+  margin-left: auto;
+}
+
+.factura__acciones {
+  justify-content: flex-end;
+}
+
+@media (max-width: 40rem) {
+  .factura {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .factura > *,
+  .factura__rotulo {
+    grid-column: 1;
+    grid-row: auto;
+    padding-block-start: 0;
+  }
+
+  .factura__botones {
+    margin-left: 0;
+  }
+}
+
+/* «Ver PDF» es un enlace: abre el comprobante, no cambia nada. */
+.factura__enlace {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--tipo-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.factura__enlace:disabled {
+  color: var(--color-texto-suave);
+  cursor: default;
 }
 
 .factura__botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+/* Panel de reenvío: los datos del comprobante en dos columnas. */
+.reenvio__datos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--esp-2) var(--esp-4);
+  margin: 0 0 var(--esp-5);
+}
+
+.reenvio__datos dt {
+  color: var(--color-texto-suave);
+}
+
+.reenvio__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
