@@ -354,8 +354,7 @@ export class DetalleDeTurnoPanel implements OnInit {
    * profesional): sin este aviso la seccion de seguimiento queda vacia y no explica por que.
    */
   protected readonly atiendeOtro = computed(
-    () =>
-      (this.enElCentro() || this.enAtencion()) && !this.permisos.tiene(PERMISO_SESION_REGISTER),
+    () => (this.enElCentro() || this.enAtencion()) && !this.permisos.tiene(PERMISO_SESION_REGISTER),
   );
 
   // Observaciones del turno: administrativas, nunca clinicas.
