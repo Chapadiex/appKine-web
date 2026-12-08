@@ -12,6 +12,8 @@ const DATOS: Pestana = { etiqueta: 'Datos del centro', ruta: '/organizacion', ex
 const MARCA: Pestana = { etiqueta: 'Marca', ruta: '/organizacion/marca' };
 /** Si la recepcion cobra antes de atender: solo quien puede editar la organizacion. */
 const RECEPCION: Pestana = { etiqueta: 'Recepción', ruta: '/organizacion/recepcion' };
+/** Datos fiscales para facturar con ARCA: solo quien puede editar la organizacion. */
+const ARCA: Pestana = { etiqueta: 'ARCA', ruta: '/organizacion/arca' };
 /** Que puede hacer la secretaria y el profesional en el centro: solo quien edita la organizacion. */
 const PERMISOS: Pestana = { etiqueta: 'Permisos por rol', ruta: '/organizacion/permisos' };
 const ENMIENDA: Pestana = {
@@ -34,7 +36,7 @@ const ENMIENDA: Pestana = {
 export function pestanasDeOrganizacion(permisos: PermissionsStore): Signal<readonly Pestana[]> {
   return computed(() => [
     DATOS,
-    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, RECEPCION, PERMISOS] : []),
+    ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, RECEPCION, ARCA, PERMISOS] : []),
     ...(permisos.tiene(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
   ]);
 }

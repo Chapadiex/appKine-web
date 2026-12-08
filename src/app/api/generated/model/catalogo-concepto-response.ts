@@ -66,6 +66,10 @@ export interface CatalogoConceptoResponse {
      */
     tipo?: CatalogoConceptoResponseTipoEnum;
     /**
+     * Solo en practicas: PRACTICA (se reserva y se cobra) o TECNICA (se registra en la atencion y no se cobra)
+     */
+    tipoPractica?: CatalogoConceptoResponseTipoPracticaEnum;
+    /**
      * Instante UTC desde el que se puede elegir
      */
     validFrom?: string;
@@ -98,6 +102,10 @@ export enum CatalogoConceptoResponseTipoEnum {
     ESPECIALIDAD = 'ESPECIALIDAD',
     PRACTICA = 'PRACTICA',
     NOMENCLADOR = 'NOMENCLADOR'
+};
+export enum CatalogoConceptoResponseTipoPracticaEnum {
+    PRACTICA = 'PRACTICA',
+    TECNICA = 'TECNICA'
 };
 
 

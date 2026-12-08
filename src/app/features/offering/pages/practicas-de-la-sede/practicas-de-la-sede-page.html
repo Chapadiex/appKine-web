@@ -1,0 +1,299 @@
+<app-cabecera-de-pagina titulo="Prácticas del centro">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Qué prácticas atiende el centro y cuánto dura cada una. Se habilitan una vez y valen en todas
+      las sedes. Una práctica es lo que se reserva en un turno individual y lo que se cobra.
+    </p>
+    <p>
+      Es sólo <b>práctica + duración</b>: cualquier profesional puede atenderla en cualquier sede.
+      El precio es el arancel de la práctica: se puede cargar al habilitarla y se cambia en
+      <b>Aranceles y coseguro</b>. Las técnicas se registran en la atención y las clases van en
+      <b>Clases grupales</b>.
+    </p>
+  </app-ayuda>
+  <div cabeceraAcciones *akinePermiso="permisoManage">
+    <button type="button" class="boton" (click)="abrirAlta()">
+      <app-icono nombre="agregar" />
+      Habilitar una práctica
+    </button>
+  </div>
+</app-cabecera-de-pagina>
+
+<section class="tarjeta" aria-label="Prácticas habilitadas en el centro">
+  <div aria-live="polite">
+    @switch (estado().tipo) {
+      @case ('cargando') {
+        <p class="estado estado--cargando">Cargando las prácticas del centro&hellip;</p>
+      }
+
+      @case ('sin-contexto') {
+        <p class="estado estado--vacio">Todavía no elegiste un consultorio.</p>
+        <a class="boton" routerLink="/seleccionar-contexto">Elegir un consultorio</a>
+      }
+
+      @case ('error') {
+        <app-alerta tipo="error" titulo="No pudimos leer las prácticas del centro">
+          <p>{{ mensajeError() }}</p>
+          <p class="alerta__acciones">
+            @if (faltaContexto()) {
+              <a class="boton boton--secundario" routerLink="/seleccionar-contexto"
+                >Elegir un consultorio</a
+              >
+            } @else {
+              <button type="button" class="boton boton--secundario" (click)="cargar()">
+                Reintentar
+              </button>
+            }
+          </p>
+        </app-alerta>
+      }
+
+      @case ('listo') {
+        @if (practicas().length === 0) {
+          <app-estado-vacio
+            titulo="El centro todavía no tiene prácticas habilitadas"
+            texto="Sin prácticas, no se pueden dar turnos individuales."
+          >
+            <button
+              *akinePermiso="permisoManage"
+              type="button"
+              class="boton boton--secundario"
+              (click)="abrirAlta()"
+            >
+              Habilitar una práctica
+            </button>
+          </app-estado-vacio>
+        } @else {
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Prácticas del centro">
+            <table class="tabla">
+              <caption class="visualmente-oculto">
+                Prácticas habilitadas en el centro, con su duración y acciones.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="practica">Práctica</th>
+                  <th
+                    scope="col"
+                    class="tabla__col--numero"
+                    appOrdenable
+                    [tabla]="tabla"
+                    columna="duracion"
+                  >
+                    Duración
+                  </th>
+                  <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (oferta of tabla.visibles(); track oferta.id) {
+                  @let nombre = nombreDe(oferta);
+                  <tr>
+                    <th scope="row">{{ nombre }}</th>
+                    <td class="tabla__col--numero">{{ oferta.duracionMinutos }} min</td>
+                    <td class="tabla__acciones">
+                      <ng-container *akinePermiso="permisoManage">
+                        <app-acciones-de-fila [de]="nombre">
+                          <button
+                            ngProjectAs="[principal]"
+                            type="button"
+                            class="boton boton--secundario boton--chico"
+                            (click)="abrirEdicion(oferta)"
+                          >
+                            Editar
+                          </button>
+                          <button type="button" class="accion--peligro" (click)="abrirBaja(oferta)">
+                            Dar de baja
+                          </button>
+                        </app-acciones-de-fila>
+                      </ng-container>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de prácticas" />
+        }
+      }
+    }
+  </div>
+</section>
+
+@if (panel(); as abierto) {
+  @if (abierto.tipo === 'alta') {
+    <app-panel-lateral titulo="Habilitar una práctica" (cerrar)="cerrarPanel()">
+      <form [formGroup]="formularioAlta" (ngSubmit)="enviarAlta()" novalidate>
+        @if (errorAccion(); as mensaje) {
+          <app-alerta tipo="error" titulo="No pudimos habilitar la práctica">
+            <p>{{ mensaje }}</p>
+          </app-alerta>
+        }
+
+        <div class="campo">
+          <label for="alta-practica">Práctica</label>
+          <app-selector-con-buscador
+            idCampo="alta-practica"
+            placeholder="Buscá una práctica (kinesiología, evaluación…)"
+            formControlName="practicaId"
+            [grupos]="opcionesDePractica()"
+            [invalido]="mostrarErrorAlta('practicaId')"
+            describedby="alta-practica-ayuda"
+          />
+          @if (mostrarErrorAlta('practicaId')) {
+            <p class="campo__error" role="alert">Elegí la práctica del catálogo.</p>
+          }
+          <p class="ayuda" id="alta-practica-ayuda">
+            @if (opcionesDePractica().length === 0) {
+              No quedan prácticas del catálogo para habilitar. Si falta una, dala de alta en el
+              <a routerLink="/catalogo">catálogo clínico</a>.
+            } @else {
+              Sólo prácticas generales. Las técnicas se registran en la atención.
+            }
+          </p>
+        </div>
+
+        <div class="campo">
+          <label for="alta-practica-duracion">Duración (minutos)</label>
+          <input
+            id="alta-practica-duracion"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="1440"
+            step="1"
+            formControlName="duracionMinutos"
+            [attr.aria-invalid]="mostrarErrorAlta('duracionMinutos') ? 'true' : null"
+          />
+          @if (mostrarErrorAlta('duracionMinutos')) {
+            <p class="campo__error" role="alert">
+              Tiene que ser un número de minutos entre 1 y 1440.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="alta-practica-arancel">Arancel (opcional)</label>
+          <input
+            id="alta-practica-arancel"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="$ 20.000"
+            formControlName="arancel"
+            aria-describedby="alta-practica-arancel-ayuda"
+            [attr.aria-invalid]="mostrarErrorAlta('arancel') ? 'true' : null"
+          />
+          @if (mostrarErrorAlta('arancel')) {
+            <p class="campo__error" role="alert">Escribí un importe mayor que cero.</p>
+          }
+          <p class="ayuda" id="alta-practica-arancel-ayuda">
+            Lo que vale para el centro y lo que paga un particular, en todas las sedes. Lo que paga
+            cada obra social se carga en Aranceles y coseguro.
+          </p>
+        </div>
+
+        <p class="acciones">
+          <button type="submit" class="boton" [disabled]="enviando()">
+            {{ enviando() ? 'Guardando...' : 'Habilitar' }}
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            (click)="cerrarPanel()"
+            [disabled]="enviando()"
+          >
+            Cancelar
+          </button>
+        </p>
+      </form>
+    </app-panel-lateral>
+  } @else if (abierto.tipo === 'editar') {
+    <app-panel-lateral [titulo]="'Editar ' + nombreDe(abierto.oferta)" (cerrar)="cerrarPanel()">
+      <form [formGroup]="formularioEdicion" (ngSubmit)="enviarEdicion()" novalidate>
+        @if (errorAccion(); as mensaje) {
+          <app-alerta tipo="error" titulo="No pudimos guardar la duración">
+            <p>{{ mensaje }}</p>
+            @if (hayQueRecargar()) {
+              <p class="alerta__acciones">
+                <button type="button" class="boton boton--secundario" (click)="cargar()">
+                  Recargar el listado
+                </button>
+              </p>
+            }
+          </app-alerta>
+        }
+
+        <div class="campo">
+          <label for="editar-practica-duracion">Duración (minutos)</label>
+          <input
+            id="editar-practica-duracion"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="1440"
+            step="1"
+            formControlName="duracionMinutos"
+            aria-describedby="editar-practica-duracion-ayuda"
+            [attr.aria-invalid]="mostrarErrorEdicion() ? 'true' : null"
+          />
+          @if (mostrarErrorEdicion()) {
+            <p class="campo__error" role="alert">
+              Tiene que ser un número de minutos entre 1 y 1440.
+            </p>
+          }
+          <p class="ayuda" id="editar-practica-duracion-ayuda">
+            Los turnos ya dados conservan su horario.
+          </p>
+        </div>
+
+        <p class="acciones">
+          <button type="submit" class="boton" [disabled]="enviando()">
+            {{ enviando() ? 'Guardando...' : 'Guardar cambios' }}
+          </button>
+          <button
+            type="button"
+            class="boton boton--secundario"
+            (click)="cerrarPanel()"
+            [disabled]="enviando()"
+          >
+            Cancelar
+          </button>
+        </p>
+      </form>
+    </app-panel-lateral>
+  } @else {
+    <app-panel-lateral
+      [titulo]="'Dar de baja ' + nombreDe(abierto.oferta)"
+      (cerrar)="cerrarPanel()"
+    >
+      @if (errorAccion(); as mensaje) {
+        <app-alerta tipo="error" titulo="No pudimos dar de baja la práctica">
+          <p>{{ mensaje }}</p>
+          @if (hayQueRecargar()) {
+            <p class="alerta__acciones">
+              <button type="button" class="boton boton--secundario" (click)="cargar()">
+                Recargar el listado
+              </button>
+            </p>
+          }
+        </app-alerta>
+      }
+      <app-confirmacion-con-motivo
+        idCampo="baja-practica-motivo"
+        [titulo]="'Dar de baja ' + nombreDe(abierto.oferta)"
+        [mostrarTitulo]="false"
+        etiqueta="Motivo de la baja"
+        textoConfirmar="Dar de baja"
+        [enviando]="enviando()"
+        (confirmado)="enviarBaja($event)"
+        (cancelado)="cerrarPanel()"
+      >
+        <p class="ayuda ayuda--fija">
+          Deja de aparecer para reservar, pero los turnos ya dados siguen valiendo y conservan su
+          historia.
+        </p>
+      </app-confirmacion-con-motivo>
+    </app-panel-lateral>
+  }
+}

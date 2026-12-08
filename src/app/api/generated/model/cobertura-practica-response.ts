@@ -66,14 +66,6 @@ export interface CoberturaPracticaResponse {
      * Etiqueta legible de la regla aplicada
      */
     reglaAplicada?: string;
-    /**
-     * Servicio al que pertenece. Nulo si el arancel se cargo sin servicio
-     */
-    servicioId?: number | null;
-    /**
-     * Nombre del servicio
-     */
-    servicioNombre?: string | null;
 }
 export enum CoberturaPracticaResponseOrigenEnum {
     PARTICULAR = 'PARTICULAR',

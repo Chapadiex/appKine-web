@@ -1,4 +1,4 @@
-<app-cabecera-de-pagina titulo="Actividades">
+<app-cabecera-de-pagina titulo="Clases grupales">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
       Como esta sede presta cada servicio del catalogo: con que nombre comercial, cuanto dura, para
@@ -397,7 +397,7 @@
             </p>
             <p>
               <b>Servicio del catálogo:</b> toda actividad cuelga de uno. Al elegirlo se completan
-              el nombre, la duración y la práctica que se le factura a la obra social.
+              el nombre y la duración.
             </p>
             <p><b>Nombre comercial:</b> con este nombre la ve el paciente.</p>
             <p><b>Descripción:</b> un texto corto y opcional sobre la actividad.</p>
@@ -405,12 +405,8 @@
               <b>Duración:</b> cuánto dura cada turno o clase; la agenda arma los horarios con ella.
             </p>
             <p>
-              <b>Precio de la sesión:</b> lo que paga un particular. Con obra social, el paciente
-              paga solo la diferencia con lo que cubre su plan (el coseguro).
-            </p>
-            <p>
-              <b>Admite obra social:</b> al reservar se elige la cobertura del paciente; apagado, se
-              atiende siempre como particular.
+              <b>Precio de la sesión:</b> lo que paga cada participante. Las actividades nunca se
+              cobran a una obra social: lo individual va en Prácticas.
             </p></app-ayuda
           >
         </h3>
@@ -432,10 +428,7 @@
             </p>
           }
           <p class="ayuda ayuda--fija" id="alta-oferta-servicio-ayuda">
-            @if (practicaDelServicio(); as practica) {
-              Se le asocia sola la práctica <b>{{ practica.nombre }}</b>, la que se factura a la
-              obra social.
-            } @else if (serviciosOfertables().length === 0) {
+            @if (serviciosOfertables().length === 0) {
               <b>
                 No pudimos traer el catálogo de servicios. Recargá la pantalla; si sigue vacío,
                 revisá el <a routerLink="/servicios/catalogo">catálogo</a>.
@@ -503,19 +496,6 @@
               />
             </div>
           </div>
-
-          <div class="campo campo--interruptor">
-            <span class="campo__rotulo" aria-hidden="true">Obra social</span>
-            <label class="interruptor" for="alta-oferta-obra-social">
-              <input
-                id="alta-oferta-obra-social"
-                type="checkbox"
-                role="switch"
-                formControlName="admiteObraSocial"
-              />
-              <span class="interruptor__titulo">Admite obra social</span>
-            </label>
-          </div>
         </div>
       </div>
 
@@ -528,11 +508,7 @@
               después: cuántos entran, quién atiende, dónde y si deja huella en lo clínico. Casi
               siempre queda como viene del servicio.
             </p>
-            <p>
-              <b>Modalidad:</b> individual es una persona por turno; grupal, varias en el mismo
-              turno. Viene marcada la del servicio.
-            </p>
-            <p><b>Capacidad:</b> en una grupal, cuántas personas entran por turno (más de 1).</p>
+            <p><b>Capacidad:</b> cuántas personas entran en cada clase (más de 1).</p>
             <p><b>Profesional asignado:</b> cada turno necesita alguien que atienda.</p>
             <p>
               <b>Espacio o box:</b> cada turno ocupa un box, y no se dan dos turnos en el mismo box
@@ -550,17 +526,6 @@
 
         <div class="edicion-oferta__fila">
           <div class="campo">
-            <span class="campo__rotulo">Modalidad</span>
-            <app-segmentado
-              id="alta-oferta-modalidad"
-              etiqueta="Modalidad"
-              [opciones]="opcionesDeModalidad"
-              [valor]="modalidadEfectivaDelAlta()"
-              (valorChange)="marcarModalidadDelAlta($event)"
-            />
-          </div>
-
-          <div class="campo">
             <label for="alta-oferta-capacidad">Capacidad</label>
             <input
               id="alta-oferta-capacidad"
@@ -569,9 +534,7 @@
               formControlName="capacidad"
               aria-describedby="alta-oferta-capacidad-ayuda"
             />
-            <p class="ayuda" id="alta-oferta-capacidad-ayuda">
-              {{ altaEsGrupal() ? 'Personas por turno: más de 1.' : 'Individual: una por turno.' }}
-            </p>
+            <p class="ayuda" id="alta-oferta-capacidad-ayuda">Personas por clase: más de 1.</p>
           </div>
         </div>
 

@@ -30,10 +30,6 @@ export interface ReglaCoberturaRequest {
      */
     practicaId?: number;
     /**
-     * Solo para reglas anteriores a V76: limita la regla a las practicas de ese servicio. Omitido = cualquier practica
-     */
-    servicioId?: number;
-    /**
      * Tipo de cobertura
      */
     tipo: ReglaCoberturaRequestTipoEnum;

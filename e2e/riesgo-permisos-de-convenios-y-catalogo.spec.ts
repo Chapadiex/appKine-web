@@ -68,13 +68,13 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     }
     await expect(
       page.getByRole('link', {
-        name: 'Aranceles',
+        name: 'Aranceles y coseguro',
         includeHidden: true,
         exact: true,
       }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole('link', { name: 'Prácticas', includeHidden: true, exact: true }),
+      page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),
     ).toHaveCount(0);
   });
 
@@ -89,13 +89,13 @@ test.describe('Permisos de convenios y catalogo por rol contra el backend real (
     await deAUnLogin(() => ingresarAlCentro(page, centro.emailProfesional, centro));
     await expect(
       page.getByRole('link', {
-        name: 'Aranceles',
+        name: 'Aranceles y coseguro',
         includeHidden: true,
         exact: true,
       }),
     ).toHaveCount(1);
     await expect(
-      page.getByRole('link', { name: 'Prácticas', includeHidden: true, exact: true }),
+      page.getByRole('link', { name: 'Catálogo clínico', includeHidden: true, exact: true }),
     ).toHaveCount(1);
 
     await irA(page, '/contratacion/financiadores');

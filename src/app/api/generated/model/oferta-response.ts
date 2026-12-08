@@ -22,9 +22,9 @@ export interface OfertaResponse {
      */
     capacidad?: number;
     /**
-     * Sede que presta el servicio
+     * Sede de la actividad grupal. Vacío en la práctica del centro (V86): vale en todas las sedes
      */
-    consultorioId?: number;
+    consultorioId?: number | null;
     /**
      * Motivo declarado de la baja. Null mientras este vigente
      */
@@ -78,6 +78,10 @@ export interface OfertaResponse {
      */
     organizationId?: number;
     /**
+     * Práctica general del catálogo de esta práctica de la sede (individual). Nula en una actividad grupal
+     */
+    practicaId?: number;
+    /**
      * Precio de lista declarado. Null cuando el centro todavia no lo fijo, que es un estado real y no un cero
      */
     precioBase?: number;
@@ -94,7 +98,7 @@ export interface OfertaResponse {
      */
     requiereProfesional?: boolean;
     /**
-     * Servicio del catalogo global que esta oferta presta
+     * Servicio del catalogo que presta esta actividad grupal. Nulo en una práctica de la sede
      */
     servicioId?: number;
     /**

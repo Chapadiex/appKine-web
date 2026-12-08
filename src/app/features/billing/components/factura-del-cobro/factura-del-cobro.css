@@ -1,0 +1,27 @@
+.factura {
+  margin-block-start: var(--esp-4);
+  padding-block-start: var(--esp-3);
+  border-block-start: 1px solid var(--color-borde);
+}
+
+.factura__comprobante {
+  display: grid;
+  gap: var(--esp-1);
+  justify-items: start;
+  margin-block-end: var(--esp-3);
+}
+
+.factura__comprobante p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.factura__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-2) 0 0;
+}

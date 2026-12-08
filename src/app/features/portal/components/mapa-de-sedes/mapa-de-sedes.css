@@ -1,0 +1,23 @@
+/*
+ * Mapa de sedes del portal. Reusa la hoja de `app-mapa-de-ubicacion` (Leaflet, pin, controles y
+ * modo oscuro): el host lleva también la clase `.mapa-de-ubicacion`. Acá va sólo lo propio.
+ */
+@import '../../../../shared/components/mapa-de-ubicacion/mapa-de-ubicacion.css';
+
+.mapa-de-sedes .mapa-de-ubicacion__marco {
+  height: 100%;
+  min-height: 220px;
+}
+
+/* La sede elegida: el pin con el color de acción del centro, más grande y adelante. */
+.mapa-de-sedes .mapa-de-sedes__pin--elegida {
+  color: var(--color-accion-fondo);
+}
+
+/* El paciente: un punto con borde claro, distinto de cualquier pin. */
+.mapa-de-sedes .mapa-de-sedes__paciente {
+  fill: var(--color-info);
+  fill-opacity: 1;
+  stroke: var(--color-superficie);
+  stroke-width: 3;
+}

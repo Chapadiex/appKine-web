@@ -21,7 +21,11 @@ import { AnularCobroRequest } from '../model/anular-cobro-request';
 // @ts-ignore
 import { CancelInvitacionRequest } from '../model/cancel-invitacion-request';
 // @ts-ignore
+import { CargarCertificadoArcaRequest } from '../model/cargar-certificado-arca-request';
+// @ts-ignore
 import { CobroDeSuscripcionResponse } from '../model/cobro-de-suscripcion-response';
+// @ts-ignore
+import { ConfiguracionArca } from '../model/configuracion-arca';
 // @ts-ignore
 import { ConsultorioResponse } from '../model/consultorio-response';
 // @ts-ignore
@@ -53,11 +57,19 @@ import { PlatformSubscriptionResponse } from '../model/platform-subscription-res
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
+import { PruebaArca } from '../model/prueba-arca';
+// @ts-ignore
 import { RegistrarCobroRequest } from '../model/registrar-cobro-request';
 // @ts-ignore
 import { ReportePlataformaResponse } from '../model/reporte-plataforma-response';
 // @ts-ignore
+import { SolicitarCertificadoArcaRequest } from '../model/solicitar-certificado-arca-request';
+// @ts-ignore
+import { SolicitudCertificadoArca } from '../model/solicitud-certificado-arca';
+// @ts-ignore
 import { SupportAccessResponse } from '../model/support-access-response';
+// @ts-ignore
+import { UpdateArcaRequest } from '../model/update-arca-request';
 // @ts-ignore
 import { UpdateOrganizationRequest } from '../model/update-organization-request';
 
@@ -70,8 +82,10 @@ import {
     AnularCobroDeSuscripcionRequestParams,
     CambiarCorreoDeInvitacionDeAdministradorEnPlataformaRequestParams,
     CancelarInvitacionDeAdministradorEnPlataformaRequestParams,
+    CargarCertificadoArcaEnPlataformaRequestParams,
     EditarDatosDeCentroEnPlataformaRequestParams,
     EditarSedeDeCentroEnPlataformaRequestParams,
+    GetArcaEnPlataformaRequestParams,
     GetDatosDeCentroEnPlataformaRequestParams,
     GetPlatformSubscriptionRequestParams,
     GetReporteDePlataformaRequestParams,
@@ -85,10 +99,13 @@ import {
     ListPlatformOrganizationsRequestParams,
     ListSedesDeCentroEnPlataformaRequestParams,
     ListSupportAccessRequestParams,
+    ProbarArcaEnPlataformaRequestParams,
     ReenviarInvitacionDeAdministradorEnPlataformaRequestParams,
     RegistrarCobroDeSuscripcionRequestParams,
     RevokePlatformRoleRequestParams,
-    RevokeSupportAccessRequestParams
+    RevokeSupportAccessRequestParams,
+    SolicitarCertificadoArcaEnPlataformaRequestParams,
+    UpdateArcaEnPlataformaRequestParams
 } from './plataforma.serviceInterface';
 
 
@@ -343,6 +360,82 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Cargar el certificado que emitio ARCA
+     * Reservado a la administracion de plataforma. Sin clave en el pedido se usa la generada en AKINE. Certificado ilegible, vencido, de otro CUIT o que no corresponde a la clave: 400 validation-error con el campo.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/arca/certificado
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public cargarCertificadoArcaEnPlataforma(requestParameters: CargarCertificadoArcaEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ConfiguracionArca>;
+    public cargarCertificadoArcaEnPlataforma(requestParameters: CargarCertificadoArcaEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ConfiguracionArca>>;
+    public cargarCertificadoArcaEnPlataforma(requestParameters: CargarCertificadoArcaEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ConfiguracionArca>>;
+    public cargarCertificadoArcaEnPlataforma(requestParameters: CargarCertificadoArcaEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling cargarCertificadoArcaEnPlataforma.');
+        }
+        const cargarCertificadoArcaRequest = requestParameters?.cargarCertificadoArcaRequest;
+        if (cargarCertificadoArcaRequest === null || cargarCertificadoArcaRequest === undefined) {
+            throw new Error('Required parameter cargarCertificadoArcaRequest was null or undefined when calling cargarCertificadoArcaEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/arca/certificado`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ConfiguracionArca>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: cargarCertificadoArcaRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Editar los datos de un centro desde la plataforma
      * Nombre, razon social, identificacion fiscal (un CUIT se valida con su digito verificador), domicilio fiscal y zona horaria IANA. El slug no se cambia. Los campos omitidos quedan como estan; la cadena vacia borra un dato fiscal. Version vieja: 409 concurrent-modification. Auditado con la cuenta de plataforma.
      * @endpoint patch /api/v1/platform/organizations/{orgId}/datos
@@ -488,6 +581,68 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
             {
                 context: localVarHttpContext,
                 body: edicionDeSedeDesdePlataformaRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Configuracion de ARCA del centro
+     * Reservado a la administracion de plataforma. Un centro que nunca la edito responde SIN_CONFIGURAR, ambiente SIMULADO y version 0. Nunca trae la clave privada.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/arca
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getArcaEnPlataforma(requestParameters: GetArcaEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ConfiguracionArca>;
+    public getArcaEnPlataforma(requestParameters: GetArcaEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ConfiguracionArca>>;
+    public getArcaEnPlataforma(requestParameters: GetArcaEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ConfiguracionArca>>;
+    public getArcaEnPlataforma(requestParameters: GetArcaEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling getArcaEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/arca`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ConfiguracionArca>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -1731,6 +1886,68 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
     }
 
     /**
+     * Probar la conexion con ARCA
+     * Reservado a la administracion de plataforma. Pide (o reusa) el ticket de WSAA, consulta el estado de WSFEv1 y el ultimo comprobante del punto de venta. En SIMULADO no sale a la red. Una falla de ARCA responde 200 con ok&#x3D;false y la etapa: no es un error del pedido.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/arca/prueba
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public probarArcaEnPlataforma(requestParameters: ProbarArcaEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PruebaArca>;
+    public probarArcaEnPlataforma(requestParameters: ProbarArcaEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PruebaArca>>;
+    public probarArcaEnPlataforma(requestParameters: ProbarArcaEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PruebaArca>>;
+    public probarArcaEnPlataforma(requestParameters: ProbarArcaEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling probarArcaEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/arca/prueba`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PruebaArca>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Reenviar una invitacion de administrador
      * Rota el enlace y vuelve a mandar el correo; el enlace anterior deja de servir.
      * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/reenvio
@@ -1997,6 +2214,158 @@ export class PlataformaService extends BaseService implements PlataformaServiceI
         return this.httpClient.request<any>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Generar la clave y el pedido de certificado (CSR)
+     * Reservado a la plataforma; exige el CUIT guardado (si no, 400 validation-error sobre cuit). Genera una clave RSA 2048 que queda cifrada en AKINE y devuelve el CSR para subir a ARCA. Borra el certificado anterior.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/arca/solicitud-certificado
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public solicitarCertificadoArcaEnPlataforma(requestParameters: SolicitarCertificadoArcaEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<SolicitudCertificadoArca>;
+    public solicitarCertificadoArcaEnPlataforma(requestParameters: SolicitarCertificadoArcaEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<SolicitudCertificadoArca>>;
+    public solicitarCertificadoArcaEnPlataforma(requestParameters: SolicitarCertificadoArcaEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<SolicitudCertificadoArca>>;
+    public solicitarCertificadoArcaEnPlataforma(requestParameters: SolicitarCertificadoArcaEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling solicitarCertificadoArcaEnPlataforma.');
+        }
+        const solicitarCertificadoArcaRequest = requestParameters?.solicitarCertificadoArcaRequest;
+        if (solicitarCertificadoArcaRequest === null || solicitarCertificadoArcaRequest === undefined) {
+            throw new Error('Required parameter solicitarCertificadoArcaRequest was null or undefined when calling solicitarCertificadoArcaEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/arca/solicitud-certificado`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<SolicitudCertificadoArca>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: solicitarCertificadoArcaRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Guardar CUIT, condicion frente al IVA, punto de venta y ambiente
+     * Reservado a la administracion de plataforma. Cambiar el CUIT o el ambiente descarta el ticket de acceso y la ultima prueba. CUIT con digito verificador invalido: 400 validation-error con el campo. Version vieja: 409 concurrent-modification.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/arca
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public updateArcaEnPlataforma(requestParameters: UpdateArcaEnPlataformaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ConfiguracionArca>;
+    public updateArcaEnPlataforma(requestParameters: UpdateArcaEnPlataformaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ConfiguracionArca>>;
+    public updateArcaEnPlataforma(requestParameters: UpdateArcaEnPlataformaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ConfiguracionArca>>;
+    public updateArcaEnPlataforma(requestParameters: UpdateArcaEnPlataformaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling updateArcaEnPlataforma.');
+        }
+        const updateArcaRequest = requestParameters?.updateArcaRequest;
+        if (updateArcaRequest === null || updateArcaRequest === undefined) {
+            throw new Error('Required parameter updateArcaRequest was null or undefined when calling updateArcaEnPlataforma.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/platform/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/arca`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ConfiguracionArca>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: updateArcaRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

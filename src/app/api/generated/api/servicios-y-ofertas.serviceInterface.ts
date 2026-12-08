@@ -22,12 +22,9 @@ import { HabilitacionesResponse } from '../model/models';
 import { HonorarioPorClase } from '../model/models';
 import { OfertaResponse } from '../model/models';
 import { PoliticaDePrepagoRequest } from '../model/models';
-import { PracticasDeOfertaResponse } from '../model/models';
 import { PrecioParticularResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
-import { ReemplazarDuracionesPropiasRequest } from '../model/models';
 import { ReemplazarHabilitacionesRequest } from '../model/models';
-import { ReemplazarPracticasRequest } from '../model/models';
 import { ServicioResponse } from '../model/models';
 import { UpdateOfertaRequest } from '../model/models';
 import { UpdateServicioRequest } from '../model/models';
@@ -102,11 +99,6 @@ export interface GetHabilitacionesRequestParams {
     ofertaId: number;
 }
 
-export interface GetPracticasDeOfertaRequestParams {
-    consultorioId: number;
-    ofertaId: number;
-}
-
 export interface ListHonorariosPorClaseDeOfertaRequestParams {
     consultorioId: number;
     ofertaId: number;
@@ -133,22 +125,10 @@ export interface PersonalizarServicioRequestParams {
     updateServicioRequest: UpdateServicioRequest;
 }
 
-export interface ReemplazarDuracionesPropiasRequestParams {
-    consultorioId: number;
-    ofertaId: number;
-    reemplazarDuracionesPropiasRequest: ReemplazarDuracionesPropiasRequest;
-}
-
 export interface ReemplazarEspaciosHabilitadosRequestParams {
     consultorioId: number;
     ofertaId: number;
     reemplazarHabilitacionesRequest: ReemplazarHabilitacionesRequest;
-}
-
-export interface ReemplazarPracticasDeOfertaRequestParams {
-    consultorioId: number;
-    ofertaId: number;
-    reemplazarPracticasRequest: ReemplazarPracticasRequest;
 }
 
 export interface ReemplazarProfesionalesHabilitadosRequestParams {
@@ -212,7 +192,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Dar de alta una oferta en la sede
-     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
+     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  Con practicaId se da de alta una práctica del CENTRO (V86): vale en todas las sedes y exige consultorio:manage de toda la organización. La sede de la ruta es sólo el contexto.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
      * @endpoint post /api/v1/consultorios/{consultorioId}/ofertas
 * @param requestParameters
      */
@@ -244,7 +224,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Dar de baja una oferta de la sede
-     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
+     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede. Una práctica del centro (V86) exige consultorio:manage de toda la organización: la baja vale en todas las sedes.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
      * @endpoint delete /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
 * @param requestParameters
      */
@@ -268,19 +248,11 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Ver quien puede prestar la oferta y donde
-     * Devuelve las habilitaciones de profesional y de espacio, ACTIVAS E INACTIVAS, mas la capacidad efectiva.  LEER ESTO ANTES DE ESCRIBIR LA PANTALLA. Una lista vacia significa que la oferta NO esta restringida: cualquier profesional con vinculo vigente puede prestarla y puede prestarse en cualquier espacio de la sede. NO significa que no pueda nadie. Para eso estan restringidaPorProfesional y restringidaPorEspacio, que lo dicen explicito.  Las habilitaciones dadas de baja vienen igual, con su motivo. No se esconden: esconderlas dejaria al administrador sin entender por que la capacidad efectiva cambio sola.  Lo mismo con las que apuntan a un recurso que ya no sirve. vinculoVigente en false es un colaborador que se desvinculo; enServicio en false es un espacio que se dio de baja en su propio modulo. La habilitacion sigue existiendo y la fila lo dice.  capacidadEfectiva es el minimo entre la capacidad de la oferta y la de los espacios habilitados que estan en servicio. Sin espacios habilitados es igual a la comercial: no hay ningun espacio concreto contra el cual acotarla. espacioQueLimita nombra cual la acota, y mostrar un numero mas chico sin ese nombre es un defecto de la pantalla.  duracionesPropias dice cuanto tarda cada profesional que no tarda lo que dura la oferta. Quien no aparece usa la de la oferta.
+     * Devuelve las habilitaciones de profesional y de espacio, ACTIVAS E INACTIVAS, mas la capacidad efectiva.  LEER ESTO ANTES DE ESCRIBIR LA PANTALLA. Una lista vacia significa que la oferta NO esta restringida: cualquier profesional con vinculo vigente puede prestarla y puede prestarse en cualquier espacio de la sede. NO significa que no pueda nadie. Para eso estan restringidaPorProfesional y restringidaPorEspacio, que lo dicen explicito.  Las habilitaciones dadas de baja vienen igual, con su motivo. No se esconden: esconderlas dejaria al administrador sin entender por que la capacidad efectiva cambio sola.  Lo mismo con las que apuntan a un recurso que ya no sirve. vinculoVigente en false es un colaborador que se desvinculo; enServicio en false es un espacio que se dio de baja en su propio modulo. La habilitacion sigue existiendo y la fila lo dice.  capacidadEfectiva es el minimo entre la capacidad de la oferta y la de los espacios habilitados que estan en servicio. Sin espacios habilitados es igual a la comercial: no hay ningun espacio concreto contra el cual acotarla. espacioQueLimita nombra cual la acota, y mostrar un numero mas chico sin ese nombre es un defecto de la pantalla.
      * @endpoint get /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones
 * @param requestParameters
      */
     getHabilitaciones(requestParameters: GetHabilitacionesRequestParams, extraHttpRequestParams?: any): Observable<HabilitacionesResponse>;
-
-    /**
-     * Ver que practicas puede prestar la oferta y cual es la principal
-     * Devuelve las practicas de la oferta, ACTIVAS E INACTIVAS, con la principal vigente en practicaPrincipalId.  Declaran lo que la oferta PUEDE prestar, no lo que se presto en una sesion: eso lo dicen los tratamientos realizados. La principal es la que se devenga o consume cuando una sesion cierra sin tratamientos.  Una lista vacia significa que la oferta no declara practicas (por ejemplo una actividad como Pilates). NO significa todas, al reves que las habilitaciones.  vigenteEnCatalogo en false es una practica dada de baja en el catalogo que la oferta conserva: la fila sigue valiendo y se muestra.
-     * @endpoint get /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/practicas
-* @param requestParameters
-     */
-    getPracticasDeOferta(requestParameters: GetPracticasDeOfertaRequestParams, extraHttpRequestParams?: any): Observable<PracticasDeOfertaResponse>;
 
     /**
      * Listar los honorarios por clase de la oferta
@@ -323,28 +295,12 @@ export interface ServiciosYOfertasServiceInterface {
     personalizarServicio(requestParameters: PersonalizarServicioRequestParams, extraHttpRequestParams?: any): Observable<ServicioResponse>;
 
     /**
-     * Fijar cuanto tarda cada profesional en la oferta
-     * REEMPLAZA EL CONJUNTO COMPLETO. Quien no viene vuelve a la duracion de la oferta. Se leen en duracionesPropias de getHabilitaciones.  NO RESTRINGE NADA: que un profesional tenga duracion propia no lo habilita ni deja afuera a los demas. Por eso se puede cargar en una oferta sin restringir.  Vale para lo que se ofrece y se reserva de ahi en mas. Los turnos ya dados conservan su fin.  expectedVersion es la de la OFERTA, la misma de los otros dos reemplazos.
-     * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones/duraciones
-* @param requestParameters
-     */
-    reemplazarDuracionesPropias(requestParameters: ReemplazarDuracionesPropiasRequestParams, extraHttpRequestParams?: any): Observable<HabilitacionesResponse>;
-
-    /**
      * Fijar en que espacios puede prestarse la oferta
      * REEMPLAZA EL CONJUNTO COMPLETO, con el mismo criterio que el de profesionales.  Mandar una lista VACIA quita la restriccion y deja que la oferta pueda prestarse en cualquier espacio de la sede.  Que un espacio sirva para una oferta NO se infiere de su tipo ni de su nombre (RF-M04-008): elegir \&quot;Pileta\&quot; al dar de alta un espacio no autoriza hidroterapia ahi, lo autoriza estar en esta lista.  Solo se aceptan espacios de ESTA sede. Un espacio no se muda entre sedes, asi que habilitar el de otra seria configurar algo que no se puede usar nunca: responde 404.  OJO CON LA CAPACIDAD: habilitar un espacio mas chico que la capacidad comercial de la oferta BAJA la capacidad efectiva, porque es el minimo entre las dos. No es un error y la respuesta lo explica en espacioQueLimita.
      * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones/espacios
 * @param requestParameters
      */
     reemplazarEspaciosHabilitados(requestParameters: ReemplazarEspaciosHabilitadosRequestParams, extraHttpRequestParams?: any): Observable<HabilitacionesResponse>;
-
-    /**
-     * Fijar que practicas puede prestar la oferta y cual es la principal
-     * REEMPLAZA EL CONJUNTO COMPLETO. Lo que entra y no estaba se crea, lo que estaba y no entra se da de baja con motivo automatico, y lo que sigue no se toca. Si cambia la principal, la anterior pierde la marca.  Con al menos una practica, practicaPrincipalId es obligatoria y tiene que estar en la lista; con la lista vacia tiene que ser null. Si no, 400.  Las practicas que ENTRAN tienen que existir, ser visibles para el centro (propias o del catalogo de plataforma) y poder elegirse hoy: una ajena o inexistente responde 404, una dada de baja o fuera de vigencia 409 practica-no-utilizable. Las que ya estaban no se revalidan.  expectedVersion es la de la OFERTA, la misma que usan los reemplazos de habilitaciones.
-     * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/practicas
-* @param requestParameters
-     */
-    reemplazarPracticasDeOferta(requestParameters: ReemplazarPracticasDeOfertaRequestParams, extraHttpRequestParams?: any): Observable<PracticasDeOfertaResponse>;
 
     /**
      * Fijar que profesionales pueden prestar la oferta
@@ -356,7 +312,7 @@ export interface ServiciosYOfertasServiceInterface {
 
     /**
      * Editar una oferta de la sede
-     * Exige consultorio:manage sobre esa sede.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
+     * Exige consultorio:manage sobre esa sede; una práctica del centro (V86) exige además consultorio:manage de toda la organización.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
      * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
 * @param requestParameters
      */

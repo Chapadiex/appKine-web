@@ -94,8 +94,7 @@ interface MedicionEnEdicion {
  * incluidos— y se manda entero: si arrancara vacio, guardar sin tocar nada borraria la evolucion.
  *
  * <p>La excepcion son tratamientos y mediciones: <b>ausentes no se tocan</b>. Solo viajan si se
- * cambio algo en ellos, asi una enmienda de la nota no reescribe el examen ni arriesga el 409
- * `enmienda-cambia-practicas`.
+ * cambio algo en ellos, asi una enmienda de la nota no reescribe el examen.
  *
  * <h2>Lo que no se puede enmendar</h2>
  *

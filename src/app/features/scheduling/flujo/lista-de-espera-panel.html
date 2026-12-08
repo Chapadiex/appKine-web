@@ -67,7 +67,7 @@
     }
     @if (contexto().ofertaId !== undefined) {
       <p class="flujo__dato">
-        <span class="flujo__dato-etiqueta">Prestación</span>
+        <span class="flujo__dato-etiqueta">Práctica</span>
         {{ ofertaElegida()?.nombreComercial ?? '#' + contexto().ofertaId }}
       </p>
     }
@@ -92,13 +92,13 @@
     <div class="flujo__campos">
       @if (contexto().ofertaId === undefined) {
         <div class="campo campo--mitad">
-          <label for="espera-oferta">Prestación</label>
+          <label for="espera-oferta">Práctica</label>
           <select
             id="espera-oferta"
             [value]="ofertaId() ?? ''"
             (change)="elegirOferta($any($event.target).value)"
           >
-            <option value="">Elegí una prestación</option>
+            <option value="">Elegí una práctica</option>
             @for (oferta of ofertas(); track oferta.id) {
               <option [value]="oferta.id" [selected]="oferta.id === ofertaId()">
                 {{ oferta.nombreComercial }} · {{ minutosDe(oferta) }} min

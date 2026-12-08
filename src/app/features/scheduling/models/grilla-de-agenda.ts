@@ -191,8 +191,6 @@ interface Entrada {
   readonly ahora: Date;
   /** Cada cuantos minutos se ofrece un horario. Sin dato, {@link PASO_DE_CELDA_MIN}. */
   readonly pasoMin?: number;
-  /** Quien no tarda lo que dura la prestacion filtrada: sus horarios van a su ritmo. */
-  readonly duracionesPropias?: ReadonlyMap<number, number>;
 }
 
 export function tramoEnElDia(
@@ -410,13 +408,10 @@ function celdasLibres(
   fecha: string,
   franjas: readonly { inicioMin: number; finMin: number }[],
   ocupados: readonly { inicioMin: number; finMin: number }[],
-  profesionalId?: number,
 ): readonly CeldaLibre[] {
   const zona = entrada.agenda.timezone ?? '';
   const ahora = entrada.ahora.getTime();
-  const propia =
-    profesionalId === undefined ? undefined : entrada.duracionesPropias?.get(profesionalId);
-  const paso = Math.max(propia ?? entrada.pasoMin ?? PASO_DE_CELDA_MIN, PASO_MINIMO_DE_CELDA_MIN);
+  const paso = Math.max(entrada.pasoMin ?? PASO_DE_CELDA_MIN, PASO_MINIMO_DE_CELDA_MIN);
   const celdas: CeldaLibre[] = [];
   for (const franja of franjas) {
     // Lo que sobra al final de la franja no se ofrece: ahi no entra un turno entero.
@@ -461,7 +456,6 @@ export function armarColumnas(entrada: Entrada): readonly ColumnaDeAgenda[] {
           dia,
           franjas,
           profesionalFiltrado === null ? [] : [...ocupacionDe(entrada, dia, () => true), ...otros],
-          profesionalFiltrado ?? undefined,
         ),
       };
     });
@@ -506,13 +500,10 @@ export function armarColumnas(entrada: Entrada): readonly ColumnaDeAgenda[] {
       eventos: conCarriles(eventos),
       franjas,
       avisos: avisosDe(entrada, fecha, id),
-      celdas: celdasLibres(
-        entrada,
-        fecha,
-        franjas,
-        [...ocupacionDe(entrada, fecha, delProfesional), ...otros],
-        id,
-      ),
+      celdas: celdasLibres(entrada, fecha, franjas, [
+        ...ocupacionDe(entrada, fecha, delProfesional),
+        ...otros,
+      ]),
     };
   });
 }

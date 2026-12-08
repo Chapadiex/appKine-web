@@ -68,7 +68,7 @@
 
     @if (turno(); as actual) {
       <!--
-        Los datos del turno en dos columnas de rótulo y dato: cuándo, hora y prestación a la
+        Los datos del turno en dos columnas de rótulo y dato: cuándo, hora y práctica a la
         izquierda; sede, profesional y caso a la derecha. Los enlaces del calendario, abajo a la
         derecha del bloque.
       -->
@@ -88,8 +88,8 @@
             </dd>
           </div>
           <div class="flujo__par">
-            <dt><app-icono nombre="servicios" />Prestación</dt>
-            <dd>{{ actual.ofertaNombre }}</dd>
+            <dt><app-icono nombre="servicios" />Práctica</dt>
+            <dd>{{ actual.practicaNombre || actual.ofertaNombre }}</dd>
           </div>
         </dl>
         <div class="flujo__columna">
@@ -336,6 +336,18 @@
                   </button>
                 }
               </ng-container>
+              @if (atiendeOtro()) {
+                <p class="ayuda flujo__aviso-atencion">
+                  @if (enAtencion()) {
+                    {{ operativo()?.profesionalNombre || 'El profesional del turno' }} está
+                    atendiendo a este paciente.
+                  } @else {
+                    La atención la inicia
+                    {{ operativo()?.profesionalNombre || 'el profesional del turno' }} desde su
+                    agenda.
+                  }
+                </p>
+              }
               @if (puedeMarcarAusente() && puedeOperar()) {
                 <button type="button" class="boton boton--secundario" (click)="abrir('ausente')">
                   <app-icono nombre="advertencia" />
@@ -361,6 +373,12 @@
                 <button type="button" class="boton boton--secundario" (click)="abrir('trasladar')">
                   <app-icono nombre="sede" />
                   Cambiar de sede
+                </button>
+              }
+              @if (puedeCambiarPractica() && puedeOperar()) {
+                <button type="button" class="boton boton--secundario" (click)="abrir('practica')">
+                  <app-icono nombre="servicios" />
+                  Cambiar la práctica
                 </button>
               }
               @if (vivo() && !empezo()) {
@@ -505,7 +523,7 @@
             } @else if (libresALaHora(); as libres) {
               @if (libres.length === 0) {
                 <p class="estado estado--vacio">
-                  Nadie más puede atender esta prestación a esa hora.
+                  Nadie más puede atender esta práctica a esa hora.
                 </p>
               } @else {
                 <ul class="horarios__lista">
@@ -634,17 +652,20 @@
               </div>
               @if (sedeDestino() !== null) {
                 <div class="campo">
-                  <label for="flujo-trasladar-oferta">Prestación</label>
+                  <label for="flujo-trasladar-oferta">Práctica</label>
                   <select
                     id="flujo-trasladar-oferta"
                     (change)="elegirOfertaDestino($any($event.target).value)"
                   >
                     <option value="" [selected]="ofertaDestino() === null">
-                      Elegí la prestación
+                      Elegí la práctica
                     </option>
                     @for (oferta of ofertasDestino(); track oferta.id) {
                       <option [value]="oferta.id" [selected]="oferta.id === ofertaDestino()">
                         {{ oferta.nombreComercial }}
+                        @if (oferta.duracionMinutos) {
+                          · {{ oferta.duracionMinutos }} min
+                        }
                       </option>
                     }
                   </select>
@@ -817,6 +838,17 @@
               Registrar la ausencia
             </button>
           </div>
+        }
+
+        @case ('practica') {
+          @if (sedeDelContexto(); as sede) {
+            <app-cambio-de-practica
+              [consultorioId]="sede"
+              [turno]="actual"
+              (cambiado)="trasCambiarPractica()"
+              (volver)="volver()"
+            />
+          }
         }
 
         @case ('cobrar') {

@@ -18,15 +18,12 @@ const CON_ARANCEL = {
   arancel: 20000,
   arancelVersion: 4,
 };
-const CATALOGO = {
-  content: [
-    { id: 1, codigo: 'KIN-01', name: 'Sesión' },
-    { id: 2, codigo: 'KIN-02', name: 'Bobath' },
-    { id: 3, codigo: 'KIN-03', name: 'Maitland' },
-  ],
-  page: 0,
-  totalPages: 1,
-};
+const CATALOGO = [
+  { id: 41, practicaId: 1, nombreComercial: 'Sesión', modalidad: 'INDIVIDUAL' },
+  { id: 42, practicaId: 2, nombreComercial: 'Bobath', modalidad: 'INDIVIDUAL' },
+  { id: 43, practicaId: 3, nombreComercial: 'Maitland', modalidad: 'INDIVIDUAL' },
+  { id: 44, servicioId: 9, nombreComercial: 'Yoga', modalidad: 'GRUPAL' },
+];
 
 const GALENO = {
   id: 52,
@@ -97,7 +94,7 @@ describe('CargaDeArancelesPage', () => {
   it('particular: lista todo el catálogo y aplica el mismo arancel a las elegidas', async () => {
     conRuta({ cobertura: 'particular' });
     const fixture = entrar();
-    httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+    httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
     httpMock.expectOne((r) => r.url === '/api/v1/coberturas/practicas').flush([CON_ARANCEL]);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -129,7 +126,7 @@ describe('CargaDeArancelesPage', () => {
     expect(sesion.request.body).toEqual({ arancel: 21000, expectedVersion: 4 });
     sesion.flush({});
 
-    httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+    httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
     httpMock.expectOne((r) => r.url === '/api/v1/coberturas/practicas').flush([CON_ARANCEL]);
     fixture.detectChanges();
     expect(html.textContent).toContain('Se guardaron 3 aranceles');
@@ -152,7 +149,7 @@ describe('CargaDeArancelesPage', () => {
       vigente: true,
     };
     const leer = () => {
-      httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+      httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
       httpMock
         .expectOne(
           (r) => r.url === '/api/v1/coberturas/practicas' && !r.params.has('financiadorId'),
@@ -212,7 +209,7 @@ describe('CargaDeArancelesPage', () => {
   it('obra social: no deja que pague más que el precio particular', async () => {
     conRuta({ financiador: '52', plan: '86' });
     const fixture = entrar();
-    httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+    httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
     httpMock
       .expectOne((r) => r.url === '/api/v1/coberturas/practicas' && !r.params.has('financiadorId'))
       .flush([CON_ARANCEL]);
@@ -245,7 +242,7 @@ describe('CargaDeArancelesPage', () => {
       vigenciaDesde: '2026-11-01',
       vigente: true,
     };
-    httpMock.expectOne((r) => r.url.includes('catalogo')).flush(CATALOGO);
+    httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
     httpMock
       .expectOne((r) => r.url === '/api/v1/coberturas/practicas' && !r.params.has('financiadorId'))
       .flush([CON_ARANCEL, MAITLAND_CON_PRECIO]);

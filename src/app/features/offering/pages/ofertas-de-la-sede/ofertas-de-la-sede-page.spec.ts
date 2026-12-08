@@ -199,70 +199,44 @@ describe('OfertasDeLaSedePage', () => {
     );
   });
 
-  it('elegir el servicio completa nombre y duración, y le asocia la práctica del mismo código', async () => {
+  it('el alta es siempre grupal y sin obra social ni práctica: lo individual va en Prácticas de la sede', async () => {
     const fixture = await montar();
-    const anfitrion = fixture.nativeElement as HTMLElement;
-
-    abrir(fixture, 'Publicar un servicio en la sede');
-    elegirServicio(fixture, httpMock, '1', [
-      { id: 55, codigo: 'KRES', name: 'Kinesiologia respiratoria' },
-    ]);
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-nombre')?.value).toBe(
-      'Kinesiologia respiratoria',
-    );
-    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-duracion')?.value).toBe('45');
-    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-obra-social')?.checked).toBe(
-      true,
-    );
-    expect(anfitrion.textContent).toContain('Se le asocia sola la práctica');
-
-    enviar(fixture, 'form[novalidate]');
-    httpMock
-      .expectOne((p: HttpRequest<unknown>) => p.method === 'POST' && p.url === OFERTAS)
-      .flush({ id: 30, nombreComercial: 'Kinesiologia respiratoria', version: 0 });
-    const practicas = httpMock.expectOne(
-      (p: HttpRequest<unknown>) => p.method === 'PUT' && p.url === `${OFERTAS}/30/practicas`,
-    );
-    expect(practicas.request.body).toEqual({
-      practicaIds: [55],
-      practicaPrincipalId: 55,
-      expectedVersion: 0,
-    });
-    practicas.flush({ ofertaId: 30, practicas: [] });
-    httpMock.match((p) => p.method === 'GET').forEach((pedido) => pedido.flush([]));
-  });
-
-  it('un servicio grupal sugiere una hora y habilita el cupo', async () => {
-    const YOGA = {
-      ...SERVICIO,
-      id: 2,
-      codigo: undefined,
-      nombre: 'Yoga',
-      modalidadDefault: 'GRUPAL',
-    };
-    const fixture = await montar({ catalogo: [SERVICIO, YOGA] });
     const anfitrion = fixture.nativeElement as HTMLElement;
     const capacidad = () => anfitrion.querySelector<HTMLInputElement>('#alta-oferta-capacidad');
 
     abrir(fixture, 'Publicar un servicio en la sede');
-
-    elegirServicio(fixture, httpMock, '2');
-    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-nombre')?.value).toBe('Yoga');
-    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-duracion')?.value).toBe('60');
+    // Ni selector de modalidad ni interruptor de obra social.
+    expect(anfitrion.querySelector('#alta-oferta-modalidad')).toBeNull();
+    expect(anfitrion.querySelector('#alta-oferta-obra-social')).toBeNull();
     expect(capacidad()?.disabled).toBe(false);
     expect(Number(capacidad()?.value)).toBeGreaterThan(1);
 
-    // Volver a uno individual fija el cupo en 1 y respeta el nombre escrito a mano.
-    escribir(fixture, '#alta-oferta-nombre', 'Yoga para adultos');
     elegirServicio(fixture, httpMock, '1');
     expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-nombre')?.value).toBe(
-      'Yoga para adultos',
+      'Kinesiologia respiratoria',
     );
-    expect(capacidad()?.value).toBe('1');
-    expect(capacidad()?.disabled).toBe(true);
+    // Una clase arranca con una hora; elegir el servicio no busca prácticas.
+    expect(anfitrion.querySelector<HTMLInputElement>('#alta-oferta-duracion')?.value).toBe('60');
+    httpMock.expectNone((p: HttpRequest<unknown>) => p.url.endsWith('/catalogos/practicas'));
+
+    enviar(fixture, 'form[novalidate]');
+    const alta = httpMock.expectOne(esAlta());
+    const cuerpo = alta.request.body as Record<string, unknown>;
+    expect(cuerpo['modalidad']).toBe('GRUPAL');
+    expect(cuerpo['practicaId']).toBeUndefined();
+    expect(cuerpo['admiteObraSocial']).toBeUndefined();
+    alta.flush({ ...AUN_NO, id: 30 });
+    httpMock.expectOne(esListado()).flush([AUN_NO]);
+    await fixture.whenStable();
+  });
+
+  it('las prácticas de la sede (con practicaId) no se listan entre las actividades', async () => {
+    const fixture = await montar({
+      ofertas: [AUN_NO, { ...VIGENTE, id: 40, practicaId: 55, nombreComercial: 'Sesión KINE' }],
+    });
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Pilates terapeutico grupal');
+    expect(texto).not.toContain('Sesión KINE');
   });
 
   it('el alta OMITE lo que quedo en heredar: heredar no es apagar', async () => {
@@ -279,10 +253,10 @@ describe('OfertasDeLaSedePage', () => {
     );
     const cuerpo = alta.request.body as Record<string, unknown>;
 
-    // Los tres heredables quedaron en "heredar del servicio": NO viajan. Si viajaran como
+    // Los dos heredables quedaron en "heredar del servicio": NO viajan. Si viajaran como
     // `false`, el backend los apagaria en vez de tomar el default del catalogo, y responderia
-    // `201` igual.
-    expect(cuerpo['modalidad']).toBeUndefined();
+    // `201` igual. La modalidad no se hereda: una actividad es siempre grupal.
+    expect(cuerpo['modalidad']).toBe('GRUPAL');
     expect(cuerpo['requiereCasoClinico']).toBeUndefined();
     expect(cuerpo['generaRegistroClinico']).toBeUndefined();
     // Estos dos no heredan nada, asi que siempre viajan con lo que dice la casilla.
@@ -631,7 +605,6 @@ describe('OfertasDeLaSedePage', () => {
     expect(anfitrion.textContent).toContain('Se dejo de prestar en esta sede');
     expect(textoDeBotones(fixture)).not.toContain('Editar');
     expect(textoDeBotones(fixture)).not.toContain('Dar de baja');
-    expect(anfitrion.querySelector('a[href="/servicios/ofertas/12/practicas"]')).toBeNull();
   });
 
   // -----------------------------------------------------------------------------------------
@@ -1101,19 +1074,7 @@ describe('OfertasDeLaSedePage', () => {
     abrir(fixture, 'Publicar un servicio en la sede');
     elegirServicio(fixture, httpMock, '1');
     escribir(fixture, '#alta-oferta-nombre', 'Pilates reformer');
-    // El servicio es individual: la capacidad queda en 1 y bloqueada hasta elegir Grupal.
-    const capacidad = fixture.nativeElement.querySelector(
-      '#alta-oferta-capacidad',
-    ) as HTMLInputElement;
-    expect(capacidad.disabled).toBe(true);
-    (
-      fixture.nativeElement.querySelector(
-        '#alta-oferta-modalidad input[value="GRUPAL"]',
-      ) as HTMLInputElement
-    ).click();
-    fixture.detectChanges();
-    expect(capacidad.disabled).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Personas por turno');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Personas por clase');
     escribir(fixture, '#alta-oferta-duracion', '60');
     escribir(fixture, '#alta-oferta-capacidad', '6');
     escribir(fixture, '#alta-oferta-precio', '9000');
@@ -1138,7 +1099,6 @@ describe('OfertasDeLaSedePage', () => {
       esquemaCobro: 'POR_PACK',
       requiereCasoClinico: false,
       generaRegistroClinico: true,
-      admiteObraSocial: false,
       requiereProfesional: true,
       requiereEspacio: true,
       vigenciaDesde: '2099-01-01',
@@ -1371,7 +1331,7 @@ describe('OfertasDeLaSedePage', () => {
     elegirServicio(fixture, httpMock, '1');
     escribir(fixture, '#alta-oferta-nombre', 'Kinesio respiratoria');
     escribir(fixture, '#alta-oferta-duracion', campos?.duracion ?? '45');
-    escribir(fixture, '#alta-oferta-capacidad', campos?.capacidad ?? '1');
+    escribir(fixture, '#alta-oferta-capacidad', campos?.capacidad ?? '2');
     enviar(fixture, 'form[novalidate]');
   }
 
@@ -1484,15 +1444,11 @@ function marcar(fixture: { nativeElement: HTMLElement; detectChanges(): void }, 
   fixture.detectChanges();
 }
 
-/**
- * Elige el servicio del alta y contesta la busqueda de su practica (del mismo codigo) que la
- * pantalla dispara al elegirlo, para que no quede un pedido abierto.
- */
+/** Elige el servicio del alta en el selector con buscador. */
 function elegirServicio(
   fixture: { nativeElement: HTMLElement; detectChanges(): void },
   httpMock: HttpTestingController,
   valor: string,
-  practicas: readonly { id: number; codigo: string; name: string }[] = [],
 ) {
   const campo = fixture.nativeElement.querySelector<HTMLInputElement>('#alta-oferta-servicio');
   campo?.dispatchEvent(new Event('focus'));
@@ -1505,8 +1461,6 @@ function elegirServicio(
   }
   opcion.click();
   fixture.detectChanges();
-  httpMock
-    .match((peticion) => peticion.url.endsWith('/catalogos/practicas'))
-    .forEach((pedido) => pedido.flush({ content: practicas }));
-  fixture.detectChanges();
+  // Elegir el servicio no dispara ningun pedido (antes buscaba la practica del mismo codigo).
+  httpMock.expectNone((peticion) => peticion.url.endsWith('/catalogos/practicas'));
 }

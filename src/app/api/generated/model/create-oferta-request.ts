@@ -20,7 +20,7 @@ export interface CreateOfertaRequest {
     /**
      * Personas que admite a la vez. OBLIGATORIA y sin default: una oferta INDIVIDUAL admite 1 y hay que decirlo. RF-M27-003 no la deriva de la modalidad, porque un box con dos camillas puede atender de a dos en individual
      */
-    capacidad: number;
+    capacidad?: number;
     /**
      * Descripcion libre. Nunca contenido clinico
      */
@@ -46,9 +46,13 @@ export interface CreateOfertaRequest {
      */
     moneda?: string;
     /**
-     * Como lo llama el centro. Unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos
+     * Como lo llama el centro. Unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. Obligatorio en las actividades; en una práctica de la sede, si se omite, el nombre de la práctica
      */
-    nombreComercial: string;
+    nombreComercial?: string;
+    /**
+     * Práctica general del catálogo (tipo PRACTICA). Presente = práctica del centro (V86): vale en todas las sedes, no lleva sede propia y exige consultorio:manage de toda la organización. Sólo cuentan la duración, la vigencia y el nombre; el servidor fija lo demás (sin box ni profesionales propios, sin cobro previo propio, admite obra social). Una técnica responde 400; una práctica ya cargada en el centro, 409 practica-ya-habilitada-en-sede
+     */
+    practicaId?: number;
     /**
      * Precio de lista. Omitirlo NO es cero: es que el centro todavia no lo fijo. Va SIEMPRE junto con moneda: los dos o ninguno
      */
@@ -66,9 +70,9 @@ export interface CreateOfertaRequest {
      */
     requiereProfesional?: boolean;
     /**
-     * Servicio del catalogo global que esta oferta presta. Tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo
+     * Servicio del catalogo que esta actividad grupal presta. Obligatorio sin practicaId y prohibido con practicaId. Tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo
      */
-    servicioId: number;
+    servicioId?: number;
     /**
      * Primer dia en que se puede reservar, en la zona de la sede. Si se omite, hoy
      */

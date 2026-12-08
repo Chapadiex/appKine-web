@@ -228,7 +228,7 @@ describe('ListaDeEsperaPanel', () => {
       const fixture = await completo({ origen: 'PACIENTE', personaId: 12 });
 
       expect(raiz(fixture).querySelector('#espera-faltante')?.textContent).toContain(
-        'Falta elegir la prestación.',
+        'Falta elegir la práctica.',
       );
     });
   });

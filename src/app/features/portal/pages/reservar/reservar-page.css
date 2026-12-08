@@ -1,4 +1,4 @@
-/* Reservar: servicio, día y horario. Selección con el color principal del centro. */
+/* Reservar: práctica, día y horario. Selección con el color principal del centro. */
 .opciones {
   display: grid;
   gap: var(--esp-2);
@@ -176,7 +176,7 @@
   }
 }
 
-/* --- Filtros del servicio: sede en pastillas y buscador ------------------------------------ */
+/* --- Filtros de la práctica: sede en pastillas y buscador ------------------------------------ */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -228,4 +228,113 @@
   background: transparent;
   color: var(--color-texto);
   font: inherit;
+}
+
+/* --- Sedes: tarjetas con dirección y distancia, y el mapa ------------------------------------ */
+.sedes {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.sedes__lista {
+  display: grid;
+  gap: var(--esp-2);
+  align-content: start;
+}
+
+.sedes__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.sedes__aviso {
+  margin: 0;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+.sedes__tarjetas {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.sede {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--esp-2);
+  padding-inline-end: var(--esp-3);
+  border: 1px solid var(--color-borde-sutil);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+}
+
+.sede--elegida {
+  border-color: var(--color-accion-fondo);
+  box-shadow: inset 0 0 0 1px var(--color-accion-fondo);
+  background: var(--color-seleccion);
+}
+
+.sede__elegir {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.125rem var(--esp-2);
+  min-height: var(--alto-tocable);
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-lg);
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sede__nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-weight: 650;
+  color: var(--color-texto-fuerte);
+}
+
+.sede__distancia {
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  color: var(--color-texto);
+  white-space: nowrap;
+}
+
+.sede__direccion {
+  grid-column: 1 / -1;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-suave);
+}
+
+.sede__llegar {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tocable);
+  font-size: var(--tipo-sm);
+  font-weight: 600;
+  color: var(--color-accion-fondo);
+  white-space: nowrap;
+}
+
+.sedes__mapa {
+  height: 240px;
+}
+
+/* En pantalla ancha, el mapa queda a la derecha de las tarjetas, a su misma altura. */
+@media (min-width: 48rem) {
+  .sedes--con-mapa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .sedes__mapa {
+    height: auto;
+    min-height: 260px;
+  }
 }

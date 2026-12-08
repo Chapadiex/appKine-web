@@ -58,8 +58,19 @@ export const routes: Routes = [
       import('./pages/ofertas-de-la-sede/ofertas-de-la-sede-page').then(
         (m) => m.OfertasDeLaSedePage,
       ),
-    title: 'AKINE - Actividades de la sede',
+    title: 'AKINE - Clases grupales',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
+    // Prácticas de la sede (turno por práctica, contrato 0.222.0): práctica + duración. Mismo
+    // criterio que las actividades: contexto sí, permiso sólo en las acciones.
+    path: 'practicas',
+    canActivate: [contextGuard],
+    loadComponent: () =>
+      import('./pages/practicas-de-la-sede/practicas-de-la-sede-page').then(
+        (m) => m.PracticasDeLaSedePage,
+      ),
+    title: 'AKINE - Prácticas del centro',
   },
   {
     // Cuelga de la oferta y no de un `/habilitaciones` suelto: configurar quien presta QUE no
@@ -71,16 +82,6 @@ export const routes: Routes = [
         (m) => m.HabilitacionesDeLaOfertaPage,
       ),
     title: 'AKINE - Habilitaciones de la actividad',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
-  },
-  {
-    path: 'ofertas/:ofertaId/practicas',
-    canActivate: [contextGuard],
-    loadComponent: () =>
-      import('./pages/practicas-de-la-oferta/practicas-de-la-oferta-page').then(
-        (m) => m.PracticasDeLaOfertaPage,
-      ),
-    title: 'AKINE - Prácticas de la actividad',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {

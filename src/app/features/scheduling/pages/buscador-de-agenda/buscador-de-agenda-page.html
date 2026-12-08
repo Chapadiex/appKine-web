@@ -1,15 +1,18 @@
 <app-cabecera-de-pagina titulo="Buscar disponibilidad">
   <app-ayuda titulo="Sobre esta pantalla">
     <p>
-      Los turnos disponibles de una actividad, día por día. Un turno es una <b>reserva</b> de
-      agenda: no dice que la atención haya ocurrido, eso lo registra la sesión clínica.
+      Los turnos disponibles de una práctica, día por día. Un turno es una <b>reserva</b> de agenda:
+      no dice que la atención haya ocurrido, eso lo registra la sesión clínica.
     </p>
     <p>
       Elegí un horario libre para reservarlo. Los completos se muestran igual, marcados: a esa hora
       se atiende, pero ya no queda lugar.
     </p>
-    <p class="ayuda-contextual__subtitulo">Prestación y fechas</p>
-    <p>Solo las actividades activas de esta sede se pueden agendar.</p>
+    <p class="ayuda-contextual__subtitulo">Práctica y fechas</p>
+    <p>
+      Solo las prácticas activas de esta sede se pueden agendar. Cualquier profesional con horario
+      en la sede atiende cualquier práctica.
+    </p>
     <p>
       «Hasta» no se incluye. La ventana se consulta de a 62 días como máximo; si pedís más, la
       recortamos y te avisamos. ‹ y › corren la ventana entera, con su mismo largo.
@@ -29,20 +32,26 @@
 -->
 <app-filtros separada sinAvanzados>
   <div class="campo" filtro-principal>
-    <label for="agenda-oferta">Prestación</label>
+    <label for="agenda-oferta">Práctica</label>
     <select
       id="agenda-oferta"
       name="agenda-oferta"
       aria-describedby="agenda-oferta-ayuda"
       (change)="elegirOferta($any($event.target).value)"
     >
-      <option value="">Elegí una prestación</option>
+      <option value="">Elegí una práctica</option>
       @for (oferta of ofertas(); track oferta.id) {
-        <option [value]="oferta.id">{{ oferta.nombreComercial }}</option>
+        <option [value]="oferta.id">
+          {{ oferta.nombreComercial }}
+          @if (oferta.duracionMinutos) {
+            · {{ oferta.duracionMinutos }} min
+          }
+        </option>
       }
     </select>
     <p class="visualmente-oculto" id="agenda-oferta-ayuda">
-      Solo las actividades activas de esta sede se pueden agendar.
+      Solo las prácticas activas de esta sede se pueden agendar. Cualquier profesional con horario
+      en la sede atiende cualquier práctica.
     </p>
   </div>
 
@@ -81,9 +90,9 @@
       [disabled]="profesionales().length === 0"
       (change)="elegirProfesional($any($event.target).value)"
     >
-      <option value="">Todos los habilitados</option>
-      @for (profesional of profesionales(); track profesional.membershipId) {
-        <option [value]="profesional.membershipId">{{ profesional.nombre }}</option>
+      <option value="">Todos los profesionales</option>
+      @for (profesional of profesionales(); track profesional.id) {
+        <option [value]="profesional.id">{{ profesional.nombre }}</option>
       }
     </select>
   </div>
@@ -250,7 +259,7 @@
     </ul>
   } @else if (ofertaId() === null && !error()) {
     <app-estado-vacio
-      titulo="Elegí una prestación"
+      titulo="Elegí una práctica"
       texto="La agenda muestra sus horarios libres y completos, día por día."
     />
   }

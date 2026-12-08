@@ -545,6 +545,16 @@
           type="button"
           role="tab"
           class="pestanas-del-panel__pestana"
+          data-testid="pestana-arca"
+          [attr.aria-selected]="pestanaDelPanel() === 'arca'"
+          (click)="pestanaDelPanel.set('arca')"
+        >
+          ARCA
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="pestanas-del-panel__pestana"
           data-testid="pestana-ia"
           [attr.aria-selected]="pestanaDelPanel() === 'ia'"
           (click)="pestanaDelPanel.set('ia')"
@@ -1110,6 +1120,10 @@
         <app-datos-de-centro [orgId]="elegido.id" parte="administradores" />
       } @else if (pestanaDelPanel() === 'sedes') {
         <app-datos-de-centro [orgId]="elegido.id" parte="sedes" />
+      } @else if (pestanaDelPanel() === 'arca') {
+        @if (elegido.id; as orgId) {
+          <app-configuracion-arca [orgId]="orgId" alcance="plataforma" />
+        }
       } @else if (elegido.id !== undefined) {
         <app-ia-del-centro [orgId]="elegido.id" />
       }

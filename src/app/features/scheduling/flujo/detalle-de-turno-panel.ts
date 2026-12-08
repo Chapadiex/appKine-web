@@ -73,11 +73,19 @@ import {
 } from '../models/etiquetas-de-turno';
 import { diaEnZona } from '../models/semana';
 import { SchedulingApi } from '../services/scheduling-api';
+import { CambioDePractica } from './cambio-de-practica';
 import { CobroDelTurno } from './cobro-del-turno';
 import { ListaDeHorarios } from './lista-de-horarios';
 
 type Vista =
-  'resumen' | 'reprogramar' | 'cancelar' | 'ausente' | 'historial' | 'trasladar' | 'cobrar';
+  | 'resumen'
+  | 'reprogramar'
+  | 'cancelar'
+  | 'ausente'
+  | 'historial'
+  | 'trasladar'
+  | 'cobrar'
+  | 'practica';
 
 /** El motivo que solo no dice nada: con este, la observacion deja de ser opcional (DP-04). */
 const MOTIVO_OTRO = 'Otro';
@@ -117,7 +125,16 @@ const QUEDO_VIEJO: ReadonlySet<AccionSugerida> = new Set<AccionSugerida>([
 @Component({
   selector: 'app-detalle-de-turno-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta, Ayuda, CobroDelTurno, Icono, ListaDeHorarios, PanelLateral, PermisoDirective],
+  imports: [
+    Alerta,
+    Ayuda,
+    CambioDePractica,
+    CobroDelTurno,
+    Icono,
+    ListaDeHorarios,
+    PanelLateral,
+    PermisoDirective,
+  ],
   templateUrl: './detalle-de-turno-panel.html',
   styleUrls: ['./flujo.css', '../estados-de-turno.css'],
 })
@@ -291,6 +308,17 @@ export class DetalleDeTurnoPanel implements OnInit {
   );
   /** Se fue sin ser atendido (U-21): la llegada consta, y el backend rechaza ausencia y mover. */
   protected readonly retirado = computed(() => this.estado() === 'RETIRADO');
+  /**
+   * La práctica se cambia antes de que se cierre la atención (0.222.0): reserva viva, paciente en
+   * el centro o en atención, o retirado (la atención todavía se puede abrir). Las clases no tienen.
+   */
+  protected readonly puedeCambiarPractica = computed(
+    () =>
+      this.turno()?.practicaId != null &&
+      (this.vivo() || this.enElCentro() || this.enAtencion() || this.retirado()),
+  );
+  /** La sede del contexto, para el selector de prácticas. */
+  protected readonly sedeDelContexto = computed(() => this.tenant.consultorioId());
   protected readonly empezo = computed(() => {
     const inicio = this.turno()?.inicio;
     return inicio !== undefined && new Date(inicio).getTime() <= Date.now();
@@ -320,6 +348,13 @@ export class DetalleDeTurnoPanel implements OnInit {
   );
   protected readonly puedeOperar = computed(
     () => this.permisos.tiene(PERMISO_TURNO_MANAGE) && !this.esAjeno(),
+  );
+  /**
+   * El paciente ya esta en el centro y quien mira no puede atender (`sesion:register` es del
+   * profesional): sin este aviso la seccion de seguimiento queda vacia y no explica por que.
+   */
+  protected readonly atiendeOtro = computed(
+    () => (this.enElCentro() || this.enAtencion()) && !this.permisos.tiene(PERMISO_SESION_REGISTER),
   );
 
   // Observaciones del turno: administrativas, nunca clinicas.
@@ -451,6 +486,8 @@ export class DetalleDeTurnoPanel implements OnInit {
         return 'Cambiar de sede';
       case 'cobrar':
         return 'Cobrar';
+      case 'practica':
+        return 'Cambiar la práctica';
       default:
         return 'Detalle del turno';
     }
@@ -567,7 +604,9 @@ export class DetalleDeTurnoPanel implements OnInit {
           ? this.puedeReprogramar()
           : vista === 'ausente'
             ? this.puedeMarcarAusente()
-            : true;
+            : vista === 'practica'
+              ? this.puedeCambiarPractica()
+              : true;
     if (!sigue) {
       this.vista.set('resumen');
     }
@@ -628,6 +667,16 @@ export class DetalleDeTurnoPanel implements OnInit {
     if (mensaje !== null) {
       this.avisos.exito(mensaje);
     }
+    this.flujo.notificarCambio();
+    this.leer();
+  }
+
+  /** Cambió la práctica: se relee el turno (su cuenta se recotiza) y se avisa a la pantalla de atrás. */
+  protected trasCambiarPractica(): void {
+    this.avisos.exito('Cambiamos la práctica del turno', {
+      descripcion: 'El importe a cobrar se recalculó con el arancel de la práctica nueva.',
+    });
+    this.vista.set('resumen');
     this.flujo.notificarCambio();
     this.leer();
   }

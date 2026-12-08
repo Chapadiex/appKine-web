@@ -39,17 +39,11 @@ import { OfertaResponse } from '../model/oferta-response';
 // @ts-ignore
 import { PoliticaDePrepagoRequest } from '../model/politica-de-prepago-request';
 // @ts-ignore
-import { PracticasDeOfertaResponse } from '../model/practicas-de-oferta-response';
-// @ts-ignore
 import { PrecioParticularResponse } from '../model/precio-particular-response';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
-import { ReemplazarDuracionesPropiasRequest } from '../model/reemplazar-duraciones-propias-request';
-// @ts-ignore
 import { ReemplazarHabilitacionesRequest } from '../model/reemplazar-habilitaciones-request';
-// @ts-ignore
-import { ReemplazarPracticasRequest } from '../model/reemplazar-practicas-request';
 // @ts-ignore
 import { ServicioResponse } from '../model/servicio-response';
 // @ts-ignore
@@ -76,15 +70,12 @@ import {
     DeactivatePrecioParticularDeOfertaRequestParams,
     DeactivateServicioRequestParams,
     GetHabilitacionesRequestParams,
-    GetPracticasDeOfertaRequestParams,
     ListHonorariosPorClaseDeOfertaRequestParams,
     ListOfertasRequestParams,
     ListPreciosParticularesDeOfertaRequestParams,
     ListServiciosRequestParams,
     PersonalizarServicioRequestParams,
-    ReemplazarDuracionesPropiasRequestParams,
     ReemplazarEspaciosHabilitadosRequestParams,
-    ReemplazarPracticasDeOfertaRequestParams,
     ReemplazarProfesionalesHabilitadosRequestParams,
     UpdateOfertaRequestParams,
     UpdatePoliticaDePrepagoDeOfertaRequestParams,
@@ -353,7 +344,7 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
 
     /**
      * Dar de alta una oferta en la sede
-     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
+     * Declara que esta sede presta un servicio del catalogo global, y en que condiciones. Exige consultorio:manage sobre esa sede.  Con practicaId se da de alta una práctica del CENTRO (V86): vale en todas las sedes y exige consultorio:manage de toda la organización. La sede de la ruta es sólo el contexto.  El servicio tiene que estar VIGENTE: sobre uno dado de baja responde 409 servicio-inactivo. Es el unico efecto que la baja de un servicio global tiene sobre los centros; las ofertas que ya existian siguen operando.  LO QUE SE OMITE, HEREDA. modalidad, requiereCasoClinico y generaRegistroClinico toman el default del servicio si no vienen. Omitirlos NO es apagarlos.  El nombre comercial es unico entre las ofertas VIGENTES de esa sede, comparado sin distinguir mayusculas ni acentos. El de una oferta dada de baja si se puede reusar.  El esquema de cobro se guarda como texto declarado y NADIE lo resuelve: los modulos que lo interpretarian no existen todavia (RN-M27-006). Se pide para no perder el dato, no para ramificar por el.
      * @endpoint post /api/v1/consultorios/{consultorioId}/ofertas
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -664,7 +655,7 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
 
     /**
      * Dar de baja una oferta de la sede
-     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
+     * Baja LOGICA con motivo obligatorio. Exige consultorio:manage sobre esa sede. Una práctica del centro (V86) exige consultorio:manage de toda la organización: la baja vale en todas las sedes.  RN-M27-007: la oferta deja de admitir reservas nuevas y CONSERVA sus historicos. RF-M27-002 prohibe el borrado fisico cuando hay referencias.  El motivo es obligatorio: sin el, la auditoria no responde por que seis meses despues.  No hay reactivacion. Una oferta que vuelve es una ventana de vigencia nueva, no una baja deshecha. Si lo que se quiere es sacarla de circulacion un tiempo, el camino es editar vigenciaHasta, no dar de baja.
      * @endpoint delete /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -901,7 +892,7 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
 
     /**
      * Ver quien puede prestar la oferta y donde
-     * Devuelve las habilitaciones de profesional y de espacio, ACTIVAS E INACTIVAS, mas la capacidad efectiva.  LEER ESTO ANTES DE ESCRIBIR LA PANTALLA. Una lista vacia significa que la oferta NO esta restringida: cualquier profesional con vinculo vigente puede prestarla y puede prestarse en cualquier espacio de la sede. NO significa que no pueda nadie. Para eso estan restringidaPorProfesional y restringidaPorEspacio, que lo dicen explicito.  Las habilitaciones dadas de baja vienen igual, con su motivo. No se esconden: esconderlas dejaria al administrador sin entender por que la capacidad efectiva cambio sola.  Lo mismo con las que apuntan a un recurso que ya no sirve. vinculoVigente en false es un colaborador que se desvinculo; enServicio en false es un espacio que se dio de baja en su propio modulo. La habilitacion sigue existiendo y la fila lo dice.  capacidadEfectiva es el minimo entre la capacidad de la oferta y la de los espacios habilitados que estan en servicio. Sin espacios habilitados es igual a la comercial: no hay ningun espacio concreto contra el cual acotarla. espacioQueLimita nombra cual la acota, y mostrar un numero mas chico sin ese nombre es un defecto de la pantalla.  duracionesPropias dice cuanto tarda cada profesional que no tarda lo que dura la oferta. Quien no aparece usa la de la oferta.
+     * Devuelve las habilitaciones de profesional y de espacio, ACTIVAS E INACTIVAS, mas la capacidad efectiva.  LEER ESTO ANTES DE ESCRIBIR LA PANTALLA. Una lista vacia significa que la oferta NO esta restringida: cualquier profesional con vinculo vigente puede prestarla y puede prestarse en cualquier espacio de la sede. NO significa que no pueda nadie. Para eso estan restringidaPorProfesional y restringidaPorEspacio, que lo dicen explicito.  Las habilitaciones dadas de baja vienen igual, con su motivo. No se esconden: esconderlas dejaria al administrador sin entender por que la capacidad efectiva cambio sola.  Lo mismo con las que apuntan a un recurso que ya no sirve. vinculoVigente en false es un colaborador que se desvinculo; enServicio en false es un espacio que se dio de baja en su propio modulo. La habilitacion sigue existiendo y la fila lo dice.  capacidadEfectiva es el minimo entre la capacidad de la oferta y la de los espacios habilitados que estan en servicio. Sin espacios habilitados es igual a la comercial: no hay ningun espacio concreto contra el cual acotarla. espacioQueLimita nombra cual la acota, y mostrar un numero mas chico sin ese nombre es un defecto de la pantalla.
      * @endpoint get /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -953,72 +944,6 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
         let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ofertas/${this.configuration.encodeParam({name: "ofertaId", value: ofertaId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/habilitaciones`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<HabilitacionesResponse>('get', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Ver que practicas puede prestar la oferta y cual es la principal
-     * Devuelve las practicas de la oferta, ACTIVAS E INACTIVAS, con la principal vigente en practicaPrincipalId.  Declaran lo que la oferta PUEDE prestar, no lo que se presto en una sesion: eso lo dicen los tratamientos realizados. La principal es la que se devenga o consume cuando una sesion cierra sin tratamientos.  Una lista vacia significa que la oferta no declara practicas (por ejemplo una actividad como Pilates). NO significa todas, al reves que las habilitaciones.  vigenteEnCatalogo en false es una practica dada de baja en el catalogo que la oferta conserva: la fila sigue valiendo y se muestra.
-     * @endpoint get /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/practicas
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public getPracticasDeOferta(requestParameters: GetPracticasDeOfertaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PracticasDeOfertaResponse>;
-    public getPracticasDeOferta(requestParameters: GetPracticasDeOfertaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PracticasDeOfertaResponse>>;
-    public getPracticasDeOferta(requestParameters: GetPracticasDeOfertaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PracticasDeOfertaResponse>>;
-    public getPracticasDeOferta(requestParameters: GetPracticasDeOfertaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const consultorioId = requestParameters?.consultorioId;
-        if (consultorioId === null || consultorioId === undefined) {
-            throw new Error('Required parameter consultorioId was null or undefined when calling getPracticasDeOferta.');
-        }
-        const ofertaId = requestParameters?.ofertaId;
-        if (ofertaId === null || ofertaId === undefined) {
-            throw new Error('Required parameter ofertaId was null or undefined when calling getPracticasDeOferta.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ofertas/${this.configuration.encodeParam({name: "ofertaId", value: ofertaId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/practicas`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<PracticasDeOfertaResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -1406,86 +1331,6 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
     }
 
     /**
-     * Fijar cuanto tarda cada profesional en la oferta
-     * REEMPLAZA EL CONJUNTO COMPLETO. Quien no viene vuelve a la duracion de la oferta. Se leen en duracionesPropias de getHabilitaciones.  NO RESTRINGE NADA: que un profesional tenga duracion propia no lo habilita ni deja afuera a los demas. Por eso se puede cargar en una oferta sin restringir.  Vale para lo que se ofrece y se reserva de ahi en mas. Los turnos ya dados conservan su fin.  expectedVersion es la de la OFERTA, la misma de los otros dos reemplazos.
-     * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones/duraciones
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public reemplazarDuracionesPropias(requestParameters: ReemplazarDuracionesPropiasRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HabilitacionesResponse>;
-    public reemplazarDuracionesPropias(requestParameters: ReemplazarDuracionesPropiasRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<HabilitacionesResponse>>;
-    public reemplazarDuracionesPropias(requestParameters: ReemplazarDuracionesPropiasRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<HabilitacionesResponse>>;
-    public reemplazarDuracionesPropias(requestParameters: ReemplazarDuracionesPropiasRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const consultorioId = requestParameters?.consultorioId;
-        if (consultorioId === null || consultorioId === undefined) {
-            throw new Error('Required parameter consultorioId was null or undefined when calling reemplazarDuracionesPropias.');
-        }
-        const ofertaId = requestParameters?.ofertaId;
-        if (ofertaId === null || ofertaId === undefined) {
-            throw new Error('Required parameter ofertaId was null or undefined when calling reemplazarDuracionesPropias.');
-        }
-        const reemplazarDuracionesPropiasRequest = requestParameters?.reemplazarDuracionesPropiasRequest;
-        if (reemplazarDuracionesPropiasRequest === null || reemplazarDuracionesPropiasRequest === undefined) {
-            throw new Error('Required parameter reemplazarDuracionesPropiasRequest was null or undefined when calling reemplazarDuracionesPropias.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
-        }
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ofertas/${this.configuration.encodeParam({name: "ofertaId", value: ofertaId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/habilitaciones/duraciones`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<HabilitacionesResponse>('put', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                body: reemplazarDuracionesPropiasRequest,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
      * Fijar en que espacios puede prestarse la oferta
      * REEMPLAZA EL CONJUNTO COMPLETO, con el mismo criterio que el de profesionales.  Mandar una lista VACIA quita la restriccion y deja que la oferta pueda prestarse en cualquier espacio de la sede.  Que un espacio sirva para una oferta NO se infiere de su tipo ni de su nombre (RF-M04-008): elegir \&quot;Pileta\&quot; al dar de alta un espacio no autoriza hidroterapia ahi, lo autoriza estar en esta lista.  Solo se aceptan espacios de ESTA sede. Un espacio no se muda entre sedes, asi que habilitar el de otra seria configurar algo que no se puede usar nunca: responde 404.  OJO CON LA CAPACIDAD: habilitar un espacio mas chico que la capacidad comercial de la oferta BAJA la capacidad efectiva, porque es el minimo entre las dos. No es un error y la respuesta lo explica en espacioQueLimita.
      * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/habilitaciones/espacios
@@ -1555,86 +1400,6 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
             {
                 context: localVarHttpContext,
                 body: reemplazarHabilitacionesRequest,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Fijar que practicas puede prestar la oferta y cual es la principal
-     * REEMPLAZA EL CONJUNTO COMPLETO. Lo que entra y no estaba se crea, lo que estaba y no entra se da de baja con motivo automatico, y lo que sigue no se toca. Si cambia la principal, la anterior pierde la marca.  Con al menos una practica, practicaPrincipalId es obligatoria y tiene que estar en la lista; con la lista vacia tiene que ser null. Si no, 400.  Las practicas que ENTRAN tienen que existir, ser visibles para el centro (propias o del catalogo de plataforma) y poder elegirse hoy: una ajena o inexistente responde 404, una dada de baja o fuera de vigencia 409 practica-no-utilizable. Las que ya estaban no se revalidan.  expectedVersion es la de la OFERTA, la misma que usan los reemplazos de habilitaciones.
-     * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}/practicas
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public reemplazarPracticasDeOferta(requestParameters: ReemplazarPracticasDeOfertaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PracticasDeOfertaResponse>;
-    public reemplazarPracticasDeOferta(requestParameters: ReemplazarPracticasDeOfertaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PracticasDeOfertaResponse>>;
-    public reemplazarPracticasDeOferta(requestParameters: ReemplazarPracticasDeOfertaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PracticasDeOfertaResponse>>;
-    public reemplazarPracticasDeOferta(requestParameters: ReemplazarPracticasDeOfertaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const consultorioId = requestParameters?.consultorioId;
-        if (consultorioId === null || consultorioId === undefined) {
-            throw new Error('Required parameter consultorioId was null or undefined when calling reemplazarPracticasDeOferta.');
-        }
-        const ofertaId = requestParameters?.ofertaId;
-        if (ofertaId === null || ofertaId === undefined) {
-            throw new Error('Required parameter ofertaId was null or undefined when calling reemplazarPracticasDeOferta.');
-        }
-        const reemplazarPracticasRequest = requestParameters?.reemplazarPracticasRequest;
-        if (reemplazarPracticasRequest === null || reemplazarPracticasRequest === undefined) {
-            throw new Error('Required parameter reemplazarPracticasRequest was null or undefined when calling reemplazarPracticasDeOferta.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
-        }
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ofertas/${this.configuration.encodeParam({name: "ofertaId", value: ofertaId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/practicas`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<PracticasDeOfertaResponse>('put', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                body: reemplazarPracticasRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -1727,7 +1492,7 @@ export class ServiciosYOfertasService extends BaseService implements ServiciosYO
 
     /**
      * Editar una oferta de la sede
-     * Exige consultorio:manage sobre esa sede.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
+     * Exige consultorio:manage sobre esa sede; una práctica del centro (V86) exige además consultorio:manage de toda la organización.  El servicio NO se puede cambiar y por eso no esta en el cuerpo: cambiarlo convertiria esta oferta en otra cosa mientras conserva su id y sus historicos. Lo que corresponde es dar de baja esta y crear la que si presta el otro servicio.  Los campos en null NO se tocan. Por eso existen limpiarPrecio, limpiarEsquemaCobro y limpiarVigenciaHasta: sin ellos no habria forma de expresar \&quot;sacale el precio\&quot;, porque mandar precioBase: null es indistinguible de no mandarlo. Cuando un limpiar viene en true, el valor correspondiente se ignora.  Una oferta dada de baja no admite ediciones: 409 oferta-inactiva.
      * @endpoint put /api/v1/consultorios/{consultorioId}/ofertas/{ofertaId}
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

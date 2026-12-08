@@ -19,7 +19,7 @@ export interface DisponibilidadDeTurnos {
      */
     buscadoHasta?: string;
     /**
-     * La del profesional si se pidio uno, y si no la de la prestacion. Un profesional con duracion propia tiene otra: cada horario trae su `hasta`.
+     * La de la prestacion, igual para todos los profesionales.
      */
     duracionMinutos?: number;
     horarios?: Array<HorarioDisponible>;

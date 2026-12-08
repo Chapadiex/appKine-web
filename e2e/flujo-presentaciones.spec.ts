@@ -59,17 +59,6 @@ interface Sembrado {
   readonly coseguro: Obligacion;
 }
 
-/** Practica global sembrada por V25 (catalogo de plataforma). */
-async function practicaGlobal(api: ApiAkine, codigo: string): Promise<number> {
-  const respuesta = await api.exigir<
-    { id: number; codigo: string }[] | { content: { id: number; codigo: string }[] }
-  >('GET', `/api/v1/catalogos/practicas?q=${codigo}`);
-  const lista = Array.isArray(respuesta) ? respuesta : respuesta.content;
-  const practica = lista.find((p) => p.codigo === codigo);
-  expect(practica, `la practica global ${codigo} existe (V25)`).toBeDefined();
-  return practica!.id;
-}
-
 async function sembrarDeudaDelFinanciador(
   api: ApiAkine,
   profesional: ApiAkine,
@@ -79,15 +68,11 @@ async function sembrarDeudaDelFinanciador(
   const desde = sumarDias(fechaLocal(centro.timezone), -30);
   const sede = `/api/v1/consultorios/${centro.consultorioId}`;
 
-  const practicaId = await practicaGlobal(api, 'KIN_SESION');
-  const oferta = await crearOferta(api, centro, {
-    extra: { admiteObraSocial: true, precioBase: TOTAL, moneda: 'ARS' },
-  });
-  await api.exigir('PUT', `${sede}/ofertas/${oferta.id}/practicas`, {
-    practicaIds: [practicaId],
-    practicaPrincipalId: practicaId,
-    expectedVersion: oferta.version,
-  });
+  // Práctica de la sede con su arancel (turno por práctica, V83).
+
+  const oferta = await crearOferta(api, centro, { extra: { precioBase: TOTAL } });
+
+  const practicaId = oferta.practicaId!;
 
   const nombre = `Obra Social E2E ${sufijo}`;
   const financiador = await api.exigir<{ id: number }>('POST', '/api/v1/financiadores', {
@@ -100,7 +85,7 @@ async function sembrarDeudaDelFinanciador(
     `/api/v1/financiadores/${financiador.id}/planes`,
     { codigo: `P${sufijo}`.slice(0, 20), nombre: `Plan E2E ${sufijo}`, vigenciaDesde: desde },
   );
-  const convenio = await api.exigir<{ id: number }>('POST', `${sede}/convenios`, {
+  await api.exigir<{ id: number }>('POST', `${sede}/convenios`, {
     financiadorId: financiador.id,
     planId: plan.id,
     codigo: `CV${sufijo}`.slice(0, 20),
@@ -109,11 +94,12 @@ async function sembrarDeudaDelFinanciador(
     vigenciaDesde: desde,
     moneda: 'ARS',
   });
-  await api.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
+  // Lo que paga la obra social es una regla de cobertura, sin arancel de convenio.
+  await api.exigir('POST', `/api/v1/financiadores/${financiador.id}/reglas-de-cobertura`, {
+    tipo: 'MONTO',
+    valor: FINANCIADOR,
+    planId: plan.id,
     practicaId,
-    importeTotal: TOTAL,
-    importeFinanciador: FINANCIADOR,
-    coseguro: COSEGURO,
     vigenciaDesde: desde,
   });
 
@@ -324,15 +310,11 @@ test.describe('Reparos documentales de un lote contra el backend real (DP-37)', 
     const sede = `/api/v1/consultorios/${centro.consultorioId}`;
     const sufijo = nonce();
 
-    const practicaId = await practicaGlobal(api, 'KIN_SESION');
-    const oferta = await crearOferta(api, centro, {
-      extra: { admiteObraSocial: true, precioBase: TOTAL, moneda: 'ARS' },
-    });
-    await api.exigir('PUT', `${sede}/ofertas/${oferta.id}/practicas`, {
-      practicaIds: [practicaId],
-      practicaPrincipalId: practicaId,
-      expectedVersion: oferta.version,
-    });
+    // Práctica de la sede con su arancel (turno por práctica, V83).
+
+    const oferta = await crearOferta(api, centro, { extra: { precioBase: TOTAL } });
+
+    const practicaId = oferta.practicaId!;
     const nombre = `Obra Social Reparos ${sufijo}`;
     const financiador = await api.exigir<{ id: number }>('POST', '/api/v1/financiadores', {
       codigo: `OSR${sufijo}`.slice(0, 20),
@@ -349,7 +331,7 @@ test.describe('Reparos documentales de un lote contra el backend real (DP-37)', 
       },
     );
     // Exige orden y credencial: lo que el convenio pedia queda congelado en la deuda al cerrar.
-    const convenio = await api.exigir<{ id: number }>('POST', `${sede}/convenios`, {
+    await api.exigir<{ id: number }>('POST', `${sede}/convenios`, {
       financiadorId: financiador.id,
       planId: plan.id,
       codigo: `CVR${sufijo}`.slice(0, 20),
@@ -360,11 +342,12 @@ test.describe('Reparos documentales de un lote contra el backend real (DP-37)', 
       requiereOrden: true,
       requiereCredencial: true,
     });
-    await api.exigir('POST', `${sede}/convenios/${convenio.id}/aranceles`, {
+    // Lo que paga la obra social es una regla de cobertura, sin arancel de convenio.
+    await api.exigir('POST', `/api/v1/financiadores/${financiador.id}/reglas-de-cobertura`, {
+      tipo: 'MONTO',
+      valor: FINANCIADOR,
+      planId: plan.id,
       practicaId,
-      importeTotal: TOTAL,
-      importeFinanciador: FINANCIADOR,
-      coseguro: COSEGURO,
       vigenciaDesde: desde,
     });
 
