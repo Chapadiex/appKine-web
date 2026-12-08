@@ -26,7 +26,7 @@ import {
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 
-type Operacion = 'facturar' | 'nota-de-credito' | 'pdf';
+type Operacion = 'facturar' | 'nota-de-credito' | 'pdf' | 'correo';
 
 /**
  * La factura electrónica de un cobro y su nota de crédito (ARCA, fase 2), dentro del detalle del
@@ -57,6 +57,9 @@ export class FacturaDelCobro {
   protected readonly ocupado = signal<Operacion | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly sinArca = signal(false);
+  protected readonly enviadoA = signal<string | null>(null);
+
+  protected readonly puedeReenviar = computed(() => this.permisos.tiene(PERMISO_COBRO_REGISTER));
 
   protected readonly factura = computed(
     () =>
@@ -148,8 +151,30 @@ export class FacturaDelCobro {
       });
   }
 
+  protected reenviar(c: ComprobanteFiscal): void {
+    if (this.ocupado() !== null) {
+      return;
+    }
+    this.ocupado.set('correo');
+    this.error.set(null);
+    this.enviadoA.set(null);
+    this.facturas
+      .reenviarComprobanteFiscal({ consultorioId: this.consultorioId(), comprobanteId: c.id })
+      .subscribe({
+        next: (envio) => {
+          this.ocupado.set(null);
+          this.enviadoA.set(envio.destinatario);
+        },
+        error: (falla: unknown) => {
+          this.ocupado.set(null);
+          this.error.set(this.mensaje(falla));
+        },
+      });
+  }
+
   private cargar(consultorioId: number, cobroId: number): void {
     this.comprobantes.set(null);
+    this.enviadoA.set(null);
     this.error.set(null);
     this.sinArca.set(false);
     this.facturas.listarComprobantesDeCobro({ consultorioId, cobroId }).subscribe({

@@ -47,7 +47,7 @@ export class AdministracionDeCuentasService extends BaseService implements Admin
 
     /**
      * Bloquear una cuenta
-     * Suspende el acceso y revoca todas las sesiones vivas de la cuenta en la misma transaccion. Es reversible con /unblock.  El access token ya emitido sigue siendo valido hasta diez minutos: la revocacion es real sobre el refresh, no sobre el access en vuelo (ADR-0017). No es un bug.  La persona bloqueada NO se entera por la aplicacion: su login sigue respondiendo el mismo 401 que una contrasena incorrecta (ADR-0018). Se entera por el canal administrativo.  El motivo es obligatorio y queda en la auditoria. Bloquear una cuenta ya bloqueada responde 409, no un 200 silencioso: dos administradores operando a la vez tienen que enterarse de que el otro llego primero.
+     * Suspende el acceso y revoca todas las sesiones vivas de la cuenta en la misma transaccion. Es reversible con /unblock.  El access token ya emitido sigue siendo valido hasta una hora: la revocacion es real sobre el refresh, no sobre el access en vuelo (ADR-0017). No es un bug.  La persona bloqueada NO se entera por la aplicacion: su login sigue respondiendo el mismo 401 que una contrasena incorrecta (ADR-0018). Se entera por el canal administrativo.  El motivo es obligatorio y queda en la auditoria. Bloquear una cuenta ya bloqueada responde 409, no un 200 silencioso: dos administradores operando a la vez tienen que enterarse de que el otro llego primero.
      * @endpoint post /api/v1/accounts/{accountId}/block
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

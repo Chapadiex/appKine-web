@@ -25,3 +25,9 @@
   gap: var(--esp-2);
   margin: var(--esp-2) 0 0;
 }
+
+.factura__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
