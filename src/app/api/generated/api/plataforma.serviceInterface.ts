@@ -13,7 +13,9 @@ import { Observable }                                        from 'rxjs';
 
 import { AnularCobroRequest } from '../model/models';
 import { CancelInvitacionRequest } from '../model/models';
+import { CargarCertificadoArcaRequest } from '../model/models';
 import { CobroDeSuscripcionResponse } from '../model/models';
+import { ConfiguracionArca } from '../model/models';
 import { ConsultorioResponse } from '../model/models';
 import { CorreoDeInvitacionRequest } from '../model/models';
 import { CuentasDePlataformaResponse } from '../model/models';
@@ -29,9 +31,13 @@ import { PlatformOrganizationPageResponse } from '../model/models';
 import { PlatformRoleResponse } from '../model/models';
 import { PlatformSubscriptionResponse } from '../model/models';
 import { ProblemDetail } from '../model/models';
+import { PruebaArca } from '../model/models';
 import { RegistrarCobroRequest } from '../model/models';
 import { ReportePlataformaResponse } from '../model/models';
+import { SolicitarCertificadoArcaRequest } from '../model/models';
+import { SolicitudCertificadoArca } from '../model/models';
 import { SupportAccessResponse } from '../model/models';
+import { UpdateArcaRequest } from '../model/models';
 import { UpdateOrganizationRequest } from '../model/models';
 
 
@@ -56,6 +62,11 @@ export interface CancelarInvitacionDeAdministradorEnPlataformaRequestParams {
     cancelInvitacionRequest: CancelInvitacionRequest;
 }
 
+export interface CargarCertificadoArcaEnPlataformaRequestParams {
+    orgId: number;
+    cargarCertificadoArcaRequest: CargarCertificadoArcaRequest;
+}
+
 export interface EditarDatosDeCentroEnPlataformaRequestParams {
     orgId: number;
     updateOrganizationRequest: UpdateOrganizationRequest;
@@ -65,6 +76,10 @@ export interface EditarSedeDeCentroEnPlataformaRequestParams {
     orgId: number;
     consultorioId: number;
     edicionDeSedeDesdePlataformaRequest: EdicionDeSedeDesdePlataformaRequest;
+}
+
+export interface GetArcaEnPlataformaRequestParams {
+    orgId: number;
 }
 
 export interface GetDatosDeCentroEnPlataformaRequestParams {
@@ -139,6 +154,10 @@ export interface ListSupportAccessRequestParams {
     orgId: number;
 }
 
+export interface ProbarArcaEnPlataformaRequestParams {
+    orgId: number;
+}
+
 export interface ReenviarInvitacionDeAdministradorEnPlataformaRequestParams {
     orgId: number;
     invitacionId: number;
@@ -156,6 +175,16 @@ export interface RevokePlatformRoleRequestParams {
 
 export interface RevokeSupportAccessRequestParams {
     supportAccessId: number;
+}
+
+export interface SolicitarCertificadoArcaEnPlataformaRequestParams {
+    orgId: number;
+    solicitarCertificadoArcaRequest: SolicitarCertificadoArcaRequest;
+}
+
+export interface UpdateArcaEnPlataformaRequestParams {
+    orgId: number;
+    updateArcaRequest: UpdateArcaRequest;
 }
 
 
@@ -188,6 +217,14 @@ export interface PlataformaServiceInterface {
     cancelarInvitacionDeAdministradorEnPlataforma(requestParameters: CancelarInvitacionDeAdministradorEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<InvitacionResponse>;
 
     /**
+     * Cargar el certificado que emitio ARCA
+     * Reservado a la administracion de plataforma. Sin clave en el pedido se usa la generada en AKINE. Certificado ilegible, vencido, de otro CUIT o que no corresponde a la clave: 400 validation-error con el campo.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/arca/certificado
+* @param requestParameters
+     */
+    cargarCertificadoArcaEnPlataforma(requestParameters: CargarCertificadoArcaEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<ConfiguracionArca>;
+
+    /**
      * Editar los datos de un centro desde la plataforma
      * Nombre, razon social, identificacion fiscal (un CUIT se valida con su digito verificador), domicilio fiscal y zona horaria IANA. El slug no se cambia. Los campos omitidos quedan como estan; la cadena vacia borra un dato fiscal. Version vieja: 409 concurrent-modification. Auditado con la cuenta de plataforma.
      * @endpoint patch /api/v1/platform/organizations/{orgId}/datos
@@ -202,6 +239,14 @@ export interface PlataformaServiceInterface {
 * @param requestParameters
      */
     editarSedeDeCentroEnPlataforma(requestParameters: EditarSedeDeCentroEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<ConsultorioResponse>;
+
+    /**
+     * Configuracion de ARCA del centro
+     * Reservado a la administracion de plataforma. Un centro que nunca la edito responde SIN_CONFIGURAR, ambiente SIMULADO y version 0. Nunca trae la clave privada.
+     * @endpoint get /api/v1/platform/organizations/{orgId}/arca
+* @param requestParameters
+     */
+    getArcaEnPlataforma(requestParameters: GetArcaEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<ConfiguracionArca>;
 
     /**
      * Cuentas por estado
@@ -329,6 +374,14 @@ export interface PlataformaServiceInterface {
     listSupportAccess(requestParameters: ListSupportAccessRequestParams, extraHttpRequestParams?: any): Observable<Array<SupportAccessResponse>>;
 
     /**
+     * Probar la conexion con ARCA
+     * Reservado a la administracion de plataforma. Pide (o reusa) el ticket de WSAA, consulta el estado de WSFEv1 y el ultimo comprobante del punto de venta. En SIMULADO no sale a la red. Una falla de ARCA responde 200 con ok&#x3D;false y la etapa: no es un error del pedido.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/arca/prueba
+* @param requestParameters
+     */
+    probarArcaEnPlataforma(requestParameters: ProbarArcaEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<PruebaArca>;
+
+    /**
      * Reenviar una invitacion de administrador
      * Rota el enlace y vuelve a mandar el correo; el enlace anterior deja de servir.
      * @endpoint post /api/v1/platform/organizations/{orgId}/invitaciones-de-administrador/{invitacionId}/reenvio
@@ -359,5 +412,21 @@ export interface PlataformaServiceInterface {
 * @param requestParameters
      */
     revokeSupportAccess(requestParameters: RevokeSupportAccessRequestParams, extraHttpRequestParams?: any): Observable<{}>;
+
+    /**
+     * Generar la clave y el pedido de certificado (CSR)
+     * Reservado a la plataforma; exige el CUIT guardado (si no, 400 validation-error sobre cuit). Genera una clave RSA 2048 que queda cifrada en AKINE y devuelve el CSR para subir a ARCA. Borra el certificado anterior.
+     * @endpoint post /api/v1/platform/organizations/{orgId}/arca/solicitud-certificado
+* @param requestParameters
+     */
+    solicitarCertificadoArcaEnPlataforma(requestParameters: SolicitarCertificadoArcaEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<SolicitudCertificadoArca>;
+
+    /**
+     * Guardar CUIT, condicion frente al IVA, punto de venta y ambiente
+     * Reservado a la administracion de plataforma. Cambiar el CUIT o el ambiente descarta el ticket de acceso y la ultima prueba. CUIT con digito verificador invalido: 400 validation-error con el campo. Version vieja: 409 concurrent-modification.
+     * @endpoint put /api/v1/platform/organizations/{orgId}/arca
+* @param requestParameters
+     */
+    updateArcaEnPlataforma(requestParameters: UpdateArcaEnPlataformaRequestParams, extraHttpRequestParams?: any): Observable<ConfiguracionArca>;
 
 }

@@ -1,0 +1,275 @@
+<div aria-live="polite">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="estado estado--cargando">Leyendo los datos de ARCA&hellip;</p>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer los datos de ARCA">
+        <p>{{ mensajeDeCarga() }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            Reintentar
+          </button>
+        </p>
+      </app-alerta>
+    }
+  }
+</div>
+
+@if (estado() === 'listo' && config(); as c) {
+  @if (problema(); as p) {
+    <app-alerta
+      [tipo]="p.cambio ? 'advertencia' : 'error'"
+      [titulo]="
+        p.cambio ? 'Los datos cambiaron mientras los mirabas' : 'No pudimos completar la acción'
+      "
+    >
+      <p>{{ p.mensaje }}</p>
+    </app-alerta>
+  }
+
+  <section class="tarjeta arca-estado" aria-labelledby="arca-estado-titulo">
+    <div class="arca-estado__cabecera">
+      <div>
+        <h2 id="arca-estado-titulo" class="arca__titulo">Estado</h2>
+        <p class="arca-estado__linea">
+          @if (marca(); as m) {
+            <span [class]="'marca-estado ' + m.clase">{{ m.texto }}</span>
+          }
+          <span class="arca-estado__ambiente">
+            Ambiente:
+            <strong>{{
+              c.ambiente === 'SIMULADO'
+                ? 'Simulado'
+                : c.ambiente === 'HOMOLOGACION'
+                  ? 'Homologación'
+                  : 'Producción'
+            }}</strong>
+            @if (c.letraComprobante) {
+              · Emite factura <strong>{{ c.letraComprobante }}</strong>
+            }
+          </span>
+        </p>
+      </div>
+      <button
+        type="button"
+        class="boton boton--secundario"
+        [disabled]="ocupado() !== null || c.estado !== 'LISTA'"
+        (click)="probar()"
+      >
+        {{ ocupado() === 'prueba' ? 'Probando…' : 'Probar conexión' }}
+      </button>
+    </div>
+
+    @if (c.ambiente === 'SIMULADO') {
+      <app-alerta tipo="info" titulo="Modo simulado">
+        <p>
+          AKINE responde como ARCA, sin conectarse. Sirve para probar el circuito; los comprobantes
+          no tienen validez fiscal.
+        </p>
+      </app-alerta>
+    }
+
+    @if (prueba(); as r) {
+      <app-alerta
+        [tipo]="r.ok ? 'exito' : 'error'"
+        [titulo]="r.ok ? 'Conexión correcta' : 'La prueba falló'"
+      >
+        <p>{{ r.detalle }}</p>
+        @if (!r.ok && r.etapa) {
+          <p>Etapa: {{ etapa(r.etapa) }}</p>
+        }
+      </app-alerta>
+    } @else if (c.ultimaPruebaEn) {
+      <p class="arca__nota">
+        Última prueba: {{ c.ultimaPruebaOk ? 'correcta' : 'con error' }} el
+        {{ c.ultimaPruebaEn.slice(0, 16).replace('T', ' a las ') }}.
+        @if (c.ultimaPruebaDetalle) {
+          {{ c.ultimaPruebaDetalle }}
+        }
+      </p>
+    }
+  </section>
+
+  <section class="tarjeta" aria-labelledby="arca-datos-titulo">
+    <h2 id="arca-datos-titulo" class="arca__titulo">Datos fiscales</h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="arca-grilla">
+        <div class="campo">
+          <label for="arca-cuit">CUIT</label>
+          <input
+            id="arca-cuit"
+            formControlName="cuit"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="20-12345678-9"
+            [attr.aria-invalid]="errorDeCampo()['cuit'] ? 'true' : null"
+            [attr.aria-describedby]="errorDeCampo()['cuit'] ? 'arca-cuit-error' : null"
+          />
+          @if (errorDeCampo()['cuit']; as e) {
+            <p id="arca-cuit-error" class="campo__error">{{ e }}</p>
+          }
+          @if (c.cuitSugerido && formulario.controls.cuit.value !== c.cuitSugerido) {
+            <button type="button" class="boton-texto" (click)="usarCuitSugerido()">
+              Usar el CUIT de los datos del centro ({{ c.cuitSugerido }})
+            </button>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="arca-condicion">Condición frente al IVA</label>
+          <select id="arca-condicion" formControlName="condicionIva">
+            <option value="" disabled>Elegí una</option>
+            @for (op of condiciones; track op.valor) {
+              <option [value]="op.valor">{{ op.etiqueta }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="arca-pto-vta">Punto de venta</label>
+          <input
+            id="arca-pto-vta"
+            type="number"
+            min="1"
+            max="99998"
+            formControlName="puntoVenta"
+            [attr.aria-invalid]="errorDeCampo()['puntoVenta'] ? 'true' : null"
+            aria-describedby="arca-pto-vta-nota"
+          />
+          <p id="arca-pto-vta-nota" class="arca__nota">
+            El que diste de alta en ARCA como "Factura electrónica - Web Services".
+          </p>
+        </div>
+      </div>
+
+      <app-opciones-en-tarjetas formControlName="ambiente" [opciones]="ambientes" [columnas]="1">
+        <span leyenda>Ambiente</span>
+      </app-opciones-en-tarjetas>
+
+      <div class="arca__pie">
+        <button type="submit" class="boton" [disabled]="ocupado() !== null || formulario.pristine">
+          {{ ocupado() === 'guardar' ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (real()) {
+    <section class="tarjeta" aria-labelledby="arca-cert-titulo">
+      <h2 id="arca-cert-titulo" class="arca__titulo">Certificado</h2>
+
+      @if (c.certificadoSujeto) {
+        <dl class="detalle">
+          <dt>Titular</dt>
+          <dd class="arca__sujeto">{{ c.certificadoSujeto }}</dd>
+          <dt>Vence</dt>
+          <dd>{{ c.certificadoVence?.slice(0, 10) }}</dd>
+        </dl>
+      }
+
+      <ol class="arca-pasos">
+        <li>
+          <p>
+            Generá el pedido. AKINE crea la clave privada y la guarda cifrada; vos subís el pedido a
+            ARCA ("Administración de certificados digitales").
+          </p>
+          <div class="arca-pasos__acciones">
+            <button
+              type="button"
+              class="boton boton--secundario"
+              [disabled]="ocupado() !== null || !c.cuit"
+              (click)="generarPedido()"
+            >
+              {{
+                ocupado() === 'pedido'
+                  ? 'Generando…'
+                  : c.pedidoPendiente
+                    ? 'Generar otro pedido'
+                    : 'Generar pedido de certificado'
+              }}
+            </button>
+            @if (csr()) {
+              <button type="button" class="boton-texto" (click)="descargarPedido()">
+                Descargar el pedido de nuevo
+              </button>
+            }
+          </div>
+          @if (!c.cuit) {
+            <p class="arca__nota">Primero guardá el CUIT.</p>
+          }
+          @if (csr(); as pem) {
+            <label class="arca__etiqueta" for="arca-csr">Pedido (CSR) para copiar</label>
+            <textarea id="arca-csr" class="arca__pem" readonly rows="6" [value]="pem"></textarea>
+          }
+        </li>
+        <li>
+          <p>Pegá o subí el certificado que te devuelve ARCA.</p>
+          <div class="campo">
+            <label for="arca-certificado">Certificado (.crt o .pem)</label>
+            <textarea
+              id="arca-certificado"
+              class="arca__pem"
+              rows="6"
+              [formControl]="certificado"
+              placeholder="-----BEGIN CERTIFICATE-----"
+              [attr.aria-invalid]="errorDeCampo()['certificadoPem'] ? 'true' : null"
+              [attr.aria-describedby]="errorDeCampo()['certificadoPem'] ? 'arca-cert-error' : null"
+            ></textarea>
+            @if (errorDeCampo()['certificadoPem']; as e) {
+              <p id="arca-cert-error" class="campo__error">{{ e }}</p>
+            }
+            <input
+              type="file"
+              accept=".crt,.pem,.cer"
+              aria-label="Subir el certificado desde un archivo"
+              (change)="leerArchivo($event, 'certificado')"
+            />
+          </div>
+
+          <label class="arca__casilla">
+            <input
+              type="checkbox"
+              [checked]="conClavePropia()"
+              (change)="conClavePropia.set(!conClavePropia())"
+            />
+            Generé la clave por mi cuenta y la quiero cargar
+          </label>
+          @if (conClavePropia()) {
+            <div class="campo">
+              <label for="arca-clave">Clave privada (.key)</label>
+              <textarea
+                id="arca-clave"
+                class="arca__pem"
+                rows="6"
+                [formControl]="clavePrivada"
+                placeholder="-----BEGIN PRIVATE KEY-----"
+                [attr.aria-invalid]="errorDeCampo()['clavePrivadaPem'] ? 'true' : null"
+              ></textarea>
+              @if (errorDeCampo()['clavePrivadaPem']; as e) {
+                <p class="campo__error">{{ e }}</p>
+              }
+              <input
+                type="file"
+                accept=".key,.pem"
+                aria-label="Subir la clave privada desde un archivo"
+                (change)="leerArchivo($event, 'clave')"
+              />
+            </div>
+          }
+
+          <div class="arca__pie">
+            <button
+              type="button"
+              class="boton"
+              [disabled]="ocupado() !== null"
+              (click)="cargarCertificado()"
+            >
+              {{ ocupado() === 'certificado' ? 'Cargando…' : 'Cargar certificado' }}
+            </button>
+          </div>
+        </li>
+      </ol>
+    </section>
+  }
+}

@@ -13,6 +13,8 @@ api/agenda-unificada.serviceInterface.ts
 api/agenda.service.ts
 api/agenda.serviceInterface.ts
 api/api.ts
+api/arca-del-centro.service.ts
+api/arca-del-centro.serviceInterface.ts
 api/asistencia-de-clases.service.ts
 api/asistencia-de-clases.serviceInterface.ts
 api/asistente.service.ts
@@ -273,6 +275,7 @@ model/cancelar-inscripcion.ts
 model/cancelar-serie-de-turnos.ts
 model/cancelar-turno.ts
 model/cancelar-turnos-en-lote.ts
+model/cargar-certificado-arca-request.ts
 model/cargar-precios-request.ts
 model/cargar-tipo-de-cambio-request.ts
 model/cargo-de-suscripcion-response.ts
@@ -318,6 +321,7 @@ model/comparacion-de-mediciones.ts
 model/compra-directa-request.ts
 model/compra-iniciada-response.ts
 model/conectar-bot-de-telegram.ts
+model/configuracion-arca.ts
 model/configuracion-de-renovacion-de-abono.ts
 model/configuracion-del-portal-response.ts
 model/confirmar-accion.ts
@@ -661,6 +665,7 @@ model/proponer-evaluacion-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
 model/proveedor-alternativo-response.ts
 model/proveedor-del-asistente-response.ts
+model/prueba-arca.ts
 model/prueba-del-motor-response.ts
 model/prueba-que-termina-response.ts
 model/punto-de-serie-de-reporte.ts
@@ -764,6 +769,8 @@ model/sesiones-de-prestacion.ts
 model/simulacion-de-regla-response.ts
 model/simular-edicion-bloque-request.ts
 model/slot-disponible.ts
+model/solicitar-certificado-arca-request.ts
+model/solicitud-certificado-arca.ts
 model/solicitud-de-prueba-page-response.ts
 model/solicitud-de-prueba-request.ts
 model/solicitud-de-prueba-response.ts
@@ -816,6 +823,7 @@ model/turnos-de-persona.ts
 model/turnos-de-sede.ts
 model/ubicacion-request.ts
 model/ubicacion-response.ts
+model/update-arca-request.ts
 model/update-autorizacion-request.ts
 model/update-bloque-request.ts
 model/update-calendario-request.ts
