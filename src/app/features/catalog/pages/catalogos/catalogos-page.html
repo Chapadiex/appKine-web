@@ -51,7 +51,7 @@
           <input
             id="busqueda-catalogo"
             type="search"
-            placeholder="Buscar por nombre, código o descripción"
+            placeholder="Buscar por nombre, código, descripción, si es de la plataforma o de este centro, o estado"
             [value]="busqueda()"
             (input)="teclear($any($event.target).value)"
             autocomplete="off"
