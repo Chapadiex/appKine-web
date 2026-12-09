@@ -6,12 +6,17 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withNavigationErrorHandler,
+} from '@angular/router';
 
 import { provideApi } from './api/generated/provide-api';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { PrecargaDeModulos } from './core/services/precarga-de-modulos';
+import { recargarTrasDespliegue } from './core/services/recarga-tras-despliegue';
 import { SessionService } from './core/services/session.service';
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
@@ -32,7 +37,13 @@ export const appConfig: ApplicationConfig = {
     // que el change detection depende de signals y no de zone.js.
     provideZonelessChangeDetection(),
 
-    provideRouter(routes, withComponentInputBinding()),
+    // Una pestana abierta antes de un despliegue pide pantallas que ya no existen: se recarga una
+    // vez a la URL de destino en lugar de quedar en blanco (09/12/2026).
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withNavigationErrorHandler(recargarTrasDespliegue),
+    ),
 
     provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),
 
