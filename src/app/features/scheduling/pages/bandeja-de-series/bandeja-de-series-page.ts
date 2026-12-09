@@ -33,6 +33,7 @@ import { fechaHoraEnZona } from '../../models/etiquetas-de-turno';
 import { ErrorSerie, traducirErrorSerie } from '../../models/series-errors';
 import { textoDeDias, textoDeEstadoDeSerie } from '../../models/series';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 import { SeriesApi } from '../../services/series-api';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -107,7 +108,10 @@ interface PersonaFiltrada {
 })
 export class BandejaDeSeriesPage {
   /** La ruta ya exigio `turno:read`: las tres pestanas de la agenda estan disponibles. */
-  protected readonly pestanas = pestanasDeAgenda(true);
+  protected readonly huecosLiberados = inject(HuecosLiberadosStore);
+  protected readonly pestanas = computed(() =>
+    pestanasDeAgenda(true, this.huecosLiberados.cantidad()),
+  );
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_AGENDA;
 
   private readonly series = inject(SeriesApi);

@@ -64,3 +64,18 @@
   background: var(--color-accion-fondo);
   color: var(--color-accion-texto);
 }
+
+/* Contador de la pestaña (09/12/2026): pastilla con el color de acción, el número no depende sólo del color. */
+.pestanas__contador {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: var(--esp-2);
+  padding: 0 var(--esp-2);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+  line-height: 1.6;
+  text-align: center;
+}

@@ -11,6 +11,7 @@ import { RecursoLibre } from '../../../../api/generated/model/recurso-libre';
 import { SlotDisponible } from '../../../../api/generated/model/slot-disponible';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ETIQUETA_PESTANAS_DE_AGENDA, pestanasDeAgenda } from '../../models/pestanas-de-agenda';
 import { recortarVentana, traducirErrorAgenda } from '../../models/agenda-errors';
@@ -126,6 +127,7 @@ export class BuscadorDeAgendaPage {
   private readonly flujo = inject(FlujoDeTurnosStore);
 
   private readonly permisos = inject(PermissionsStore);
+  private readonly huecosLiberados = inject(HuecosLiberadosStore);
 
   /**
    * Verdadero si el contexto activo puede reservar.
@@ -136,7 +138,7 @@ export class BuscadorDeAgendaPage {
   protected readonly puedeReservar = computed(() => this.permisos.tiene(PERMISO_TURNO_MANAGE));
   /** Recepcion y series piden `turno:read` (E-8). UX: el backend rechaza igual. */
   protected readonly pestanas = computed(() =>
-    pestanasDeAgenda(this.permisos.tiene(PERMISO_TURNO_READ)),
+    pestanasDeAgenda(this.permisos.tiene(PERMISO_TURNO_READ), this.huecosLiberados.cantidad()),
   );
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_AGENDA;
   protected readonly diaSinSlots = diaSinSlots;

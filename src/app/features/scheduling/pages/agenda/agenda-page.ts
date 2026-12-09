@@ -85,6 +85,7 @@ import {
 import { ETIQUETA_PESTANAS_DE_AGENDA, pestanasDeAgenda } from '../../models/pestanas-de-agenda';
 import { diaCorto, diaEnZona, esFecha, lunesDe, rotuloDeSemana } from '../../models/semana';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 
 /** Alto de un minuto en la grilla. 30 minutos son 36 px: entra una linea y media de tarjeta. */
 const PX_POR_MINUTO = 1.2;
@@ -183,7 +184,10 @@ export class AgendaPage {
   protected readonly ESTADOS = ESTADOS;
   protected readonly A_REUBICAR = A_REUBICAR;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_AGENDA;
-  protected readonly pestanas = pestanasDeAgenda(true);
+  protected readonly huecosLiberados = inject(HuecosLiberadosStore);
+  protected readonly pestanas = computed(() =>
+    pestanasDeAgenda(true, this.huecosLiberados.cantidad()),
+  );
   protected readonly nombreDeEstadoOperativo = nombreDeEstadoOperativo;
   protected readonly iconoDeEstadoOperativo = iconoDeEstadoOperativo;
   protected readonly claseDeTonoOperativo = claseDeTonoOperativo;

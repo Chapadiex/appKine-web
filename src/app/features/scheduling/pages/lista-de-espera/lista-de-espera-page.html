@@ -17,7 +17,7 @@
     </button>
   </div>
 
-  <app-pestanas [pestanas]="pestanas" [etiqueta]="etiquetaDePestanas" />
+  <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
 </app-cabecera-de-pagina>
 
 <!-- Llega de una cancelacion: solo quienes pueden aprovechar ese horario. -->
@@ -92,6 +92,55 @@
       </div>
       <app-pie-de-tabla [tabla]="tablaDeCoincidencias" etiqueta="Páginas de compatibles" />
     }
+  </section>
+}
+
+<!-- Lo que se libero y nadie tomo todavia: cada cancelacion que le sirve a alguien que espera. -->
+@if (turnoLiberado() === null && huecosLiberados.cantidad() > 0) {
+  <section class="tarjeta" aria-labelledby="espera-huecos-titulo">
+    <h2 id="espera-huecos-titulo">Horarios liberados para ofrecer</h2>
+    <p class="ayuda">
+      Turnos cancelados en los próximos 30 días que siguen libres y le sirven a alguien de la lista.
+    </p>
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Horarios liberados">
+      <table class="tabla">
+        <caption class="visualmente-oculto">
+          Horarios cancelados que le sirven a alguien de la lista de espera
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Horario</th>
+            <th scope="col">Práctica</th>
+            <th scope="col" class="tabla__col--secundaria">Profesional</th>
+            <th scope="col" class="tabla__col--secundaria">Lo canceló</th>
+            <th scope="col">Le sirve a</th>
+            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hueco of huecosLiberados.huecos(); track hueco.turnoId) {
+            <tr>
+              <td>{{ horarioDe(hueco.inicio) }}</td>
+              <td>{{ hueco.ofertaNombre }}</td>
+              <td class="tabla__col--secundaria">{{ hueco.profesionalNombre ?? '—' }}</td>
+              <td class="tabla__col--secundaria">
+                {{ origenDeCancelacion(hueco.origenCancelacion) }}
+              </td>
+              <td>{{ hueco.enEspera }} {{ hueco.enEspera === 1 ? 'persona' : 'personas' }}</td>
+              <td class="tabla__acciones">
+                <a
+                  class="boton boton--secundario"
+                  [routerLink]="[]"
+                  [queryParams]="{ turno: hueco.turnoId }"
+                >
+                  Ver quiénes
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 }
 
