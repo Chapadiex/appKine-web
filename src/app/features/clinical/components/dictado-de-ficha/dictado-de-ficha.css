@@ -1,75 +1,456 @@
 /*
- * Micrófono redondo con contorno rojo en la cabecera de la ficha; grabando se rellena. Solo tokens.
+ * Barra de dictado al pie de la ficha (opción A, 09/12/2026). Un solo lugar para grabar, esperar,
+ * ver lo cargado y deshacer. Calma en reposo; el rojo sólo mientras graba. Solo tokens.
  */
 
 :host {
-  display: inline-flex;
+  display: block;
 }
 
-.dictado-ficha {
+.barra {
+  display: grid;
+  gap: var(--esp-4);
+  padding-block-start: var(--esp-5);
+  border-block-start: var(--borde-fino) solid var(--color-borde-sutil);
+}
+
+.barra__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-5);
+  animation: barra-entrar 220ms ease-out both;
+}
+
+.barra__fila--arriba {
+  align-items: flex-start;
+}
+
+.barra__texto {
+  display: grid;
+  gap: var(--esp-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.barra__texto strong {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-fuerte);
+}
+
+.barra__texto > span {
+  font-size: var(--tipo-xs);
+  color: var(--color-texto-suave);
+}
+
+.barra__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-inline-start: auto;
+}
+
+/* Micrófono: contorno en reposo, rojo lleno grabando, tilde verde al terminar. */
+.barra__mic {
+  position: relative;
   display: inline-grid;
   place-items: center;
+  flex: none;
   inline-size: var(--alto-tocable);
   block-size: var(--alto-tocable);
   padding: 0;
-  border: var(--borde-medio, 2px) solid var(--color-peligro);
+  border: var(--borde-medio, 2px) solid var(--color-acento);
   border-radius: 50%;
   background: var(--color-superficie);
-  color: var(--color-peligro-texto);
+  color: var(--color-acento);
   font-size: 1.15rem;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition:
+    transform 120ms ease,
+    background-color 160ms ease;
 }
 
 @media (hover: hover) {
-  .dictado-ficha:not(:disabled):hover {
+  button.barra__mic:hover {
     transform: scale(1.06);
   }
 }
 
-.dictado-ficha:focus-visible {
+.barra__mic:focus-visible,
+.barra__listo:focus-visible {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-offset);
 }
 
-.dictado-ficha:disabled {
-  cursor: progress;
+.barra__mic--chico {
+  inline-size: var(--alto-control-chico);
+  block-size: var(--alto-control-chico);
+  font-size: 0.95rem;
 }
 
-/* Grabando: se rellena de rojo y late; el ícono cambia a detener. */
-.dictado-ficha--grabando {
+.barra__mic--grabando {
+  border-color: var(--color-peligro);
   background: var(--color-peligro);
-  color: var(--color-accion-texto);
-  animation: latido 1.2s ease-out infinite;
+  color: var(--color-peligro-sobre-vivo, var(--color-accion-texto));
 }
 
-@keyframes latido {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-peligro) 55%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0.6rem transparent;
-  }
+/* El anillo que late mientras escucha. */
+.barra__mic--grabando::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3px solid color-mix(in srgb, var(--color-peligro) 45%, transparent);
+  border-radius: 50%;
+  animation: barra-latido 1.2s ease-in-out infinite;
 }
 
-.dictado-ficha__giro {
+.barra__mic--quieto {
+  border-color: var(--color-ia);
+  color: var(--color-ia);
+  cursor: default;
+}
+
+.barra__mic--listo {
+  border-color: var(--color-exito);
+  color: var(--color-exito);
+  cursor: default;
+  animation: barra-tilde 320ms ease-out both;
+}
+
+.barra__giro {
   inline-size: 1rem;
   block-size: 1rem;
   border: 2px solid currentColor;
   border-inline-end-color: transparent;
   border-radius: 50%;
-  animation: giro 0.8s linear infinite;
+  animation: barra-giro 0.8s linear infinite;
 }
 
-@keyframes giro {
+.barra__escuchando {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.barra__ondas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 1rem;
+}
+
+.barra__ondas i {
+  display: block;
+  inline-size: 3px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--color-peligro);
+  animation: barra-onda 0.9s ease-in-out infinite;
+}
+
+.barra__ondas i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.barra__ondas i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.barra__ondas i:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.barra__ondas i:nth-child(5) {
+  animation-delay: 0.6s;
+}
+
+/* Procesando: las etapas reales, como la espera del asistente. */
+.barra__etapas {
+  display: grid;
+  gap: var(--esp-2);
+  flex: 1 1 16rem;
+  margin: 0;
+  padding: var(--esp-2) 0 0;
+  list-style: none;
+}
+
+.barra__etapa {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  animation: barra-entrar 260ms ease-out both;
+}
+
+.barra__etapa--hecha {
+  font-size: var(--tipo-xs);
+  color: var(--color-texto-suave);
+}
+
+.barra__tilde {
+  color: var(--color-exito);
+  animation: barra-tilde 240ms ease-out both;
+}
+
+.barra__etapa--actual {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto);
+}
+
+.barra__brillo {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-texto-suave),
+    var(--color-texto-fuerte),
+    var(--color-texto-suave)
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: barra-brillo 2.4s linear infinite;
+}
+
+.barra__puntos {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+}
+
+.barra__puntos i {
+  display: block;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: 50%;
+  background: var(--color-ia);
+  animation: barra-respirar 1.2s ease-in-out infinite;
+}
+
+.barra__puntos i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.barra__puntos i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.barra__compania {
+  margin-inline-start: 2.1rem;
+  font-size: var(--tipo-xs);
+  font-style: italic;
+  color: var(--color-texto-suave);
+  animation: barra-aparecer 400ms ease-out both;
+}
+
+/* Resultado: cada dato entra un poco después del anterior. */
+.barra__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra__chip {
+  padding: 2px var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  font-size: var(--tipo-xs);
+  color: var(--color-texto);
+  animation: barra-chip 360ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.barra__chip--quitado {
+  border-color: color-mix(in srgb, var(--color-peligro) 50%, transparent);
+  color: var(--color-peligro-texto);
+  text-decoration: line-through;
+}
+
+.barra__chip--mas {
+  color: var(--color-texto-suave);
+}
+
+.barra__lista {
+  display: grid;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: var(--esp-3);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+  list-style: none;
+}
+
+.barra__cambio {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-3);
+  padding: var(--esp-1) var(--esp-2);
+  font-size: var(--tipo-sm);
+  animation: barra-entrar 280ms ease-out both;
+}
+
+.barra__signo {
+  inline-size: 1ch;
+  font-weight: 700;
+  color: var(--color-exito);
+}
+
+.barra__cambio--quitado .barra__signo {
+  color: var(--color-peligro);
+}
+
+.barra__cambio--quitado .barra__valor {
+  text-decoration: line-through;
+}
+
+.barra__rotulo {
+  color: var(--color-texto-suave);
+}
+
+.barra__valor {
+  font-weight: 600;
+  color: var(--color-texto-fuerte);
+  overflow-wrap: anywhere;
+}
+
+.barra__deshacer {
+  gap: var(--esp-2);
+}
+
+.barra__cuenta {
+  min-inline-size: 1.3em;
+  padding: 0 var(--esp-2);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  font-size: var(--tipo-xs);
+}
+
+.barra__listo {
+  min-block-size: var(--alto-control-chico);
+  padding: 0 var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: none;
+  color: var(--color-texto-suave);
+  font: inherit;
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.barra__listo:hover {
+  color: var(--color-texto);
+  text-decoration: underline;
+}
+
+@keyframes barra-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes barra-chip {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes barra-tilde {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes barra-latido {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  45% {
+    transform: scale(1.14);
+    opacity: 0.3;
+  }
+}
+
+@keyframes barra-onda {
+  0%,
+  100% {
+    block-size: 4px;
+  }
+  50% {
+    block-size: 16px;
+  }
+}
+
+@keyframes barra-giro {
   to {
     transform: rotate(1turn);
   }
 }
 
+@keyframes barra-brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes barra-respirar {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes barra-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dictado-ficha--grabando,
-  .dictado-ficha__giro {
+  .barra__fila,
+  .barra__mic--listo,
+  .barra__mic--grabando::after,
+  .barra__giro,
+  .barra__ondas i,
+  .barra__etapa,
+  .barra__tilde,
+  .barra__puntos i,
+  .barra__compania,
+  .barra__chip,
+  .barra__cambio {
+    animation: none;
+  }
+
+  .barra__brillo {
+    background-image: none;
+    color: var(--color-texto);
     animation: none;
   }
 }

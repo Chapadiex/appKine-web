@@ -27,7 +27,11 @@ import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-v
 import { Icono } from '../../../../shared/components/icono/icono';
 import { tamanoEnPalabras } from '../../../../shared/utils/archivos';
 import { ImagenNoLegible, prepararArchivoParaSubir } from '../../../../shared/utils/imagenes';
-import { DictadoDeFicha } from '../../components/dictado-de-ficha/dictado-de-ficha';
+import {
+  CambioDictado,
+  DictadoDeFicha,
+  ResultadoDeDictado,
+} from '../../components/dictado-de-ficha/dictado-de-ficha';
 import {
   CondicionSuelta,
   ENFERMEDADES_DE_INGRESO,
@@ -36,7 +40,7 @@ import {
   TildeSuelto,
   partirDetalle,
 } from '../../components/ficha-de-ingreso/ficha-de-ingreso';
-import { FichaDictada, resumirDictado } from '../../models/dictado-de-ficha';
+import { FichaDictada } from '../../models/dictado-de-ficha';
 import {
   CampoBorrable,
   DatoBorrable,
@@ -121,6 +125,8 @@ interface PasoDeDictado {
   readonly ficha: CambioDeFicha | null;
   /** La observacion antes y la que dejo el dictado; `null` si no la toco. */
   readonly observacion: { readonly antes: string; readonly despues: string } | null;
+  /** Lo que cambio, en el orden en que se dicto: la barra lo muestra y la ficha lo resalta. */
+  readonly cambios: readonly CambioDictado[];
 }
 
 /** Los campos de la ficha que un dictado puede cambiar. */
@@ -235,6 +241,24 @@ export class DatosDeclaradosPage {
   private readonly cargandoDictado = signal(false);
   private readonly deshaciendo = signal(false);
   protected readonly dictadosDeshacibles = computed(() => this.dictados().length);
+  /** La barra muestra lo que dejo el ultimo dictado hasta que se toca "Listo" o se deshace. */
+  private readonly resultadoAbierto = signal(false);
+  private vecesDictado = 0;
+  private readonly vezDelResultado = signal(0);
+  protected readonly resultado = computed<ResultadoDeDictado | null>(() => {
+    const ultimo = this.dictados().at(-1);
+    return this.resultadoAbierto() && ultimo
+      ? { vez: this.vezDelResultado(), cambios: ultimo.cambios }
+      : null;
+  });
+  /** Los campos que la ficha ilumina: lo cargado, no lo quitado. */
+  protected readonly resaltados = computed(() =>
+    (this.resultado()?.cambios ?? []).filter((c) => !c.quitado).map((c) => c.clave),
+  );
+  /** La barra muestra "Cargando en la ficha" mientras la pantalla guarda, quita o deshace. */
+  protected readonly barraOcupada = computed(
+    () => this.cargandoDictado() || this.quitandoPorVoz() || this.deshaciendo(),
+  );
 
   /** Una orden dictada ("sacá la diabetes") esperando que se confirme lo que se va a quitar. */
   protected readonly orden = signal<OrdenDeBorrado | null>(null);
@@ -337,6 +361,7 @@ export class DatosDeclaradosPage {
         this.persona.set(null);
         this.adjuntoAbierto.set(null);
         this.dictados.set([]);
+        this.resultadoAbierto.set(false);
         this.orden.set(null);
         // La ficha solo da el nombre de la cabecera: si falla, la pantalla sigue sin el.
         this.personas.verPersona({ personaId }).subscribe({
@@ -453,19 +478,23 @@ export class DatosDeclaradosPage {
     const creados: number[] = [];
     const tildadas = this.enfermedadesTildadas();
     let fallas = 0;
-    const pedidos = [
+    const cambiosDeLista: { orden: number; cambio: CambioDictado }[] = [];
+    const pedidos: {
+      readonly enviar: () => Observable<AntecedenteDeclarado>;
+      readonly cambio: (id: number | undefined) => CambioDictado;
+    }[] = [
       ...dictado.condiciones
         .filter((codigo) => !tildadas.has(codigo))
-        .map(
-          (codigo) => () =>
-            this.api.declararAntecedente(
-              this.id(),
-              'MEDICO',
-              ENFERMEDADES_DE_INGRESO.find(([c]) => c === codigo)?.[1] ?? codigo,
-              this.justificacion(),
-              { codigo },
-            ),
-        ),
+        .map((codigo) => {
+          const nombre = ENFERMEDADES_DE_INGRESO.find(([c]) => c === codigo)?.[1] ?? codigo;
+          return {
+            enviar: () =>
+              this.api.declararAntecedente(this.id(), 'MEDICO', nombre, this.justificacion(), {
+                codigo,
+              }),
+            cambio: () => ({ clave: `cond:${codigo}`, rotulo: 'Condición', valor: nombre }),
+          };
+        }),
       ...dictado.antecedentes
         .filter(
           (a) =>
@@ -475,20 +504,26 @@ export class DatosDeclaradosPage {
               this.condicionesSueltas().some((c) => mismoTexto(c.descripcion, a.descripcion))
             ),
         )
-        .map(
-          (a) => () =>
+        .map((a) => ({
+          enviar: () =>
             this.api.declararAntecedente(this.id(), a.tipo, a.descripcion, this.justificacion(), {
               ...(a.zona ? { zona: a.zona } : {}),
               ...(a.anio ? { anio: a.anio } : {}),
             }),
-        ),
+          cambio: (id: number | undefined) => ({
+            clave: `ant:${id ?? a.descripcion}`,
+            rotulo: a.tipo === 'MEDICO' ? 'Condición' : this.etiquetaDeTipo(a.tipo),
+            valor: a.anio ? `${a.descripcion} (${a.anio})` : a.descripcion,
+          }),
+        })),
     ];
-    for (const pedido of pedidos) {
+    for (const [orden, pedido] of pedidos.entries()) {
       try {
-        const creado = await firstValueFrom(pedido());
+        const creado = await firstValueFrom(pedido.enviar());
         if (creado?.id !== undefined) {
           creados.push(creado.id);
         }
+        cambiosDeLista.push({ orden, cambio: pedido.cambio(creado?.id) });
       } catch (error: unknown) {
         if (esSinPerfil(error)) {
           this.estado.set({ tipo: 'sin-perfil' });
@@ -516,6 +551,12 @@ export class DatosDeclaradosPage {
       await this.guardarObservaciones(observacionDespues);
     }
     const campos = CAMPOS_DE_FICHA.filter((campo) => dictado[campo] !== undefined);
+    // En el orden de la pantalla: ficha, condiciones y antecedentes, observaciones.
+    const cambios: CambioDictado[] = [
+      ...cambiosDeFicha(dictado),
+      ...cambiosDeLista.sort((a, b) => a.orden - b.orden).map((c) => c.cambio),
+      ...(observado ? [{ clave: 'obs', rotulo: 'Observaciones', valor: observado }] : []),
+    ];
     if (creados.length > 0 || campos.length > 0 || observado) {
       this.dictados.update((pila) => [
         ...pila,
@@ -525,28 +566,27 @@ export class DatosDeclaradosPage {
           fichaAntes,
           ficha: campos.length > 0 ? { campos, despues: dictado } : null,
           observacion: observado ? { antes: observacionAntes, despues: observacionDespues } : null,
+          cambios,
         },
       ]);
+      this.mostrarResultado();
     }
+    // Lo cargado se ve en la barra; un aviso sólo si algo falló.
     if (fallas > 0) {
       this.avisos.error('Parte del dictado no se cargó', {
         descripcion: `${fallas} de ${pedidos.length} datos fallaron. Revisalos y cargalos a mano.`,
       });
-    } else {
-      this.avisos.exito('Dictado cargado', {
-        descripcion: `${resumirDictado(dictado)} en la historia clínica.`,
-        accion: this.accionDeshacer(),
-      });
     }
   }
 
-  private accionDeshacer() {
-    return {
-      etiqueta: 'Deshacer',
-      ejecutar: () => {
-        this.deshacerDictado().catch(() => undefined);
-      },
-    };
+  private mostrarResultado(): void {
+    this.vezDelResultado.set(++this.vecesDictado);
+    this.resultadoAbierto.set(true);
+  }
+
+  /** "Listo" en la barra: deja de mostrar el resultado; el deshacer sigue a mano. */
+  protected cerrarResultado(): void {
+    this.resultadoAbierto.set(false);
   }
 
   /** Lo que se puede quitar por voz: los antecedentes vigentes, sin las observaciones. */
@@ -582,6 +622,8 @@ export class DatosDeclaradosPage {
    * confirmar. "Borrá lo último" es el boton "Deshacer dictado".
    */
   protected recibirOrden(texto: string): void {
+    // Lo nuevo reemplaza al resultado anterior: la ficha deja de resaltarlo.
+    this.resultadoAbierto.set(false);
     const orden = interpretarOrdenDeBorrado(texto, this.datosBorrables(), this.camposConValor());
     if (orden.deshacer) {
       if (this.dictadosDeshacibles() === 0) {
@@ -661,6 +703,19 @@ export class DatosDeclaradosPage {
     if (marcadas.length === 0) {
       return;
     }
+    // Las etiquetas antes de quitar: después ya no está el valor.
+    const etiquetas = new Map(marcadas.map((f) => [claveDeFila(f), this.etiquetaDeFila(f)]));
+    const quitadas: CambioDictado[] = [];
+    const anotar = (fila: FilaDeBorrado): void => {
+      const etiqueta = etiquetas.get(claveDeFila(fila)) ?? '';
+      const corte = etiqueta.indexOf(': ');
+      quitadas.push({
+        clave: `quitado:${claveDeFila(fila)}`,
+        rotulo: corte > 0 ? etiqueta.slice(0, corte) : 'Dato',
+        valor: corte > 0 ? etiqueta.slice(corte + 2) : etiqueta,
+        quitado: true,
+      });
+    };
     this.orden.set(null);
     this.quitandoPorVoz.set(true);
     const fichaAntes = this.datos()?.ficha ?? null;
@@ -689,6 +744,7 @@ export class DatosDeclaradosPage {
           if (quitado) {
             quitados.push(quitado);
           }
+          anotar(fila);
         } catch (error: unknown) {
           if (esSinPerfil(error)) {
             this.estado.set({ tipo: 'sin-perfil' });
@@ -719,6 +775,7 @@ export class DatosDeclaradosPage {
               : estado,
           );
           ficha = { campos, despues: {} };
+          marcadas.filter((f) => f.tipo === 'campo' && f.campo !== 'observaciones').forEach(anotar);
         } catch {
           fallas++;
         }
@@ -726,13 +783,15 @@ export class DatosDeclaradosPage {
       if (marcadas.some((f) => f.tipo === 'campo' && f.campo === 'observaciones')) {
         await this.guardarObservaciones('');
         observacion = { antes: observacionAntes, despues: '' };
+        marcadas.filter((f) => f.tipo === 'campo' && f.campo === 'observaciones').forEach(anotar);
       }
     } finally {
       if (quitados.length > 0 || ficha || observacion) {
         this.dictados.update((pila) => [
           ...pila,
-          { creados: [], quitados, fichaAntes, ficha, observacion },
+          { creados: [], quitados, fichaAntes, ficha, observacion, cambios: quitadas },
         ]);
+        this.mostrarResultado();
       }
       this.quitandoPorVoz.set(false);
       this.refrescar();
@@ -740,11 +799,6 @@ export class DatosDeclaradosPage {
     if (fallas > 0) {
       this.avisos.error('No se pudo quitar todo', {
         descripcion: `${fallas} ${fallas === 1 ? 'dato no se pudo' : 'datos no se pudieron'} quitar. Revisá la ficha.`,
-      });
-    } else {
-      this.avisos.exito('Quitado', {
-        descripcion: `${marcadas.length === 1 ? 'Se quitó 1 dato' : `Se quitaron ${marcadas.length} datos`} de la historia clínica.`,
-        accion: this.accionDeshacer(),
       });
     }
   }
@@ -843,6 +897,7 @@ export class DatosDeclaradosPage {
       }
     } finally {
       this.dictados.update((pila) => pila.slice(0, -1));
+      this.resultadoAbierto.set(false);
       this.deshaciendo.set(false);
       this.refrescar();
     }
@@ -1259,4 +1314,39 @@ function mismoTexto(a: string | undefined, b: string | undefined): boolean {
   const limpiar = (t: string | undefined) =>
     (t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
   return limpiar(a) === limpiar(b);
+}
+
+/** Los campos de la ficha que trajo un dictado, como los muestra la barra. */
+function cambiosDeFicha(dictado: FichaDictada): CambioDictado[] {
+  const cambios: CambioDictado[] = [];
+  if (dictado.ocupacion) {
+    cambios.push({ clave: 'ocupacion', rotulo: 'Ocupación', valor: dictado.ocupacion });
+  }
+  if (dictado.pesoKg !== undefined) {
+    cambios.push({ clave: 'peso', rotulo: 'Peso', valor: `${dictado.pesoKg} kg` });
+  }
+  if (dictado.alturaCm !== undefined) {
+    cambios.push({ clave: 'altura', rotulo: 'Altura', valor: `${dictado.alturaCm} cm` });
+  }
+  if (dictado.actividad) {
+    cambios.push({
+      clave: 'actividad',
+      rotulo: 'Actividad',
+      valor: etiquetaDeActividad(dictado.actividad),
+    });
+  }
+  if (dictado.detalle) {
+    const { queHace, veces } = partirDetalle(dictado.detalle);
+    if (queHace) {
+      cambios.push({ clave: 'detalle', rotulo: 'Qué hace', valor: queHace });
+    }
+    if (veces) {
+      cambios.push({
+        clave: 'veces',
+        rotulo: 'Veces por semana',
+        valor: `${veces} ${veces === 1 ? 'vez' : 'veces'} por semana`,
+      });
+    }
+  }
+  return cambios;
 }

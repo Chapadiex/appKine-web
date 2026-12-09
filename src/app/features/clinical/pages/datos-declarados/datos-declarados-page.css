@@ -20,14 +20,6 @@
 }
 
 /* Deshacer dictado: en la cabecera de la ficha, junto al micrófono. */
-.declarados__deshacer {
-  gap: var(--esp-2);
-}
-
-.declarados__deshacer .declarados__cuenta {
-  margin-inline-start: 0;
-}
-
 /* La cuenta va dentro del `h2` de la tarjeta, como en el resto de las secciones. */
 .declarados__cuenta {
   display: inline-block;
@@ -375,14 +367,23 @@
 }
 
 /* Borrar por voz: lo encontrado, para confirmar antes de quitar. */
+/* La confirmación de un borrado por voz, dentro de la barra de dictado. */
 .declarados__orden {
   display: grid;
   gap: var(--esp-3);
-  margin: 0 0 var(--esp-4);
-  border-inline-start: var(--borde-medio, 2px) solid var(--color-peligro);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid color-mix(in srgb, var(--color-peligro) 45%, transparent);
+  border-radius: var(--radio-md);
+  background: var(--color-peligro-fondo);
+  animation: declarados-entrar 220ms ease-out both;
 }
 
-.declarados__orden h2,
+.declarados__orden h3 {
+  margin: 0;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-fuerte);
+}
+
 .declarados__orden p {
   margin: 0;
 }
@@ -413,4 +414,41 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--esp-2);
+}
+
+/* Lo que cargó el último dictado se ilumina en su turno, como los campos de la ficha. */
+.recien-dictado {
+  animation: declarados-dictado 1600ms ease-out backwards;
+  animation-delay: calc(var(--orden, 0) * 120ms);
+}
+
+@keyframes declarados-dictado {
+  0% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  20% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-acento) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-acento) 14%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes declarados-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recien-dictado,
+  .declarados__orden {
+    animation: none;
+  }
 }

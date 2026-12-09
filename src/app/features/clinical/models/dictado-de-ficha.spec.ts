@@ -2,6 +2,7 @@ import { AntecedenteResponseTipoEnum as Tipo } from '../../../api/generated/mode
 import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/generated/model/ficha-de-ingreso-request';
 import {
   FichaDictada,
+  conNumerosEnCifras,
   interpretarDictadoDeFicha,
   nadaReconocido,
   resumirDictado,
@@ -128,5 +129,126 @@ describe('nadaReconocido y resumirDictado', () => {
         ],
       }),
     ).toBe('1 condición y 2 antecedentes');
+  });
+});
+
+describe('dictados como los escribe Whisper', () => {
+  it('completa todos los campos con los números en letras', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Ocupación docente. Peso setenta y dos kilos. Altura un metro setenta y cinco. Actividad ' +
+        'física regular, juega al tenis dos veces por semana. Tiene diabetes, artrosis y TDAH. ' +
+        'Antecedentes: alérgico a la penicilina, toma enalapril, se operó la rodilla en 2019. ' +
+        'Observaciones: derivado por el traumatólogo.',
+    );
+
+    expect(ficha).toEqual({
+      ocupacion: 'Docente',
+      pesoKg: 72,
+      alturaCm: 175,
+      actividad: 'REGULAR',
+      detalle: 'Juega al tenis 2 veces por semana',
+      condiciones: ['DIABETES'],
+      antecedentes: [
+        { tipo: 'MEDICO', descripcion: 'Artrosis' },
+        { tipo: 'MEDICO', descripcion: 'TDAH' },
+        { tipo: 'ALERGIA', descripcion: 'Alérgico a la penicilina' },
+        { tipo: 'MEDICACION', descripcion: 'Toma enalapril' },
+        { tipo: 'QUIRURGICO', descripcion: 'Se operó la rodilla', anio: 2019, zona: 'Rodilla' },
+        { tipo: 'OTRO', descripcion: 'Derivado por el traumatólogo' },
+      ],
+    });
+  });
+
+  it.each([
+    ['Peso 70 kilos', 70],
+    ['Pesa ciento veinte kilos', 120],
+    ['Peso de sesenta y ocho', 68],
+    ['Peso 82,5', 82.5],
+    ['Peso noventa y uno', 91],
+  ])('peso: «%s» → %s kg', (dictado, kg) => {
+    expect(interpretarDictadoDeFicha(dictado).pesoKg).toBe(kg);
+  });
+
+  it.each([
+    ['Altura 1,75', 175],
+    ['Altura 1.68 metros', 168],
+    ['Mide 1 metro 80', 180],
+    ['Mide un metro sesenta', 160],
+    ['Altura uno setenta y dos', 172],
+    ['Estatura 182 centímetros', 182],
+    ['Mide un metro con cincuenta', 150],
+  ])('altura: «%s» → %s cm', (dictado, cm) => {
+    expect(interpretarDictadoDeFicha(dictado).alturaCm).toBe(cm);
+  });
+
+  it.each([
+    ['Actividad física ocasional, camina una vez por semana', 'Camina 1 vez por semana'],
+    [
+      'Actividad física deportista, hace crossfit cinco veces por semana',
+      'Hace crossfit 5 veces por semana',
+    ],
+    ['Va al gimnasio tres veces a la semana', 'Va al gimnasio 3 veces a la semana'],
+  ])('actividad: «%s» → detalle «%s»', (dictado, detalle) => {
+    expect(interpretarDictadoDeFicha(dictado).detalle).toBe(detalle);
+  });
+
+  it('cada condición de la lista se reconoce por cómo se la dice', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Tiene presión alta, problemas del corazón, marcapasos, osteoporosis, toma sintrom, ' +
+        'está embarazada, tuvo cáncer, epilepsia y asma.',
+    );
+
+    expect(ficha.condiciones).toEqual([
+      'HIPERTENSION',
+      'CARDIOPATIA',
+      'MARCAPASOS',
+      'OSTEOPOROSIS',
+      'ANTICOAGULADO',
+      'EMBARAZO',
+      'CANCER',
+      'EPILEPSIA',
+      'RESPIRATORIA',
+    ]);
+  });
+
+  it('las condiciones típicas se cargan con el nombre de la ficha', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Tiene artritis, hernia de disco, escoliosis, fibromialgia, prótesis de cadera, celiaquía y ansiedad.',
+    );
+
+    expect(ficha.antecedentes.map((a) => a.descripcion)).toEqual([
+      'Artritis',
+      'Hernia de disco',
+      'Escoliosis',
+      'Fibromialgia',
+      'Prótesis / implante',
+      'Celiaquía',
+      'Depresión / ansiedad',
+    ]);
+  });
+
+  it('lo negado no se carga', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Tiene hipertensión, no tiene diabetes. Antecedentes: no fuma, alergia al polen.',
+    );
+
+    expect(ficha.condiciones).toEqual(['HIPERTENSION']);
+    expect(ficha.antecedentes).toEqual([{ tipo: 'ALERGIA', descripcion: 'Alergia al polen' }]);
+  });
+});
+
+describe('conNumerosEnCifras', () => {
+  it.each([
+    ['setenta y dos kilos', '72 kilos'],
+    ['dos veces por semana', '2 veces por semana'],
+    ['una vez por semana', '1 vez por semana'],
+    ['ciento quince', '115'],
+    ['veintidós años', '22 años'],
+    ['dieciséis', '16'],
+    ['tiene una hernia y un hijo', 'tiene una hernia y un hijo'],
+    ['todos los días', 'todos los días'],
+    ['mide un metro sesenta', 'mide 1 metro 60'],
+  ])('«%s» → «%s»', (texto, esperado) => {
+    expect(conNumerosEnCifras(texto)).toBe(esperado);
   });
 });

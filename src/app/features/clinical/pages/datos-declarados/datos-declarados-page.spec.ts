@@ -10,6 +10,7 @@ import { PersonasService } from '../../../../api/generated/api/personas.service'
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { DictadoStore } from '../../../../shared/dictado/dictado.store';
 import { FichaDictada } from '../../models/dictado-de-ficha';
 import {
   CambioDeFicha,
@@ -206,6 +207,15 @@ class ServidorFalso {
   }
 }
 
+/** El micrófono disponible y quieto: la barra de dictado se muestra. */
+function dictadoDisponible(): Partial<DictadoStore> {
+  return {
+    disponible: (() => true) as unknown as DictadoStore['disponible'],
+    grabando: () => false,
+    cancelar: () => undefined,
+  };
+}
+
 /**
  * El deshacer del dictado de la ficha (09/12/2026): cada toque revierte el ultimo dictado, hasta
  * volver a como estaba antes del primero, sin pisar lo que se cambio a mano.
@@ -226,6 +236,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
         provideApi(''),
         { provide: DatosDeclaradosApi, useValue: servidor.api },
         { provide: PersonasService, useValue: { verPersona: () => of(null) } },
+        { provide: DictadoStore, useValue: dictadoDisponible() },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DatosDeclaradosPage);
@@ -242,7 +253,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
   }
 
   function botonDeshacer(): HTMLButtonElement | null {
-    return (fixture.nativeElement as HTMLElement).querySelector('.declarados__deshacer');
+    return (fixture.nativeElement as HTMLElement).querySelector('.barra__deshacer');
   }
 
   async function dictar(lo: FichaDictada): Promise<void> {
@@ -259,6 +270,101 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(botonDeshacer()).toBeNull();
   });
 
+  function raizDe(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('la barra muestra lo cargado, en el orden de la pantalla, y la ficha lo ilumina', async () => {
+    const aviso = vi.spyOn(TestBed.inject(AvisosStore), 'exito');
+
+    await dictar(
+      dictado({
+        ocupacion: 'Docente',
+        pesoKg: 72,
+        alturaCm: 175,
+        actividad: FichaDeIngresoRequestActividadEnum.REGULAR,
+        detalle: 'Juega al tenis 2 veces por semana',
+        condiciones: ['DIABETES'],
+        antecedentes: [
+          { tipo: AntecedenteResponseTipoEnum.ALERGIA, descripcion: 'Penicilina' },
+          { tipo: AntecedenteResponseTipoEnum.OTRO, descripcion: 'Derivado por traumatólogo' },
+        ],
+      }),
+    );
+
+    expect(raizDe().querySelector('.barra')?.getAttribute('data-paso')).toBe('resultado');
+    expect(raizDe().querySelector('.barra strong')?.textContent).toContain('Se cargaron 9 datos');
+    const chips = Array.from(raizDe().querySelectorAll('.barra__chip')).map((c) =>
+      c.textContent?.trim(),
+    );
+    expect(chips).toEqual(['Docente', '72 kg', '175 cm', 'Regular', 'Juega al tenis', '+4']);
+    // Cada chip entra después del anterior.
+    expect(raizDe().querySelectorAll<HTMLElement>('.barra__chip')[2].style.animationDelay).toBe(
+      '180ms',
+    );
+
+    const verCambios = Array.from(raizDe().querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Ver cambios'),
+    );
+    verCambios?.click();
+    await estabilizar();
+    const filas = Array.from(raizDe().querySelectorAll('.barra__cambio')).map((f) =>
+      Array.from(f.children)
+        .map((parte) => parte.textContent?.trim())
+        .join(' '),
+    );
+    expect(filas).toEqual([
+      '+ Ocupación: Docente',
+      '+ Peso: 72 kg',
+      '+ Altura: 175 cm',
+      '+ Actividad: Regular',
+      '+ Qué hace: Juega al tenis',
+      '+ Veces por semana: 2 veces por semana',
+      '+ Condición: Diabetes',
+      '+ Alergia: Penicilina',
+      '+ Observaciones: Derivado por traumatólogo',
+    ]);
+
+    // Los campos se iluminan, cada uno en su turno; el aviso flotante ya no hace falta.
+    const iluminados = raizDe().querySelectorAll<HTMLElement>('.recien-dictado');
+    expect(iluminados.length).toBeGreaterThanOrEqual(8);
+    expect(raizDe().querySelector<HTMLElement>('#declarados-observaciones')?.classList).toContain(
+      'recien-dictado',
+    );
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it('«Listo» cierra el resultado y deja el deshacer a mano', async () => {
+    await dictar(dictado({ pesoKg: 80 }));
+    const listo = raizDe().querySelector<HTMLButtonElement>('.barra__listo');
+    listo?.click();
+    await estabilizar();
+
+    expect(raizDe().querySelector('.barra')?.getAttribute('data-paso')).toBe('reposo');
+    expect(raizDe().querySelectorAll('.recien-dictado')).toHaveLength(0);
+    expect(botonDeshacer()).not.toBeNull();
+  });
+
+  it('un borrado por voz se muestra tachado en la barra', async () => {
+    servidor.antecedentes.push({
+      id: 5,
+      tipo: 'MEDICO',
+      descripcion: 'Diabetes',
+      codigo: 'DIABETES',
+    } as never);
+    page['refrescar']();
+    await estabilizar();
+
+    page['recibirOrden']('sacá la diabetes');
+    await estabilizar();
+    expect(raizDe().querySelector('.barra .declarados__orden')).not.toBeNull();
+    await page['quitarMarcadas']();
+    await estabilizar();
+
+    expect(raizDe().querySelector('.barra strong')?.textContent).toContain('Se quitó 1 dato');
+    expect(raizDe().querySelector('.barra__chip--quitado')?.textContent?.trim()).toBe('Diabetes');
+  });
+
   it('da de baja lo que cargó el dictado y vuelve la ficha atrás', async () => {
     servidor.ficha = ficha({ pesoKg: 70, version: 1 });
     page['refrescar']();
@@ -273,7 +379,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     );
     expect(servidor.ficha?.pesoKg).toBe(80);
     expect(servidor.antecedentes).toHaveLength(2);
-    expect(botonDeshacer()?.textContent).toContain('Deshacer dictado');
+    expect(botonDeshacer()?.textContent).toContain('Deshacer');
 
     await deshacer();
 

@@ -108,10 +108,20 @@ export class FichaDeIngreso {
   readonly conOtraCondicion = input(false);
   /** Antecedentes medicos sin codigo vigentes: tipicas tildadas y las "Otra". */
   readonly condicionesSueltas = input<readonly CondicionSuelta[]>([]);
+  /**
+   * Lo que cambió el último dictado, en orden (`ocupacion`, `peso`, `cond:DIABETES`, `ant:12`…):
+   * cada campo se ilumina un poco después del anterior y queda con un punto mientras se lo muestra.
+   */
+  readonly resaltados = input<readonly string[]>([]);
   /** Una condición que no está en la lista: la página la carga como antecedente médico. */
   readonly otraCondicion = output<string>();
   /** Tildar o destildar una condicion tipica o una "Otra". */
   readonly tildarSuelta = output<TildeSuelto>();
+
+  /** El lugar de un campo entre los dictados, o -1 si el último dictado no lo tocó. */
+  protected orden(clave: string): number {
+    return this.resaltados().indexOf(clave);
+  }
 
   /** Las tipicas, con su tilde segun lo declarado. */
   protected readonly condicionesTipicas = computed(() =>
@@ -386,7 +396,7 @@ function normalizar(texto: string): string {
 }
 
 const VECES_POR_SEMANA =
-  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:por|a la|x)\s*semana\s*/i;
+  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*/i;
 
 /** "Fútbol · 2 veces por semana" a partir de los dos campos. */
 export function componerDetalle(queHace: string, veces: number | null): string {

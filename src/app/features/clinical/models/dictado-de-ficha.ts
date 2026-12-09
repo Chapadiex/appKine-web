@@ -86,7 +86,7 @@ const RELLENO_DE_ROTULO = /^(?:(?:algo|los|las|de|en|antecedentes?)\s+)+/;
 
 /** Palabras que dicen qué actividad hace, para encontrarla aunque no se diga "actividad física". */
 const HACE_ACTIVIDAD =
-  /\b(realiza|hace|practica|juega|camina|caminatas?|corre|entrena|gimnasio|futbol|natacion|nada en|bicicleta|yoga|pilates)\b/;
+  /\b(realiza|hace|practica|juega|camina|caminatas?|corre|entrena|gimnasio|futbol|natacion|nada en|bicicleta|yoga|pilates|tenis|padel|boxeo|crossfit|baila|danza|rugby|basquet|voley|hockey|running|trota|spinning|funcional|musculacion)\b/;
 
 /** Conectores sueltos al principio de una frase dictada. */
 const CONECTOR_INICIAL = /^(?:pero|y|que|tambien|ademas|entonces|bueno)\s+/i;
@@ -116,7 +116,9 @@ const NEGACION = /\b(no|sin|niega|nunca|ningun|ninguna|nada)\b/;
  */
 export function interpretarDictadoDeFicha(dictado: string): FichaDictada {
   // "en el 20-25": el transcriptor parte los años; se juntan antes de leer.
-  const original = dictado.normalize('NFC').replace(/\b(19|20)-(\d{2})\b/g, '$1$2');
+  const original = conNumerosEnCifras(
+    dictado.normalize('NFC').replace(/\b(19|20)-(\d{2})\b/g, '$1$2'),
+  );
   // Mismo largo que el original (cada letra con tilde queda en una): los índices sirven para los dos.
   const plano = original.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase();
   const partes = partir(original, plano);
@@ -253,7 +255,7 @@ function pesoDe(plano: string): number | undefined {
 
 function alturaDe(plano: string): number | undefined {
   const hallado =
-    /\b(?:altura|estatura|mide)\b[^\d]{0,12}(\d{1,3}(?:[.,]\d{1,2})?)(?:\s*(?:m|metros?)\s*(?:con\s*)?(\d{1,2})\b)?/.exec(
+    /\b(?:altura|estatura|mide)\b[^\d]{0,12}(\d{1,3}(?:[.,]\d{1,2})?)(?:\s*(?:m|metros?)?\s*(?:con\s*)?(\d{1,2})\b)?/.exec(
       plano,
     );
   if (!hallado) {
@@ -262,7 +264,10 @@ function alturaDe(plano: string): number | undefined {
   let valor = numero(hallado[1]);
   // "1,84" o "1 metro 84" en metros; "184" ya viene en centímetros.
   if (valor < 3) {
-    valor = hallado[2] ? Math.trunc(valor) * 100 + Number(hallado[2]) : Math.round(valor * 100);
+    valor =
+      hallado[2] && Number.isInteger(valor)
+        ? valor * 100 + Number(hallado[2])
+        : Math.round(valor * 100);
   }
   return valor >= 30 && valor <= 250 ? valor : undefined;
 }
@@ -334,8 +339,16 @@ function antecedentesDe(tramo: Tramo | undefined): AntecedenteDictado[] {
     }
     const tipo = TIPOS_POR_PALABRA.find(([, palabras]) => palabras.test(frase.plano))?.[0];
     // "Médicos", "algo quirúrgico": un rótulo que dice de qué tipo es lo que sigue, no un dato.
-    const sinRelleno = frase.plano.replace(RELLENO_DE_ROTULO, '');
-    if (tipo && sinRelleno.split(/\s+/).length <= 2) {
+    // Es rótulo sólo si todas sus palabras dicen el tipo: "toma enalapril" ya es un dato.
+    const palabras = frase.plano.replace(RELLENO_DE_ROTULO, '').split(/\s+/);
+    if (
+      tipo &&
+      palabras.length <= 2 &&
+      palabras.every(
+        (p) =>
+          /^(habitual|actual|cronica)$/.test(p) || TIPOS_POR_PALABRA.some(([, r]) => r.test(p)),
+      )
+    ) {
       tipoNombrado = tipo;
       continue;
     }
@@ -374,6 +387,88 @@ function armarAntecedente(frase: Tramo, tipo: AntecedenteResponseTipoEnum): Ante
     ...(anio && anio <= new Date().getFullYear() ? { anio } : {}),
     ...(zona ? { zona } : {}),
   };
+}
+
+const UNIDAD = 'uno|una|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve';
+const ESPECIAL =
+  'diez|once|doce|trece|catorce|quince|dieci(?:s[eé]is|siete|ocho|nueve)|veinte|' +
+  'veinti(?:uno|una|ún|un|d[oó]s|tr[eé]s|cuatro|cinco|s[eé]is|siete|ocho|nueve)';
+const DECENA = 'treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa';
+const CENTENA = 'cien|ciento|doscientos|trescientos|cuatrocientos';
+const MENOR_QUE_CIEN = `(?:${ESPECIAL}|(?:${DECENA})(?:\\s+y\\s+(?:${UNIDAD}))?|${UNIDAD})`;
+const NUMERO_EN_LETRAS = new RegExp(
+  `(?<!\\p{L})(?:(?:${CENTENA})(?:\\s+${MENOR_QUE_CIEN})?|${MENOR_QUE_CIEN})(?!\\p{L})`,
+  'giu',
+);
+const VALOR_DE_PALABRA: Readonly<Record<string, number>> = {
+  uno: 1,
+  una: 1,
+  un: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+  once: 11,
+  doce: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veintiuno: 21,
+  veintiuna: 21,
+  veintiun: 21,
+  veintidos: 22,
+  veintitres: 23,
+  veinticuatro: 24,
+  veinticinco: 25,
+  veintiseis: 26,
+  veintisiete: 27,
+  veintiocho: 28,
+  veintinueve: 29,
+  treinta: 30,
+  cuarenta: 40,
+  cincuenta: 50,
+  sesenta: 60,
+  setenta: 70,
+  ochenta: 80,
+  noventa: 90,
+  cien: 100,
+  ciento: 100,
+  doscientos: 200,
+  trescientos: 300,
+  cuatrocientos: 400,
+};
+
+/**
+ * Whisper escribe en letras los números chicos y a veces también los grandes ("pesa setenta y
+ * dos kilos", "dos veces por semana", "un metro setenta"): se pasan a cifras antes de leer. Un
+ * "un" o "una" suelto queda como está ("tiene una hernia"), salvo en "una vez" y en la altura.
+ */
+export function conNumerosEnCifras(texto: string): string {
+  const convertido = texto.replace(NUMERO_EN_LETRAS, (hallado) => {
+    const palabras = sinTildes(hallado)
+      .split(/\s+/)
+      .filter((p) => p !== 'y');
+    if (palabras.length === 1 && /^(un|una|uno)$/.test(palabras[0])) {
+      return hallado;
+    }
+    return String(palabras.reduce((suma, p) => suma + (VALOR_DE_PALABRA[p] ?? 0), 0));
+  });
+  return convertido
+    .replace(/(?<!\p{L})una\s+vez(?!\p{L})/giu, '1 vez')
+    .replace(
+      /(?<=(?:altura|estatura|mide)(?!\p{L})[^\d]{0,12})(?<!\p{L})(?:un|uno)(?=(?:\s+metros?)?\s+(?:con\s+)?\d)/giu,
+      '1',
+    );
 }
 
 function sinTildes(texto: string): string {
