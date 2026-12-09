@@ -58,7 +58,7 @@
             </td>
             <td class="importe reparto__imputar">
               @if (marcada(l)) {
-                <div class="campo-importe">
+                <div class="campo campo-importe reparto__importe">
                   <span class="campo-importe__signo" aria-hidden="true">$</span>
                   <input
                     type="number"
@@ -94,43 +94,45 @@
       <p>{{ mensaje }}</p>
     </app-alerta>
   }
-  <div class="campo campo--4">
-    <label for="ingreso-fecha">Fecha del pago</label>
-    <input
-      id="ingreso-fecha"
-      type="date"
-      [value]="fechaPago()"
-      [disabled]="registrando()"
-      (change)="fechaPago.set($any($event.target).value)"
-    />
+  <div class="reparto__datos">
+    <div class="campo">
+      <label for="ingreso-fecha">Fecha del pago</label>
+      <input
+        id="ingreso-fecha"
+        type="date"
+        [value]="fechaPago()"
+        [disabled]="registrando()"
+        (change)="fechaPago.set($any($event.target).value)"
+      />
+    </div>
+    <div class="campo">
+      <label for="ingreso-medio">Medio</label>
+      <select
+        id="ingreso-medio"
+        [value]="medio()"
+        [disabled]="registrando()"
+        (change)="medio.set($any($event.target).value)"
+      >
+        @for (m of medios; track m) {
+          <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="ingreso-comprobante"
+        >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
+      >
+      <input
+        id="ingreso-comprobante"
+        type="text"
+        maxlength="80"
+        [value]="comprobante()"
+        [disabled]="registrando()"
+        (input)="comprobante.set($any($event.target).value)"
+      />
+    </div>
   </div>
-  <div class="campo campo--4">
-    <label for="ingreso-medio">Medio</label>
-    <select
-      id="ingreso-medio"
-      [value]="medio()"
-      [disabled]="registrando()"
-      (change)="medio.set($any($event.target).value)"
-    >
-      @for (m of medios; track m) {
-        <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
-      }
-    </select>
-  </div>
-  <div class="campo campo--4">
-    <label for="ingreso-comprobante"
-      >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
-    >
-    <input
-      id="ingreso-comprobante"
-      type="text"
-      maxlength="80"
-      [value]="comprobante()"
-      [disabled]="registrando()"
-      (input)="comprobante.set($any($event.target).value)"
-    />
-  </div>
-  <p class="ayuda ayuda--fija">{{ destinoDelPago(medio()) }}</p>
+  <p class="ayuda ayuda--fija reparto__destino">{{ destinoDelPago(medio()) }}</p>
 
   <div class="reparto__pie">
     <div class="reparto__total">

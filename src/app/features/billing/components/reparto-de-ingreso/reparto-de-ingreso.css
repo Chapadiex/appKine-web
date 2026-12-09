@@ -21,11 +21,37 @@
 }
 
 .reparto__imputar {
-  inline-size: 11rem;
+  inline-size: 10rem;
 }
 
-.reparto__imputar .campo-importe > input {
-  min-inline-size: 8rem;
+/* El importe a imputar toma el estilo de los campos (.campo) sin su margen de formulario. */
+.reparto__importe {
+  margin: 0;
+}
+
+.reparto__importe > input {
+  min-inline-size: 6.5rem;
+}
+
+/* Fecha, medio y comprobante en una sola fila; uno debajo del otro sólo en un ancho de teléfono. */
+.reparto__datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--esp-5);
+}
+
+.reparto__datos > .campo {
+  margin-bottom: var(--esp-3);
+}
+
+.reparto__destino {
+  margin-top: 0;
+}
+
+@container (max-width: 30rem) {
+  .reparto__datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .subtitulo-de-seccion {
