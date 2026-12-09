@@ -56,9 +56,17 @@ import { ETIQUETA_PESTANAS_DE_AGENDA, pestanasDeAgenda } from '../../models/pest
 import { diaEnZona } from '../../models/semana';
 import { MAXIMO_DIAS_DE_AGENDA } from '../../models/series';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 
 /** Cuantos horarios se ofrecen de entrada al asignar: alcanza para elegir sin navegar una agenda. */
 const HORARIOS_INICIALES = 12;
+
+/** Quien cancelo el turno que se libero, en palabras. */
+const ORIGENES_DE_CANCELACION: Readonly<Record<string, string>> = {
+  PACIENTE: 'El paciente',
+  INSTITUCION: 'El centro',
+  PROFESIONAL: 'El profesional',
+};
 
 type FiltroDeEstado = 'ACTIVA' | 'ASIGNADA' | 'DESCARTADA';
 
@@ -142,7 +150,10 @@ export class ListaDeEsperaPage {
   readonly turno = input('', { transform: (valor: string | undefined) => valor ?? '' });
 
   /** La ruta exige `turno:read`: todas las pestanas de la agenda estan disponibles. */
-  protected readonly pestanas = pestanasDeAgenda(true);
+  protected readonly huecosLiberados = inject(HuecosLiberadosStore);
+  protected readonly pestanas = computed(() =>
+    pestanasDeAgenda(true, this.huecosLiberados.cantidad()),
+  );
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_AGENDA;
   protected readonly PERMISO_TURNO_MANAGE = PERMISO_TURNO_MANAGE;
   protected readonly ESTADOS = ESTADOS;
@@ -363,6 +374,19 @@ export class ListaDeEsperaPage {
         }
       },
     });
+  }
+
+  /** "martes 9 de diciembre · 16:00", en la zona de la sede. */
+  protected horarioDe(inicio: string | undefined): string {
+    if (inicio === undefined) {
+      return '';
+    }
+    const zona = this.dia.zona();
+    return `${fechaEnPalabras(diaEnZona(inicio, zona))} · ${horaEnZona(inicio, zona)}`;
+  }
+
+  protected origenDeCancelacion(origen: string | undefined): string {
+    return origen === undefined ? '—' : (ORIGENES_DE_CANCELACION[origen] ?? origen);
   }
 
   /** Saca `?turno=` de la URL: el `input` cambia y el efecto relee. */

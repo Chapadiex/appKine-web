@@ -26,6 +26,12 @@ export interface Pestana {
    * hermanas, como Coberturas con Órdenes y autorizaciones.
    */
   readonly tambien?: readonly string[];
+
+  /**
+   * Cantidad para mostrar al lado de la etiqueta (09/12/2026): un número que pide atención, como los
+   * horarios liberados que le sirven a alguien de la lista de espera. Con 0 o sin valor no se muestra.
+   */
+  readonly contador?: number;
 }
 
 /**

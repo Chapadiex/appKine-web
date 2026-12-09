@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -20,6 +21,7 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { fijarReloj, soltarReloj } from '../../../../core/testing/reloj';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 
 const CONSULTORIO = 3;
 const OFERTA = 42;
@@ -128,6 +130,8 @@ describe('RecepcionDelDiaPage', () => {
     await TestBed.configureTestingModule({
       imports: [RecepcionDelDiaPage],
       providers: [
+        // El contador de la pestaña lee aparte: no es lo que se prueba acá.
+        { provide: HuecosLiberadosStore, useValue: { cantidad: signal(0) } },
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),

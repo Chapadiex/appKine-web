@@ -327,6 +327,7 @@ export * from './honorario-por-clase';
 export * from './horario-disponible';
 export * from './horario-general-franja-request';
 export * from './horario-general-franja-response';
+export * from './hueco-liberado';
 export * from './ia-de-plataforma';
 export * from './impacto-disponibilidad-response';
 export * from './imputacion-aplicada';

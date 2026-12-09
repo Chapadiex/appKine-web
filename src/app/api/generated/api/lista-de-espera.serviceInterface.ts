@@ -15,6 +15,7 @@ import { AltaEnListaDeEspera } from '../model/models';
 import { AsignarDesdeListaDeEspera } from '../model/models';
 import { DescartarDeListaDeEspera } from '../model/models';
 import { EntradaDeListaDeEspera } from '../model/models';
+import { HuecoLiberado } from '../model/models';
 import { ListaDeEsperaPage } from '../model/models';
 import { ProblemDetail } from '../model/models';
 
@@ -45,6 +46,10 @@ export interface DescartarDeListaDeEsperaRequestParams {
     consultorioId: number;
     entradaId: number;
     descartarDeListaDeEspera: DescartarDeListaDeEspera;
+}
+
+export interface HuecosLiberadosDeListaDeEsperaRequestParams {
+    consultorioId: number;
 }
 
 export interface ListarListaDeEsperaRequestParams {
@@ -92,6 +97,14 @@ export interface ListaDeEsperaServiceInterface {
 * @param requestParameters
      */
     descartarDeListaDeEspera(requestParameters: DescartarDeListaDeEsperaRequestParams, extraHttpRequestParams?: any): Observable<EntradaDeListaDeEspera>;
+
+    /**
+     * Horarios que libero una cancelacion y le sirven a alguien que espera
+     * Los turnos cancelados de los proximos 30 dias cuyo horario sigue libre y que al menos una entrada activa acepta, del mas cercano al mas lejano. Cuenta toda cancelacion: desde el panel, el portal del paciente, una serie o un lote. Se calcula al leer. Exige &#x60;turno:read&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/lista-de-espera/huecos-liberados
+* @param requestParameters
+     */
+    huecosLiberadosDeListaDeEspera(requestParameters: HuecosLiberadosDeListaDeEsperaRequestParams, extraHttpRequestParams?: any): Observable<Array<HuecoLiberado>>;
 
     /**
      * Lista de espera de la sede
