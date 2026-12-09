@@ -144,6 +144,31 @@
 
 app-texto-opcional.ficha__campo {
   display: flex;
+  gap: var(--esp-1);
+}
+
+/* «¿Qué hace?» vive en otro componente: mismo rótulo, alto y borde que el resto de la ficha. El
+   relleno de la derecha lo pone el micrófono del campo y no se toca. */
+:host ::ng-deep .ficha__que-hace .texto-opcional__etiqueta {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+:host ::ng-deep .ficha__que-hace .texto-opcional__campo {
+  min-height: var(--alto-control);
+  box-sizing: border-box;
+  padding-block: var(--esp-2);
+  padding-inline-start: 0.625rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+:host ::ng-deep .ficha__que-hace .texto-opcional__campo:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
 }
 
 .ficha__veces input {

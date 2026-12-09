@@ -60,4 +60,32 @@ describe('FichaDeIngreso', () => {
     fixture.detectChanges();
     expect(raiz.querySelectorAll('.recien-dictado')).toHaveLength(0);
   });
+
+  it('«¿Qué hace?» se guarda solo al dejar de escribir, sin salir del campo', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(FichaDeIngreso);
+      fixture.componentRef.setInput('ficha', FICHA);
+      fixture.componentRef.setInput('guardando', false);
+      fixture.detectChanges();
+      const emitidos: FichaDeIngresoRequest[] = [];
+      fixture.componentInstance.guardar.subscribe((ficha) => emitidos.push(ficha));
+      const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        '#ficha-detalle',
+      )!;
+
+      campo.value = 'Natación';
+      campo.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(900);
+      expect(emitidos).toHaveLength(0);
+      campo.value = 'Natación y yoga';
+      campo.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(1000);
+
+      expect(emitidos).toHaveLength(1);
+      expect(emitidos[0].detalle).toBe('Natación y yoga');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

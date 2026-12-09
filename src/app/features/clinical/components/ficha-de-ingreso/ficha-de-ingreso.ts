@@ -187,6 +187,7 @@ export class FichaDeIngreso {
   protected readonly imcVisible = computed(() => this.imcContando() ?? this.imc()?.valor ?? '—');
   private cuadro = 0;
   private espera: ReturnType<typeof setTimeout> | undefined;
+  private esperaDeTexto: ReturnType<typeof setTimeout> | undefined;
 
   /** Peso o altura escritos de una forma que no es un numero: no se guarda hasta corregirlo. */
   private readonly pesoInvalido = signal(false);
@@ -198,7 +199,10 @@ export class FichaDeIngreso {
   );
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.dejarDeContar());
+    inject(DestroyRef).onDestroy(() => {
+      this.dejarDeContar();
+      clearTimeout(this.esperaDeTexto);
+    });
     effect(() => {
       const claves = this.resaltados();
       untracked(() => this.contarImc(claves));
@@ -349,7 +353,18 @@ export class FichaDeIngreso {
     this.salirDeCampo();
   }
 
+  /**
+   * «¿Qué hace?» se guarda solo un momento después de dejar de escribir: si se sale de la pantalla
+   * sin tocar afuera, lo escrito no se pierde (09/12/2026).
+   */
+  protected escribirQueHace(texto: string): void {
+    this.queHace.set(texto);
+    clearTimeout(this.esperaDeTexto);
+    this.esperaDeTexto = setTimeout(() => this.salirDeCampo(), GUARDAR_TEXTO_MS);
+  }
+
   protected salirDeCampo(): void {
+    clearTimeout(this.esperaDeTexto);
     if (this.numeroInvalido() !== null) {
       return;
     }
@@ -445,6 +460,8 @@ export class FichaDeIngreso {
 /** Lo mismo que `--dictado-paso` en design-system.css: el IMC cuenta en el turno de la altura. */
 const DICTADO_PASO_MS = 165;
 const IMC_CUENTA_MS = 900;
+/** Pausa al escribir «¿Qué hace?» después de la cual se guarda sin salir del campo. */
+const GUARDAR_TEXTO_MS = 1000;
 
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');

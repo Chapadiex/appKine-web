@@ -104,7 +104,8 @@
             placeholder="Ej.: fútbol, camina"
             [maxlength]="90"
             [deshabilitado]="soloLectura()"
-            [(valor)]="queHace"
+            [valor]="queHace()"
+            (valorChange)="escribirQueHace($event)"
             (confirmado)="salirDeCampo()"
           />
           <div

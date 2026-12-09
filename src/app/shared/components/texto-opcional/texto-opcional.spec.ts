@@ -28,4 +28,20 @@ describe('TextoOpcional', () => {
     campo.dispatchEvent(new Event('blur'));
     expect(confirmados).toEqual(['dolor al subir escaleras']);
   });
+
+  it('Enter deja el campo y confirma lo escrito', async () => {
+    const fixture = await montar();
+    const confirmados: string[] = [];
+    fixture.componentInstance.confirmado.subscribe((v) => confirmados.push(v));
+    const raiz = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(raiz);
+    const campo = raiz.querySelector('input')!;
+    campo.focus();
+    campo.value = 'natación';
+    campo.dispatchEvent(new Event('input'));
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(document.activeElement).not.toBe(campo);
+    expect(confirmados).toEqual(['natación']);
+    raiz.remove();
+  });
 });
