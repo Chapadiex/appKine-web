@@ -12,7 +12,7 @@ const ATAJO: AtajoDelBloque = { texto: 'Cobros', seccion: 'cobros' };
 
 const listo = (contenido: Partial<ContenidoDelBloque> = {}): LecturaDelBloque => ({
   tipo: 'listo',
-  contenido: { estado: { tono: 'ok', texto: 'Al día' }, renglones: [], ...contenido },
+  contenido: { titular: 'Plan Inicial', renglones: [], ...contenido },
 });
 
 describe('BloqueDeResumen', () => {
@@ -33,7 +33,7 @@ describe('BloqueDeResumen', () => {
     await montar({ tipo: 'cargando' });
     expect(q('[role="status"]')?.textContent).toContain('Leyendo');
     expect(q('section')?.getAttribute('aria-busy')).toBe('true');
-    expect(q('.bloque__estado')).toBeNull();
+    expect(q('.bloque__titular')).toBeNull();
   });
 
   it('error: muestra el mensaje y Reintentar emite reintentar', async () => {
@@ -48,46 +48,75 @@ describe('BloqueDeResumen', () => {
     expect(reintentos).toBe(1);
   });
 
-  it('listo: franja de estado con ícono, palabra y detalle; título accesible', async () => {
-    await montar(listo({ estado: { tono: 'ok', texto: 'Al día', detalle: 'vence en 14 días' } }));
-    const estado = q('.bloque__estado');
-    expect(estado?.classList).toContain('bloque__estado--ok');
-    expect(q('.bloque__estado-texto')?.textContent?.trim()).toBe('Al día');
-    expect(q('.bloque__estado-detalle')?.textContent?.trim()).toBe('vence en 14 días');
-    expect(estado?.querySelector('app-icono')).not.toBeNull();
+  it('listo: titular en texto, sin ícono ni borde si no pide acción; título accesible', async () => {
+    await montar(listo({ titular: 'US$ 4,10 de 10', detalle: '41 %' }));
+    expect(q('.bloque__titular-texto')?.textContent?.trim()).toBe('US$ 4,10 de 10');
+    expect(q('.bloque__detalle')?.textContent?.trim()).toBe('41 %');
+    expect(q('.bloque__titular app-icono')).toBeNull();
+    expect(q('section')?.classList).not.toContain('bloque--atencion');
     const titulo = q('h3');
     expect(titulo?.id).toBe('resumen-4-suscripcion-titulo');
     expect(q('section')?.getAttribute('aria-labelledby')).toBe(titulo?.id);
     expect(q('section')?.getAttribute('aria-busy')).toBeNull();
   });
 
-  it('sin detalle no dibuja el detalle; cada tono tiene su clase', async () => {
-    await montar(listo({ estado: { tono: 'alerta', texto: 'Faltan datos' } }));
-    expect(q('.bloque__estado-detalle')).toBeNull();
-    expect(q('.bloque__estado')?.classList).toContain('bloque__estado--alerta');
-    await montar(listo({ estado: { tono: 'neutro', texto: 'Plan Inicial' } }));
-    expect(q('.bloque__estado')?.classList).toContain('bloque__estado--neutro');
+  it('con atención: titular ámbar con ícono de advertencia y borde del bloque', async () => {
+    await montar(listo({ titular: 'Faltan datos', atencion: true }));
+    expect(q('.bloque__titular')?.classList).toContain('bloque__titular--atencion');
+    expect(q('.bloque__titular app-icono')).not.toBeNull();
+    expect(q('section')?.classList).toContain('bloque--atencion');
   });
 
-  it('dibuja como mucho dos renglones y saltea los vacíos', async () => {
-    await montar(listo({ renglones: ['uno', '  ', 'dos', 'tres'] }));
-    const renglones = [...html().querySelectorAll('.bloque__renglon')].map((r) =>
-      r.textContent?.trim(),
-    );
-    expect(renglones).toEqual(['uno', 'dos']);
+  it('un renglón con aviso también marca el borde y va en ámbar', async () => {
+    await montar(listo({ renglones: [{ texto: '1 invitación sin aceptar', aviso: true }] }));
+    expect(q('.bloque__renglon--aviso')?.textContent?.trim()).toBe('1 invitación sin aceptar');
+    expect(q('section')?.classList).toContain('bloque--atencion');
   });
 
-  it('la barra es un medidor accesible con su valor y su ancho', async () => {
+  it('sin titular solo dibuja los renglones; como mucho tres y sin los vacíos', async () => {
     await montar(
       listo({
-        barra: { etiqueta: 'Cupo del mes', valor: 'US$ 4,10 de 10', porcentaje: 41, tono: 'ia' },
+        titular: null,
+        renglones: [
+          { fuerte: '20', texto: 'pacientes' },
+          { texto: '  ' },
+          { fuerte: '2', texto: 'profesionales' },
+          { fuerte: '1', texto: 'sede' },
+          { texto: 'Sobra' },
+        ],
       }),
     );
+    expect(q('.bloque__titular')).toBeNull();
+    const renglones = [...html().querySelectorAll('.bloque__renglon')].map((r) =>
+      r.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(renglones).toEqual(['20 pacientes', '2 profesionales', '1 sede']);
+  });
+
+  it('la parte fuerte va en negrita, antes o al final', async () => {
+    await montar(
+      listo({
+        renglones: [
+          { fuerte: '20', texto: 'pacientes' },
+          { texto: 'Sedes', fuerte: 'sin límite', fuerteAlFinal: true },
+        ],
+      }),
+    );
+    const [uno, dos] = [...html().querySelectorAll('.bloque__renglon')];
+    expect(uno.querySelector('b')?.textContent).toBe('20');
+    expect(uno.textContent?.replace(/\s+/g, ' ').trim()).toBe('20 pacientes');
+    expect(dos.textContent?.replace(/\s+/g, ' ').trim()).toBe('Sedes sin límite');
+  });
+
+  it('la barra es un medidor accesible con su ancho; en alerta cambia de clase', async () => {
+    await montar(listo({ titular: 'US$ 4,10 de 10', barra: { porcentaje: 41 } }));
     const medidor = q('[role="meter"]');
     expect(medidor?.getAttribute('aria-valuenow')).toBe('41');
     expect(medidor?.getAttribute('aria-valuetext')).toBe('US$ 4,10 de 10');
-    expect(q('.bloque__barra')?.classList).toContain('bloque__barra--ia');
     expect((q('.bloque__relleno') as HTMLElement).style.width).toBe('41%');
+    expect(medidor?.classList).not.toContain('bloque__riel--alerta');
+    await montar(listo({ barra: { porcentaje: 100, alerta: true } }));
+    expect(q('[role="meter"]')?.classList).toContain('bloque__riel--alerta');
   });
 
   it('sin barra no dibuja el medidor', async () => {

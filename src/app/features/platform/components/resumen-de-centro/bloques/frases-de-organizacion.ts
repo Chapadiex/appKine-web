@@ -7,7 +7,7 @@ import {
   OrganizationResponse,
   ConsultorioResponse,
 } from '../../../../../api/generated';
-import { ContenidoDelBloque } from '../resumen-de-centro.model';
+import { ContenidoDelBloque, RenglonDelBloque } from '../resumen-de-centro.model';
 
 /**
  * Lo que se pudo leer del centro. Los datos son la lectura principal; lo demás es `null` cuando
@@ -32,20 +32,20 @@ function cantidad(n: number, singular: string, plural: string): string {
   return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
 }
 
-const MAXIMO_DE_RENGLONES = 2;
+const MAXIMO_DE_AVISOS = 2;
 
-/** "admin Laura Pérez" (el fundador, si está activo) y "y N más" si hay otros. */
-function renglonDeAdmin(admins: readonly MembershipResponse[]): string {
+/** "Admin: Laura Pérez" (el fundador, si está activo) y "y N más" si hay otros. */
+function renglonDeAdmin(admins: readonly MembershipResponse[]): RenglonDelBloque {
   const principal = admins.find((a) => a.founder) ?? admins[0];
   const nombre = lleno(principal.accountName);
-  if (!nombre) return cantidad(admins.length, 'admin', 'admins');
+  if (!nombre) return { texto: cantidad(admins.length, 'admin', 'admins') };
   const otros = admins.length - 1;
-  return otros > 0 ? `admin ${nombre} y ${otros} más` : `admin ${nombre}`;
+  return { texto: otros > 0 ? `Admin: ${nombre} y ${otros} más` : `Admin: ${nombre}` };
 }
 
 /**
- * Arma el bloque Organización. Si falta algo que pide acción, franja ámbar y los dos primeros
- * faltantes; si no, franja verde con la razón social y el administrador.
+ * Arma el bloque Organización. Si falta algo que pide acción, titular en atención y los dos
+ * primeros faltantes como avisos; si no, la razón social, el administrador y ARCA.
  */
 export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): ContenidoDelBloque {
   const { datos, administradores, invitaciones, sedes, arca } = lectura;
@@ -54,7 +54,7 @@ export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): Conteni
 
   const faltantes: string[] = [];
   const faltanDatos = [...(razonSocial ? [] : ['razón social']), ...(cuit ? [] : ['CUIT'])];
-  if (faltanDatos.length > 0) faltantes.push(`falta ${faltanDatos.join(' y ')}`);
+  if (faltanDatos.length > 0) faltantes.push(`Falta ${faltanDatos.join(' y ')}`);
 
   const pendientes = invitaciones?.filter((i) => i.estado === 'PENDIENTE').length ?? 0;
   if (pendientes > 0) {
@@ -64,10 +64,11 @@ export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): Conteni
   }
 
   const admins = administradores?.filter((a) => a.estado === MembershipResponseEstadoEnum.ACTIVA);
-  if (admins?.length === 0) faltantes.push('sin admins activos');
+  const sinAdmins = admins?.length === 0;
+  if (sinAdmins) faltantes.push('Sin admins activos');
 
   if (arca?.estado === ConfiguracionArcaEstadoEnum.CERTIFICADO_VENCIDO) {
-    faltantes.push('certificado de ARCA vencido');
+    faltantes.push('Certificado de ARCA vencido');
   } else if (
     arca &&
     arca.estado === ConfiguracionArcaEstadoEnum.SIN_CONFIGURAR &&
@@ -76,33 +77,41 @@ export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): Conteni
     faltantes.push('ARCA sin configurar');
   }
 
+  const sedesVigentes = sedes?.filter((s) => s.active !== false);
+
   if (faltantes.length > 0) {
+    const renglones: RenglonDelBloque[] = faltantes
+      .slice(0, MAXIMO_DE_AVISOS)
+      .map((texto) => ({ texto, aviso: true }));
+    if (faltantes.length < MAXIMO_DE_AVISOS) {
+      const partes = [
+        ...(admins && admins.length > 0 ? [cantidad(admins.length, 'admin', 'admins')] : []),
+        ...(sedesVigentes && sedesVigentes.length > 0
+          ? [cantidad(sedesVigentes.length, 'sede', 'sedes')]
+          : []),
+      ];
+      if (partes.length > 0) renglones.push({ texto: partes.join(' · ') });
+    }
     return {
-      estado: { tono: 'alerta', texto: faltanDatos.length > 0 ? 'Faltan datos' : 'Revisar' },
-      renglones: faltantes.slice(0, MAXIMO_DE_RENGLONES),
+      titular: faltanDatos.length > 0 || sinAdmins ? 'Faltan datos' : 'Revisar',
+      atencion: true,
+      renglones,
     };
   }
 
   const titular =
     razonSocial ?? lleno(datos.name) ?? lleno(lectura.nombreDelCentro) ?? 'Sin nombre';
-  let segundo: string | null = null;
-  if (admins && admins.length > 0) {
-    segundo = renglonDeAdmin(admins);
-  } else {
-    const sedesVigentes = sedes?.filter((s) => s.active !== false);
-    const partes: string[] = [];
-    if (sedesVigentes && sedesVigentes.length > 0) {
-      partes.push(cantidad(sedesVigentes.length, 'sede', 'sedes'));
-    }
-    if (arca?.estado === ConfiguracionArcaEstadoEnum.LISTA && arca.puntoVenta != null) {
-      partes.push(`ARCA punto ${arca.puntoVenta}`);
-    }
-    if (partes.length > 0) segundo = partes.join(' · ');
+  const renglones: RenglonDelBloque[] = [];
+  if (admins && admins.length > 0) renglones.push(renglonDeAdmin(admins));
+  if (arca?.estado === ConfiguracionArcaEstadoEnum.LISTA) {
+    renglones.push({
+      texto:
+        arca.puntoVenta != null ? `ARCA punto de venta ${arca.puntoVenta}` : 'ARCA configurado',
+    });
+  } else if (sedesVigentes && sedesVigentes.length > 0) {
+    renglones.push({ texto: cantidad(sedesVigentes.length, 'sede', 'sedes') });
   }
-  return {
-    estado: { tono: 'ok', texto: 'Completa' },
-    renglones: segundo ? [titular, segundo] : [titular],
-  };
+  return { titular, renglones };
 }
 
 /** Si hay invitaciones sin aceptar, el atajo lleva a la pestaña de administradores. */

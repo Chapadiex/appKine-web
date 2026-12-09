@@ -4,7 +4,7 @@ import { PlatformOrganizationResponse } from '../../../../../api/generated/model
 import { formatearImporte } from '../../../../../shared/utils/importe-en-texto';
 import { formatearFecha } from '../../../../../shared/utils/instantes';
 import { diasRestantes } from '../../../models/contratacion';
-import { ContenidoDelBloque, EstadoDelBloque } from '../resumen-de-centro.model';
+import { ContenidoDelBloque, RenglonDelBloque } from '../resumen-de-centro.model';
 
 /** Lo que se pudo leer además de la fila; `null` = no existe o no se pudo leer (la frase no va). */
 export interface DatosDeSuscripcion {
@@ -50,94 +50,80 @@ function enDias(dias: number): string {
   return dias === 1 ? '1 día' : `${dias} días`;
 }
 
-function conDetalle(
-  tono: EstadoDelBloque['tono'],
-  texto: string,
-  detalle: string | null = null,
-): EstadoDelBloque {
-  return { tono, texto, detalle };
+interface Titular {
+  readonly titular: string;
+  readonly detalle?: string | null;
+  readonly atencion?: boolean;
 }
 
-function venció(fecha: string | undefined): string | null {
+function elDia(fecha: string | undefined): string | null {
   const f = corta(fecha);
-  return f ? `venció el ${f}` : null;
+  return f ? `El ${f}` : null;
 }
 
-/** Franja según el momento de la suscripción, sin mirar débito ni cargos. */
-function franjaBase(
+/** Titular según el momento de la suscripción, sin mirar débito ni cargos. */
+function titularBase(
   centro: PlatformOrganizationResponse,
   sinCobros: boolean,
   ahora: number | undefined,
-): EstadoDelBloque {
+): Titular {
   if (centro.status === 'PRUEBA') {
     const dias = diasRestantes(centro.pruebaHasta, ahora);
     if (dias !== null && dias <= 0) {
-      return conDetalle('alerta', 'Prueba vencida', venció(centro.pruebaHasta));
+      return { titular: 'Prueba vencida', detalle: elDia(centro.pruebaHasta), atencion: true };
     }
-    return conDetalle(
-      'neutro',
-      'En prueba',
-      dias === null ? null : dias === 1 ? 'queda 1 día' : `quedan ${dias} días`,
-    );
+    return {
+      titular: 'En prueba',
+      detalle: dias === null ? null : dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`,
+    };
   }
-  if (centro.status === 'SUSPENDIDA') return conDetalle('alerta', 'Suspendida');
-  if (centro.status === 'CANCELADA') return conDetalle('alerta', 'Cancelada');
+  if (centro.status === 'SUSPENDIDA') return { titular: 'Suspendida', atencion: true };
+  if (centro.status === 'CANCELADA') return { titular: 'Cancelada', atencion: true };
 
-  const vencio = venció(centro.pagadoHasta);
   switch (centro.situacionDeCobro) {
-    case 'EN_GRACIA': {
-      const cierre = corta(centro.cierreEl);
-      return conDetalle('alerta', 'Vencida', cierre ? `solo lectura el ${cierre}` : vencio);
-    }
+    case 'EN_GRACIA':
+      return { titular: 'Vencida', detalle: elDia(centro.pagadoHasta), atencion: true };
     case 'SOLO_LECTURA':
-      return conDetalle('alerta', 'Solo lectura', vencio);
+      return { titular: 'Solo lectura', atencion: true };
     case 'SIN_ACCESO':
-      return conDetalle('alerta', 'Sin acceso', vencio);
+      return { titular: 'Sin acceso', atencion: true };
   }
 
   const dias = diasRestantes(centro.pagadoHasta, ahora);
-  if (dias === null)
-    return sinCobros ? conDetalle('neutro', 'Sin cobros') : conDetalle('ok', 'Al día');
-  if (dias < 0) return conDetalle('alerta', 'Vencida', vencio);
-  return conDetalle(
-    'ok',
-    'Al día',
-    dias === 0 ? 'vence hoy' : dias === 1 ? 'vence mañana' : `vence en ${enDias(dias)}`,
-  );
+  if (dias === null) return { titular: sinCobros ? 'Sin cobros' : 'Activa' };
+  if (dias < 0) return { titular: 'Vencida', detalle: elDia(centro.pagadoHasta), atencion: true };
+  return {
+    titular: dias === 0 ? 'Vence hoy' : dias === 1 ? 'Vence mañana' : `Vence en ${enDias(dias)}`,
+  };
 }
 
-interface Problema {
-  readonly franja: string;
-  readonly renglon: string;
-}
-
-/** Débito con problema, último cobro rechazado y cargos pendientes: en ese orden. */
-function problemas(datos: DatosDeSuscripcion): Problema[] {
+/** Renglones que piden acción (ámbar): débito con problema, cobro rechazado, cargos; la gracia primero. */
+function avisos(datos: DatosDeSuscripcion): RenglonDelBloque[] {
   const { centro, debito, cargosPendientes } = datos;
-  const lista: Problema[] = [];
-  // `conProblema`: el monto o la cancelación no se pudieron fijar en Mercado Pago (no es un rechazo).
-  if (centro.debitoConProblema || debito?.conProblema) {
-    lista.push({ franja: 'Débito con problema', renglon: 'problema con el débito' });
+  const lista: string[] = [];
+  // Primero la gracia: es lo más grave (el centro pasa a solo lectura).
+  if (centro.status !== 'PRUEBA' && centro.situacionDeCobro === 'EN_GRACIA') {
+    const cierre = corta(centro.cierreEl);
+    if (cierre) lista.push(`Solo lectura desde el ${cierre}`);
   }
+  // `conProblema`: el monto o la cancelación no se pudieron fijar en Mercado Pago (no es un rechazo).
+  if (centro.debitoConProblema || debito?.conProblema) lista.push('Débito con problema');
   if (debito?.ultimoCobroRechazado) {
     const rechazado = (debito.ultimosCobros ?? [])
       .filter((c) => /RECHAZ|REJECT/i.test(c.estado ?? ''))
       .sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''))[0];
     const fecha = corta(rechazado?.fecha);
-    lista.push({
-      franja: 'Cobro rechazado',
-      renglon: fecha ? `último cobro rechazado el ${fecha}` : 'último cobro rechazado',
-    });
+    lista.push(fecha ? `Último cobro rechazado el ${fecha}` : 'Último cobro rechazado');
   }
   if (cargosPendientes !== null && cargosPendientes > 0) {
-    lista.push({
-      franja: 'Cargos pendientes',
-      renglon:
-        cargosPendientes === 1 ? '1 cargo pendiente' : `${cargosPendientes} cargos pendientes`,
-    });
+    lista.push(
+      cargosPendientes === 1 ? '1 cargo pendiente' : `${cargosPendientes} cargos pendientes`,
+    );
   }
-  return lista;
+  return lista.map((texto) => ({ texto, aviso: true }));
 }
+
+const SIN_DEBITO = 'Sin débito automático';
 
 function renglonDelDebito(datos: DatosDeSuscripcion): string | null {
   const { centro, debito } = datos;
@@ -146,18 +132,18 @@ function renglonDelDebito(datos: DatosDeSuscripcion): string | null {
     case 'AUTORIZADO': {
       const monto = formatearImporte(debito?.montoArs)?.replace(/,00$/, '');
       const fecha = corta(debito?.proximoCobro);
-      if (!monto) return 'débito autorizado';
-      return fecha ? `débito $ ${monto} el ${fecha}` : `débito $ ${monto}`;
+      if (!monto || !fecha) return 'Débito automático';
+      return `Débito de $ ${monto} el ${fecha}`;
     }
     case 'PAUSADO':
-      return 'débito pausado';
+      return 'Débito pausado';
     case 'PENDIENTE':
-      return 'débito por autorizar';
+      return 'Débito por autorizar';
     case 'NINGUNO':
-      return 'sin débito';
+      return SIN_DEBITO;
     case undefined:
       // Se leyó el débito y no hay ninguno; si no se pudo leer, no se dice nada.
-      return debito !== null ? 'sin débito' : null;
+      return debito !== null ? SIN_DEBITO : null;
     default:
       return null;
   }
@@ -167,30 +153,32 @@ function renglonDelUltimoCobro(cobro: CobroDeSuscripcionResponse | null): string
   const fecha = corta(cobro?.registradoEn);
   if (!cobro || !fecha) return null;
   const monto = formatearImporte(cobro.total)?.replace(/,00$/, '');
-  return monto ? `último cobro $ ${monto} el ${fecha}` : null;
+  return monto ? `Último cobro $ ${monto} el ${fecha}` : null;
 }
 
 /**
- * Contenido del bloque Suscripción: una franja (Al día, Vencida, Débito con problema…) y hasta dos
- * renglones. Lo que no se pudo leer no genera texto.
+ * Contenido del bloque Suscripción: un titular neutro (ámbar solo si pide acción) y hasta dos
+ * renglones: primero los avisos, después el débito y el cliente. Lo que no se pudo leer no genera
+ * texto.
  */
 export function contenidoDeSuscripcion(datos: DatosDeSuscripcion): ContenidoDelBloque {
   const { centro, ultimoCobro, sinCobros, ahora } = datos;
-  const base = franjaBase(centro, sinCobros === true, ahora);
-  const hay = problemas(datos);
-
-  // Un problema de débito o cargos lleva la franja a alerta, salvo que ya lo esté por otra causa.
-  const estado: EstadoDelBloque =
-    base.tono !== 'alerta' && hay.length > 0 ? conDetalle('alerta', hay[0].franja) : base;
+  const base = titularBase(centro, sinCobros === true, ahora);
 
   const debito = renglonDelDebito(datos);
   const cliente = mesYAnio(centro.createdAt);
-  // Sin débito, el último cobro ayuda más que repetir "sin débito".
-  const sinDebito = debito === null || debito === 'sin débito';
-  const normales = [
+  // Sin débito, el último cobro ayuda más que repetir "Sin débito automático".
+  const sinDebito = debito === null || debito === SIN_DEBITO;
+  const normales: RenglonDelBloque[] = [
     (sinDebito ? renglonDelUltimoCobro(ultimoCobro) : null) ?? debito,
-    cliente ? `cliente desde ${cliente}` : null,
-  ].filter((r): r is string => r !== null);
-  const renglones = [...hay.map((p) => p.renglon), ...normales];
-  return { estado, renglones: renglones.slice(0, 2) };
+    cliente ? `Cliente desde ${cliente}` : null,
+  ]
+    .filter((r): r is string => r !== null)
+    .map((texto) => ({ texto }));
+  return {
+    titular: base.titular,
+    detalle: base.detalle ?? null,
+    atencion: base.atencion === true,
+    renglones: [...avisos(datos), ...normales].slice(0, 2),
+  };
 }

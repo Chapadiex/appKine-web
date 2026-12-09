@@ -18,8 +18,10 @@ function armar(
   });
 }
 
+const textos = (c: ReturnType<typeof armar>): string[] => c.renglones.map((r) => r.texto);
+
 describe('contenidoDeSuscripcion', () => {
-  it('vigente y paga: Al día con el plazo y los renglones del débito y del cliente', () => {
+  it('vigente y paga: titular neutro con el plazo y los renglones del débito y del cliente', () => {
     const c = armar(
       {
         status: 'ACTIVA',
@@ -33,86 +35,93 @@ describe('contenidoDeSuscripcion', () => {
         cargosPendientes: 0,
       },
     );
-    expect(c.estado).toEqual({ tono: 'ok', texto: 'Al día', detalle: 'vence en 14 días' });
-    expect(c.renglones).toEqual(['débito $ 18.000 el 23/12', 'cliente desde mar. 2026']);
+    expect(c.titular).toBe('Vence en 14 días');
+    expect(c.atencion).toBe(false);
+    expect(textos(c)).toEqual(['Débito de $ 18.000 el 23/12', 'Cliente desde mar. 2026']);
+    expect(c.renglones.some((r) => r.aviso)).toBe(false);
   });
 
-  it('vence hoy y mañana; sin fecha de período no hay detalle', () => {
-    expect(armar({ status: 'ACTIVA', pagadoHasta: dias(0) }).estado.detalle).toBe('vence hoy');
-    expect(armar({ status: 'ACTIVA', pagadoHasta: dias(1) }).estado.detalle).toBe('vence mañana');
+  it('vence hoy y mañana; sin fecha de período, "Activa"', () => {
+    expect(armar({ status: 'ACTIVA', pagadoHasta: dias(0) }).titular).toBe('Vence hoy');
+    expect(armar({ status: 'ACTIVA', pagadoHasta: dias(1) }).titular).toBe('Vence mañana');
     const sin = armar({ status: 'ACTIVA', situacionDeCobro: 'SIN_CONTROL' }, { sinCobros: false });
-    expect(sin.estado).toEqual({ tono: 'ok', texto: 'Al día', detalle: null });
+    expect(sin.titular).toBe('Activa');
+    expect(sin.atencion).toBe(false);
   });
 
-  it('activa sin ningún cobro registrado: Sin cobros, neutro', () => {
+  it('activa sin ningún cobro registrado: "Sin cobros", sin atención', () => {
     const c = armar(
       { status: 'ACTIVA', createdAt: '2026-12-01T15:00:00Z' },
       { sinCobros: true, debito: {} },
     );
-    expect(c.estado).toEqual({ tono: 'neutro', texto: 'Sin cobros', detalle: null });
-    expect(c.renglones).toEqual(['sin débito', 'cliente desde dic. 2026']);
+    expect(c.titular).toBe('Sin cobros');
+    expect(c.atencion).toBe(false);
+    expect(textos(c)).toEqual(['Sin débito automático', 'Cliente desde dic. 2026']);
   });
 
-  it('en prueba: neutro con los días que quedan', () => {
-    expect(armar({ status: 'PRUEBA', pruebaHasta: dias(12) }).estado).toEqual({
-      tono: 'neutro',
-      texto: 'En prueba',
-      detalle: 'quedan 12 días',
-    });
-    expect(armar({ status: 'PRUEBA', pruebaHasta: dias(1) }).estado.detalle).toBe('queda 1 día');
-    expect(armar({ status: 'PRUEBA' }).estado).toEqual({
-      tono: 'neutro',
-      texto: 'En prueba',
-      detalle: null,
-    });
+  it('en prueba: neutro con los días que quedan como detalle', () => {
+    const c = armar({ status: 'PRUEBA', pruebaHasta: dias(12) });
+    expect(c.titular).toBe('En prueba');
+    expect(c.detalle).toBe('Quedan 12 días');
+    expect(c.atencion).toBe(false);
+    expect(armar({ status: 'PRUEBA', pruebaHasta: dias(1) }).detalle).toBe('Queda 1 día');
+    expect(armar({ status: 'PRUEBA' }).detalle).toBeNull();
   });
 
-  it('prueba vencida: alerta con la fecha', () => {
+  it('prueba vencida: atención con la fecha', () => {
     const c = armar({ status: 'PRUEBA', pruebaHasta: dias(-2) });
-    expect(c.estado.tono).toBe('alerta');
-    expect(c.estado.texto).toBe('Prueba vencida');
-    expect(c.estado.detalle).toMatch(/^venció el \d{2}\/\d{2}$/);
+    expect(c.atencion).toBe(true);
+    expect(c.titular).toBe('Prueba vencida');
+    expect(c.detalle).toMatch(/^El \d{2}\/\d{2}$/);
   });
 
-  it('vencida, en gracia, solo lectura y sin acceso: alerta de una o dos palabras', () => {
-    const gracia = armar({
+  it('en gracia: Vencida con atención y el aviso de solo lectura', () => {
+    const c = armar({
       status: 'ACTIVA',
       situacionDeCobro: 'EN_GRACIA',
       pagadoHasta: dias(-3),
-      cierreEl: dias(7),
+      cierreEl: '2026-12-15T15:00:00Z',
     });
-    expect(gracia.estado.tono).toBe('alerta');
-    expect(gracia.estado.texto).toBe('Vencida');
-    expect(gracia.estado.detalle).toMatch(/^solo lectura el \d{2}\/\d{2}$/);
+    expect(c.atencion).toBe(true);
+    expect(c.titular).toBe('Vencida');
+    expect(c.detalle).toMatch(/^El \d{2}\/\d{2}$/);
+    expect(c.renglones[0]).toEqual({ texto: 'Solo lectura desde el 15/12', aviso: true });
+    const sinDatos = armar({ status: 'ACTIVA', situacionDeCobro: 'EN_GRACIA' });
+    expect(sinDatos.titular).toBe('Vencida');
+    expect(sinDatos.detalle).toBeNull();
+    expect(sinDatos.renglones).toEqual([]);
+  });
+
+  it('solo lectura y sin acceso: atención', () => {
     const sl = armar({
       status: 'ACTIVA',
       situacionDeCobro: 'SOLO_LECTURA',
       pagadoHasta: dias(-40),
     });
-    expect(sl.estado.texto).toBe('Solo lectura');
-    expect(sl.estado.detalle).toMatch(/^venció el /);
+    expect(sl.titular).toBe('Solo lectura');
+    expect(sl.atencion).toBe(true);
     const sa = armar({ status: 'ACTIVA', situacionDeCobro: 'SIN_ACCESO' });
-    expect(sa.estado).toEqual({ tono: 'alerta', texto: 'Sin acceso', detalle: null });
-    expect(armar({ status: 'ACTIVA', situacionDeCobro: 'EN_GRACIA' }).estado.texto).toBe('Vencida');
+    expect(sa.titular).toBe('Sin acceso');
+    expect(sa.atencion).toBe(true);
   });
 
-  it('período vencido sin situación de cobro: Vencida', () => {
+  it('período vencido sin situación de cobro: Vencida con la fecha', () => {
     const c = armar({ status: 'ACTIVA', pagadoHasta: dias(-5) });
-    expect(c.estado.tono).toBe('alerta');
-    expect(c.estado.texto).toBe('Vencida');
-    expect(c.estado.detalle).toMatch(/^venció el \d{2}\/\d{2}$/);
+    expect(c.atencion).toBe(true);
+    expect(c.titular).toBe('Vencida');
+    expect(c.detalle).toMatch(/^El \d{2}\/\d{2}$/);
   });
 
-  it('suspendida y cancelada: alerta', () => {
-    expect(armar({ status: 'SUSPENDIDA' }).estado).toEqual({
-      tono: 'alerta',
-      texto: 'Suspendida',
-      detalle: null,
-    });
-    expect(armar({ status: 'CANCELADA' }).estado.texto).toBe('Cancelada');
+  it('suspendida y cancelada: atención', () => {
+    const s = armar({ status: 'SUSPENDIDA' });
+    expect(s.titular).toBe('Suspendida');
+    expect(s.atencion).toBe(true);
+    const c = armar({ status: 'CANCELADA' });
+    expect(c.titular).toBe('Cancelada');
+    expect(c.atencion).toBe(true);
   });
 
-  it('débito con problema: franja en alerta y el renglón 1 da el dato', () => {
+  it('débito con problema: titular neutro y los avisos van primero en ámbar', () => {
     const c = armar(
       {
         status: 'ACTIVA',
@@ -122,8 +131,12 @@ describe('contenidoDeSuscripcion', () => {
       },
       { cargosPendientes: 2 },
     );
-    expect(c.estado).toEqual({ tono: 'alerta', texto: 'Débito con problema', detalle: null });
-    expect(c.renglones).toEqual(['problema con el débito', '2 cargos pendientes']);
+    expect(c.titular).toBe('Vence en 10 días');
+    expect(c.atencion).toBe(false);
+    expect(c.renglones).toEqual([
+      { texto: 'Débito con problema', aviso: true },
+      { texto: '2 cargos pendientes', aviso: true },
+    ]);
   });
 
   it('último cobro rechazado, con y sin fecha', () => {
@@ -139,52 +152,51 @@ describe('contenidoDeSuscripcion', () => {
         },
       },
     );
-    expect(con.estado.texto).toBe('Cobro rechazado');
-    expect(con.renglones[0]).toBe('último cobro rechazado el 23/11');
+    expect(con.renglones[0]).toEqual({ texto: 'Último cobro rechazado el 23/11', aviso: true });
     const sin = armar(
       { status: 'ACTIVA', debitoAutomatico: 'AUTORIZADO' },
       { debito: { ultimoCobroRechazado: true } },
     );
-    expect(sin.renglones[0]).toBe('último cobro rechazado');
+    expect(sin.renglones[0].texto).toBe('Último cobro rechazado');
   });
 
-  it('cargos pendientes: 1 y varios llevan la franja a alerta', () => {
+  it('cargos pendientes: 1 y varios, como aviso', () => {
     const uno = armar({ status: 'ACTIVA', pagadoHasta: dias(5) }, { cargosPendientes: 1 });
-    expect(uno.estado).toEqual({ tono: 'alerta', texto: 'Cargos pendientes', detalle: null });
-    expect(uno.renglones[0]).toBe('1 cargo pendiente');
-    expect(armar({ status: 'ACTIVA' }, { cargosPendientes: 3 }).renglones[0]).toBe(
+    expect(uno.atencion).toBe(false);
+    expect(uno.renglones[0]).toEqual({ texto: '1 cargo pendiente', aviso: true });
+    expect(armar({ status: 'ACTIVA' }, { cargosPendientes: 3 }).renglones[0].texto).toBe(
       '3 cargos pendientes',
     );
   });
 
-  it('si la franja ya es alerta por vencimiento, no la pisa el problema pero el renglón sí va', () => {
+  it('si el titular ya pide atención, el aviso del problema igual va', () => {
     const c = armar(
       { status: 'ACTIVA', situacionDeCobro: 'SOLO_LECTURA' },
       { cargosPendientes: 2 },
     );
-    expect(c.estado.texto).toBe('Solo lectura');
-    expect(c.renglones[0]).toBe('2 cargos pendientes');
+    expect(c.titular).toBe('Solo lectura');
+    expect(c.renglones[0].texto).toBe('2 cargos pendientes');
   });
 
-  it('débito autorizado sin monto, pausado, por autorizar y sin débito', () => {
+  it('débito autorizado sin monto o fecha, pausado, por autorizar y sin débito', () => {
     const r = (debitoAutomatico: string) =>
-      armar({ status: 'ACTIVA', debitoAutomatico }, { debito: {} }).renglones[0];
-    expect(r('AUTORIZADO')).toBe('débito autorizado');
-    expect(r('PAUSADO')).toBe('débito pausado');
-    expect(r('PENDIENTE')).toBe('débito por autorizar');
-    expect(r('NINGUNO')).toBe('sin débito');
+      armar({ status: 'ACTIVA', debitoAutomatico }, { debito: {} }).renglones[0].texto;
+    expect(r('AUTORIZADO')).toBe('Débito automático');
+    expect(r('PAUSADO')).toBe('Débito pausado');
+    expect(r('PENDIENTE')).toBe('Débito por autorizar');
+    expect(r('NINGUNO')).toBe('Sin débito automático');
   });
 
-  it('débito autorizado con monto pero sin fecha de cobro', () => {
+  it('débito autorizado con monto pero sin fecha de cobro: solo "Débito automático"', () => {
     const c = armar(
       { status: 'ACTIVA', debitoAutomatico: 'AUTORIZADO' },
       { debito: { montoArs: 9500.5 } },
     );
-    expect(c.renglones[0]).toMatch(/^débito \$ 9\.500,50$/);
+    expect(textos(c)).toEqual(['Débito automático']);
   });
 
   it('sin débito solo si se leyó; si no se pudo leer, no se dice', () => {
-    expect(armar({ status: 'ACTIVA' }, { debito: {} }).renglones).toEqual(['sin débito']);
+    expect(textos(armar({ status: 'ACTIVA' }, { debito: {} }))).toEqual(['Sin débito automático']);
     expect(armar({ status: 'ACTIVA' }).renglones).toEqual([]);
   });
 
@@ -196,7 +208,7 @@ describe('contenidoDeSuscripcion', () => {
         ultimoCobro: { total: 18000, registradoEn: '2026-11-23T15:00:00Z' },
       },
     );
-    expect(c.renglones).toEqual(['último cobro $ 18.000 el 23/11', 'cliente desde mar. 2026']);
+    expect(textos(c)).toEqual(['Último cobro $ 18.000 el 23/11', 'Cliente desde mar. 2026']);
   });
 
   it('con débito, el último cobro no va; sin importe, tampoco', () => {
@@ -204,7 +216,7 @@ describe('contenidoDeSuscripcion', () => {
       { status: 'ACTIVA', debitoAutomatico: 'PAUSADO' },
       { ultimoCobro: { total: 1000, registradoEn: '2026-11-23T15:00:00Z' } },
     );
-    expect(c.renglones).toEqual(['débito pausado']);
+    expect(textos(c)).toEqual(['Débito pausado']);
     const sin = armar(
       { status: 'ACTIVA' },
       { ultimoCobro: { total: null, registradoEn: '2026-11-23T15:00:00Z' } },
@@ -214,10 +226,10 @@ describe('contenidoDeSuscripcion', () => {
 
   it('cargos en 0 o sin leer no agregan texto', () => {
     expect(armar({ status: 'ACTIVA' }, { cargosPendientes: 0 }).renglones).toEqual([]);
-    expect(armar({ status: 'ACTIVA' }).estado.tono).toBe('ok');
+    expect(armar({ status: 'ACTIVA' }).atencion).toBe(false);
   });
 
-  it('como mucho dos renglones, y nunca raya, undefined ni NaN', () => {
+  it('como mucho dos renglones, todo con mayúscula y nunca raya, undefined ni NaN', () => {
     const c = armar(
       {
         status: 'ACTIVA',
@@ -229,7 +241,8 @@ describe('contenidoDeSuscripcion', () => {
       { debito: { ultimoCobroRechazado: true }, cargosPendientes: 2 },
     );
     expect(c.renglones).toHaveLength(2);
-    const todo = [c.estado.texto, c.estado.detalle ?? '', ...c.renglones].join(' ');
-    expect(todo).not.toMatch(/—|undefined|NaN|null/);
+    const todos = [c.titular ?? '', c.detalle ?? '', ...textos(c)];
+    expect(todos.join(' ')).not.toMatch(/—|undefined|NaN|null/);
+    for (const t of todos.filter((x) => x)) expect(t[0]).toBe(t[0].toUpperCase());
   });
 });

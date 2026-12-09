@@ -33,11 +33,11 @@ function montar(sobre: Record<string, unknown> = {}) {
 }
 
 describe('ResumenOrganizacion', () => {
-  it('muestra estado, razón social y admin', () => {
+  it('muestra razón social, admin y ARCA', () => {
     const { texto } = montar();
-    expect(texto()).toContain('Completa');
     expect(texto()).toContain('K SRL');
-    expect(texto()).toContain('admin Laura Pérez');
+    expect(texto()).toContain('Admin: Laura Pérez');
+    expect(texto()).toContain('ARCA punto de venta 4');
     expect(texto()).toContain('Datos');
   });
 
@@ -54,8 +54,8 @@ describe('ResumenOrganizacion', () => {
     const { texto } = montar({
       getArcaEnPlataforma: vi.fn(() => throwError(() => new Error('500'))),
     });
-    expect(texto()).toContain('Completa');
-    expect(texto()).toContain('admin Laura Pérez');
+    expect(texto()).toContain('K SRL');
+    expect(texto()).toContain('Admin: Laura Pérez');
   });
 
   it('si fallan los datos, error del bloque y Reintentar vuelve a leer', () => {

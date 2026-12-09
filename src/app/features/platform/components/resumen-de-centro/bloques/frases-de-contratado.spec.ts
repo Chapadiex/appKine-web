@@ -7,94 +7,112 @@ const base = {
   nivelIa: 'no' as const,
   ajustesLeidos: true,
 };
-const renglones = (d: Parameters<typeof contenidoDeContratado>[0]): readonly string[] =>
-  contenidoDeContratado(d).renglones;
+const textos = (d: Parameters<typeof contenidoDeContratado>[0]): readonly string[] =>
+  contenidoDeContratado(d).renglones.map((r) => r.texto);
 
 describe('contenidoDeContratado', () => {
-  it('franja neutra con el nombre visible del plan', () => {
+  it('titular con el nombre visible del plan, sin atención', () => {
     const c = contenidoDeContratado(base);
-    expect(c.estado.tono).toBe('neutro');
-    expect(c.estado.texto).toMatch(/^Plan \S+/);
+    expect(c.titular).toMatch(/^Plan \S+/);
+    expect(c.atencion).toBe(false);
   });
 
   it('con un plan desconocido usa el nombre del servidor', () => {
-    expect(
-      contenidoDeContratado({ ...base, planCode: 'X', planName: 'Especial' }).estado.texto,
-    ).toBe('Plan Especial');
+    expect(contenidoDeContratado({ ...base, planCode: 'X', planName: 'Especial' }).titular).toBe(
+      'Plan Especial',
+    );
   });
 
-  it('servicios: uno, dos unidos con "+" y ninguno (el renglón no va)', () => {
-    expect(renglones(base)).toEqual(['Kinesiología']);
-    expect(renglones({ ...base, servicios: ['KINESIOLOGIA', 'ACTIVIDADES'] })).toEqual([
-      'Kinesiología + Actividades',
+  it('servicios: uno, dos unidos con "y" y ninguno (el renglón no va)', () => {
+    expect(textos(base)).toEqual(['Kinesiología']);
+    expect(textos({ ...base, servicios: ['KINESIOLOGIA', 'ACTIVIDADES'] })).toEqual([
+      'Kinesiología y Actividades',
     ]);
-    expect(renglones({ ...base, servicios: [] })).toEqual([]);
-    expect(renglones({ ...base, servicios: undefined })).toEqual([]);
+    expect(textos({ ...base, servicios: [] })).toEqual([]);
+    expect(textos({ ...base, servicios: undefined })).toEqual([]);
   });
 
   it('IA integrada, propia y sin IA (no se dice nada)', () => {
-    expect(renglones({ ...base, nivelIa: 'integrada' })).toEqual(['Kinesiología · IA']);
-    expect(renglones({ ...base, nivelIa: 'propia' })).toEqual(['Kinesiología · IA con su clave']);
-    expect(renglones({ ...base, servicios: [], nivelIa: 'integrada' })).toEqual(['IA']);
+    expect(textos({ ...base, nivelIa: 'integrada' })).toEqual(['Kinesiología', 'IA integrada']);
+    expect(textos({ ...base, nivelIa: 'propia' })).toEqual([
+      'Kinesiología',
+      'IA con su propia clave',
+    ]);
+    expect(textos({ ...base, servicios: [], nivelIa: 'integrada' })).toEqual(['IA integrada']);
   });
 
   it('cambio programado, con y sin fecha', () => {
     const plan = nombreVisibleDePlan('RED');
     expect(
-      renglones({ ...base, cambioProgramado: { planCode: 'RED', rigeDesde: '2027-01-15' } }),
-    ).toEqual(['Kinesiología', `pasa a Plan ${plan} el 15/01`]);
-    expect(renglones({ ...base, cambioProgramado: { planCode: 'RED' } })[1]).toBe(
-      `pasa a Plan ${plan}`,
+      textos({ ...base, cambioProgramado: { planCode: 'RED', rigeDesde: '2027-01-15' } }),
+    ).toEqual(['Kinesiología', `Pasa a Plan ${plan} el 15/01`]);
+    expect(textos({ ...base, cambioProgramado: { planCode: 'RED' } })[1]).toBe(
+      `Pasa a Plan ${plan}`,
     );
   });
 
   it('sin cambio programado o sin poder leerlo, el renglón no va', () => {
-    expect(renglones({ ...base, cambioProgramado: null })).toEqual(['Kinesiología']);
+    expect(textos({ ...base, cambioProgramado: null })).toEqual(['Kinesiología']);
     const sinLeer = { ...base, ajustesLeidos: false, cambioProgramado: { planCode: 'RED' } };
-    expect(renglones(sinLeer)).toEqual(['Kinesiología']);
+    expect(textos(sinLeer)).toEqual(['Kinesiología']);
   });
 
-  it('solo lectura: franja de alerta, el renglón 1 lo dice y nunca hay más de dos', () => {
+  it('solo lectura: atención, primer renglón en aviso y nunca más de tres', () => {
     const c = contenidoDeContratado({
       ...base,
+      nivelIa: 'integrada',
       soloLectura: true,
       cambioProgramado: { planCode: 'RED', rigeDesde: '2027-01-15' },
     });
-    expect(c.estado.tono).toBe('alerta');
-    expect(c.renglones).toEqual(['en solo lectura', 'Kinesiología']);
+    expect(c.atencion).toBe(true);
+    expect(c.renglones).toHaveLength(3);
+    expect(c.renglones[0]).toEqual({ texto: 'En solo lectura', aviso: true });
+    expect(c.renglones[1].texto).toBe('Kinesiología');
+    expect(c.renglones[1].aviso).toBeUndefined();
   });
 });
 
 describe('contenidoDeTopes', () => {
-  it('plan con todos los topes', () => {
+  it('plan con todos los topes: tres renglones parejos, sin titular ni atención', () => {
     const c = contenidoDeTopes({ maxPacientes: 20, maxProfesionales: 2, maxSedes: 3 });
-    expect(c.estado).toEqual({ tono: 'neutro', texto: 'Con topes' });
-    expect(c.renglones).toEqual(['20 pacientes · 2 profesionales', '3 sedes']);
+    expect(c.titular).toBeNull();
+    expect(c.atencion).toBeUndefined();
+    expect(c.renglones).toEqual([
+      { fuerte: '20', texto: 'pacientes' },
+      { fuerte: '2', texto: 'profesionales' },
+      { fuerte: '3', texto: 'sedes' },
+    ]);
   });
 
   it('singulares', () => {
     const c = contenidoDeTopes({ maxPacientes: 1, maxProfesionales: 1, maxSedes: 1 });
-    expect(c.renglones).toEqual(['1 paciente · 1 profesional', '1 sede']);
+    expect(c.renglones).toEqual([
+      { fuerte: '1', texto: 'paciente' },
+      { fuerte: '1', texto: 'profesional' },
+      { fuerte: '1', texto: 'sede' },
+    ]);
   });
 
-  it('un tope nulo dentro de un plan con topes dice "sin tope"', () => {
+  it('un tope nulo dice "sin límite" al final', () => {
     expect(contenidoDeTopes({ maxPacientes: 20, maxSedes: 1 }).renglones).toEqual([
-      '20 pacientes · profesionales sin tope',
-      '1 sede',
+      { fuerte: '20', texto: 'pacientes' },
+      { texto: 'Profesionales', fuerte: 'sin límite', fuerteAlFinal: true },
+      { fuerte: '1', texto: 'sede' },
     ]);
-    expect(contenidoDeTopes({ maxProfesionales: 2, maxSedes: null }).renglones).toEqual([
-      'pacientes sin tope · 2 profesionales',
-      'sedes sin tope',
-    ]);
-    expect(contenidoDeTopes({ maxSedes: 2 }).renglones[0]).toBe(
-      'pacientes y profesionales sin tope',
-    );
+    expect(contenidoDeTopes({ maxProfesionales: 2, maxSedes: null }).renglones[2]).toEqual({
+      texto: 'Sedes',
+      fuerte: 'sin límite',
+      fuerteAlFinal: true,
+    });
   });
 
-  it('plan sin topes: franja verde y un solo renglón', () => {
+  it('plan sin ningún tope: los tres sin límite', () => {
     const c = contenidoDeTopes({ maxPacientes: null });
-    expect(c.estado).toEqual({ tono: 'ok', texto: 'Sin topes' });
-    expect(c.renglones).toEqual(['sin límite de pacientes', 'ni de profesionales']);
+    expect(c.renglones).toEqual([
+      { texto: 'Pacientes', fuerte: 'sin límite', fuerteAlFinal: true },
+      { texto: 'Profesionales', fuerte: 'sin límite', fuerteAlFinal: true },
+      { texto: 'Sedes', fuerte: 'sin límite', fuerteAlFinal: true },
+    ]);
     expect(contenidoDeTopes({})).toEqual(c);
   });
 });

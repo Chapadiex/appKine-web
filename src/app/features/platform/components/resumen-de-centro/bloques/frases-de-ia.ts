@@ -4,7 +4,7 @@ import { porcentajeEntero } from '../../../../../shared/components/barra-de-uso/
 import { formatearCupo, formatearDolares } from '../../../../../shared/utils/dolares';
 import { formatearFecha, formatearHora } from '../../../../../shared/utils/instantes';
 import { diaYMes } from '../../../../../shared/utils/meses';
-import { AtajoDelBloque, BarraDelBloque, ContenidoDelBloque } from '../resumen-de-centro.model';
+import { AtajoDelBloque, ContenidoDelBloque, RenglonDelBloque } from '../resumen-de-centro.model';
 
 /** Lo que el bloque necesita de la fila del listado. */
 export type FilaDeIa = Pick<PlatformOrganizationResponse, 'ia' | 'iaPropia' | 'iaFaltaClave'>;
@@ -19,7 +19,9 @@ const MAX_DETALLE = 30;
 /** El detalle del último error, sin punto final y recortado con "…". */
 function detalleCorto(detalle: string): string {
   const limpio = detalle.replace(/[.\s]+$/, '').trim();
-  return limpio.length > MAX_DETALLE ? `${limpio.slice(0, MAX_DETALLE - 1).trimEnd()}…` : limpio;
+  const corto =
+    limpio.length > MAX_DETALLE ? `${limpio.slice(0, MAX_DETALLE - 1).trimEnd()}…` : limpio;
+  return corto.charAt(0).toUpperCase() + corto.slice(1);
 }
 
 /** A dónde lleva el atajo: a cargar la clave, a cambiar la contratación o a la pestaña de IA. */
@@ -58,24 +60,36 @@ function cuandoFue(instante: string, ahora: Date): string | null {
   return `el ${dia.slice(0, 5)}`;
 }
 
-function renglonDeConsultas(ia: IaDePlataforma, ahora: Date): string {
+function renglonDeConsultas(ia: IaDePlataforma, ahora: Date): RenglonDelBloque {
   const consultas = ia.consumo?.consultas ?? 0;
   const base = `${consultas} ${consultas === 1 ? 'consulta' : 'consultas'}`;
   const cuando = ia.ultimaConsultaRespondida ? cuandoFue(ia.ultimaConsultaRespondida, ahora) : null;
-  return cuando ? `${base} · última ${cuando}` : base;
+  return { texto: cuando ? `${base} · última ${cuando}` : base };
+}
+
+/** "US$ 4,10 de 10"; sin cupo, solo el gasto. */
+function montoDelMes(consumo: NonNullable<IaDePlataforma['consumo']>): string {
+  const gastado = formatearDolares(consumo.costoEstimadoUsd);
+  return consumo.cupoUsd === undefined
+    ? gastado
+    : `${gastado} de ${formatearCupo(consumo.cupoUsd).replace(/^US\$ /, '')}`;
+}
+
+/** "US$ 10 de 10": el gasto con el formato corto del cupo, sin ",00". */
+function montoDelCupoLleno(consumo: NonNullable<IaDePlataforma['consumo']>): string {
+  const gastado = formatearCupo(consumo.costoEstimadoUsd);
+  return consumo.cupoUsd === undefined
+    ? gastado
+    : `${gastado} de ${formatearCupo(consumo.cupoUsd).replace(/^US\$ /, '')}`;
 }
 
 function barraDelCupo(
   consumo: NonNullable<IaDePlataforma['consumo']>,
   alerta: boolean,
-): BarraDelBloque | null {
+): ContenidoDelBloque['barra'] {
   if (consumo.cupoUsd === undefined || consumo.porcentajeDelCupo === undefined) return null;
-  return {
-    etiqueta: 'Cupo del mes',
-    valor: `${formatearDolares(consumo.costoEstimadoUsd)} de ${formatearCupo(consumo.cupoUsd).replace(/^US\$ /, '')}`,
-    porcentaje: Math.min(100, Math.max(0, consumo.porcentajeDelCupo)),
-    tono: alerta ? 'alerta' : 'ia',
-  };
+  const porcentaje = Math.min(100, Math.max(0, consumo.porcentajeDelCupo));
+  return alerta ? { porcentaje, alerta: true } : { porcentaje };
 }
 
 /**
@@ -88,19 +102,16 @@ export function contenidoDeIa(
   ahora: Date = new Date(),
 ): ContenidoDelBloque {
   if (!centro.ia || ia?.nivelIa === 'NINGUNA') {
-    return { estado: { tono: 'neutro', texto: 'Sin IA' }, renglones: [] };
+    return { titular: 'Sin IA', renglones: [] };
   }
   if (centro.iaPropia === true || ia?.nivelIa === 'PROPIA') {
-    return {
-      estado: { tono: 'neutro', texto: 'Clave propia' },
-      renglones: ['AKINE no ve su consumo'],
-    };
+    return { titular: 'Clave propia', renglones: [{ texto: 'AKINE no ve su consumo' }] };
   }
   if (faltaClave(centro, ia)) {
-    return { estado: { tono: 'alerta', texto: 'Falta la clave' }, renglones: [] };
+    return { titular: 'Falta la clave', atencion: true, renglones: [] };
   }
   if (!ia) {
-    return { estado: { tono: 'neutro', texto: 'IA integrada' }, renglones: [] };
+    return { titular: 'IA integrada', renglones: [] };
   }
 
   const consumo = ia.consumo;
@@ -109,15 +120,18 @@ export function contenidoDeIa(
   if (ia.estado === 'NO_FUNCIONA') {
     const detalle = ia.ultimoError?.detalle ? detalleCorto(ia.ultimoError.detalle) : '';
     return {
-      estado: { tono: 'alerta', texto: 'No funciona' },
-      renglones: detalle ? [detalle] : [],
+      titular: 'No funciona',
+      atencion: true,
+      renglones: detalle ? [{ texto: detalle, aviso: true }] : [],
     };
   }
 
   if (sinConsumo) {
     return {
-      estado: { tono: 'neutro', texto: 'Sin uso' },
-      renglones: [ia.ultimaConsultaRespondida ? 'sin consumo este mes' : 'nunca consultó'],
+      titular: 'Sin uso',
+      renglones: [
+        { texto: ia.ultimaConsultaRespondida ? 'Sin consumo este mes' : 'Nunca consultó' },
+      ],
     };
   }
 
@@ -125,27 +139,33 @@ export function contenidoDeIa(
     consumo.porcentajeDelCupo === undefined
       ? null
       : `${porcentajeEntero(consumo.porcentajeDelCupo)} %`;
-  const alerta = consumo.agotado === true || consumo.superoAviso === true;
-  const renglones = [renglonDeConsultas(ia, ahora)];
+  const consultas = renglonDeConsultas(ia, ahora);
 
   if (consumo.agotado) {
     return {
-      estado: { tono: 'alerta', texto: 'Cupo agotado', detalle },
-      renglones,
+      titular: 'Cupo agotado',
+      detalle,
+      atencion: true,
       barra: barraDelCupo(consumo, true),
+      renglones: [{ texto: montoDelCupoLleno(consumo) }],
     };
   }
   if (consumo.superoAviso) {
     const llega = diaYMes(consumo.fechaEstimadaDeAgotamiento);
     return {
-      estado: { tono: 'alerta', texto: 'Cerca del cupo', detalle },
-      renglones: llega ? [`al ritmo actual llega al ${llega}`, ...renglones] : renglones,
+      titular: montoDelMes(consumo),
+      detalle,
+      atencion: true,
       barra: barraDelCupo(consumo, true),
+      renglones: llega
+        ? [{ texto: `Al ritmo actual llega al ${llega}`, aviso: true }, consultas]
+        : [consultas],
     };
   }
   return {
-    estado: { tono: 'ok', texto: 'Funcionando', detalle },
-    renglones,
-    barra: barraDelCupo(consumo, alerta),
+    titular: montoDelMes(consumo),
+    detalle,
+    barra: barraDelCupo(consumo, false),
+    renglones: [consultas],
   };
 }

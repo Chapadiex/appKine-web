@@ -22,22 +22,23 @@ function ficha(parcial: Partial<IaDePlataforma> = {}): IaDePlataforma {
 
 const AHORA = new Date('2026-12-09T15:00:00Z');
 
+const textos = (c: { renglones: readonly { texto: string }[] }): string[] =>
+  c.renglones.map((r) => r.texto);
+
 describe('contenidoDeIa', () => {
-  it('funcionando con consumo: estado, barra y consultas con la última de hoy', () => {
+  it('con consumo: titular con el cupo, detalle, barra y consultas con la última de hoy', () => {
     const c = contenidoDeIa(
       integrada,
       ficha({ ultimaConsultaRespondida: '2026-12-09T13:42:00Z' }),
       AHORA,
     );
-    expect(c.estado).toEqual({ tono: 'ok', texto: 'Funcionando', detalle: '34 %' });
-    expect(c.barra).toEqual({
-      etiqueta: 'Cupo del mes',
-      valor: 'US$ 3,42 de 10',
-      porcentaje: 34,
-      tono: 'ia',
-    });
+    expect(c.titular).toBe('US$ 3,42 de 10');
+    expect(c.detalle).toBe('34 %');
+    expect(c.atencion).toBeUndefined();
+    expect(c.barra).toEqual({ porcentaje: 34 });
     expect(c.renglones).toHaveLength(1);
-    expect(c.renglones[0]).toMatch(/^40 consultas · última hoy \d{2}:\d{2}$/);
+    expect(c.renglones[0]?.texto).toMatch(/^40 consultas · última hoy \d{2}:\d{2}$/);
+    expect(c.renglones[0]?.aviso).toBeUndefined();
   });
 
   it('la última consulta de otro día dice la fecha; sin ella, solo las consultas', () => {
@@ -46,73 +47,93 @@ describe('contenidoDeIa', () => {
       ficha({ ultimaConsultaRespondida: '2026-12-05T15:00:00Z' }),
       AHORA,
     );
-    expect(otro.renglones).toEqual(['40 consultas · última el 05/12']);
-    expect(contenidoDeIa(integrada, ficha(), AHORA).renglones).toEqual(['40 consultas']);
+    expect(textos(otro)).toEqual(['40 consultas · última el 05/12']);
+    expect(textos(contenidoDeIa(integrada, ficha(), AHORA))).toEqual(['40 consultas']);
     expect(
-      contenidoDeIa(integrada, ficha({ ultimaConsultaRespondida: 'basura' }), AHORA).renglones,
+      textos(contenidoDeIa(integrada, ficha({ ultimaConsultaRespondida: 'basura' }), AHORA)),
     ).toEqual(['40 consultas']);
+  });
+
+  it('una sola consulta va en singular', () => {
+    const base = ficha().consumo!;
+    const c = contenidoDeIa(integrada, ficha({ consumo: { ...base, consultas: 1 } }), AHORA);
+    expect(textos(c)).toEqual(['1 consulta']);
   });
 
   it('el cupo con centavos conserva el formato', () => {
     const base = ficha();
     const c = contenidoDeIa(integrada, ficha({ consumo: { ...base.consumo!, cupoUsd: 12.5 } }));
-    expect(c.barra?.valor).toBe('US$ 3,42 de 12,50');
+    expect(c.titular).toBe('US$ 3,42 de 12,50');
   });
 
-  it('sin cupo: sin barra ni detalle', () => {
+  it('sin cupo: solo el gasto, sin barra ni detalle', () => {
     const base = ficha();
     const c = contenidoDeIa(
       integrada,
       ficha({ consumo: { ...base.consumo!, cupoUsd: undefined, porcentajeDelCupo: undefined } }),
     );
+    expect(c.titular).toBe('US$ 3,42');
     expect(c.barra).toBeNull();
-    expect(c.estado.detalle).toBeNull();
-    expect(c.estado.tono).toBe('ok');
+    expect(c.detalle).toBeNull();
+    expect(c.atencion).toBeUndefined();
   });
 
-  it('cerca del cupo: alerta, barra en alerta y fecha estimada si hay', () => {
+  it('cerca del cupo: atención, barra en alerta y aviso con la fecha estimada si hay', () => {
     const base = ficha();
     const consumo = { ...base.consumo!, porcentajeDelCupo: 85, superoAviso: true };
     const sin = contenidoDeIa(integrada, ficha({ consumo }), AHORA);
-    expect(sin.estado).toEqual({ tono: 'alerta', texto: 'Cerca del cupo', detalle: '85 %' });
-    expect(sin.barra?.tono).toBe('alerta');
-    expect(sin.renglones).toEqual(['40 consultas']);
+    expect(sin).toMatchObject({
+      titular: 'US$ 3,42 de 10',
+      detalle: '85 %',
+      atencion: true,
+      barra: { porcentaje: 85, alerta: true },
+    });
+    expect(textos(sin)).toEqual(['40 consultas']);
     const con = contenidoDeIa(
       integrada,
       ficha({ consumo: { ...consumo, fechaEstimadaDeAgotamiento: '2026-12-20' } }),
       AHORA,
     );
-    expect(con.renglones).toEqual(['al ritmo actual llega al 20/12', '40 consultas']);
+    expect(con.renglones[0]).toEqual({ texto: 'Al ritmo actual llega al 20/12', aviso: true });
+    expect(con.renglones[1]).toEqual({ texto: '40 consultas' });
   });
 
-  it('cupo agotado: alerta con barra al tope', () => {
+  it('cupo agotado: atención, barra al tope y el monto en el renglón', () => {
     const base = ficha();
     const c = contenidoDeIa(
       integrada,
-      ficha({ consumo: { ...base.consumo!, agotado: true, porcentajeDelCupo: 100 } }),
+      ficha({
+        consumo: { ...base.consumo!, costoEstimadoUsd: 10, agotado: true, porcentajeDelCupo: 100 },
+      }),
       AHORA,
     );
-    expect(c.estado).toEqual({ tono: 'alerta', texto: 'Cupo agotado', detalle: '100 %' });
-    expect(c.barra).toMatchObject({ porcentaje: 100, tono: 'alerta' });
+    expect(c).toMatchObject({
+      titular: 'Cupo agotado',
+      detalle: '100 %',
+      atencion: true,
+      barra: { porcentaje: 100, alerta: true },
+    });
+    expect(textos(c)).toEqual(['US$ 10 de 10']);
   });
 
   it('falta la clave, por la ficha o por la fila', () => {
-    const esperado = { estado: { tono: 'alerta', texto: 'Falta la clave' }, renglones: [] };
+    const esperado = { titular: 'Falta la clave', atencion: true, renglones: [] };
     expect(contenidoDeIa(integrada, ficha({ estado: 'FALTA_CLAVE' as never }))).toEqual(esperado);
     expect(contenidoDeIa({ ia: true, iaFaltaClave: true }, null)).toEqual(esperado);
   });
 
-  it('no funciona: alerta y detalle corto del último error si viene', () => {
+  it('no funciona: atención y detalle corto del último error en aviso, con mayúscula', () => {
     const c = contenidoDeIa(
       integrada,
       ficha({
         estado: 'NO_FUNCIONA' as never,
         consumo: undefined,
-        ultimoError: { detalle: 'La clave fue revocada.', ocurridoEn: '2026-12-08T15:00:00Z' },
+        ultimoError: { detalle: 'la clave fue revocada.', ocurridoEn: '2026-12-08T15:00:00Z' },
       }),
     );
-    expect(c.estado).toEqual({ tono: 'alerta', texto: 'No funciona' });
-    expect(c.renglones).toEqual(['La clave fue revocada']);
+    expect(c.titular).toBe('No funciona');
+    expect(c.atencion).toBe(true);
+    expect(c.renglones).toEqual([{ texto: 'La clave fue revocada', aviso: true }]);
   });
 
   it('no funciona: recorta el detalle largo a 30 con "…"', () => {
@@ -123,8 +144,8 @@ describe('contenidoDeIa', () => {
         ultimoError: { detalle: 'x'.repeat(80), ocurridoEn: '2026-12-08T15:00:00Z' },
       }),
     );
-    expect(c.renglones[0]).toHaveLength(30);
-    expect(c.renglones[0]?.endsWith('…')).toBe(true);
+    expect(c.renglones[0]?.texto).toHaveLength(30);
+    expect(c.renglones[0]?.texto.endsWith('…')).toBe(true);
   });
 
   it('no funciona sin error: sin renglones y sin undefined', () => {
@@ -133,23 +154,23 @@ describe('contenidoDeIa', () => {
     expect(JSON.stringify(c)).not.toContain('undefined');
   });
 
-  it('con su propia clave: neutro, sin barra ni consumo', () => {
+  it('con su propia clave: sin barra ni consumo', () => {
     expect(contenidoDeIa({ ia: true, iaPropia: true }, null)).toEqual({
-      estado: { tono: 'neutro', texto: 'Clave propia' },
-      renglones: ['AKINE no ve su consumo'],
+      titular: 'Clave propia',
+      renglones: [{ texto: 'AKINE no ve su consumo' }],
     });
   });
 
   it('sin IA: por la fila o por la ficha', () => {
-    const esperado = { estado: { tono: 'neutro', texto: 'Sin IA' }, renglones: [] };
+    const esperado = { titular: 'Sin IA', renglones: [] };
     expect(contenidoDeIa({ ia: false }, null)).toEqual(esperado);
     expect(contenidoDeIa(integrada, ficha({ nivelIa: 'NINGUNA' as never }))).toEqual(esperado);
   });
 
-  it('sin consumo: "nunca consultó" o "sin consumo este mes" según la última consulta', () => {
+  it('sin consumo: "Nunca consultó" o "Sin consumo este mes" según la última consulta', () => {
     const nunca = contenidoDeIa(integrada, ficha({ consumo: undefined }));
-    expect(nunca.estado).toEqual({ tono: 'neutro', texto: 'Sin uso' });
-    expect(nunca.renglones).toEqual(['nunca consultó']);
+    expect(nunca.titular).toBe('Sin uso');
+    expect(textos(nunca)).toEqual(['Nunca consultó']);
     expect(nunca.barra).toBeUndefined();
     const base = ficha().consumo!;
     const hubo = contenidoDeIa(
@@ -159,14 +180,11 @@ describe('contenidoDeIa', () => {
         ultimaConsultaRespondida: '2026-11-20T15:00:00Z',
       }),
     );
-    expect(hubo.renglones).toEqual(['sin consumo este mes']);
+    expect(textos(hubo)).toEqual(['Sin consumo este mes']);
   });
 
-  it('IA integrada sin lectura todavía: neutro, sin renglones', () => {
-    expect(contenidoDeIa(integrada, null)).toEqual({
-      estado: { tono: 'neutro', texto: 'IA integrada' },
-      renglones: [],
-    });
+  it('IA integrada sin lectura todavía: sin renglones', () => {
+    expect(contenidoDeIa(integrada, null)).toEqual({ titular: 'IA integrada', renglones: [] });
   });
 });
 

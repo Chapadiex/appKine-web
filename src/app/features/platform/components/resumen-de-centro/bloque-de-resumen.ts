@@ -3,11 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Icono } from '../../../../shared/components/icono/icono';
 import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from './resumen-de-centro.model';
 
-const ICONO_DEL_TONO = { ok: 'exito', alerta: 'advertencia', neutro: 'info' } as const;
-
 /**
- * Un bloque del acordeón de un centro (v6 simple): título y atajo en la cabecera, una franja de
- * estado (ícono + palabra + detalle) y como mucho una barra y dos renglones. Es solo presentación.
+ * Un bloque del acordeón de un centro (v7): título y atajo en la cabecera, titular en texto (ámbar
+ * con ícono solo si pide acción), una barra opcional y hasta tres renglones. Es solo presentación.
  */
 @Component({
   selector: 'app-bloque-de-resumen',
@@ -16,6 +14,7 @@ const ICONO_DEL_TONO = { ok: 'exito', alerta: 'advertencia', neutro: 'info' } as
   template: `
     <section
       class="bloque"
+      [class.bloque--atencion]="atencion()"
       [attr.aria-labelledby]="idDelTitulo()"
       [attr.aria-busy]="lectura().tipo === 'cargando' ? 'true' : null"
     >
@@ -42,33 +41,42 @@ const ICONO_DEL_TONO = { ok: 'exito', alerta: 'advertencia', neutro: 'info' } as
           </button>
         </p>
       } @else {
-        @let e = l.contenido.estado;
-        <p [class]="'bloque__estado bloque__estado--' + e.tono">
-          <app-icono class="bloque__icono" [nombre]="iconoDelTono()" />
-          <span class="bloque__estado-texto">{{ e.texto }}</span>
-          @if (e.detalle) {
-            <span class="bloque__estado-detalle">{{ e.detalle }}</span>
-          }
-        </p>
-        @if (l.contenido.barra; as b) {
-          <div [class]="'bloque__barra bloque__barra--' + (b.tono ?? 'normal')">
-            <span>{{ b.etiqueta }}</span>
-            <b>{{ b.valor }}</b>
-            <span
-              class="bloque__riel"
-              role="meter"
-              [attr.aria-label]="b.etiqueta"
-              [attr.aria-valuenow]="b.porcentaje"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuetext]="b.valor"
-            >
-              <span class="bloque__relleno" [style.width.%]="b.porcentaje"></span>
-            </span>
-          </div>
+        @let c = l.contenido;
+        @if (c.titular) {
+          <p class="bloque__titular" [class.bloque__titular--atencion]="c.atencion">
+            @if (c.atencion) {
+              <app-icono class="bloque__icono" nombre="advertencia" />
+            }
+            <span class="bloque__titular-texto">{{ c.titular }}</span>
+            @if (c.detalle) {
+              <span class="bloque__detalle">{{ c.detalle }}</span>
+            }
+          </p>
+        }
+        @if (c.barra; as b) {
+          <span
+            class="bloque__riel"
+            [class.bloque__riel--alerta]="b.alerta"
+            role="meter"
+            [attr.aria-label]="titulo()"
+            [attr.aria-valuenow]="b.porcentaje"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuetext]="c.titular"
+          >
+            <span class="bloque__relleno" [style.width.%]="b.porcentaje"></span>
+          </span>
         }
         @for (r of renglones(); track $index) {
-          <p class="bloque__renglon" [title]="r">{{ r }}</p>
+          <p class="bloque__renglon" [class.bloque__renglon--aviso]="r.aviso">
+            @if (r.fuerte && !r.fuerteAlFinal) {
+              <b>{{ r.fuerte }}</b>
+            }
+            {{ r.texto }}
+            @if (r.fuerte && r.fuerteAlFinal) {
+              <b>{{ r.fuerte }}</b>
+            }
+          </p>
         }
       }
     </section>
@@ -90,10 +98,13 @@ export class BloqueDeResumen {
     const l = this.lectura();
     return l.tipo === 'listo' ? l.contenido : null;
   });
-  protected readonly iconoDelTono = computed(
-    () => ICONO_DEL_TONO[this.contenido()?.estado.tono ?? 'neutro'],
-  );
+  protected readonly atencion = computed(() => {
+    const c = this.contenido();
+    return !!c && (!!c.atencion || c.renglones.some((r) => r.aviso));
+  });
   protected readonly renglones = computed(() =>
-    (this.contenido()?.renglones ?? []).filter((r) => r.trim() !== '').slice(0, 2),
+    (this.contenido()?.renglones ?? [])
+      .filter((r) => r.texto.trim() !== '' || !!r.fuerte)
+      .slice(0, 3),
   );
 }

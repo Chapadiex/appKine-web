@@ -1,6 +1,6 @@
 import { formatearFecha } from '../../../../../shared/utils/instantes';
 import { NivelDeIa, nombreVisibleDePlan, serviciosEnTexto } from '../../../models/contratacion';
-import { ContenidoDelBloque } from '../resumen-de-centro.model';
+import { ContenidoDelBloque, RenglonDelBloque } from '../resumen-de-centro.model';
 
 /** Los datos que arman el bloque: la fila del listado, la contratación y el cambio programado. */
 export interface DatosDeContratado {
@@ -20,16 +20,16 @@ export interface DatosDeContratado {
   readonly ajustesLeidos: boolean;
 }
 
-/** "Kinesiología + Actividades"; `null` si no hay servicios conocidos. */
+/** "Kinesiología y Actividades"; `null` si no hay servicios conocidos. */
 function datoDeServicios(servicios: readonly string[] | undefined): string | null {
   const texto = serviciosEnTexto(servicios);
-  return texto === 'Ninguno' ? null : texto.split(' y ').join(' + ');
+  return texto === 'Ninguno' ? null : texto;
 }
 
 /** Sin IA no se dice nada: lo que no hay no ocupa lugar. */
 const DATO_DE_IA: Readonly<Record<NivelDeIa, string | null>> = {
-  integrada: 'IA',
-  propia: 'IA con su clave',
+  integrada: 'IA integrada',
+  propia: 'IA con su propia clave',
   no: null,
 };
 
@@ -41,22 +41,21 @@ function datoDeCambio(d: DatosDeContratado): string | null {
   const c = d.cambioProgramado;
   if (!d.ajustesLeidos || !c) return null;
   const plan = nombreVisibleDePlan(c.planCode, c.planNombre);
-  return c.rigeDesde ? `pasa a Plan ${plan} el ${diaYMes(c.rigeDesde)}` : `pasa a Plan ${plan}`;
+  return c.rigeDesde ? `Pasa a Plan ${plan} el ${diaYMes(c.rigeDesde)}` : `Pasa a Plan ${plan}`;
 }
 
 /** Arma el bloque "Contratado" de un centro. Un dato que no se pudo leer no va. */
 export function contenidoDeContratado(d: DatosDeContratado): ContenidoDelBloque {
-  const servicios = [datoDeServicios(d.servicios), DATO_DE_IA[d.nivelIa]]
-    .filter((x): x is string => x !== null)
-    .join(' · ');
-  const renglones = [d.soloLectura ? 'en solo lectura' : null, servicios || null, datoDeCambio(d)]
-    .filter((x): x is string => x !== null)
-    .slice(0, 2);
+  const textos = [datoDeServicios(d.servicios), DATO_DE_IA[d.nivelIa], datoDeCambio(d)].filter(
+    (x): x is string => x !== null,
+  );
+  const renglones: RenglonDelBloque[] = [
+    ...(d.soloLectura ? [{ texto: 'En solo lectura', aviso: true }] : []),
+    ...textos.map((texto) => ({ texto })),
+  ].slice(0, 3);
   return {
-    estado: {
-      tono: d.soloLectura ? 'alerta' : 'neutro',
-      texto: `Plan ${nombreVisibleDePlan(d.planCode, d.planName)}`,
-    },
+    titular: `Plan ${nombreVisibleDePlan(d.planCode, d.planName)}`,
+    atencion: d.soloLectura === true,
     renglones,
   };
 }
@@ -68,29 +67,29 @@ export interface DatosDeTopes {
   readonly maxSedes?: number | null;
 }
 
-function cantidad(n: number, singular: string, plural: string): string {
-  return `${n} ${n === 1 ? singular : plural}`;
+function renglonDeTope(
+  n: number | null | undefined,
+  singular: string,
+  plural: string,
+): RenglonDelBloque {
+  if (n == null) {
+    return {
+      texto: plural.charAt(0).toUpperCase() + plural.slice(1),
+      fuerte: 'sin límite',
+      fuerteAlFinal: true,
+    };
+  }
+  return { fuerte: String(n), texto: n === 1 ? singular : plural };
 }
 
 /** Arma el bloque "Topes del plan": solo lo que el plan permite, nunca lo que el centro usa. */
 export function contenidoDeTopes(d: DatosDeTopes): ContenidoDelBloque {
-  const { maxPacientes: p, maxProfesionales: pr, maxSedes: s } = d;
-  const sinTopes = p == null && pr == null && s == null;
-  if (sinTopes) {
-    return {
-      estado: { tono: 'ok', texto: 'Sin topes' },
-      renglones: ['sin límite de pacientes', 'ni de profesionales'],
-    };
-  }
-  const personas =
-    p == null && pr == null
-      ? 'pacientes y profesionales sin tope'
-      : [
-          p == null ? 'pacientes sin tope' : cantidad(p, 'paciente', 'pacientes'),
-          pr == null ? 'profesionales sin tope' : cantidad(pr, 'profesional', 'profesionales'),
-        ].join(' · ');
   return {
-    estado: { tono: 'neutro', texto: 'Con topes' },
-    renglones: [personas, s == null ? 'sedes sin tope' : cantidad(s, 'sede', 'sedes')],
+    titular: null,
+    renglones: [
+      renglonDeTope(d.maxPacientes, 'paciente', 'pacientes'),
+      renglonDeTope(d.maxProfesionales, 'profesional', 'profesionales'),
+      renglonDeTope(d.maxSedes, 'sede', 'sedes'),
+    ],
   };
 }
