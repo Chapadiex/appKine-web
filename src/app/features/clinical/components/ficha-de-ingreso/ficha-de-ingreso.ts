@@ -487,8 +487,10 @@ export function partirDetalle(detalle: string): { queHace: string; veces: number
     ' ' +
     detalle.slice(hallado.index + hallado[0].length)
   )
-    .replace(/\s*·\s*$/, '')
     .replace(/\s+/g, ' ')
+    // Sin la frecuencia quedan separadores sueltos: "Juega al tenis , camina" o "Fútbol ·".
+    .replace(/\s+([,.;])/g, '$1')
+    .replace(/^[\s,.;·]+|[\s,.;·]+$/g, '')
     .trim();
   const queHace = resto.replace(/^(realiza|hace|practica)\s+/i, '');
   return {

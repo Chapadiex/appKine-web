@@ -215,6 +215,11 @@ function fueraDeLugar(original: string, plano: string, partes: Map<Parte, Tramo>
       sueltas.push(...frases(tramo).slice(1));
     }
   }
+  // En la actividad cualquier frase puede ser un antecedente: la actividad no se queda con ella.
+  const actividad = partes.get('actividad');
+  if (actividad) {
+    sueltas.push(...frases(actividad));
+  }
   return sueltas;
 }
 
@@ -420,9 +425,11 @@ function actividadDe(
       actividad ??= nivel;
       continue;
     }
+    // Un antecedente dicho después de la actividad ("…, alérgico a la penicilina") es de antecedentes.
     if (
       /^fisica$/.test(frase.plano) ||
-      (suelta && (!HACE_ACTIVIDAD.test(frase.plano) || tipoPropio(frase.plano)))
+      tipoPropio(frase.plano) ||
+      (suelta && !HACE_ACTIVIDAD.test(frase.plano))
     ) {
       continue;
     }

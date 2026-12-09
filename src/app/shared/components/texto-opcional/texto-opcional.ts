@@ -32,7 +32,7 @@ import { Dictado } from '../../dictado/dictado.directive';
     </label>
     @if (multilinea()) {
       <textarea
-        appDictado
+        [appDictado]="conMicrofono()"
         class="texto-opcional__campo"
         autocapitalize="sentences"
         enterkeyhint="done"
@@ -48,7 +48,7 @@ import { Dictado } from '../../dictado/dictado.directive';
       ></textarea>
     } @else {
       <input
-        appDictado
+        [appDictado]="conMicrofono()"
         type="text"
         class="texto-opcional__campo"
         autocapitalize="sentences"
@@ -84,6 +84,8 @@ export class TextoOpcional implements ControlValueAccessor {
   readonly deshabilitado = input(false);
   /** Explicación corta debajo del campo, leída como descripción. */
   readonly descripcion = input('');
+  /** Sin micrófono propio donde la pantalla ya dicta de otra forma (la barra de la ficha). */
+  readonly conMicrofono = input(true);
   readonly valor = model('');
   readonly confirmado = output<string>();
 

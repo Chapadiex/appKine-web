@@ -334,6 +334,14 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(aviso).not.toHaveBeenCalled();
   });
 
+  it('un antecedente ya cargado (o dicho dos veces) no se duplica', async () => {
+    const alergia = { tipo: AntecedenteResponseTipoEnum.ALERGIA, descripcion: 'Penicilina' };
+    await dictar(dictado({ antecedentes: [alergia, { ...alergia, descripcion: 'penicilina' }] }));
+    await dictar(dictado({ antecedentes: [alergia] }));
+
+    expect(servidor.antecedentes.filter((a) => a.tipo === 'ALERGIA')).toHaveLength(1);
+  });
+
   it('«Listo» cierra el resultado y deja el deshacer a mano', async () => {
     await dictar(dictado({ pesoKg: 80 }));
     const listo = Array.from(raizDe().querySelectorAll('button')).find(

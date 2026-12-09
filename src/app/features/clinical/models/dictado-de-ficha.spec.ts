@@ -371,6 +371,7 @@ describe('interpretarDictadoDeFicha · antecedentes sin la palabra clave', () =>
     frase,
     `${frase}.`,
     `Peso 70 kilos, ${frase}`,
+    `Actividad física regular, ${frase}`,
     `Ocupación docente. ${frase}. Tiene asma.`,
     `Altura 1,70. ${frase}`,
   ];
@@ -381,7 +382,7 @@ describe('interpretarDictadoDeFicha · antecedentes sin la palabra clave', () =>
       expect(ficha.antecedentes.filter((a) => a.tipo === tipo)).toEqual([
         expect.objectContaining({ descripcion }),
       ]);
-      // Una lesión haciendo deporte es un antecedente, no lo que hace.
+      // Un antecedente (aunque sea una lesión haciendo deporte) no es lo que hace.
       expect(ficha.detalle).toBeUndefined();
     });
   }
@@ -409,5 +410,16 @@ describe('interpretarDictadoDeFicha · antecedentes sin la palabra clave', () =>
     expect(ficha.pesoKg).toBe(70);
     expect(ficha.condiciones).toEqual(['DIABETES']);
     expect(ficha.antecedentes.map((a) => a.tipo)).toEqual([Tipo.ALERGIA, Tipo.MEDICACION]);
+  });
+
+  it('después de la actividad, el antecedente no se suma a «¿Qué hace?»', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Actividad física regular, juega al tenis dos veces por semana. Alérgico a la penicilina.',
+    );
+    expect(ficha.actividad).toBe(Actividad.REGULAR);
+    expect(ficha.detalle).toBe('Juega al tenis 2 veces por semana');
+    expect(ficha.antecedentes).toEqual([
+      { tipo: Tipo.ALERGIA, descripcion: 'Alérgico a la penicilina' },
+    ]);
   });
 });

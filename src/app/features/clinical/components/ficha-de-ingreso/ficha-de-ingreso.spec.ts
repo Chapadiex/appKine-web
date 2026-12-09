@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { FichaDeIngresoRequest } from '../../../../api/generated/model/ficha-de-ingreso-request';
 import { FichaDeIngresoResponse } from '../../../../api/generated/model/ficha-de-ingreso-response';
-import { FichaDeIngreso } from './ficha-de-ingreso';
+import { FichaDeIngreso, partirDetalle } from './ficha-de-ingreso';
 
 const FICHA = { version: 2, pesoKg: 73.5, alturaCm: 175 } as FichaDeIngresoResponse;
 
@@ -87,5 +87,14 @@ describe('FichaDeIngreso', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([
+    ['Juega al tenis 2 veces por semana', 'Juega al tenis', 2],
+    ['Juega al tenis 2 veces por semana, camina', 'Juega al tenis, camina', 2],
+    ['Fútbol · 3 veces por semana', 'Fútbol', 3],
+    ['Natación', 'Natación', null],
+  ])('partirDetalle(«%s») → «%s» y %s', (detalle, queHace, veces) => {
+    expect(partirDetalle(detalle)).toEqual({ queHace, veces });
   });
 });

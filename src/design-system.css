@@ -2058,6 +2058,40 @@ app-segmentado.recien-dictado .segmentado-tactil::after,
   animation-delay: calc(var(--orden, 0) * var(--dictado-paso) + 90ms);
 }
 
+/* Un campo de texto sin micrófono no tiene envoltura donde apoyar el destello: va en su fondo. */
+.recien-dictado .texto-opcional__campo:not(.dictado__campo) {
+  animation-name: dictado-aura, dictado-valor, dictado-destello-fondo;
+  animation-duration: var(--dictado-aura), 690ms, 1080ms;
+  animation-timing-function:
+    cubic-bezier(0.25, 0.8, 0.25, 1), cubic-bezier(0.2, 0.8, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: backwards;
+  animation-delay:
+    calc(var(--orden, 0) * var(--dictado-paso)), calc(var(--orden, 0) * var(--dictado-paso)),
+    calc(var(--orden, 0) * var(--dictado-paso) + 90ms);
+}
+
+@keyframes dictado-destello-fondo {
+  from,
+  to {
+    background-image: linear-gradient(
+      105deg,
+      transparent 32%,
+      color-mix(in srgb, var(--color-accion-fondo) 18%, transparent) 46%,
+      color-mix(in srgb, var(--color-superficie) 85%, white) 50%,
+      color-mix(in srgb, var(--color-accion-fondo) 18%, transparent) 54%,
+      transparent 68%
+    );
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+  }
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
 @keyframes dictado-aura {
   0% {
     box-shadow:

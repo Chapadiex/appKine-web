@@ -147,8 +147,8 @@ app-texto-opcional.ficha__campo {
   gap: var(--esp-1);
 }
 
-/* «¿Qué hace?» vive en otro componente: mismo rótulo, alto y borde que el resto de la ficha. El
-   relleno de la derecha lo pone el micrófono del campo y no se toca. */
+/* «¿Qué hace?» vive en otro componente: mismo rótulo, alto y borde que el resto de la ficha. No
+   lleva micrófono propio: en la ficha se dicta con la barra. */
 :host ::ng-deep .ficha__que-hace .texto-opcional__etiqueta {
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
@@ -157,8 +157,7 @@ app-texto-opcional.ficha__campo {
 :host ::ng-deep .ficha__que-hace .texto-opcional__campo {
   min-height: var(--alto-control);
   box-sizing: border-box;
-  padding-block: var(--esp-2);
-  padding-inline-start: 0.625rem;
+  padding: var(--esp-2) 0.625rem;
   border: var(--borde-fino) solid var(--color-borde-control);
   border-radius: var(--radio-md);
   background: var(--color-superficie);
@@ -320,7 +319,7 @@ app-segmentado.recien-dictado {
 
 .recien-dictado > label::after,
 .con-punto::after,
-app-texto-opcional.recien-dictado::after,
+:host ::ng-deep app-texto-opcional.recien-dictado .texto-opcional__etiqueta::after,
 .ficha__tilde.recien-dictado::after {
   content: '';
   display: inline-block;
@@ -336,21 +335,15 @@ app-texto-opcional.recien-dictado::after,
   animation-delay: calc(var(--orden, 0) * var(--dictado-paso, 165ms) + 825ms);
 }
 
-/* Donde el rótulo vive dentro de otro componente, el punto va en el margen izquierdo. */
-app-texto-opcional.recien-dictado,
+/* En una condición el punto va en el margen izquierdo, al lado de su tilde. */
 .ficha__tilde.recien-dictado {
   position: relative;
 }
 
-app-texto-opcional.recien-dictado::after,
 .ficha__tilde.recien-dictado::after {
   position: absolute;
   inset-inline-start: -0.7rem;
   margin: 0;
-}
-
-app-texto-opcional.recien-dictado::after {
-  inset-block-start: 0.45rem;
 }
 
 .ficha__tilde.recien-dictado::after {
@@ -371,7 +364,7 @@ app-texto-opcional.recien-dictado::after {
 @media (prefers-reduced-motion: reduce) {
   .recien-dictado > label::after,
   .con-punto::after,
-  app-texto-opcional.recien-dictado::after,
+  :host ::ng-deep app-texto-opcional.recien-dictado .texto-opcional__etiqueta::after,
   .ficha__tilde.recien-dictado::after {
     animation: none;
   }

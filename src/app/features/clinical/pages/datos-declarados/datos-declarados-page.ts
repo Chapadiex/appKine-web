@@ -495,14 +495,18 @@ export class DatosDeclaradosPage {
             cambio: () => ({ clave: `cond:${codigo}`, rotulo: 'Condición', valor: nombre }),
           };
         }),
+      // Lo que ya está cargado (o se dijo dos veces) no se vuelve a crear: "alérgico a la
+      // penicilina" dictado de nuevo no duplica la alergia.
       ...dictado.antecedentes
         .filter(
-          (a) =>
+          (a, i, todos) =>
             a.tipo !== 'OTRO' &&
-            !(
-              a.tipo === 'MEDICO' &&
-              this.condicionesSueltas().some((c) => mismoTexto(c.descripcion, a.descripcion))
-            ),
+            !(this.datos()?.antecedentes ?? []).some(
+              (v) => v.tipo === a.tipo && mismoTexto(v.descripcion, a.descripcion),
+            ) &&
+            todos.findIndex(
+              (b) => b.tipo === a.tipo && mismoTexto(b.descripcion, a.descripcion),
+            ) === i,
         )
         .map((a) => ({
           enviar: () =>
