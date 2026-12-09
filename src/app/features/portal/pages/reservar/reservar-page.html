@@ -15,10 +15,13 @@
   @if (cargando()) {
     <p class="estado estado--cargando" role="status">Cargando prácticas…</p>
   } @else if (ofertas().length === 0) {
-    <p class="pagina__vacio">
-      Por ahora tu centro no tiene prácticas para reservar desde el portal. Podés pedir tu turno
-      llamando al centro.
-    </p>
+    <!-- Si la lista no se pudo cargar (por ejemplo, 403 sin acceso), queda sólo el error. -->
+    @if (!error()) {
+      <p class="pagina__vacio">
+        Por ahora tu centro no tiene prácticas para reservar desde el portal. Podés pedir tu turno
+        llamando al centro.
+      </p>
+    }
   } @else {
     <section class="bloque" aria-labelledby="paso-practica">
       <h2 id="paso-practica" class="pagina__subtitulo">1. Práctica</h2>
