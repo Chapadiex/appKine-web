@@ -152,6 +152,11 @@ describe('CajaPage', () => {
     expect(detalle).toContain('$700,50$200,00$500,50');
     expect(detalle).toContain('Ingresosenefectivo$700,50');
     expect(detalle).toContain('Ingresosporotrosmedios$2.000,00');
+
+    // La X del panel lo cierra.
+    (raiz.querySelector('button[aria-label="Cerrar el panel"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('app-panel-lateral')).toBeNull();
   });
 
   it('Registrar abre el panel de la tabla de movimientos, abierta o cerrada', async () => {
