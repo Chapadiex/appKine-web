@@ -36,10 +36,7 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
-import {
-  filtrarPorBusqueda,
-  normalizarParaBuscar,
-} from '../../../../shared/utils/busqueda-local';
+import { filtrarPorBusqueda, normalizarParaBuscar } from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';

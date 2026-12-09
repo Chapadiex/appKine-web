@@ -114,7 +114,9 @@ export class MedicionesPage {
   protected readonly filtradas = computed(() => {
     const alcance = this.filtroAlcance();
     const porAlcance =
-      alcance === 'TODOS' ? this.definiciones() : this.definiciones().filter((d) => d.alcance === alcance);
+      alcance === 'TODOS'
+        ? this.definiciones()
+        : this.definiciones().filter((d) => d.alcance === alcance);
     // Busca por todo lo que muestra la fila: nombre, codigo, tipo, unidad y rango, sentido de mejora y de quien es.
     return filtrarPorBusqueda(porAlcance, this.busqueda(), (d) => [
       d.name,
@@ -122,7 +124,9 @@ export class MedicionesPage {
       this.tipoEnPalabras(d.tipo),
       d.unidad,
       d.unidad ? this.rango(d) : null,
-      d.tipo === 'NUMERICO' || d.tipo === 'ESCALA' ? this.sentidoEnPalabras(d.mejoraCuando) : 'No aplica',
+      d.tipo === 'NUMERICO' || d.tipo === 'ESCALA'
+        ? this.sentidoEnPalabras(d.mejoraCuando)
+        : 'No aplica',
       d.alcance === 'GLOBAL' ? 'De la plataforma' : 'De este centro',
     ]);
   });

@@ -256,7 +256,9 @@ export class CargaDeArancelesPage {
       this.financiador() ? this.pesos(p.arancel, 'Sin precio') : null,
       this.textoActual(p),
       this.heredada(p) ? 'De todos los planes' : null,
-      this.financiador() && this.actual(p) === null && p.paga ? `Hoy paga ${this.pesos(p.paga)}` : null,
+      this.financiador() && this.actual(p) === null && p.paga
+        ? `Hoy paga ${this.pesos(p.paga)}`
+        : null,
       this.bloqueada(p) ? 'Falta el precio particular' : null,
     ]);
   });
