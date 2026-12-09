@@ -14,41 +14,63 @@
   border-block-start: var(--borde-fino) solid var(--color-borde-sutil);
 }
 
+/* Izquierda lo que pasa, derecha todos los botones; el micrófono cierra la fila siempre. */
 .barra__fila {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-4) var(--esp-5);
+  /* Arriba y no al centro: el micrófono no sube ni baja según cuántas líneas tenga el texto. */
+  align-items: flex-start;
+  gap: var(--esp-4) var(--esp-6);
+}
+
+.barra__info {
+  display: grid;
+  align-content: center;
+  gap: var(--esp-1);
+  flex: 1 1 18rem;
+  min-width: 0;
+  min-block-size: var(--alto-tocable);
+}
+
+.barra__info > strong {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-fuerte);
   animation: barra-entrar 220ms ease-out both;
 }
 
-.barra__fila--arriba {
-  align-items: flex-start;
-}
-
-.barra__texto {
-  display: grid;
-  gap: var(--esp-1);
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.barra__texto strong {
-  font-size: var(--tipo-sm);
-  color: var(--color-texto-fuerte);
-}
-
-.barra__texto > span {
+.barra__info > span {
   font-size: var(--tipo-xs);
   color: var(--color-texto-suave);
+  animation: barra-entrar 220ms ease-out both;
+}
+
+.barra__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
 }
 
 .barra__acciones {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--esp-3);
   margin-inline-start: auto;
+}
+
+/*
+ * Una orden de borrado tiñe toda la barra: lo que se confirma y sus botones van juntos. El fondo se
+ * extiende hacia los costados con margen negativo y el contorno es una sombra: nada cambia de lugar.
+ */
+.barra--orden {
+  margin-inline: calc(-1 * var(--esp-5));
+  padding-inline: var(--esp-5);
+  padding-block-end: var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-peligro-fondo);
+  box-shadow: inset 0 0 0 var(--borde-fino)
+    color-mix(in srgb, var(--color-peligro) 45%, transparent);
 }
 
 /* Micrófono: contorno en reposo, rojo lleno grabando, tilde verde al terminar. */
@@ -72,21 +94,14 @@
 }
 
 @media (hover: hover) {
-  button.barra__mic:hover {
+  .barra__mic:not(:disabled):hover {
     transform: scale(1.06);
   }
 }
 
-.barra__mic:focus-visible,
-.barra__listo:focus-visible {
+.barra__mic:focus-visible {
   outline: var(--foco-grosor) solid var(--color-foco);
   outline-offset: var(--foco-offset);
-}
-
-.barra__mic--chico {
-  inline-size: var(--alto-control-chico);
-  block-size: var(--alto-control-chico);
-  font-size: 0.95rem;
 }
 
 .barra__mic--grabando {
@@ -105,17 +120,16 @@
   animation: barra-latido 1.2s ease-in-out infinite;
 }
 
-.barra__mic--quieto {
+.barra__mic--ocupado {
   border-color: var(--color-ia);
   color: var(--color-ia);
-  cursor: default;
+  cursor: progress;
 }
 
-.barra__mic--listo {
-  border-color: var(--color-exito);
-  color: var(--color-exito);
-  cursor: default;
-  animation: barra-tilde 320ms ease-out both;
+.barra__mic:disabled:not(.barra__mic--ocupado) {
+  border-color: var(--color-deshabilitado);
+  color: var(--color-texto-suave);
+  cursor: not-allowed;
 }
 
 .barra__giro {
@@ -167,9 +181,8 @@
 .barra__etapas {
   display: grid;
   gap: var(--esp-2);
-  flex: 1 1 16rem;
   margin: 0;
-  padding: var(--esp-2) 0 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -325,23 +338,6 @@
   font-size: var(--tipo-xs);
 }
 
-.barra__listo {
-  min-block-size: var(--alto-control-chico);
-  padding: 0 var(--esp-3);
-  border: 0;
-  border-radius: var(--radio-sm);
-  background: none;
-  color: var(--color-texto-suave);
-  font: inherit;
-  font-size: var(--tipo-sm);
-  cursor: pointer;
-}
-
-.barra__listo:hover {
-  color: var(--color-texto);
-  text-decoration: underline;
-}
-
 @keyframes barra-entrar {
   from {
     opacity: 0;
@@ -434,8 +430,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barra__fila,
-  .barra__mic--listo,
+  .barra__info > strong,
+  .barra__info > span,
   .barra__mic--grabando::after,
   .barra__giro,
   .barra__ondas i,

@@ -9,8 +9,6 @@ import {
   signal,
 } from '@angular/core';
 
-import { NgTemplateOutlet } from '@angular/common';
-
 import { Icono } from '../../../../shared/components/icono/icono';
 import { ErrorDictado } from '../../../../shared/dictado/dictado-errors';
 import { DictadoStore, MAXIMO_DE_GRABACION_MS } from '../../../../shared/dictado/dictado.store';
@@ -72,7 +70,7 @@ const CHIPS_VISIBLES = 5;
  */
 @Component({
   selector: 'app-dictado-de-ficha',
-  imports: [Icono, NgTemplateOutlet],
+  imports: [Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dictado-de-ficha.html',
   styleUrl: './dictado-de-ficha.css',
@@ -157,6 +155,20 @@ export class DictadoDeFicha {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
   });
 
+  /** Qué hace el micrófono ahora: es un solo botón, siempre en el mismo lugar. */
+  protected readonly etiquetaDelMic = computed(() => {
+    switch (this.paso()) {
+      case 'grabando':
+        return 'Terminar el dictado y cargar';
+      case 'procesando':
+        return 'Procesando el dictado';
+      case 'resultado':
+        return 'Dictar de nuevo';
+      default:
+        return this.conOrden() ? 'Confirmá o cancelá lo que se va a quitar' : 'Dictar la ficha';
+    }
+  });
+
   /** El estado en palabras para el lector de pantalla: sólo cambios reales, una vez cada uno. */
   protected readonly anuncio = computed(() => {
     switch (this.paso()) {
@@ -190,6 +202,14 @@ export class DictadoDeFicha {
       }, MAXIMO_DE_GRABACION_MS);
     } catch (error) {
       this.problema.emit((error as ErrorDictado).mensaje);
+    }
+  }
+
+  protected tocarMic(): void {
+    if (this.paso() === 'grabando') {
+      this.terminar().catch(() => undefined);
+    } else if (this.paso() !== 'procesando' && !this.conOrden()) {
+      this.grabar().catch(() => undefined);
     }
   }
 

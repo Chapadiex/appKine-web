@@ -1,107 +1,68 @@
 @if (dictado.disponible()) {
-  <div class="barra" [attr.data-paso]="paso()">
-    @switch (paso()) {
-      @case ('reposo') {
-        <div class="barra__fila">
-          <button
-            type="button"
-            class="barra__mic"
-            aria-label="Dictar la ficha"
-            title="Dictar la ficha"
-            (click)="grabar()"
-          >
-            <app-icono nombre="microfono" />
-          </button>
-          <div class="barra__texto">
-            <strong>Dictar ficha</strong>
-            <span>
-              Decí los datos en el orden de la pantalla: «ocupación…, peso…, tiene…». Para quitar
-              algo, empezá con «sacá».
-            </span>
-          </div>
-          @if (deshacibles() > 0) {
-            <div class="barra__acciones">
-              <ng-container *ngTemplateOutlet="botonDeshacer" />
-            </div>
+  <!--
+    Dos zonas fijas en todos los estados (09/12/2026, pedido del usuario): a la izquierda lo que pasa
+    (estado, chips, lo que se va a quitar); a la derecha todos los botones, con el micrófono siempre
+    último y en el mismo lugar. Es un solo botón que cambia de aspecto, no uno distinto por estado.
+  -->
+  <div class="barra" [attr.data-paso]="paso()" [class.barra--orden]="conOrden()">
+    <div class="barra__fila">
+      <div class="barra__info">
+        <!-- La confirmación de un borrado por voz: lo encontrado, para marcar (lo arma la pantalla). -->
+        <ng-content select="[ordenInfo]" />
+        @switch (paso()) {
+          @case ('reposo') {
+            @if (!conOrden()) {
+              <strong>Dictar ficha</strong>
+              <span>
+                Decí los datos en el orden de la pantalla: «ocupación…, peso…, tiene…». Para quitar
+                algo, empezá con «sacá».
+              </span>
+            }
           }
-        </div>
-      }
 
-      @case ('grabando') {
-        <div class="barra__fila">
-          <button
-            type="button"
-            class="barra__mic barra__mic--grabando"
-            aria-label="Terminar el dictado y cargar"
-            title="Terminar y cargar"
-            (click)="terminar()"
-            (keydown.escape)="descartar()"
-          >
-            <app-icono nombre="detener" />
-          </button>
-          <div class="barra__texto">
+          @case ('grabando') {
             <strong class="barra__escuchando">
               <span class="barra__ondas" aria-hidden="true"
                 ><i></i><i></i><i></i><i></i><i></i
               ></span>
               Escuchando · {{ tiempo() }}
             </strong>
-            <span
-              >Ejemplo: «ocupación docente, peso 70, altura 1,75, deportista, tiene diabetes»</span
-            >
-          </div>
-          <div class="barra__acciones">
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              (click)="descartar()"
-            >
-              Cancelar
-            </button>
-            <button type="button" class="boton boton--primario boton--chico" (click)="terminar()">
-              Terminar y cargar
-            </button>
-          </div>
-        </div>
-      }
+            <span>
+              Ejemplo: «ocupación docente, peso 70, altura 1,75, deportista, tiene diabetes». Tocá
+              el micrófono para terminar y cargar.
+            </span>
+          }
 
-      @case ('procesando') {
-        <div class="barra__fila barra__fila--arriba">
-          <span class="barra__mic barra__mic--quieto" aria-hidden="true">
-            <span class="barra__giro"></span>
-          </span>
-          <ol class="barra__etapas" aria-hidden="true">
-            @for (nombre of etapas; track nombre; let i = $index) {
-              @if (i < etapaActual()) {
-                <li class="barra__etapa barra__etapa--hecha">
+          @case ('procesando') {
+            <ol class="barra__etapas" aria-hidden="true">
+              @for (nombre of etapas; track nombre; let i = $index) {
+                @if (i < etapaActual()) {
+                  <li class="barra__etapa barra__etapa--hecha">
+                    <app-icono class="barra__tilde" nombre="tilde" />
+                    <span>{{ nombre }}</span>
+                  </li>
+                } @else if (i === etapaActual()) {
+                  <li class="barra__etapa barra__etapa--actual">
+                    <span class="barra__puntos"><i></i><i></i><i></i></span>
+                    <span class="barra__brillo">{{ nombre }}…</span>
+                  </li>
+                }
+              }
+              @for (texto of [frase()]; track texto) {
+                @if (texto) {
+                  <li class="barra__compania">{{ texto }}</li>
+                }
+              }
+            </ol>
+          }
+
+          @case ('resultado') {
+            @if (resultado(); as hecho) {
+              @for (vez of [hecho.vez]; track vez) {
+                <strong class="barra__titulo">
                   <app-icono class="barra__tilde" nombre="tilde" />
-                  <span>{{ nombre }}</span>
-                </li>
-              } @else if (i === etapaActual()) {
-                <li class="barra__etapa barra__etapa--actual">
-                  <span class="barra__puntos"><i></i><i></i><i></i></span>
-                  <span class="barra__brillo">{{ nombre }}…</span>
-                </li>
-              }
-            }
-            @for (texto of [frase()]; track texto) {
-              @if (texto) {
-                <li class="barra__compania">{{ texto }}</li>
-              }
-            }
-          </ol>
-        </div>
-      }
-
-      @case ('resultado') {
-        @if (resultado(); as hecho) {
-          @for (vez of [hecho.vez]; track vez) {
-            <div class="barra__fila">
-              <span class="barra__mic barra__mic--listo" aria-hidden="true">
-                <app-icono nombre="tilde" />
-              </span>
-              <div class="barra__texto">
-                <strong>{{ titulo() }}</strong>
+                  {{ titulo() }}
+                </strong>
                 <ul class="barra__chips" aria-hidden="true">
                   @for (cambio of chips(); track cambio.clave; let i = $index) {
                     <li
@@ -121,72 +82,103 @@
                     </li>
                   }
                 </ul>
-              </div>
-              <div class="barra__acciones">
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--chico"
-                  [attr.aria-expanded]="verCambios()"
-                  aria-controls="dictado-cambios"
-                  (click)="alternarCambios()"
-                >
-                  {{ verCambios() ? 'Ocultar' : 'Ver cambios' }}
-                </button>
-                <ng-container *ngTemplateOutlet="botonDeshacer" />
-                <button
-                  type="button"
-                  class="barra__mic barra__mic--chico"
-                  aria-label="Dictar de nuevo"
-                  title="Dictar de nuevo"
-                  (click)="grabar()"
-                >
-                  <app-icono nombre="microfono" />
-                </button>
-                <button type="button" class="barra__listo" (click)="cerrar.emit()">Listo</button>
-              </div>
-            </div>
-            @if (verCambios()) {
-              <ul id="dictado-cambios" class="barra__lista">
-                @for (cambio of hecho.cambios; track cambio.clave; let i = $index) {
-                  <li
-                    class="barra__cambio"
-                    [class.barra__cambio--quitado]="cambio.quitado"
-                    [style.animation-delay]="retraso(i)"
-                  >
-                    <span class="barra__signo" aria-hidden="true">{{
-                      cambio.quitado ? '−' : '+'
-                    }}</span>
-                    <span class="barra__rotulo">{{ cambio.rotulo }}:</span>
-                    <span class="barra__valor">{{ cambio.valor }}</span>
-                  </li>
-                }
-              </ul>
+              }
             }
           }
         }
-      }
-    }
-    <!-- La confirmación de un borrado por voz va acá mismo, donde se dictó. -->
-    <ng-content />
-  </div>
+      </div>
 
-  <ng-template #botonDeshacer>
-    <button
-      type="button"
-      class="boton boton--secundario boton--chico barra__deshacer"
-      [attr.aria-label]="
-        deshacibles() > 1
-          ? 'Deshacer el último dictado (quedan ' + deshacibles() + ')'
-          : 'Deshacer el dictado'
-      "
-      (click)="deshacer.emit()"
-    >
-      <app-icono nombre="deshacer" />
-      Deshacer
-      @if (deshacibles() > 1) {
-        <span class="barra__cuenta">{{ deshacibles() }}</span>
-      }
-    </button>
-  </ng-template>
+      <div class="barra__acciones">
+        <!-- Cancelar y Quitar lo marcado de una orden de borrado (lo arma la pantalla). -->
+        <ng-content select="[ordenAcciones]" />
+        @switch (paso()) {
+          @case ('grabando') {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="descartar()"
+            >
+              Cancelar
+            </button>
+          }
+          @case ('resultado') {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [attr.aria-expanded]="verCambios()"
+              aria-controls="dictado-cambios"
+              (click)="alternarCambios()"
+            >
+              {{ verCambios() ? 'Ocultar cambios' : 'Ver cambios' }}
+            </button>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="cerrar.emit()"
+            >
+              Listo
+            </button>
+          }
+        }
+        @if (deshacibles() > 0 && !conOrden() && (paso() === 'reposo' || paso() === 'resultado')) {
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico barra__deshacer"
+            [attr.aria-label]="
+              deshacibles() > 1
+                ? 'Deshacer el último dictado (quedan ' + deshacibles() + ')'
+                : 'Deshacer el dictado'
+            "
+            (click)="deshacer.emit()"
+          >
+            <app-icono nombre="deshacer" />
+            Deshacer
+            @if (deshacibles() > 1) {
+              <span class="barra__cuenta">{{ deshacibles() }}</span>
+            }
+          </button>
+        }
+        <button
+          type="button"
+          class="barra__mic"
+          [class.barra__mic--grabando]="paso() === 'grabando'"
+          [class.barra__mic--ocupado]="paso() === 'procesando'"
+          [disabled]="paso() === 'procesando' || conOrden()"
+          [attr.aria-label]="etiquetaDelMic()"
+          [title]="etiquetaDelMic()"
+          (click)="tocarMic()"
+          (keydown.escape)="descartar()"
+        >
+          @switch (paso()) {
+            @case ('grabando') {
+              <app-icono nombre="detener" />
+            }
+            @case ('procesando') {
+              <span class="barra__giro" aria-hidden="true"></span>
+            }
+            @default {
+              <app-icono nombre="microfono" />
+            }
+          }
+        </button>
+      </div>
+    </div>
+
+    @if (paso() === 'resultado' && verCambios()) {
+      <ul id="dictado-cambios" class="barra__lista">
+        @for (cambio of resultado()?.cambios ?? []; track cambio.clave; let i = $index) {
+          <li
+            class="barra__cambio"
+            [class.barra__cambio--quitado]="cambio.quitado"
+            [style.animation-delay]="retraso(i)"
+          >
+            <span class="barra__signo" aria-hidden="true">{{ cambio.quitado ? '−' : '+' }}</span>
+            <span class="barra__rotulo">{{ cambio.rotulo }}:</span>
+            <span class="barra__valor">{{ cambio.valor }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
   <span class="visualmente-oculto" role="status">{{ anuncio() }}</span>
 }

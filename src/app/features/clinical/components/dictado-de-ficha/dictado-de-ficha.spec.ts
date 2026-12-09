@@ -97,7 +97,7 @@ describe('DictadoDeFicha: la barra de dictado', () => {
   async function grabarYTerminar(): Promise<void> {
     boton('Dictar la ficha').click();
     await listo();
-    boton('Terminar y cargar').click();
+    boton('Terminar el dictado y cargar').click();
     await listo();
   }
 
@@ -160,7 +160,7 @@ describe('DictadoDeFicha: la barra de dictado', () => {
     vi.useFakeTimers();
     boton('Dictar la ficha').click();
     await listo();
-    boton('Terminar y cargar').click();
+    boton('Terminar el dictado y cargar').click();
     await listo();
     expect(raiz().querySelector('.barra__compania')).toBeNull();
 
@@ -222,7 +222,7 @@ describe('DictadoDeFicha: la barra de dictado', () => {
 
     it('cuenta lo cargado y lo quitado, y cada chip entra después del anterior', () => {
       expect(paso()).toBe('resultado');
-      expect(raiz().querySelector('.barra strong')?.textContent).toBe(
+      expect(raiz().querySelector('.barra strong')?.textContent?.trim()).toBe(
         'Se cargaron 6 datos y se quitó 1 dato',
       );
       const chips = Array.from(raiz().querySelectorAll<HTMLElement>('.barra__chip'));
@@ -253,7 +253,7 @@ describe('DictadoDeFicha: la barra de dictado', () => {
       expect(filas).toHaveLength(7);
       expect(filas[6].classList).toContain('barra__cambio--quitado');
       expect(filas[6].textContent).toContain('−');
-      expect(boton('Ocultar').getAttribute('aria-expanded')).toBe('true');
+      expect(boton('Ocultar cambios').getAttribute('aria-expanded')).toBe('true');
     });
 
     it('deshacer y «Listo» avisan a la pantalla', () => {
@@ -269,10 +269,28 @@ describe('DictadoDeFicha: la barra de dictado', () => {
       expect(cerrado).toBe(1);
     });
 
-    it('una orden pendiente ocupa el lugar del resultado', () => {
+    it('una orden pendiente ocupa el lugar del resultado y el micrófono espera', () => {
       fixture.componentRef.setInput('conOrden', true);
       fixture.detectChanges();
       expect(paso()).toBe('reposo');
+      expect(raiz().querySelector('.barra__chips')).toBeNull();
+      expect(raiz().querySelector<HTMLButtonElement>('.barra__mic')?.disabled).toBe(true);
+    });
+
+    it('el micrófono es el mismo botón y queda último en todos los estados', async () => {
+      const ultimo = () => raiz().querySelector('.barra__acciones')?.lastElementChild;
+      const mic = ultimo();
+      expect(mic?.classList).toContain('barra__mic');
+
+      fixture.componentRef.setInput('resultado', null);
+      fixture.detectChanges();
+      expect(ultimo()).toBe(mic);
+
+      boton('Dictar la ficha').click();
+      await listo();
+      expect(paso()).toBe('grabando');
+      expect(ultimo()).toBe(mic);
+      expect(mic?.getAttribute('aria-label')).toBe('Terminar el dictado y cargar');
     });
   });
 });

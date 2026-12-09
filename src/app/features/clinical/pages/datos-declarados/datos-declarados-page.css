@@ -367,21 +367,25 @@
 }
 
 /* Borrar por voz: lo encontrado, para confirmar antes de quitar. */
-/* La confirmación de un borrado por voz, dentro de la barra de dictado. */
+/* La confirmación de un borrado por voz: el contenido va en la zona izquierda de la barra. */
 .declarados__orden {
   display: grid;
   gap: var(--esp-3);
-  padding: var(--esp-4) var(--esp-5);
-  border: var(--borde-fino) solid color-mix(in srgb, var(--color-peligro) 45%, transparent);
-  border-radius: var(--radio-md);
-  background: var(--color-peligro-fondo);
   animation: declarados-entrar 220ms ease-out both;
 }
 
 .declarados__orden h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-3);
   margin: 0;
   font-size: var(--tipo-sm);
   color: var(--color-texto-fuerte);
+}
+
+.declarados__orden h3 .declarados__orden-escuchado {
+  font-weight: normal;
 }
 
 .declarados__orden p {
@@ -413,7 +417,7 @@
 .declarados__orden-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
 }
 
 /* Lo que cargó el último dictado se ilumina en su turno, como los campos de la ficha. */

@@ -336,7 +336,9 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
 
   it('«Listo» cierra el resultado y deja el deshacer a mano', async () => {
     await dictar(dictado({ pesoKg: 80 }));
-    const listo = raizDe().querySelector<HTMLButtonElement>('.barra__listo');
+    const listo = Array.from(raizDe().querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Listo',
+    );
     listo?.click();
     await estabilizar();
 
