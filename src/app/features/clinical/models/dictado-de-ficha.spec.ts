@@ -3,6 +3,7 @@ import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/ge
 import {
   FichaDictada,
   conNumerosEnCifras,
+  esDeActividad,
   interpretarDictadoDeFicha,
   nadaReconocido,
   resumirDictado,
@@ -250,5 +251,102 @@ describe('conNumerosEnCifras', () => {
     ['mide un metro sesenta', 'mide 1 metro 60'],
   ])('«%s» → «%s»', (texto, esperado) => {
     expect(conNumerosEnCifras(texto)).toBe(esperado);
+  });
+});
+
+/**
+ * Arnés de destinos (09/12/2026): cada palabra clave se dicta en todos los lugares donde alguien
+ * podría decirla, y tiene que terminar en un solo campo. Lo de la actividad nunca puede aparecer
+ * además como condición o antecedente; un hábito o una medicación nunca se pierde.
+ */
+describe('interpretarDictadoDeFicha · un solo destino por frase', () => {
+  const sinTilde = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const contextos = (frase: string) => [
+    frase,
+    `Tiene diabetes, ${frase}`,
+    `Tiene diabetes. ${frase}.`,
+    `Condiciones: ${frase}`,
+    `Peso 70 kilos, ${frase}, tiene asma`,
+    `Ocupación docente. Tiene artrosis y ${frase}. Antecedentes: se operó la rodilla en 2019.`,
+  ];
+
+  /** Ningún antecedente repite lo que ya cargó la actividad. */
+  function sinDuplicarActividad(ficha: FichaDictada): void {
+    for (const a of ficha.antecedentes) {
+      expect(esDeActividad(sinTilde(a.descripcion)), a.descripcion).toBe(false);
+    }
+  }
+
+  const NIVELES: readonly (readonly [string, Actividad])[] = [
+    ['sedentario', Actividad.SEDENTARIO],
+    ['es sedentaria', Actividad.SEDENTARIO],
+    ['sedentarismo', Actividad.SEDENTARIO],
+    ['hace vida sedentaria', Actividad.SEDENTARIO],
+    ['no hace actividad física', Actividad.SEDENTARIO],
+    ['nada de actividad', Actividad.SEDENTARIO],
+    ['deportista', Actividad.DEPORTISTA],
+    ['es deportista', Actividad.DEPORTISTA],
+    ['actividad ocasional', Actividad.OCASIONAL],
+    ['de vez en cuando', Actividad.OCASIONAL],
+  ];
+  for (const [frase, nivel] of NIVELES) {
+    it.each(contextos(frase))(`nivel «${frase}» en «%s» → sólo Actividad física`, (dictado) => {
+      const ficha = interpretarDictadoDeFicha(dictado);
+      expect(ficha.actividad).toBe(nivel);
+      sinDuplicarActividad(ficha);
+    });
+  }
+
+  it.each(
+    contextos('sedentario')
+      .slice(0, 1)
+      .map((c) => `Antecedentes: ${c}`),
+  )('nivel dicho en antecedentes «%s» → sólo Actividad física', (dictado) => {
+    const ficha = interpretarDictadoDeFicha(dictado);
+    expect(ficha.actividad).toBe(Actividad.SEDENTARIO);
+    expect(ficha.antecedentes).toEqual([]);
+  });
+
+  const QUE_HACE = [
+    'juega al fútbol',
+    'camina',
+    'va al gimnasio',
+    'hace natación',
+    'practica yoga',
+  ];
+  for (const frase of QUE_HACE) {
+    it.each(contextos(frase))(`actividad «${frase}» en «%s» → sólo ¿Qué hace?`, (dictado) => {
+      const ficha = interpretarDictadoDeFicha(dictado);
+      expect(sinTilde(ficha.detalle ?? '')).toContain(sinTilde(frase));
+      sinDuplicarActividad(ficha);
+    });
+  }
+
+  it('lo negado no carga nivel: «no es sedentario»', () => {
+    expect(interpretarDictadoDeFicha('Tiene diabetes, no es sedentario').actividad).toBeUndefined();
+  });
+
+  it.each([
+    ['Tiene artrosis, fuma', Tipo.HABITO, 'Fuma'],
+    ['Tiene diabetes y toma metformina', Tipo.MEDICACION, 'Toma metformina'],
+    ['Tiene asma, alérgico a la penicilina', Tipo.ALERGIA, 'Alérgico a la penicilina'],
+  ])('después de «tiene», «%s» va a su tipo y no se pierde', (dictado, tipo, descripcion) => {
+    expect(interpretarDictadoDeFicha(dictado).antecedentes).toContainEqual({ tipo, descripcion });
+  });
+
+  it('una lesión jugando al fútbol en antecedentes sigue siendo un antecedente', () => {
+    expect(
+      interpretarDictadoDeFicha('Antecedentes: se esguinzó el tobillo jugando al fútbol')
+        .antecedentes,
+    ).toHaveLength(1);
+  });
+
+  it('«se hace diálisis» no se lee como actividad', () => {
+    const ficha = interpretarDictadoDeFicha('Tiene diabetes, se hace diálisis');
+    expect(ficha.detalle).toBeUndefined();
+    expect(ficha.antecedentes).toContainEqual({
+      tipo: Tipo.MEDICO,
+      descripcion: 'Se hace diálisis',
+    });
   });
 });

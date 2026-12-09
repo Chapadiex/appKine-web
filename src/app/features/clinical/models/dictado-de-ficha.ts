@@ -84,9 +84,12 @@ export const TIPOS_POR_PALABRA: readonly (readonly [AntecedenteResponseTipoEnum,
 /** Palabras de relleno al principio de un rótulo: "algo quirúrgico", "los médicos". */
 const RELLENO_DE_ROTULO = /^(?:(?:algo|los|las|de|en|antecedentes?)\s+)+/;
 
-/** Palabras que dicen qué actividad hace, para encontrarla aunque no se diga "actividad física". */
+/**
+ * Palabras que dicen qué actividad hace, para encontrarla aunque no se diga "actividad física".
+ * Sin "hace" ni "realiza" sueltos: "se hace diálisis" no es una actividad.
+ */
 const HACE_ACTIVIDAD =
-  /\b(realiza|hace|practica|juega|camina|caminatas?|corre|entrena|gimnasio|futbol|natacion|nada en|bicicleta|yoga|pilates|tenis|padel|boxeo|crossfit|baila|danza|rugby|basquet|voley|hockey|running|trota|spinning|funcional|musculacion)\b/;
+  /\b(practica|juega|camina|caminatas?|corre|entrena|gimnasio|gimnasia|futbol|natacion|nada en|bicicleta|yoga|pilates|tenis|padel|boxeo|crossfit|baila|danza|rugby|basquet|voley|hockey|running|trota|spinning|funcional|musculacion)\b/;
 
 /** Conectores sueltos al principio de una frase dictada. */
 const CONECTOR_INICIAL = /^(?:pero|y|que|tambien|ademas|entonces|bueno)\s+/i;
@@ -96,7 +99,8 @@ const MARCAS: readonly (readonly [Parte, RegExp])[] = [
   ['ocupacion', /\bocupacion\b|\btrabaja de\b|\btrabaja como\b/],
   ['peso', /\bpeso\b|\bpesa\b/],
   ['altura', /\baltura\b|\bestatura\b|\bmide\b/],
-  ['actividad', /\bactividad fisica\b|\bactividad\b/],
+  // "No hace actividad física" dice el nivel (sedentario), no abre la parte de actividad.
+  ['actividad', /(?<!\b(?:hace|de|realiza|ninguna)\s)\bactividad(?: fisica)?\b/],
   ['condiciones', /\btiene\b|\bcondiciones\b|\benfermedades\b|\bpatologias\b/],
   ['antecedentes', /\bantecedentes?\b/],
   ['observaciones', /\bobservaciones?\b|\bindicaciones?\b|\botras cosas\b/],
@@ -122,14 +126,18 @@ export function interpretarDictadoDeFicha(dictado: string): FichaDictada {
   // Mismo largo que el original (cada letra con tilde queda en una): los índices sirven para los dos.
   const plano = original.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase();
   const partes = partir(original, plano);
+  const actividad = partes.has('actividad')
+    ? actividadDe(partes.get('actividad'), false)
+    : actividadDe(antesDeAntecedentes(original, plano), true);
+  // El nivel es de la actividad, se diga donde se diga ("tiene diabetes, es sedentario").
+  const nivel = actividad.actividad ?? nivelEnTodo(original, plano, partes.get('observaciones'));
 
   return {
     ocupacion: ocupacionDe(partes.get('ocupacion')),
     pesoKg: pesoDe(plano),
     alturaCm: alturaDe(plano),
-    ...(partes.has('actividad')
-      ? actividadDe(partes.get('actividad'), false)
-      : actividadDe(antesDeAntecedentes(original, plano), true)),
+    ...actividad,
+    ...(nivel ? { actividad: nivel } : {}),
     condiciones: condicionesDe(plano),
     antecedentes: [
       ...condicionesSueltasDe(partes.get('condiciones')),
@@ -140,29 +148,78 @@ export function interpretarDictadoDeFicha(dictado: string): FichaDictada {
 }
 
 /**
+ * Una frase tiene un solo dueño (09/12/2026): lo que dice el nivel o la actividad ("sedentario",
+ * "juega al fútbol") es de Actividad física y ningún otro campo lo toma, aunque se diga después
+ * de "tiene". Antes "tiene diabetes, sedentario" cargaba además la condición "Sedentario".
+ */
+export function esDeActividad(plano: string): boolean {
+  return nivelDe(plano) !== undefined || HACE_ACTIVIDAD.test(plano);
+}
+
+/** El nivel que dice una frase, salvo negado antes de la palabra ("no es sedentario"). */
+function nivelDe(plano: string): FichaDeIngresoRequestActividadEnum | undefined {
+  for (const [nivel, palabras] of NIVELES_DE_ACTIVIDAD) {
+    const hallado = palabras.exec(plano);
+    if (hallado && !NEGACION.test(plano.slice(0, hallado.index))) {
+      return nivel;
+    }
+  }
+  return undefined;
+}
+
+/** El primer nivel dicho en cualquier frase, sin contar las observaciones (texto libre). */
+function nivelEnTodo(
+  original: string,
+  plano: string,
+  observaciones: Tramo | undefined,
+): FichaDeIngresoRequestActividadEnum | undefined {
+  const hasta = observaciones ? plano.length - observaciones.plano.length : plano.length;
+  const tramo = { original: original.slice(0, hasta), plano: plano.slice(0, hasta) };
+  for (const frase of frases(tramo)) {
+    const nivel = nivelDe(frase.plano);
+    if (nivel) {
+      return nivel;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Lo nombrado después de "tiene" que no está en la lista de la ficha ("TDAH", "celiaquía"): va
- * como antecedente médico. Se saltean lo negado, lo que trae números ("40 años") y lo ya conocido.
+ * como antecedente médico. Un hábito o una medicación ("fuma", "toma enalapril") va con su tipo.
+ * Se saltean lo negado, lo de la actividad, lo ya conocido y, sin tipo, lo que trae números
+ * ("40 años") o es una frase larga.
  */
 function condicionesSueltasDe(tramo: Tramo | undefined): AntecedenteDictado[] {
   if (!tramo) {
     return [];
   }
   const conocidas = Object.values(SINONIMOS_DE_CONDICION).flat();
-  return frases(tramo)
-    .filter(
-      (f) =>
-        !NEGACION.test(f.plano) &&
-        !/\d/.test(f.plano) &&
-        f.plano.split(/\s+/).length <= 4 &&
-        !conocidas.some((raiz) => f.plano.includes(raiz)) &&
-        !TIPOS_POR_PALABRA.some(([, palabras]) => palabras.test(f.plano)),
-    )
-    .map((f) => ({
+  const resultado: AntecedenteDictado[] = [];
+  for (const f of frases(tramo)) {
+    if (
+      NEGACION.test(f.plano) ||
+      esDeActividad(f.plano) ||
+      conocidas.some((raiz) => f.plano.includes(raiz))
+    ) {
+      continue;
+    }
+    const tipo = TIPOS_POR_PALABRA.find(([, palabras]) => palabras.test(f.plano))?.[0];
+    if (tipo) {
+      resultado.push(armarAntecedente(f, tipo));
+      continue;
+    }
+    if (/\d/.test(f.plano) || f.plano.split(/\s+/).length > 4) {
+      continue;
+    }
+    resultado.push({
       tipo: AntecedenteResponseTipoEnum.MEDICO,
       descripcion:
         TIPICAS_POR_PALABRA.find(([, raices]) => raices.some((r) => f.plano.includes(r)))?.[0] ??
         capitalizar(f.original.replace(CONECTOR_INICIAL, '')),
-    }));
+    });
+  }
+  return resultado;
 }
 
 /** Lo dicho después de "observaciones" o "indicaciones", entero, como un antecedente "Otro". */
@@ -292,9 +349,9 @@ function actividadDe(
   let actividad: FichaDeIngresoRequestActividadEnum | undefined;
   const resto: string[] = [];
   for (const frase of frases(tramo)) {
-    const nivel = NIVELES_DE_ACTIVIDAD.find(([, palabras]) => palabras.test(frase.plano));
-    if (nivel) {
-      actividad ??= nivel[0];
+    const nivel = nivelDe(frase.plano);
+    if (nivel || NIVELES_DE_ACTIVIDAD.some(([, palabras]) => palabras.test(frase.plano))) {
+      actividad ??= nivel;
       continue;
     }
     if (/^fisica$/.test(frase.plano) || (suelta && !HACE_ACTIVIDAD.test(frase.plano))) {
@@ -334,7 +391,8 @@ function antecedentesDe(tramo: Tramo | undefined): AntecedenteDictado[] {
   const antecedentes: AntecedenteDictado[] = [];
   let tipoNombrado: AntecedenteResponseTipoEnum | undefined;
   for (const frase of frases(tramo)) {
-    if (NEGACION.test(frase.plano)) {
+    // Lo negado no es un dato; el nivel de actividad ("antecedentes: sedentario") es de su campo.
+    if (NEGACION.test(frase.plano) || nivelDe(frase.plano)) {
       continue;
     }
     const tipo = TIPOS_POR_PALABRA.find(([, palabras]) => palabras.test(frase.plano))?.[0];
