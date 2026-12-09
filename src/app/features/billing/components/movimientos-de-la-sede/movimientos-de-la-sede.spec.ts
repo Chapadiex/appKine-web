@@ -1,13 +1,15 @@
+import { vi } from 'vitest';
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { MovimientosDeLaSede } from './movimientos-de-la-sede';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { RegresoStore } from '../../../../core/services/regreso.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 
@@ -101,6 +103,20 @@ describe('MovimientosDeLaSede', () => {
     expect(panel.textContent).toContain('Pérez, Ana');
     expect(panel.querySelector('a[href="/pacientes/40/cuenta-corriente"]')).not.toBeNull();
     expect(panel.textContent).toContain('se anula desde Pagos y saldos');
+  });
+
+  it('al ir a otra pantalla deja «Volver a la caja», y al volver reabre el mismo movimiento', async () => {
+    const regresos = TestBed.inject(RegresoStore);
+    const primera = await montar([DE_COBRO, GASTO]);
+    primera.componentInstance['recordarRegreso'](DE_COBRO as never);
+    expect(regresos.regreso()?.etiqueta).toBe('Volver a la caja');
+    primera.destroy();
+
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    regresos.volver();
+    const fixture = await montar([DE_COBRO, GASTO]);
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('app-panel-lateral');
+    expect(panel?.textContent).toContain('Pérez, Ana');
   });
 
   it('un gasto manual se revierte desde su detalle con motivo, sólo con caja abierta', async () => {
