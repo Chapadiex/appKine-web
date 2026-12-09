@@ -16,7 +16,7 @@ import { PagosService } from '../../../../../api/generated/api/pagos.service';
 import { PlataformaService } from '../../../../../api/generated/api/plataforma.service';
 import { PlatformOrganizationResponse } from '../../../../../api/generated/model/platform-organization-response';
 import { BloqueDeResumen } from '../bloque-de-resumen';
-import { LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
+import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
 import { contenidoDeSuscripcion } from './frases-de-suscripcion';
 
 /** Una lectura secundaria que falla (o 404) no rompe el bloque: la frase simplemente no va. */
@@ -37,7 +37,7 @@ function opcional<T>(lectura: Observable<T>): Observable<T | null> {
       titulo="Suscripción"
       [idDelBloque]="idDelBloque()"
       [lectura]="lectura()"
-      [atajo]="{ texto: 'Cobros y suscripción', seccion: 'cobros' }"
+      [atajo]="atajo"
       (irA)="irA.emit($event)"
       (reintentar)="leer()"
     />
@@ -52,6 +52,12 @@ export class ResumenSuscripcion {
   readonly centro = input.required<PlatformOrganizationResponse>();
   readonly idDelBloque = input.required<string>();
   readonly irA = output<SeccionDelPanel>();
+
+  protected readonly atajo: AtajoDelBloque = {
+    texto: 'Cobros',
+    seccion: 'cobros',
+    etiqueta: 'Ver los cobros y la suscripción',
+  };
 
   protected readonly lectura = signal<LecturaDelBloque>({ tipo: 'cargando' });
 

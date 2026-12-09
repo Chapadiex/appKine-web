@@ -31,27 +31,26 @@ function montar(sobre: Record<string, unknown> = {}) {
 }
 
 describe('ResumenOrganizacion', () => {
-  it('muestra titular, CUIT y frases', () => {
+  it('muestra titular y datos', () => {
     const { texto } = montar();
     expect(texto()).toContain('K SRL');
-    expect(texto()).toContain('CUIT 30-71234567-8');
-    expect(texto()).toContain('1 administrador y 1 sede.');
-    expect(texto()).toContain('Datos y sedes');
+    expect(texto()).toContain('1 admin · 1 sede · ARCA punto 4');
+    expect(texto()).toContain('Datos');
   });
 
   it('con invitación pendiente el atajo es Administradores', () => {
     const { texto } = montar({
       listInvitacionesDeAdministradorEnPlataforma: vi.fn(() => of([{ estado: 'PENDIENTE' }])),
     });
-    expect(texto()).toContain('Una invitación de administrador sin aceptar.');
-    expect(texto()).toContain('Administradores');
+    expect(texto()).toContain('1 invitación sin aceptar');
+    expect(texto()).toContain('Admins');
   });
 
   it('si falla una lectura secundaria, el resto se muestra', () => {
     const { texto } = montar({
       getArcaEnPlataforma: vi.fn(() => throwError(() => new Error('500'))),
     });
-    expect(texto()).toContain('1 administrador y 1 sede.');
+    expect(texto()).toContain('1 admin · 1 sede');
     expect(texto()).not.toContain('ARCA');
   });
 

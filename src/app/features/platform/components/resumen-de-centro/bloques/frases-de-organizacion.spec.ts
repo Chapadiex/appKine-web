@@ -32,54 +32,55 @@ const lectura = (extra: Suelta = {}): LecturaDeOrganizacion =>
   }) as LecturaDeOrganizacion;
 
 describe('contenidoDeOrganizacion', () => {
-  it('centro completo: razón social, CUIT, equipo y ARCA, sin marca ni avisos', () => {
+  it('centro completo: tres datos (admins, sedes, ARCA), sin CUIT ni avisos', () => {
     const c = contenidoDeOrganizacion(lectura());
     expect(c.titular).toBe('Kinesio Norte SRL');
-    expect(c.bajada).toBe('CUIT 30-71234567-8');
-    expect(c.estado).toBeNull();
-    expect(c.frases).toEqual([
-      { texto: '2 administradores y 3 sedes.' },
-      { texto: 'ARCA configurado, punto de venta 4.' },
+    expect(c.datos).toEqual(['2 admins', '3 sedes', 'ARCA punto 4']);
+    expect(c.avisos).toEqual([]);
+  });
+
+  it('el CUIT va solo si sobra lugar', () => {
+    const c = contenidoDeOrganizacion(lectura({ arca: null }));
+    expect(c.datos).toEqual(['2 admins', '3 sedes', 'CUIT 30-71234567-8']);
+    expect(contenidoDeOrganizacion(lectura({ arca: null, sedes: null })).datos).toEqual([
+      '2 admins',
+      'CUIT 30-71234567-8',
     ]);
   });
 
-  it('singular: 1 administrador y 1 sede', () => {
+  it('singular: 1 admin y 1 sede', () => {
     const c = contenidoDeOrganizacion(
       lectura({ administradores: [{ estado: 'ACTIVA' }], sedes: [{ active: true }] as never }),
     );
-    expect(c.frases[0].texto).toBe('1 administrador y 1 sede.');
+    expect(c.datos.slice(0, 2)).toEqual(['1 admin', '1 sede']);
   });
 
-  it('una invitación sin aceptar va primero como aviso y marca "1 pendiente"', () => {
+  it('una invitación sin aceptar es aviso', () => {
     const c = contenidoDeOrganizacion(
       lectura({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'ACEPTADA' }] }),
     );
-    expect(c.frases[0]).toEqual({
-      texto: 'Una invitación de administrador sin aceptar.',
-      aviso: true,
-    });
-    expect(c.estado).toEqual({ texto: '1 pendiente', tono: 'suspendida' });
+    expect(c.avisos).toEqual(['1 invitación sin aceptar']);
   });
 
   it('varias invitaciones en plural', () => {
     const c = contenidoDeOrganizacion(
       lectura({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'PENDIENTE', vencida: true }] }),
     );
-    expect(c.frases[0].texto).toBe('2 invitaciones de administrador sin aceptar.');
+    expect(c.avisos).toEqual(['2 invitaciones sin aceptar']);
   });
 
   it('sin razón social ni CUIT: titular con el nombre y aviso de lo que falta', () => {
     const c = contenidoDeOrganizacion(lectura({ datos: { name: 'Kinesio Norte' } }));
     expect(c.titular).toBe('Kinesio Norte');
-    expect(c.bajada).toBeNull();
-    expect(c.frases[0]).toEqual({ texto: 'Falta completar razón social y CUIT.', aviso: true });
+    expect(c.datos.some((d) => d.startsWith('CUIT'))).toBe(false);
+    expect(c.avisos).toEqual(['falta razón social y CUIT']);
   });
 
   it('falta solo el CUIT', () => {
     const c = contenidoDeOrganizacion(
       lectura({ datos: { name: 'K', legalName: 'K SRL', taxId: '  ' } }),
     );
-    expect(c.frases[0].texto).toBe('Falta completar CUIT.');
+    expect(c.avisos).toEqual(['falta CUIT']);
   });
 
   it('usa el nombre del listado si los datos no traen ninguno', () => {
@@ -89,7 +90,6 @@ describe('contenidoDeOrganizacion', () => {
   });
 
   it('ARCA sin configurar: aviso solo si el centro factura solo', () => {
-    const sin = arca({ estado: 'SIN_CONFIGURAR', puntoVenta: null });
     const conAviso = contenidoDeOrganizacion(
       lectura({
         arca: arca({
@@ -99,48 +99,47 @@ describe('contenidoDeOrganizacion', () => {
         }),
       }),
     );
-    expect(conAviso.frases[0]).toEqual({ texto: 'ARCA sin configurar.', aviso: true });
-    const sinAviso = contenidoDeOrganizacion(lectura({ arca: sin }));
-    expect(sinAviso.frases.at(-1)).toEqual({ texto: 'ARCA sin configurar.' });
-    expect(sinAviso.estado).toBeNull();
+    expect(conAviso.avisos).toEqual(['sin ARCA']);
+    expect(conAviso.datos).not.toContain('sin ARCA');
+    const sinAviso = contenidoDeOrganizacion(
+      lectura({ arca: arca({ estado: 'SIN_CONFIGURAR', puntoVenta: null }) }),
+    );
+    expect(sinAviso.datos).toContain('sin ARCA');
+    expect(sinAviso.avisos).toEqual([]);
   });
 
-  it('ARCA configurado sin punto de venta no inventa el número', () => {
+  it('ARCA lista sin punto de venta no inventa el número', () => {
     const c = contenidoDeOrganizacion(lectura({ arca: arca({ puntoVenta: null }) }));
-    expect(c.frases.at(-1)?.texto).toBe('ARCA configurado.');
+    expect(c.datos.at(-1)).toBe('ARCA lista');
   });
 
-  it('certificado vencido es aviso; esperando certificado no', () => {
+  it('certificado vencido es aviso; esperando certificado es dato', () => {
     expect(
-      contenidoDeOrganizacion(lectura({ arca: arca({ estado: 'CERTIFICADO_VENCIDO' }) })).frases[0],
-    ).toEqual({ texto: 'El certificado de ARCA está vencido.', aviso: true });
+      contenidoDeOrganizacion(lectura({ arca: arca({ estado: 'CERTIFICADO_VENCIDO' }) })).avisos,
+    ).toEqual(['certificado de ARCA vencido']);
     expect(
-      contenidoDeOrganizacion(
-        lectura({ arca: arca({ estado: 'ESPERANDO_CERTIFICADO' }) }),
-      ).frases.at(-1)?.texto,
-    ).toBe('ARCA espera el certificado.');
+      contenidoDeOrganizacion(lectura({ arca: arca({ estado: 'ESPERANDO_CERTIFICADO' }) })).datos,
+    ).toContain('ARCA espera certificado');
   });
 
-  it('lecturas secundarias caídas: sus frases no van', () => {
+  it('lecturas secundarias caídas: sus datos no van', () => {
     const c = contenidoDeOrganizacion(
       lectura({ administradores: null, invitaciones: null, sedes: null, arca: null }),
     );
-    expect(c.frases).toEqual([]);
-    expect(c.estado).toBeNull();
+    expect(c.datos).toEqual(['CUIT 30-71234567-8']);
+    expect(c.avisos).toEqual([]);
   });
 
-  it('si falla solo una de administradores/sedes, la otra queda sola', () => {
-    expect(contenidoDeOrganizacion(lectura({ sedes: null })).frases[0].texto).toBe(
-      '2 administradores.',
-    );
+  it('si falla solo una de admins/sedes, la otra queda sola', () => {
+    expect(contenidoDeOrganizacion(lectura({ sedes: null })).datos[0]).toBe('2 admins');
   });
 
-  it('cero se dice en palabras', () => {
+  it('cero se dice "sin"', () => {
     const c = contenidoDeOrganizacion(lectura({ administradores: [], sedes: [] }));
-    expect(c.frases[0].texto).toBe('Ningún administrador y ninguna sede.');
+    expect(c.datos.slice(0, 2)).toEqual(['sin admins', 'sin sedes']);
   });
 
-  it('con mucho que avisar, máximo tres frases y los avisos primero; la marca cuenta todos', () => {
+  it('con mucho que avisar, máximo dos avisos', () => {
     const c = contenidoDeOrganizacion(
       lectura({
         datos: { name: 'K' },
@@ -148,9 +147,7 @@ describe('contenidoDeOrganizacion', () => {
         arca: arca({ estado: 'CERTIFICADO_VENCIDO' }),
       }),
     );
-    expect(c.frases).toHaveLength(3);
-    expect(c.frases.every((f) => f.aviso)).toBe(true);
-    expect(c.estado?.texto).toBe('3 pendientes');
+    expect(c.avisos).toEqual(['1 invitación sin aceptar', 'falta razón social y CUIT']);
   });
 });
 

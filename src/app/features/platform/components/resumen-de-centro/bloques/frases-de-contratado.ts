@@ -1,6 +1,6 @@
 import { formatearFecha } from '../../../../../shared/utils/instantes';
 import { NivelDeIa, nombreVisibleDePlan, serviciosEnTexto } from '../../../models/contratacion';
-import { ContenidoDelBloque, FraseDelResumen } from '../resumen-de-centro.model';
+import { ContenidoDelBloque } from '../resumen-de-centro.model';
 
 /** Los datos que arman el bloque: la fila del listado, la contratación y el cambio programado. */
 export interface DatosDeContratado {
@@ -20,45 +20,37 @@ export interface DatosDeContratado {
   readonly ajustesLeidos: boolean;
 }
 
-function fraseDeServicios(servicios: readonly string[] | undefined): FraseDelResumen | null {
+/** "Kinesiología + Actividades"; `null` si no hay servicios conocidos. */
+function datoDeServicios(servicios: readonly string[] | undefined): string | null {
   const texto = serviciosEnTexto(servicios);
-  return texto === 'Ninguno' ? null : { texto: `Servicios: ${texto}.` };
+  return texto === 'Ninguno' ? null : texto.split(' y ').join(' + ');
 }
 
-const FRASE_DE_IA: Readonly<Record<NivelDeIa, string>> = {
-  integrada: 'Con IA integrada.',
-  propia: 'Usa IA con su propia clave.',
-  no: 'Sin IA.',
+/** Sin IA no se dice nada: lo que no hay no ocupa lugar. */
+const DATO_DE_IA: Readonly<Record<NivelDeIa, string | null>> = {
+  integrada: 'IA',
+  propia: 'IA con su clave',
+  no: null,
 };
-
-function fraseDeIa(d: DatosDeContratado): FraseDelResumen {
-  return { texto: FRASE_DE_IA[d.nivelIa] };
-}
 
 function diaYMes(valor: string): string {
   return formatearFecha(valor).slice(0, 5);
 }
 
-function fraseDeCambio(d: DatosDeContratado): FraseDelResumen | null {
-  if (!d.ajustesLeidos) return null;
+function datoDeCambio(d: DatosDeContratado): string | null {
   const c = d.cambioProgramado;
-  if (!c) return { texto: 'Sin cambios programados.' };
+  if (!d.ajustesLeidos || !c) return null;
   const plan = nombreVisibleDePlan(c.planCode, c.planNombre);
-  const cuando = c.rigeDesde ? diaYMes(c.rigeDesde) : '';
-  return { texto: cuando ? `Pasa a Plan ${plan} el ${cuando}.` : `Pasa a Plan ${plan}.` };
+  return c.rigeDesde ? `pasa a Plan ${plan} el ${diaYMes(c.rigeDesde)}` : `pasa a Plan ${plan}`;
 }
 
-/** Arma el bloque "Contratado" de un centro. Sin datos de un frase, la frase no va. */
+/** Arma el bloque "Contratado" de un centro. Un dato que no se pudo leer no va. */
 export function contenidoDeContratado(d: DatosDeContratado): ContenidoDelBloque {
-  const frases = [fraseDeServicios(d.servicios), fraseDeIa(d), fraseDeCambio(d)].filter(
-    (f): f is FraseDelResumen => f !== null,
-  );
   return {
-    estado: d.soloLectura ? { texto: 'Solo lectura', tono: 'suspendida' } : null,
     titular: `Plan ${nombreVisibleDePlan(d.planCode, d.planName)}`,
-    // Ni la fila ni la contratación traen desde cuándo rige el plan (`periodoDesde` es el del
-    // cobro), así que no hay bajada.
-    bajada: null,
-    frases,
+    datos: [datoDeServicios(d.servicios), DATO_DE_IA[d.nivelIa], datoDeCambio(d)].filter(
+      (x): x is string => x !== null,
+    ),
+    avisos: d.soloLectura ? ['solo lectura'] : [],
   };
 }

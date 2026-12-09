@@ -7,7 +7,7 @@ import {
   OrganizationResponse,
   ConsultorioResponse,
 } from '../../../../../api/generated';
-import { ContenidoDelBloque, FraseDelResumen, ordenarFrases } from '../resumen-de-centro.model';
+import { ContenidoDelBloque } from '../resumen-de-centro.model';
 
 /**
  * Lo que se pudo leer del centro. Los datos son la lectura principal; lo demás es `null` cuando
@@ -36,12 +36,17 @@ export function cuitConGuiones(cuit: string): string {
     : cuit.trim();
 }
 
-function cantidad(n: number, singular: string, plural: string): string {
-  if (n === 0) return singular === 'administrador' ? 'ningún administrador' : `ninguna ${singular}`;
+function cantidad(n: number, singular: string, plural: string, ninguno: string): string {
+  if (n === 0) return ninguno;
   return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
 }
 
-/** Arma el bloque Organización: razón social, CUIT, invitaciones sin aceptar, equipo y ARCA. */
+/** Máximo de datos y largo total (con el CUIT) que entran en una línea del bloque. */
+const MAXIMO_DE_DATOS = 3;
+const LARGO_MAXIMO_CON_CUIT = 40;
+const MAXIMO_DE_AVISOS = 2;
+
+/** Arma el bloque Organización: razón social, equipo, ARCA y, si sobra lugar, el CUIT. */
 export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): ContenidoDelBloque {
   const { datos, administradores, invitaciones, sedes, arca } = lectura;
   const razonSocial = lleno(datos.legalName);
@@ -49,71 +54,61 @@ export function contenidoDeOrganizacion(lectura: LecturaDeOrganizacion): Conteni
   const titular =
     razonSocial ?? lleno(datos.name) ?? lleno(lectura.nombreDelCentro) ?? 'Sin nombre';
 
-  const avisos: FraseDelResumen[] = [];
-  const normales: FraseDelResumen[] = [];
+  const avisos: string[] = [];
+  const datosDelBloque: string[] = [];
 
   const pendientes = invitaciones?.filter((i) => i.estado === 'PENDIENTE').length ?? 0;
   if (pendientes > 0) {
-    avisos.push({
-      texto:
-        pendientes === 1
-          ? 'Una invitación de administrador sin aceptar.'
-          : `${pendientes} invitaciones de administrador sin aceptar.`,
-      aviso: true,
-    });
+    avisos.push(
+      pendientes === 1 ? '1 invitación sin aceptar' : `${pendientes} invitaciones sin aceptar`,
+    );
   }
 
   const faltan = [...(razonSocial ? [] : ['razón social']), ...(cuit ? [] : ['CUIT'])];
-  if (faltan.length > 0) {
-    avisos.push({ texto: `Falta completar ${faltan.join(' y ')}.`, aviso: true });
+  if (faltan.length > 0) avisos.push(`falta ${faltan.join(' y ')}`);
+
+  const admins = administradores?.filter((a) => a.estado === MembershipResponseEstadoEnum.ACTIVA);
+  if (admins) datosDelBloque.push(cantidad(admins.length, 'admin', 'admins', 'sin admins'));
+  const sedesVigentes = sedes?.filter((s) => s.active !== false);
+  if (sedesVigentes) {
+    datosDelBloque.push(cantidad(sedesVigentes.length, 'sede', 'sedes', 'sin sedes'));
   }
 
   // ARCA sin configurar es aviso sólo si el centro factura solo: el back lo marca en
   // `facturarCobrosAutomaticamente`.
   if (arca) {
-    const puntoDeVenta = arca.puntoVenta != null ? `, punto de venta ${arca.puntoVenta}` : '';
     switch (arca.estado) {
       case ConfiguracionArcaEstadoEnum.LISTA:
-        normales.push({ texto: `ARCA configurado${puntoDeVenta}.` });
+        datosDelBloque.push(
+          arca.puntoVenta != null ? `ARCA punto ${arca.puntoVenta}` : 'ARCA lista',
+        );
         break;
       case ConfiguracionArcaEstadoEnum.ESPERANDO_CERTIFICADO:
-        normales.push({ texto: 'ARCA espera el certificado.' });
+        datosDelBloque.push('ARCA espera certificado');
         break;
       case ConfiguracionArcaEstadoEnum.CERTIFICADO_VENCIDO:
-        avisos.push({ texto: 'El certificado de ARCA está vencido.', aviso: true });
+        avisos.push('certificado de ARCA vencido');
         break;
       default:
-        if (arca.facturarCobrosAutomaticamente) {
-          avisos.push({ texto: 'ARCA sin configurar.', aviso: true });
-        } else {
-          normales.push({ texto: 'ARCA sin configurar.' });
-        }
+        if (arca.facturarCobrosAutomaticamente) avisos.push('sin ARCA');
+        else datosDelBloque.push('sin ARCA');
     }
   }
 
-  const admins = administradores?.filter((a) => a.estado === MembershipResponseEstadoEnum.ACTIVA);
-  const sedesVigentes = sedes?.filter((s) => s.active !== false);
-  const equipo = [
-    ...(admins ? [cantidad(admins.length, 'administrador', 'administradores')] : []),
-    ...(sedesVigentes ? [cantidad(sedesVigentes.length, 'sede', 'sedes')] : []),
-  ];
-  if (equipo.length > 0) {
-    const texto = equipo.join(' y ');
-    normales.unshift({ texto: `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.` });
+  if (razonSocial && cuit && datosDelBloque.length < MAXIMO_DE_DATOS) {
+    const conCuit = [...datosDelBloque, `CUIT ${cuitConGuiones(cuit)}`];
+    if (conCuit.join(' · ').length <= LARGO_MAXIMO_CON_CUIT)
+      return {
+        titular,
+        datos: conCuit,
+        avisos: avisos.slice(0, MAXIMO_DE_AVISOS),
+      };
   }
 
-  const cantidadDeAvisos = avisos.length;
   return {
-    estado:
-      cantidadDeAvisos > 0
-        ? {
-            texto: cantidadDeAvisos === 1 ? '1 pendiente' : `${cantidadDeAvisos} pendientes`,
-            tono: 'suspendida',
-          }
-        : null,
     titular,
-    bajada: cuit ? `CUIT ${cuitConGuiones(cuit)}` : null,
-    frases: ordenarFrases([...avisos, ...normales]),
+    datos: datosDelBloque.slice(0, MAXIMO_DE_DATOS),
+    avisos: avisos.slice(0, MAXIMO_DE_AVISOS),
   };
 }
 

@@ -8,11 +8,11 @@ import {
   SeccionDelPanel,
 } from './resumen-de-centro.model';
 
-const ATAJO: AtajoDelBloque = { texto: 'Ver cobros', seccion: 'cobros' };
+const ATAJO: AtajoDelBloque = { texto: 'Cobros', seccion: 'cobros' };
 
 const listo = (contenido: Partial<ContenidoDelBloque> = {}): LecturaDelBloque => ({
   tipo: 'listo',
-  contenido: { titular: 'Vence en 18 días', frases: [], ...contenido },
+  contenido: { titular: 'Vence en 18 días', datos: [], avisos: [], ...contenido },
 });
 
 describe('BloqueDeResumen', () => {
@@ -48,85 +48,59 @@ describe('BloqueDeResumen', () => {
     expect(reintentos).toBe(1);
   });
 
-  it('listo: titular, bajada, estado y título accesible', async () => {
-    await montar(
-      listo({
-        bajada: 'el 31/12/2026 · período de 1 mes',
-        estado: { texto: 'Al día', tono: 'activa' },
-      }),
-    );
+  it('listo: titular, título accesible y datos unidos con " · "', async () => {
+    await montar(listo({ datos: ['hasta el 31/12/2026', '1 mes', 'sin cargos'] }));
     expect(q('.bloque__titular')?.textContent).toContain('Vence en 18 días');
-    expect(q('.bloque__bajada')?.textContent).toContain('período de 1 mes');
-    expect(q('.marca-estado--activa')?.textContent).toContain('Al día');
+    expect(q('.bloque__datos')?.textContent?.trim()).toBe(
+      'hasta el 31/12/2026 · 1 mes · sin cargos',
+    );
     const titulo = q('h3');
     expect(titulo?.id).toBe('resumen-4-suscripcion-titulo');
     expect(q('section')?.getAttribute('aria-labelledby')).toBe(titulo?.id);
     expect(q('section')?.getAttribute('aria-busy')).toBeNull();
   });
 
-  it('sin bajada ni frases no dibuja esos elementos', async () => {
-    await montar(listo());
-    expect(q('.bloque__bajada')).toBeNull();
-    expect(q('.bloque__frases')).toBeNull();
+  it('sin datos ni avisos no dibuja esas líneas', async () => {
+    await montar(listo({ datos: ['', '  '] }));
+    expect(q('.bloque__datos')).toBeNull();
+    expect(q('.bloque__avisos')).toBeNull();
   });
 
-  it('pone los avisos primero y muestra como mucho tres frases', async () => {
-    await montar(
-      listo({
-        frases: [
-          { texto: 'Uno.' },
-          { texto: 'Dos.' },
-          { texto: 'Aviso tres.', aviso: true },
-          { texto: 'Cuatro.' },
-        ],
-      }),
-    );
-    const frases = [...html().querySelectorAll('.bloque__frases li')];
-    expect(frases.map((f) => f.textContent?.trim())).toEqual(['Aviso tres.', 'Uno.', 'Dos.']);
-    expect(frases[0].classList).toContain('bloque__frase--aviso');
-    expect(frases[1].classList).not.toContain('bloque__frase--aviso');
-  });
-
-  it('borde de atención: con un aviso sí, sin avisos no, y `atencion` manda', async () => {
-    await montar(listo({ frases: [{ texto: 'Falta algo.', aviso: true }] }));
+  it('los avisos van en su línea, unidos con " · ", y el bloque lleva borde de atención', async () => {
+    await montar(listo({ avisos: ['falta la clave', 'sin sede'] }));
+    expect(q('.bloque__avisos')?.textContent?.trim()).toBe('falta la clave · sin sede');
     expect(q('section')?.classList).toContain('bloque--atencion');
-
-    await montar(listo({ frases: [{ texto: 'Todo bien.' }] }));
-    expect(q('section')?.classList).not.toContain('bloque--atencion');
-
-    await montar(listo({ frases: [{ texto: 'Todo bien.' }], atencion: true }));
-    expect(q('section')?.classList).toContain('bloque--atencion');
-
-    await montar(listo({ frases: [{ texto: 'Falta.', aviso: true }], atencion: false }));
-    expect(q('section')?.classList).not.toContain('bloque--atencion');
   });
 
-  it('cargando o con error no marca atención', async () => {
+  it('sin avisos no hay borde de atención; cargando o con error tampoco', async () => {
+    await montar(listo({ datos: ['todo bien'] }));
+    expect(q('section')?.classList).not.toContain('bloque--atencion');
     await montar({ tipo: 'error', mensaje: 'Falló.' });
     expect(q('section')?.classList).not.toContain('bloque--atencion');
   });
 
-  it('el atajo emite la sección', async () => {
-    await montar(listo());
+  it('el atajo está en la cabecera, emite la sección y usa la etiqueta accesible', async () => {
+    await montar(listo(), { ...ATAJO, etiqueta: 'Ver los cobros del centro' });
     const secciones: SeccionDelPanel[] = [];
     fixture.componentInstance.irA.subscribe((s) => secciones.push(s));
-    (q('.bloque__pie button') as HTMLButtonElement).click();
+    const atajo = q('.bloque__cab .bloque__atajo') as HTMLButtonElement;
+    expect(atajo.textContent).toContain('Cobros');
+    expect(atajo.getAttribute('aria-label')).toBe('Ver los cobros del centro');
+    atajo.click();
     expect(secciones).toEqual(['cobros']);
-    expect(q('.bloque__pie button')?.textContent).toContain('Ver cobros');
   });
 
-  it('el atajo destacado es un botón y el común un enlace', async () => {
-    await montar(listo(), { texto: 'Abrir IA', seccion: 'ia', destacado: true });
-    expect(q('.bloque__atajo--destacado')?.classList).toContain('boton');
-    expect(q('.bloque__atajo')).toBeNull();
-
+  it('sin etiqueta no hay aria-label; destacado agrega la clase de la IA', async () => {
     await montar(listo());
-    expect(q('.bloque__atajo')).not.toBeNull();
-    expect(q('.bloque__atajo--destacado')).toBeNull();
+    expect(q('.bloque__atajo')?.getAttribute('aria-label')).toBeNull();
+    expect(q('.bloque__atajo--ia')).toBeNull();
+
+    await montar(listo(), { texto: 'Abrir', seccion: 'ia', destacado: true });
+    expect(q('.bloque__atajo--ia')).not.toBeNull();
   });
 
   it('el atajo está también cuando carga o falla la lectura', async () => {
     await montar({ tipo: 'cargando' });
-    expect(q('.bloque__pie button')).not.toBeNull();
+    expect(q('.bloque__cab .bloque__atajo')).not.toBeNull();
   });
 });

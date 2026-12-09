@@ -690,29 +690,47 @@
   color: var(--color-texto-suave);
 }
 
-/* Acordeón del centro (09/12/2026): el botón ▸/▾ de la primera columna y la fila del resumen,
-   con el mismo fondo que la fila abierta para que se lean como un solo bloque. */
-.tabla__desplegar {
-  width: 1%;
-  padding-inline-end: 0;
-}
-
-.desplegar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2rem;
-  min-height: 2rem;
+/* Acordeón del centro (v3): la fila entera despliega. El nombre es el botón (sin aspecto de botón);
+   al pasar el mouse la fila se corre 4 px y se ilumina; la abierta queda iluminada y quieta. */
+.centro__abrir {
+  display: block;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radio-sm);
+  border: 0;
   background: transparent;
-  color: var(--color-texto);
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
 }
 
-.desplegar:hover {
-  background: var(--color-superficie-sutil);
+.tabla tbody tr.fila-centro {
+  cursor: pointer;
+}
+
+.tabla tbody tr.fila-centro > * {
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tabla tbody tr.fila-centro:hover > *,
+.tabla tbody tr.fila-centro:focus-within > * {
+  background: var(--color-hover);
+}
+
+/* La última celda (Gestionar) no se corre: si se moviera, los 4 px agregarían scroll horizontal. */
+.tabla tbody tr.fila-centro:hover:not(.fila--abierta) > :not(:last-child) {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabla tbody tr.fila-centro > * {
+    transition: none;
+  }
+
+  .tabla tbody tr.fila-centro:hover:not(.fila--abierta) > :not(:last-child) {
+    transform: none;
+  }
 }
 
 .tabla tbody tr.fila--abierta > * {
@@ -720,6 +738,8 @@
 }
 
 .tabla tbody tr.fila--abierta > *,
+.tabla tbody tr.fila--abierta:hover > *,
+.tabla tbody tr.fila--abierta:focus-within > *,
 .fila-resumen > td {
   background: var(--color-superficie-sutil);
 }

@@ -56,8 +56,8 @@ export class ResumenOrganizacion {
   private readonly conInvitaciones = signal(false);
   protected readonly atajo = computed<AtajoDelBloque>(() =>
     this.conInvitaciones()
-      ? { texto: 'Administradores', seccion: 'administradores' }
-      : { texto: 'Datos y sedes', seccion: 'datos' },
+      ? { texto: 'Admins', seccion: 'administradores', etiqueta: 'Ver administradores' }
+      : { texto: 'Datos', seccion: 'datos', etiqueta: 'Ver datos y sedes' },
   );
 
   /** Lectura en curso: una nueva (otro centro o Reintentar) cancela la anterior. */

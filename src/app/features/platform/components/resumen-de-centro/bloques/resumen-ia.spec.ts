@@ -29,7 +29,7 @@ describe('ResumenIa', () => {
     await fixture.whenStable();
   }
 
-  it('integrada: lee la ficha y muestra titular, barra y frases', async () => {
+  it('integrada: lee la ficha y muestra titular, barra y datos', async () => {
     await abrir({ ia: true });
     http.expectOne(URL).flush({
       adminConfigurada: false,
@@ -46,8 +46,8 @@ describe('ResumenIa', () => {
     });
     await fixture.whenStable();
     const texto = html().textContent ?? '';
-    expect(texto).toContain('US$ 3,42 de US$ 10');
-    expect(texto).toContain('Usa Sonnet 5.5.');
+    expect(texto).toContain('US$ 3,42 de 10');
+    expect(texto).toContain('Sonnet 5.5');
     expect(html().querySelector('app-barra-de-uso')).not.toBeNull();
   });
 
@@ -62,14 +62,14 @@ describe('ResumenIa', () => {
     await abrir({ ia: false });
     http.expectNone(URL);
     expect(html().textContent).toContain('No contrató IA');
-    expect(html().textContent).toContain('Cambiar la contratación');
+    expect(html().textContent).toContain('Cambiar');
   });
 
   it('el atajo emite la sección', async () => {
     await abrir({ ia: false });
     const emitidas: string[] = [];
     fixture.componentInstance.irA.subscribe((s) => emitidas.push(s));
-    html().querySelector<HTMLButtonElement>('.bloque__pie button')?.click();
+    html().querySelector<HTMLButtonElement>('.bloque__atajo')?.click();
     expect(emitidas).toEqual(['suscripcion']);
   });
 
@@ -78,13 +78,14 @@ describe('ResumenIa', () => {
     http.expectOne(URL).flush({}, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(html().querySelector('[role="alert"]')).not.toBeNull();
-    html().querySelector<HTMLButtonElement>('.bloque__error + p button')?.click();
+    html().querySelector<HTMLButtonElement>('.bloque__reintentar')?.click();
     await fixture.whenStable();
     http
       .expectOne(URL)
       .flush({ adminConfigurada: false, nivelIa: 'INTEGRADA', estado: 'FALTA_CLAVE' });
     await fixture.whenStable();
-    expect(html().textContent).toContain('Falta cargar la clave');
-    expect(html().textContent).toContain('Cargar la clave');
+    expect(html().textContent).toContain('Falta la clave');
+    expect(html().textContent).toContain('falta cargar la clave');
+    expect(html().textContent).toContain('Cargar clave');
   });
 });

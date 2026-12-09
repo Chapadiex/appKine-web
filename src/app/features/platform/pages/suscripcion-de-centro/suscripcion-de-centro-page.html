@@ -151,7 +151,6 @@
             </caption>
             <thead>
               <tr>
-                <th scope="col"><span class="visualmente-oculto">Resumen</span></th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Organización</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
                 <th scope="col" class="tabla__num" appOrdenable [tabla]="orden" columna="meses">
@@ -166,31 +165,30 @@
             <tbody>
               @for (c of p.centros; track c.id) {
                 <tr
+                  class="fila-centro"
+                  (click)="clicEnFila($event, c.id)"
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
                   [class.fila--abierta]="resumenAbierto() === c.id"
                   [class.fila--vence-pronto]="urgenciaDeFila(c) === 'pronto'"
                   [class.fila--vence-cerca]="urgenciaDeFila(c) === 'cerca'"
                 >
-                  <td class="tabla__desplegar">
+                  <th scope="row">
                     <button
                       type="button"
-                      class="desplegar"
+                      class="centro__abrir"
                       [attr.data-resumen-de]="c.id"
                       [attr.aria-expanded]="resumenAbierto() === c.id"
                       [attr.aria-controls]="resumenAbierto() === c.id ? 'resumen-' + c.id : null"
-                      [attr.aria-label]="
-                        (resumenAbierto() === c.id ? 'Ocultar' : 'Ver') + ' el resumen de ' + c.name
-                      "
                       (click)="alternarResumen(c.id)"
                       (keydown.escape)="cerrarResumen($event, c.id)"
                     >
-                      <span aria-hidden="true">{{ resumenAbierto() === c.id ? '▾' : '▸' }}</span>
+                      {{ c.name }}
+                      <span class="centro__slug">{{ c.slug }}</span>
+                      <span class="visualmente-oculto">{{
+                        resumenAbierto() === c.id ? '(ocultar resumen)' : '(ver resumen)'
+                      }}</span>
                     </button>
-                  </td>
-                  <th scope="row">
-                    {{ c.name }}
-                    <span class="centro__slug">{{ c.slug }}</span>
                     @if (c.iaFaltaClave) {
                       <span class="centro__ia">
                         <span
@@ -260,7 +258,7 @@
                     [id]="'resumen-' + c.id"
                     (keydown.escape)="cerrarResumen($event, c.id)"
                   >
-                    <td colspan="8">
+                    <td colspan="7">
                       <app-resumen-de-centro [centro]="c" (irA)="abrirGestion(c, $event)" />
                     </td>
                   </tr>

@@ -908,7 +908,13 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.escribirUrl();
   }
 
-  /** Esc con el foco en la fila desplegada: la cierra y devuelve el foco a su botón ▸. */
+  /** Clic en cualquier parte de la fila: despliega o cierra, salvo en otro botón o enlace. */
+  protected clicEnFila(evento: MouseEvent, orgId: number | undefined): void {
+    if ((evento.target as Element | null)?.closest('button, a')) return;
+    this.alternarResumen(orgId);
+  }
+
+  /** Esc con el foco en la fila desplegada: la cierra y devuelve el foco al botón del nombre. */
   protected cerrarResumen(evento: Event, orgId: number | undefined): void {
     if (orgId === undefined || this.resumenAbierto() !== orgId) return;
     evento.stopPropagation();
@@ -1282,7 +1288,7 @@ export class SuscripcionDeCentroPage implements OnInit {
       });
   }
 
-  /** Vuelta a un listado con `abierto`: lleva su fila a la vista y enfoca su ▸/▾ (una sola vez). */
+  /** Vuelta a un listado con `abierto`: lleva su fila a la vista y enfoca el botón de su nombre (una sola vez). */
   private llevarAlCentroRestaurado(centros: readonly PlatformOrganizationResponse[]): void {
     const id = this.restaurarFoco;
     if (id === null) return;

@@ -9,12 +9,20 @@ import {
   marcaDeCobro,
   marcaDeSuscripcion,
 } from '../../../models/contratacion';
-import {
-  ContenidoDelBloque,
-  EstadoDelBloque,
-  FraseDelResumen,
-  TonoDeEstado,
-} from '../resumen-de-centro.model';
+import { ContenidoDelBloque } from '../resumen-de-centro.model';
+
+/** Lo que se pudo leer además de la fila; `null` = no existe o no se pudo leer (la frase no va). */
+export interface DatosDeSuscripcion {
+  readonly centro: PlatformOrganizationResponse;
+  readonly debito: DebitoAutomaticoResponse | null;
+  /** El último cobro no anulado. */
+  readonly ultimoCobro: CobroDeSuscripcionResponse | null;
+  /** `true` si se leyó el historial y no tiene ningún cobro vigente. */
+  readonly sinCobros?: boolean;
+  /** Cantidad de cargos en estado PENDIENTE; `null` si no se pudo leer. */
+  readonly cargosPendientes: number | null;
+  readonly ahora?: number;
+}
 
 /** Lo que se pudo leer además de la fila; `null` = no existe o no se pudo leer (la frase no va). */
 export interface DatosDeSuscripcion {
@@ -30,21 +38,12 @@ export interface DatosDeSuscripcion {
 }
 
 const EN_DEUDA = ['EN_GRACIA', 'SOLO_LECTURA', 'SIN_ACCESO'];
+/** Largo a partir del cual los datos ya no entran en una línea del bloque. */
+const LARGO_MAXIMO_DE_DATOS = 35;
 
 /** `dd/mm` de una fecha o instante; vacío si no hay fecha. */
 function corta(valor: string | undefined | null): string {
   return formatearFecha(valor).slice(0, 5);
-}
-
-function tonoDe(marca: MarcaDeEstado): TonoDeEstado {
-  const tono = marca.clase.replace('marca-estado--', '');
-  return tono === 'activa' || tono === 'info' || tono === 'suspendida' || tono === 'revocada'
-    ? tono
-    : 'neutra';
-}
-
-function aEstado(marca: MarcaDeEstado): EstadoDelBloque {
-  return { texto: marca.texto, tono: tonoDe(marca) };
 }
 
 function enMeses(meses: number): string {
@@ -65,22 +64,29 @@ function marcaDelCentro(centro: PlatformOrganizationResponse, vencida: boolean):
     : marcaDeSuscripcion(centro.status, vencida);
 }
 
-/** Titular, bajada y estado según el momento de la suscripción. */
+interface Cabecera {
+  readonly titular: string;
+  /** Datos propios del momento de la suscripción (van antes que los del débito y los cobros). */
+  readonly datos: string[];
+  readonly avisos: string[];
+}
+
+/** Titular, datos de plazo y avisos de acceso según el momento de la suscripción. */
 function cabecera(
   centro: PlatformOrganizationResponse,
+  sinCobros: boolean,
   ahora: number | undefined,
-): Pick<ContenidoDelBloque, 'titular' | 'bajada' | 'estado' | 'frases'> {
-  const avisos: FraseDelResumen[] = [];
+): Cabecera {
   if (centro.status === 'PRUEBA') {
     const dias = diasRestantes(centro.pruebaHasta, ahora);
     if (dias !== null && dias <= 0) {
       return {
-        titular: `La prueba venció el ${formatearFecha(centro.pruebaHasta)}`,
-        bajada: null,
-        estado: aEstado(marcaDeSuscripcion('PRUEBA', true)),
-        frases: avisos,
+        titular: `La prueba venció el ${corta(centro.pruebaHasta)}`,
+        datos: [],
+        avisos: [],
       };
     }
+    const hasta = corta(centro.pruebaHasta);
     return {
       titular:
         dias === null
@@ -88,39 +94,35 @@ function cabecera(
           : dias === 1
             ? 'Prueba: termina mañana'
             : `Prueba: quedan ${dias} días`,
-      bajada: centro.pruebaHasta ? `hasta el ${formatearFecha(centro.pruebaHasta)}` : null,
-      estado: aEstado(marcaDeSuscripcion('PRUEBA', false)),
-      frases: avisos,
+      datos: hasta ? [`hasta el ${hasta}`] : [],
+      avisos: [],
     };
   }
 
-  const estado = aEstado(marcaDelCentro(centro, false));
+  const marca = marcaDelCentro(centro, false);
   if (centro.status === 'SUSPENDIDA' || centro.status === 'CANCELADA') {
-    return { titular: estado.texto, bajada: null, estado, frases: avisos };
+    return { titular: marca.texto, datos: [], avisos: [] };
   }
 
-  const hasta = formatearFecha(centro.pagadoHasta);
-  const periodo = centro.mesesDelPeriodo ? ` · período de ${enMeses(centro.mesesDelPeriodo)}` : '';
-  const bajada = hasta ? `el ${hasta}${periodo}` : null;
   const dias = diasRestantes(centro.pagadoHasta, ahora);
 
   if (centro.situacionDeCobro && EN_DEUDA.includes(centro.situacionDeCobro)) {
+    const avisos: string[] = [];
     if (centro.situacionDeCobro === 'EN_GRACIA' && centro.cierreEl) {
-      avisos.push({ texto: `Pasa a solo lectura el ${corta(centro.cierreEl)}.`, aviso: true });
+      avisos.push(`pasa a solo lectura el ${corta(centro.cierreEl)}`);
     } else if (centro.situacionDeCobro === 'SOLO_LECTURA') {
-      avisos.push({ texto: 'Está en solo lectura por falta de pago.', aviso: true });
+      avisos.push('en solo lectura por falta de pago');
     } else if (centro.situacionDeCobro === 'SIN_ACCESO') {
-      avisos.push({ texto: 'No puede entrar por falta de pago.', aviso: true });
+      avisos.push('sin acceso por falta de pago');
     }
     return {
-      titular: hasta ? `Venció el ${corta(centro.pagadoHasta)}` : estado.texto,
-      bajada: null,
-      estado,
-      frases: avisos,
+      titular: centro.pagadoHasta ? `Venció el ${corta(centro.pagadoHasta)}` : marca.texto,
+      datos: [],
+      avisos,
     };
   }
   if (dias === null) {
-    return { titular: estado.texto, bajada: null, estado, frases: avisos };
+    return { titular: sinCobros ? 'Activa, sin cobros' : 'Activa', datos: [], avisos: [] };
   }
   const titular =
     dias < 0
@@ -130,76 +132,77 @@ function cabecera(
         : dias === 1
           ? 'Vence mañana'
           : `Vence en ${enDias(dias)}`;
-  return { titular, bajada, estado, frases: avisos };
+  return { titular, datos: [], avisos: [] };
 }
 
-function frasesDelDebito(
+/** Dato del débito y, si hace falta, su aviso (con problema o rechazado: el dato no va). */
+function delDebito(
   centro: PlatformOrganizationResponse,
   debito: DebitoAutomaticoResponse | null,
-): FraseDelResumen[] {
-  const avisos: FraseDelResumen[] = [];
+): { dato: string | null; avisos: string[] } {
+  const avisos: string[] = [];
   // `conProblema`: el monto o la cancelación no se pudieron fijar en Mercado Pago (no es un rechazo).
   if (centro.debitoConProblema || debito?.conProblema) {
-    avisos.push({
-      texto: 'El débito automático tiene un problema en Mercado Pago.',
-      aviso: true,
-    });
+    avisos.push('débito con problema en Mercado Pago');
   }
-  if (debito?.ultimoCobroRechazado) {
-    avisos.push({ texto: 'El último cobro del débito automático fue rechazado.', aviso: true });
-  }
-  if (avisos.length > 0) return avisos;
+  if (debito?.ultimoCobroRechazado) avisos.push('último cobro del débito rechazado');
+  if (avisos.length > 0) return { dato: null, avisos };
   const estado = centro.debitoAutomatico ?? debito?.estado;
   switch (estado) {
     case 'AUTORIZADO':
-      return [{ texto: 'Paga con débito automático.' }];
+      return { dato: 'débito', avisos };
     case 'PAUSADO':
-      return [{ texto: 'El débito automático está pausado.', aviso: true }];
+      return { dato: 'débito pausado', avisos };
     case 'PENDIENTE':
-      return [{ texto: 'El débito automático espera su autorización.' }];
+      return { dato: 'débito por autorizar', avisos };
+    case 'NINGUNO':
+      return { dato: 'sin débito', avisos };
+    case undefined:
+      // Se leyó el débito y no hay ninguno; si no se pudo leer, no se dice nada.
+      return { dato: debito !== null ? 'sin débito' : null, avisos };
     default:
-      return [];
+      return { dato: null, avisos };
   }
 }
 
-function fraseDelUltimoCobro(
-  cobro: CobroDeSuscripcionResponse | null,
-  sinCobros: boolean,
-): FraseDelResumen[] {
-  if (sinCobros) return [{ texto: 'Todavía no tiene cobros registrados.' }];
+function delUltimoCobro(cobro: CobroDeSuscripcionResponse | null): string | null {
   const fecha = corta(cobro?.registradoEn);
-  if (!cobro || !fecha) return [];
-  const monto = formatearImporte(cobro.total);
-  return [{ texto: monto ? `Último cobro: $ ${monto} el ${fecha}.` : `Último cobro el ${fecha}.` }];
-}
-
-function fraseDeCargos(pendientes: number | null): FraseDelResumen[] {
-  if (pendientes === null) return [];
-  if (pendientes === 0) return [{ texto: 'No tiene cargos pendientes.' }];
-  return [
-    {
-      texto:
-        pendientes === 1 ? 'Tiene 1 cargo pendiente.' : `Tiene ${pendientes} cargos pendientes.`,
-      aviso: true,
-    },
-  ];
+  if (!cobro || !fecha) return null;
+  const monto = formatearImporte(cobro.total)?.replace(/,00$/, '');
+  return monto ? `último cobro $ ${monto} el ${fecha}` : `último cobro el ${fecha}`;
 }
 
 /**
- * Contenido del bloque Suscripción. Los avisos van primero y como mucho tres frases (el bloque
- * recorta, acá se ordena por importancia). Lo que no se pudo leer no genera frase.
+ * Contenido del bloque Suscripción: titular, hasta tres datos y hasta dos avisos. Lo que no se
+ * pudo leer no genera texto; el período solo va si suma y entra en la línea.
  */
 export function contenidoDeSuscripcion(datos: DatosDeSuscripcion): ContenidoDelBloque {
   const { centro, debito, ultimoCobro, sinCobros, cargosPendientes, ahora } = datos;
-  const { frases: avisos, ...resto } = cabecera(centro, ahora);
-  const frases = [
-    ...avisos,
-    ...frasesDelDebito(centro, debito),
-    ...fraseDelUltimoCobro(ultimoCobro, sinCobros === true),
-    ...fraseDeCargos(cargosPendientes),
+  const cab = cabecera(centro, sinCobros === true, ahora);
+  const delDeb = delDebito(centro, debito);
+
+  const avisos = [...cab.avisos, ...delDeb.avisos];
+  if (cargosPendientes !== null && cargosPendientes > 0) {
+    avisos.push(
+      cargosPendientes === 1 ? '1 cargo pendiente' : `${cargosPendientes} cargos pendientes`,
+    );
+  }
+
+  const lista: (string | null)[] = [
+    ...cab.datos,
+    delDeb.dato,
+    delUltimoCobro(ultimoCobro),
+    cargosPendientes === 0 ? 'sin cargos' : null,
   ];
-  return {
-    ...resto,
-    frases: [...frases.filter((f) => f.aviso), ...frases.filter((f) => !f.aviso)].slice(0, 3),
-  };
+  const resultado = lista.filter((d): d is string => d !== null).slice(0, 3);
+  if (centro.status === 'ACTIVA' && centro.mesesDelPeriodo && resultado.length < 3) {
+    const conPeriodo = [...resultado, enMeses(centro.mesesDelPeriodo)];
+    if (conPeriodo.join(' · ').length <= LARGO_MAXIMO_DE_DATOS)
+      return {
+        titular: cab.titular,
+        datos: conPeriodo,
+        avisos: avisos.slice(0, 2),
+      };
+  }
+  return { titular: cab.titular, datos: resultado, avisos: avisos.slice(0, 2) };
 }

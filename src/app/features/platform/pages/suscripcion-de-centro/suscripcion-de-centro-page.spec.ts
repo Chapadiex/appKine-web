@@ -411,7 +411,7 @@ describe('SuscripcionDeCentroPage', () => {
       centro(10, 'I', 'PRUEBA'),
     ]);
     const plazos = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
-      (fila) => fila.querySelectorAll('td')[4]?.textContent?.trim(),
+      (fila) => fila.querySelectorAll('td')[3]?.textContent?.trim(),
     );
     expect(plazos).toEqual([
       expect.stringMatching(/^Faltan \d+ días$/),
@@ -648,15 +648,19 @@ describe('SuscripcionDeCentroPage', () => {
 
   describe('acordeón de centros', () => {
     const SUR = centro(5, 'Kinesio Sur');
+    const IDS: Record<string, number> = { 'Kinesio Norte': 4, 'Kinesio Sur': 5 };
     const boton = (fixture: ComponentFixture<SuscripcionDeCentroPage>, nombre: string) =>
       fixture.nativeElement.querySelector(
-        `button[aria-label$="el resumen de ${nombre}"]`,
+        `button[data-resumen-de="${IDS[nombre]}"]`,
       ) as HTMLButtonElement;
+    const fila = (fixture: ComponentFixture<SuscripcionDeCentroPage>, nombre: string) =>
+      boton(fixture, nombre).closest('tr') as HTMLTableRowElement;
 
-    it('abre y cierra el resumen con aria-expanded, aria-controls y el rótulo del botón', async () => {
+    it('abre y cierra el resumen con aria-expanded, aria-controls y el rótulo oculto del botón', async () => {
       const fixture = await abrir([KINESIO_NORTE, SUR]);
       const b = boton(fixture, 'Kinesio Norte');
-      expect(b.getAttribute('aria-label')).toBe('Ver el resumen de Kinesio Norte');
+      expect(b.textContent).toContain('Kinesio Norte');
+      expect(b.textContent).toContain('(ver resumen)');
       expect(b.getAttribute('aria-expanded')).toBe('false');
       expect(b.getAttribute('aria-controls')).toBeNull();
       expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
@@ -664,11 +668,11 @@ describe('SuscripcionDeCentroPage', () => {
       b.click();
       await estabilizar(fixture);
       expect(b.getAttribute('aria-expanded')).toBe('true');
-      expect(b.getAttribute('aria-label')).toBe('Ocultar el resumen de Kinesio Norte');
-      const fila = fixture.nativeElement.querySelector('.fila-resumen') as HTMLElement;
-      expect(fila.id).toBe('resumen-4');
+      expect(b.textContent).toContain('(ocultar resumen)');
+      const detalle = fixture.nativeElement.querySelector('.fila-resumen') as HTMLElement;
+      expect(detalle.id).toBe('resumen-4');
       expect(b.getAttribute('aria-controls')).toBe('resumen-4');
-      expect(fila.querySelector('td')?.getAttribute('colspan')).toBe('8');
+      expect(detalle.querySelector('td')?.getAttribute('colspan')).toBe('7');
       expect(texto(fixture, '.fila-resumen')).toContain('Kinesio Norte');
       expect(fixture.nativeElement.querySelector('tr.fila--abierta')).not.toBeNull();
 
@@ -676,6 +680,37 @@ describe('SuscripcionDeCentroPage', () => {
       await estabilizar(fixture);
       expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
       expect(fixture.nativeElement.querySelector('tr.fila--abierta')).toBeNull();
+    });
+
+    it('el clic en cualquier parte de la fila despliega y cierra', async () => {
+      const fixture = await abrir();
+      const celda = fila(fixture, 'Kinesio Norte').querySelector('td') as HTMLElement;
+      celda.click();
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).not.toBeNull();
+      expect(
+        TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams['abierto'],
+      ).toBe('4');
+      celda.click();
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
+    });
+
+    it('el clic en el botón del nombre se procesa una sola vez', async () => {
+      const fixture = await abrir();
+      boton(fixture, 'Kinesio Norte').click();
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelectorAll('.fila-resumen')).toHaveLength(1);
+    });
+
+    it('el clic en Gestionar no despliega el resumen', async () => {
+      const fixture = await abrir();
+      (
+        fila(fixture, 'Kinesio Norte').querySelector('.tabla__acciones button') as HTMLButtonElement
+      ).click();
+      httpMock.expectOne(LECTURA).flush(contratacion(3));
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
     });
 
     it('deja un solo centro desplegado a la vez', async () => {

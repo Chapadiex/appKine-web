@@ -17,12 +17,12 @@ import { PlatformOrganizationResponse } from '../../../../../api/generated/model
 import { nivelDeIa } from '../../../models/contratacion';
 import { mensajeDeError } from '../../../../../core/models/mensaje-de-error';
 import { BloqueDeResumen } from '../bloque-de-resumen';
-import { LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
+import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
 import { contenidoDeContratado } from './frases-de-contratado';
 
 /**
  * Bloque "Contratado" del acordeón de un centro: plan, servicios, IA y cambio programado. Solo
- * lee; si falla la lectura del cambio programado se arma igual, sin esa frase.
+ * lee; si falla la lectura del cambio programado se arma igual, sin ese dato.
  */
 @Component({
   selector: 'app-resumen-contratado',
@@ -33,13 +33,18 @@ import { contenidoDeContratado } from './frases-de-contratado';
       titulo="Contratado"
       [idDelBloque]="idDelBloque()"
       [lectura]="lectura()"
-      [atajo]="{ texto: 'Cambiar la contratación', seccion: 'suscripcion' }"
+      [atajo]="atajo"
       (irA)="irA.emit($event)"
       (reintentar)="leer()"
     />
   `,
 })
 export class ResumenContratado {
+  protected readonly atajo: AtajoDelBloque = {
+    texto: 'Cambiar',
+    seccion: 'suscripcion',
+    etiqueta: 'Cambiar la contratación',
+  };
   private readonly api = inject(ContratacionService);
   private readonly destruccion = inject(DestroyRef);
 

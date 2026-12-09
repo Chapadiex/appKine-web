@@ -50,9 +50,9 @@ describe('ResumenSuscripcion', () => {
     await fixture.whenStable();
     const texto = html().textContent ?? '';
     expect(texto).toContain('Vence en 10 días');
-    expect(texto).toContain('Paga con débito automático.');
-    expect(texto).toContain('Último cobro: $ 200,00 el 01/10.');
-    expect(texto).toContain('Tiene 1 cargo pendiente.');
+    expect(texto).toContain('débito');
+    expect(texto).toContain('último cobro $ 200 el 01/10');
+    expect(texto).toContain('1 cargo pendiente');
   });
 
   it('si fallan las lecturas secundarias muestra igual lo que sabe de la fila', async () => {
@@ -69,8 +69,8 @@ describe('ResumenSuscripcion', () => {
     await fixture.whenStable();
     const texto = html().textContent ?? '';
     expect(texto).toContain('Vence en 10 días');
-    expect(texto).toContain('Paga con débito automático.');
+    expect(texto).toContain('débito');
     expect(texto).not.toContain('cargos');
-    expect(texto).not.toContain('Último cobro');
+    expect(texto).not.toContain('último cobro');
   });
 });

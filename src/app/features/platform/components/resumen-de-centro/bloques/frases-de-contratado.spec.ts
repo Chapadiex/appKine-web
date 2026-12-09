@@ -7,15 +7,14 @@ const base = {
   nivelIa: 'no' as const,
   ajustesLeidos: true,
 };
-const textos = (d: Parameters<typeof contenidoDeContratado>[0]): string[] =>
-  contenidoDeContratado(d).frases.map((f) => f.texto);
+const datos = (d: Parameters<typeof contenidoDeContratado>[0]): readonly string[] =>
+  contenidoDeContratado(d).datos;
 
 describe('contenidoDeContratado', () => {
-  it('titular con el nombre visible y sin bajada', () => {
+  it('titular con el nombre visible, sin avisos', () => {
     const c = contenidoDeContratado(base);
     expect(c.titular).toMatch(/^Plan \S+/);
-    expect(c.bajada).toBeNull();
-    expect(c.estado).toBeNull();
+    expect(c.avisos).toEqual([]);
   });
 
   it('con un plan desconocido usa el nombre del servidor', () => {
@@ -24,44 +23,46 @@ describe('contenidoDeContratado', () => {
     );
   });
 
-  it('servicios: uno, dos y ninguno (la frase no va)', () => {
-    expect(textos(base)[0]).toBe('Servicios: Kinesiología.');
-    expect(textos({ ...base, servicios: ['KINESIOLOGIA', 'ACTIVIDADES'] })[0]).toBe(
-      'Servicios: Kinesiología y Actividades.',
+  it('servicios: uno, dos unidos con "+" y ninguno (el dato no va)', () => {
+    expect(datos(base)[0]).toBe('Kinesiología');
+    expect(datos({ ...base, servicios: ['KINESIOLOGIA', 'ACTIVIDADES'] })[0]).toBe(
+      'Kinesiología + Actividades',
     );
-    expect(textos({ ...base, servicios: [] })).not.toContain('Servicios: .');
-    expect(textos({ ...base, servicios: undefined }).join(' ')).not.toContain('Servicios');
+    expect(datos({ ...base, servicios: [] })).toEqual([]);
+    expect(datos({ ...base, servicios: undefined })).toEqual([]);
   });
 
-  it('IA integrada, propia y sin IA', () => {
-    expect(textos({ ...base, nivelIa: 'integrada' })).toContain('Con IA integrada.');
-    expect(textos({ ...base, nivelIa: 'propia' })).toContain('Usa IA con su propia clave.');
-    expect(textos(base)).toContain('Sin IA.');
+  it('IA integrada, propia y sin IA (no se dice nada)', () => {
+    expect(datos({ ...base, nivelIa: 'integrada' })).toContain('IA');
+    expect(datos({ ...base, nivelIa: 'propia' })).toContain('IA con su clave');
+    expect(datos(base)).toEqual(['Kinesiología']);
   });
 
   it('cambio programado, con y sin fecha', () => {
     const programado = { planCode: 'RED', rigeDesde: '2027-01-15' };
-    const t = textos({ ...base, cambioProgramado: programado });
-    expect(t).toContain(`Pasa a Plan ${nombreVisibleDePlan('RED')} el 15/01.`);
-    expect(t).not.toContain('Sin cambios programados.');
-    expect(textos({ ...base, cambioProgramado: { planCode: 'RED' } })).toContain(
-      `Pasa a Plan ${nombreVisibleDePlan('RED')}.`,
+    expect(datos({ ...base, cambioProgramado: programado })).toContain(
+      `pasa a Plan ${nombreVisibleDePlan('RED')} el 15/01`,
+    );
+    expect(datos({ ...base, cambioProgramado: { planCode: 'RED' } })).toContain(
+      `pasa a Plan ${nombreVisibleDePlan('RED')}`,
     );
   });
 
-  it('sin cambio programado', () => {
-    expect(textos({ ...base, cambioProgramado: null })).toContain('Sin cambios programados.');
+  it('sin cambio programado o sin poder leerlo, el dato no va', () => {
+    expect(datos({ ...base, cambioProgramado: null })).toEqual(['Kinesiología']);
+    const sinLeer = { ...base, ajustesLeidos: false, cambioProgramado: { planCode: 'RED' } };
+    expect(datos(sinLeer)).toEqual(['Kinesiología']);
   });
 
-  it('si no se pudo leer el cambio, la frase no va', () => {
-    const t = textos({ ...base, ajustesLeidos: false });
-    expect(t).toEqual(['Servicios: Kinesiología.', 'Sin IA.']);
-  });
-
-  it('solo lectura marca el estado y nunca hay más de tres frases', () => {
-    const c = contenidoDeContratado({ ...base, soloLectura: true, cambioProgramado: null });
-    expect(c.estado).toEqual({ texto: 'Solo lectura', tono: 'suspendida' });
-    expect(c.frases.length).toBeLessThanOrEqual(3);
-    expect(c.frases.some((f) => f.aviso)).toBe(false);
+  it('solo lectura es un aviso y los datos nunca pasan de tres', () => {
+    const c = contenidoDeContratado({
+      ...base,
+      servicios: ['KINESIOLOGIA', 'ACTIVIDADES'],
+      nivelIa: 'propia',
+      soloLectura: true,
+      cambioProgramado: { planCode: 'RED', rigeDesde: '2027-01-15' },
+    });
+    expect(c.avisos).toEqual(['solo lectura']);
+    expect(c.datos.length).toBe(3);
   });
 });
