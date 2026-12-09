@@ -1,12 +1,31 @@
 /*
- * El importe a imputar vive dentro de la tabla: angosto y alineado a la derecha, como las columnas de
- * importes que tiene al lado.
+ * Reparto de un ingreso de obra social (09/12/2026): cuatro columnas que entran en el panel sin
+ * desplazar de costado. Lo presentado y lo cobrado van debajo del saldo, como dato secundario.
  */
-.campo-en-tabla {
-  inline-size: 9rem;
-  max-inline-size: 100%;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+.tabla--reparto {
+  inline-size: 100%;
+  table-layout: auto;
+}
+
+.tabla--reparto th,
+.tabla--reparto td {
+  vertical-align: top;
+}
+
+.reparto__marca {
+  inline-size: 2.5rem;
+}
+
+.reparto__periodo {
+  white-space: nowrap;
+}
+
+.reparto__imputar {
+  inline-size: 11rem;
+}
+
+.reparto__imputar .campo-importe > input {
+  min-inline-size: 8rem;
 }
 
 .subtitulo-de-seccion {
@@ -15,7 +34,31 @@
   font-weight: var(--peso-fuerte);
 }
 
-/* El total no se escribe: es la suma de lo imputado. Se lee como un dato, no como un campo. */
+/* Total y botón en una sola franja al pie: el total no se escribe, es la suma de lo imputado. */
+.reparto__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--esp-5);
+  padding: var(--esp-4) var(--esp-5);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.reparto__accion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.reparto__accion .ayuda {
+  margin: 0;
+}
+
 .total-del-ingreso {
   display: block;
   font-size: var(--tipo-lg);
@@ -25,6 +68,6 @@
 
 .total-del-ingreso__etiqueta {
   display: block;
-  font-weight: var(--peso-medio);
-  margin-bottom: var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
 }

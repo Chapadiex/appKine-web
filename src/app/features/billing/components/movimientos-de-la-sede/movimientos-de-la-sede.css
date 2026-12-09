@@ -237,6 +237,36 @@ fieldset.clases-de-registro {
   text-align: center;
 }
 
+/* Elección hecha en el panel de Registrar: una línea con «Cambiar» (09/12/2026). */
+.eleccion-hecha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  align-items: center;
+  margin-bottom: var(--esp-5);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.eleccion-hecha__sentido {
+  display: inline-flex;
+  gap: var(--esp-1);
+  align-items: center;
+  color: var(--color-exito-texto);
+  font-weight: 600;
+}
+
+.eleccion-hecha__sentido--egreso {
+  color: var(--color-peligro-texto);
+}
+
+.eleccion-hecha__clase {
+  flex: 1;
+  font-weight: 600;
+}
+
 /*
  * Caja en una sola pantalla (09/12/2026). La página de caja mide lo que la ventana con la misma
  * condición; esta tarjeta ocupa el alto que queda y lo que no entra lo desplaza la tabla. Sin esto

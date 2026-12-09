@@ -52,6 +52,10 @@ interface SuscripcionEnPantalla {
 type EstadoSuscripcion =
   | { readonly tipo: 'sin-contexto' }
   | { readonly tipo: 'cargando' }
+  // Un 403 de permiso no es una falla: la cuenta no tiene `tenant:read`. Se informa, sin rojo ni
+  // reintento, porque reintentar da siempre lo mismo (08/12/2026, pedido del usuario). La entrada
+  // del menu sigue para todos: los terminos y condiciones son de la cuenta y se ven igual.
+  | { readonly tipo: 'sin-permiso' }
   | { readonly tipo: 'listo'; readonly datos: SuscripcionEnPantalla }
   | {
       readonly tipo: 'error';
@@ -432,12 +436,7 @@ function aEstadoDeError(error: Error): EstadoSuscripcion {
   }
 
   if (error.status === 403) {
-    return {
-      tipo: 'error',
-      mensaje: 'Tu cuenta no administra este centro, así que no podés ver su suscripción.',
-      esDeRed: false,
-      faltaContexto: false,
-    };
+    return { tipo: 'sin-permiso' };
   }
 
   if (error.status === 404) {

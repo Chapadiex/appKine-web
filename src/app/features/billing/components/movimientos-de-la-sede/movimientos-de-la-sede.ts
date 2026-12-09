@@ -299,6 +299,11 @@ export class MovimientosDeLaSede {
   protected readonly panelAbierto = signal(false);
   protected readonly sentido = signal<Sentido>('INGRESO');
   protected readonly clase = signal<ClaseDeRegistro | null>(null);
+  /** Con la clase elegida, la elección se pliega en una línea; «Cambiar» la vuelve a abrir. */
+  protected readonly eligiendo = signal(true);
+  protected readonly claseElegida = computed(
+    () => this.opcionesDeClase().find((o) => o.clase === this.clase()) ?? null,
+  );
 
   protected readonly opcionesDeClase = computed<readonly OpcionDeClase[]>(() => {
     const cobra = this.permisos.tiene(PERMISO_COBRO_REGISTER);
@@ -653,6 +658,7 @@ export class MovimientosDeLaSede {
     this.abrirPanel();
     this.sentido.set('EGRESO');
     this.clase.set('FACTURA');
+    this.eligiendo.set(false);
   }
 
   /** El borrador quedó cargado: se confirma y se paga en su detalle. */
@@ -711,6 +717,7 @@ export class MovimientosDeLaSede {
 
   protected elegirClase(clase: ClaseDeRegistro): void {
     this.clase.set(clase);
+    this.eligiendo.set(false);
     this.errorManual.set('');
     if (clase === 'OBRA_SOCIAL' && this.financiadores().length === 0) {
       this.pedidoDeFinanciadores?.unsubscribe();
