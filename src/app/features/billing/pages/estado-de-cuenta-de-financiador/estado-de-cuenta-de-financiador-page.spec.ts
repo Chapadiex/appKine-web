@@ -336,10 +336,14 @@ describe('EstadoDeCuentaDeFinanciadorPage', () => {
   }
 
   function enviar(fixture: ComponentFixture<EstadoDeCuentaDeFinanciadorPage>): void {
-    raiz(fixture)
-      .querySelector('form')
-      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    const formulario = raiz(fixture).querySelector('form');
+    formulario?.dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
+    // Desde el 09/12/2026 el primer envío muestra el resumen; el segundo confirma.
+    if (raiz(fixture).querySelector('.a-confirmar')) {
+      formulario?.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+    }
   }
 
   function boton(

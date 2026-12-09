@@ -170,6 +170,10 @@ describe('MovimientosDeLaSede', () => {
     tipear(fixture, '#manual-concepto', 'Cambio para el día');
     boton(raiz.querySelector('app-panel-lateral')!, 'Registrar').click();
     fixture.detectChanges();
+    // El primer clic muestra el resumen; «Confirmar» registra (09/12/2026).
+    expect(raiz.querySelector('.a-confirmar')?.textContent).toContain('Confirmá');
+    boton(raiz.querySelector('app-panel-lateral')!, 'Confirmar').click();
+    fixture.detectChanges();
 
     const pedido = httpMock.expectOne(
       (p) => p.method === 'POST' && p.url === `${BASE}/caja/movimientos`,

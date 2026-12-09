@@ -23,7 +23,7 @@
                   type="checkbox"
                   [attr.aria-label]="'El ingreso paga la liquidación N.º ' + l.numero"
                   [checked]="marcada(l)"
-                  [disabled]="registrando()"
+                  [disabled]="registrando() || confirmando()"
                   (change)="alternar(l, $any($event.target).checked)"
                 />
               }
@@ -68,7 +68,7 @@
                     class="campo-en-tabla"
                     [attr.aria-label]="'Importe para la liquidación N.º ' + l.numero"
                     [value]="imputado(l)"
-                    [disabled]="registrando()"
+                    [disabled]="registrando() || confirmando()"
                     (input)="cambiarImputado(l, $any($event.target).value)"
                   />
                 </div>
@@ -94,65 +94,94 @@
       <p>{{ mensaje }}</p>
     </app-alerta>
   }
-  <div class="reparto__datos">
-    <div class="campo">
-      <label for="ingreso-fecha">Fecha del pago</label>
-      <input
-        id="ingreso-fecha"
-        type="date"
-        [value]="fechaPago()"
-        [disabled]="registrando()"
-        (change)="fechaPago.set($any($event.target).value)"
-      />
-    </div>
-    <div class="campo">
-      <label for="ingreso-medio">Medio</label>
-      <select
-        id="ingreso-medio"
-        [value]="medio()"
-        [disabled]="registrando()"
-        (change)="medio.set($any($event.target).value)"
-      >
-        @for (m of medios; track m) {
-          <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
+  @if (confirmando()) {
+    <!-- Segundo paso: el resumen de lo que se va a registrar, sin campos editables. -->
+    <div class="a-confirmar" role="status">
+      <p class="a-confirmar__titulo">Confirmá el ingreso de la obra social</p>
+      <p class="a-confirmar__importe">+ {{ importe(totalDelIngreso()) }}</p>
+      <p class="a-confirmar__detalle">
+        {{ fecha(fechaPago()) }} · {{ medioEnPalabras(medio()) }}
+        @if (comprobante().trim()) {
+          · comprobante {{ comprobante().trim() }}
         }
-      </select>
+      </p>
     </div>
-    <div class="campo">
-      <label for="ingreso-comprobante"
-        >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
-      >
-      <input
-        id="ingreso-comprobante"
-        type="text"
-        maxlength="80"
-        [value]="comprobante()"
-        [disabled]="registrando()"
-        (input)="comprobante.set($any($event.target).value)"
-      />
-    </div>
-  </div>
-  <p class="ayuda ayuda--fija reparto__destino">{{ destinoDelPago(medio()) }}</p>
-
-  <div class="reparto__pie">
-    <div class="reparto__total">
-      <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta">Total del ingreso</span>
-      <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
-        importe(totalDelIngreso())
-      }}</output>
-    </div>
-    <div class="reparto__accion">
-      @if (faltante(); as falta) {
-        <p id="ingreso-faltante" class="ayuda">{{ falta }}</p>
-      }
+    <div class="acciones">
+      <button type="submit" class="boton" [disabled]="registrando()">
+        {{ registrando() ? 'Registrando…' : 'Confirmar' }}
+      </button>
       <button
-        type="submit"
-        class="boton"
-        [disabled]="registrando() || faltante() !== ''"
-        [attr.aria-describedby]="faltante() !== '' ? 'ingreso-faltante' : null"
+        type="button"
+        class="boton boton--secundario"
+        [disabled]="registrando()"
+        (click)="confirmando.set(false)"
       >
-        {{ registrando() ? 'Registrando…' : 'Registrar el ingreso' }}
+        Modificar
       </button>
     </div>
-  </div>
+  } @else {
+    <div class="reparto__datos">
+      <div class="campo">
+        <label for="ingreso-fecha">Fecha del pago</label>
+        <input
+          id="ingreso-fecha"
+          type="date"
+          [value]="fechaPago()"
+          [disabled]="registrando()"
+          (change)="fechaPago.set($any($event.target).value)"
+        />
+      </div>
+      <div class="campo">
+        <label for="ingreso-medio">Medio</label>
+        <select
+          id="ingreso-medio"
+          [value]="medio()"
+          [disabled]="registrando()"
+          (change)="medio.set($any($event.target).value)"
+        >
+          @for (m of medios; track m) {
+            <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="ingreso-comprobante"
+          >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
+        >
+        <input
+          id="ingreso-comprobante"
+          type="text"
+          maxlength="80"
+          [value]="comprobante()"
+          [disabled]="registrando()"
+          (input)="comprobante.set($any($event.target).value)"
+        />
+      </div>
+    </div>
+    <p class="ayuda ayuda--fija reparto__destino">{{ destinoDelPago(medio()) }}</p>
+
+    <div class="reparto__pie">
+      <div class="reparto__total">
+        <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta"
+          >Total del ingreso</span
+        >
+        <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
+          importe(totalDelIngreso())
+        }}</output>
+      </div>
+      <div class="reparto__accion">
+        @if (faltante(); as falta) {
+          <p id="ingreso-faltante" class="ayuda">{{ falta }}</p>
+        }
+        <button
+          type="submit"
+          class="boton"
+          [disabled]="registrando() || faltante() !== ''"
+          [attr.aria-describedby]="faltante() !== '' ? 'ingreso-faltante' : null"
+        >
+          Registrar el ingreso
+        </button>
+      </div>
+    </div>
+  }
 </form>

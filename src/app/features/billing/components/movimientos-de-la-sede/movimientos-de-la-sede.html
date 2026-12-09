@@ -544,26 +544,27 @@
         @if (puedeBuscarPacientes()) {
           <form class="campo campo--ancho" (submit)="buscarPaciente($event)">
             <label for="registrar-paciente">Paciente</label>
-            <div class="campo-busqueda-paciente">
+            <div class="campo-busqueda campo-busqueda-paciente">
+              <app-icono class="campo-busqueda__icono" nombre="buscar" />
               <input
                 id="registrar-paciente"
                 type="search"
+                enterkeyhint="search"
                 autocomplete="off"
                 maxlength="100"
-                placeholder="Apellido, nombre o documento"
+                placeholder="Apellido, nombre o documento, y Enter"
+                aria-describedby="registrar-paciente-ayuda"
+                [attr.aria-busy]="buscandoPaciente()"
                 [value]="textoPaciente()"
                 (input)="textoPaciente.set($any($event.target).value)"
               />
-              <button
-                type="submit"
-                class="boton boton--secundario"
-                [disabled]="textoPaciente().trim().length < 2 || buscandoPaciente()"
-              >
-                {{ buscandoPaciente() ? 'Buscando…' : 'Buscar' }}
-              </button>
             </div>
-            <p class="ayuda ayuda--fija">
-              Elegí al paciente y se abre su cobro, con lo que debe a la vista.
+            <p id="registrar-paciente-ayuda" class="ayuda ayuda--fija">
+              {{
+                buscandoPaciente()
+                  ? 'Buscando…'
+                  : 'Escribí al menos dos letras y apretá Enter. Elegí al paciente y se abre su cobro, con lo que debe a la vista.'
+              }}
             </p>
           </form>
           @if (errorPaciente(); as mensaje) {
@@ -639,68 +640,102 @@
     </app-alerta>
   }
   <form (submit)="registrarManual($event)">
-    <div class="campo campo--3">
-      <label for="manual-importe">Importe</label>
-      <div class="campo-importe">
-        <span class="campo-importe__signo" aria-hidden="true">$</span>
+    @if (confirmandoManual()) {
+      <!-- Segundo paso: el resumen de lo que se va a registrar, sin campos editables. -->
+      <div class="a-confirmar" role="status">
+        <p class="a-confirmar__titulo">
+          Confirmá {{ clase() === 'GASTO_EN_EL_ACTO' ? 'el gasto' : 'el ingreso' }}
+        </p>
+        <p
+          class="a-confirmar__importe"
+          [class.a-confirmar__importe--egreso]="clase() === 'GASTO_EN_EL_ACTO'"
+        >
+          {{ clase() === 'GASTO_EN_EL_ACTO' ? '−' : '+' }}
+          {{ importe(importeConfirmado()) }}
+        </p>
+        <p class="a-confirmar__detalle">
+          {{ conceptoManual().trim() }} · {{ medioEnPalabras(medioManual()) }}
+        </p>
+      </div>
+    } @else {
+      <div class="campo campo--3">
+        <label for="manual-importe">Importe</label>
+        <div class="campo-importe">
+          <span class="campo-importe__signo" aria-hidden="true">$</span>
+          <input
+            id="manual-importe"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0,00"
+            aria-describedby="manual-importe-ayuda"
+            [attr.aria-invalid]="importeManualInvalido() ? 'true' : null"
+            [value]="importeManual()"
+            (input)="cambiarImporteManual($any($event.target).value)"
+            (blur)="cambiarImporteManual(importeConDecimales(importeManual()))"
+          />
+        </div>
+        @if (importeManualInvalido()) {
+          <p class="campo__error" id="manual-importe-ayuda" role="alert">
+            Escribí un importe mayor a cero, por ejemplo 1500 o 1500,50.
+          </p>
+        } @else {
+          <p class="ayuda ayuda--fija" id="manual-importe-ayuda">En pesos, con centavos.</p>
+        }
+      </div>
+      <div class="campo campo--3">
+        <label for="manual-medio">Medio</label>
+        <select id="manual-medio" (change)="cambiarMedioManual($any($event.target).value)">
+          @for (m of medios; track m) {
+            <option [value]="m" [selected]="m === medioManual()">{{ medioEnPalabras(m) }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo campo--ancho">
+        <label for="manual-concepto">Concepto</label>
         <input
-          id="manual-importe"
+          id="manual-concepto"
           type="text"
-          inputmode="decimal"
           autocomplete="off"
-          placeholder="0,00"
-          aria-describedby="manual-importe-ayuda"
-          [attr.aria-invalid]="importeManualInvalido() ? 'true' : null"
-          [value]="importeManual()"
-          (input)="cambiarImporteManual($any($event.target).value)"
-          (blur)="cambiarImporteManual(importeConDecimales(importeManual()))"
+          maxlength="200"
+          aria-required="true"
+          [placeholder]="
+            clase() === 'GASTO_EN_EL_ACTO'
+              ? 'Por ejemplo: compra de insumos, un envío'
+              : 'Por ejemplo: cambio para el día'
+          "
+          [value]="conceptoManual()"
+          (input)="cambiarConceptoManual($any($event.target).value)"
         />
       </div>
-      @if (importeManualInvalido()) {
-        <p class="campo__error" id="manual-importe-ayuda" role="alert">
-          Escribí un importe mayor a cero, por ejemplo 1500 o 1500,50.
-        </p>
-      } @else {
-        <p class="ayuda ayuda--fija" id="manual-importe-ayuda">En pesos, con centavos.</p>
-      }
-    </div>
-    <div class="campo campo--3">
-      <label for="manual-medio">Medio</label>
-      <select id="manual-medio" (change)="cambiarMedioManual($any($event.target).value)">
-        @for (m of medios; track m) {
-          <option [value]="m" [selected]="m === medioManual()">{{ medioEnPalabras(m) }}</option>
-        }
-      </select>
-    </div>
-    <div class="campo campo--ancho">
-      <label for="manual-concepto">Concepto</label>
-      <input
-        id="manual-concepto"
-        type="text"
-        autocomplete="off"
-        maxlength="200"
-        aria-required="true"
-        [placeholder]="
-          clase() === 'GASTO_EN_EL_ACTO'
-            ? 'Por ejemplo: compra de insumos, un envío'
-            : 'Por ejemplo: cambio para el día'
-        "
-        [value]="conceptoManual()"
-        (input)="cambiarConceptoManual($any($event.target).value)"
-      />
-    </div>
+    }
     <div class="acciones">
-      <button
-        type="submit"
-        class="boton"
-        [disabled]="!manualValido() || cajaAbierta() === false || enviandoManual()"
-      >
-        <app-icono nombre="tilde" />
-        {{ enviandoManual() ? 'Registrando…' : 'Registrar' }}
-      </button>
-      <button type="button" class="boton boton--secundario" (click)="cerrarPanel()">
-        Cancelar
-      </button>
+      @if (confirmandoManual()) {
+        <button type="submit" class="boton" [disabled]="enviandoManual()">
+          <app-icono nombre="tilde" />
+          {{ enviandoManual() ? 'Registrando…' : 'Confirmar' }}
+        </button>
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="enviandoManual()"
+          (click)="confirmandoManual.set(false)"
+        >
+          Modificar
+        </button>
+      } @else {
+        <button
+          type="submit"
+          class="boton"
+          [disabled]="!manualValido() || cajaAbierta() === false || enviandoManual()"
+        >
+          <app-icono nombre="tilde" />
+          Registrar
+        </button>
+        <button type="button" class="boton boton--secundario" (click)="cerrarPanel()">
+          Cancelar
+        </button>
+      }
     </div>
   </form>
 </ng-template>
