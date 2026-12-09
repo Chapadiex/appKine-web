@@ -177,25 +177,62 @@
   animation-delay: 0.6s;
 }
 
-/* Procesando: las etapas reales, como la espera del asistente. */
+/*
+ * Procesando: las etapas reales a lo largo, en una línea (09/12/2026; apiladas hacían crecer la
+ * barra y desalineaban el micrófono). Una raya une cada etapa con la siguiente; lo que falta, en gris.
+ */
+.barra__progreso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
+  min-width: 0;
+}
+
 .barra__etapas {
-  display: grid;
-  gap: var(--esp-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .barra__etapa {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--esp-3);
-  animation: barra-entrar 260ms ease-out both;
+  gap: var(--esp-2);
+  font-size: var(--tipo-sm);
+  white-space: nowrap;
+}
+
+.barra__etapa + .barra__etapa::before {
+  content: '';
+  inline-size: 1.25rem;
+  block-size: var(--borde-fino, 1px);
+  margin-inline-end: var(--esp-1);
+  background: var(--color-borde);
 }
 
 .barra__etapa--hecha {
-  font-size: var(--tipo-xs);
   color: var(--color-texto-suave);
+}
+
+.barra__etapa--hecha + .barra__etapa::before {
+  background: var(--color-exito);
+}
+
+.barra__etapa--pendiente {
+  color: var(--color-texto-suave);
+  opacity: 0.6;
+}
+
+.barra__hueco {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: var(--borde-fino, 1px) solid currentColor;
+  border-radius: 50%;
 }
 
 .barra__tilde {
@@ -204,8 +241,8 @@
 }
 
 .barra__etapa--actual {
-  font-size: var(--tipo-sm);
   color: var(--color-texto);
+  font-weight: 600;
 }
 
 .barra__brillo {
@@ -245,7 +282,13 @@
 }
 
 .barra__compania {
-  margin-inline-start: 2.1rem;
+  /* Aparte de las etapas: una frase que acompaña, no una etapa más. */
+  padding-inline-start: var(--esp-4);
+  border-inline-start: var(--borde-fino, 1px) solid var(--color-borde);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--tipo-xs);
   font-style: italic;
   color: var(--color-texto-suave);

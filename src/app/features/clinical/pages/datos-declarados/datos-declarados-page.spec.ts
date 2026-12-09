@@ -21,6 +21,7 @@ import {
   MOTIVO_QUITADO,
   MOTIVO_OBSERVACION_REEMPLAZADA,
   fichaSinElDictado,
+  ordenDeLectura,
 } from './datos-declarados-page';
 import {
   AdjuntoDeclarado,
@@ -835,5 +836,20 @@ describe('DatosDeclaradosPage', () => {
     const error = vi.spyOn(TestBed.inject(AvisosStore), 'error');
     page['problemaDeDictado']('No se entendió');
     expect(error).toHaveBeenCalledWith('Dictado', { descripcion: 'No se entendió' });
+  });
+});
+
+describe('ordenDeLectura', () => {
+  it('ordena por filas de arriba hacia abajo y en cada fila de izquierda a derecha', () => {
+    expect(
+      ordenDeLectura([
+        { clave: 'peso', arriba: 240, izquierda: 20 },
+        { clave: 'cond:DIABETES', arriba: 200, izquierda: 600 },
+        { clave: 'ocupacion', arriba: 180, izquierda: 20 },
+        { clave: 'altura', arriba: 242, izquierda: 180 },
+        { clave: 'cond:ARTROSIS', arriba: 236, izquierda: 760 },
+        { clave: 'obs', arriba: 640, izquierda: 20 },
+      ]),
+    ).toEqual(['ocupacion', 'cond:DIABETES', 'peso', 'altura', 'cond:ARTROSIS', 'obs']);
   });
 });

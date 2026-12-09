@@ -2,6 +2,9 @@ import { HttpResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -170,6 +173,8 @@ type Estado =
 })
 export class DatosDeclaradosPage {
   private readonly api = inject(DatosDeclaradosApi);
+  private readonly host = inject(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly personas = inject(PersonasService);
   private readonly avisos = inject(AvisosStore);
 
@@ -245,11 +250,29 @@ export class DatosDeclaradosPage {
   private readonly resultadoAbierto = signal(false);
   private vecesDictado = 0;
   private readonly vezDelResultado = signal(0);
+  /**
+   * Las claves de lo cargado en orden de lectura (09/12/2026): por filas de arriba hacia abajo y, en
+   * cada fila, de izquierda a derecha, según dónde quedó cada campo en la pantalla. La cascada, los
+   * chips y "Ver cambios" van en ese orden; con la ficha en una columna también.
+   */
+  private readonly ordenEnPantalla = signal<readonly string[] | null>(null);
   protected readonly resultado = computed<ResultadoDeDictado | null>(() => {
     const ultimo = this.dictados().at(-1);
-    return this.resultadoAbierto() && ultimo
-      ? { vez: this.vezDelResultado(), cambios: ultimo.cambios }
-      : null;
+    if (!this.resultadoAbierto() || !ultimo) {
+      return null;
+    }
+    const orden = this.ordenEnPantalla();
+    const lugar = (clave: string) => {
+      const i = orden?.indexOf(clave) ?? -1;
+      return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+    };
+    const cambios = orden
+      ? ultimo.cambios
+          .map((cambio, i) => ({ cambio, i }))
+          .sort((a, b) => lugar(a.cambio.clave) - lugar(b.cambio.clave) || a.i - b.i)
+          .map(({ cambio }) => cambio)
+      : ultimo.cambios;
+    return { vez: this.vezDelResultado(), cambios };
   });
   /** Los campos que la ficha ilumina: lo cargado, no lo quitado. */
   protected readonly resaltados = computed(() =>
@@ -584,8 +607,23 @@ export class DatosDeclaradosPage {
   }
 
   private mostrarResultado(): void {
+    this.ordenEnPantalla.set(null);
     this.vezDelResultado.set(++this.vecesDictado);
     this.resultadoAbierto.set(true);
+    afterNextRender(() => this.ordenarComoSeLee(), { injector: this.injector });
+  }
+
+  /** Mide dónde quedó cada campo iluminado y los ordena como se lee la pantalla. */
+  private ordenarComoSeLee(): void {
+    const claves = this.resaltados();
+    const ubicados = Array.from(
+      (this.host.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.recien-dictado'),
+    ).flatMap((elemento) => {
+      const clave = claves[Number(elemento.style.getPropertyValue('--orden'))];
+      const caja = elemento.getBoundingClientRect();
+      return clave === undefined ? [] : [{ clave, arriba: caja.top, izquierda: caja.left }];
+    });
+    this.ordenEnPantalla.set(ordenDeLectura(ubicados));
   }
 
   /** "Listo" en la barra: deja de mostrar el resultado; el deshacer sigue a mano. */
@@ -1313,6 +1351,28 @@ const MENSAJES_DECLARADOS: Readonly<Record<string, string>> = {
   'adjunto-ya-en-historia': 'Ese archivo ya está en la historia clínica.',
   'dato-ya-en-historia': 'Ya está registrado en la historia clínica: lo maneja el profesional.',
 };
+
+/** Dos campos cuyo borde de arriba difiere en menos que esto están en la misma fila. */
+const MISMA_FILA_PX = 12;
+
+/** Ordena por filas, de arriba hacia abajo, y dentro de cada fila de izquierda a derecha. */
+export function ordenDeLectura(
+  ubicados: readonly { clave: string; arriba: number; izquierda: number }[],
+): string[] {
+  const porAltura = [...ubicados].sort((a, b) => a.arriba - b.arriba);
+  const filas: (typeof ubicados)[number][][] = [];
+  for (const ubicado of porAltura) {
+    const fila = filas.at(-1);
+    if (fila && ubicado.arriba - fila[0].arriba < MISMA_FILA_PX) {
+      fila.push(ubicado);
+    } else {
+      filas.push([ubicado]);
+    }
+  }
+  return filas.flatMap((fila) =>
+    [...fila].sort((a, b) => a.izquierda - b.izquierda).map((u) => u.clave),
+  );
+}
 
 function mismoTexto(a: string | undefined, b: string | undefined): boolean {
   const limpiar = (t: string | undefined) =>

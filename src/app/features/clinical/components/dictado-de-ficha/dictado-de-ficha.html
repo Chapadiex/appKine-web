@@ -34,26 +34,35 @@
           }
 
           @case ('procesando') {
-            <ol class="barra__etapas" aria-hidden="true">
-              @for (nombre of etapas; track nombre; let i = $index) {
-                @if (i < etapaActual()) {
-                  <li class="barra__etapa barra__etapa--hecha">
-                    <app-icono class="barra__tilde" nombre="tilde" />
-                    <span>{{ nombre }}</span>
-                  </li>
-                } @else if (i === etapaActual()) {
-                  <li class="barra__etapa barra__etapa--actual">
-                    <span class="barra__puntos"><i></i><i></i><i></i></span>
-                    <span class="barra__brillo">{{ nombre }}…</span>
+            <!-- Las tres etapas a lo largo, en una sola línea: hechas, la actual y las que faltan. -->
+            <div class="barra__progreso" aria-hidden="true">
+              <ol class="barra__etapas">
+                @for (nombre of etapas; track nombre; let i = $index) {
+                  <li
+                    class="barra__etapa"
+                    [class.barra__etapa--hecha]="i < etapaActual()"
+                    [class.barra__etapa--actual]="i === etapaActual()"
+                    [class.barra__etapa--pendiente]="i > etapaActual()"
+                  >
+                    @if (i < etapaActual()) {
+                      <app-icono class="barra__tilde" nombre="tilde" />
+                      <span>{{ nombre }}</span>
+                    } @else if (i === etapaActual()) {
+                      <span class="barra__puntos"><i></i><i></i><i></i></span>
+                      <span class="barra__brillo">{{ nombre }}…</span>
+                    } @else {
+                      <span class="barra__hueco"></span>
+                      <span>{{ nombre }}</span>
+                    }
                   </li>
                 }
-              }
+              </ol>
               @for (texto of [frase()]; track texto) {
                 @if (texto) {
-                  <li class="barra__compania">{{ texto }}</li>
+                  <span class="barra__compania">{{ texto }}</span>
                 }
               }
-            </ol>
+            </div>
           }
 
           @case ('resultado') {
