@@ -35,7 +35,7 @@ import { MODELOS_DE_IA } from '../../models/modelos-de-ia';
 import { rutaHistorialDeIa } from '../../models/rutas-de-plataforma';
 import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
-type Ocupado = 'guardando' | 'probando' | 'workspace' | 'modelo' | 'cupo' | null;
+type Ocupado = 'guardando' | 'probando' | 'workspace' | 'cambios' | null;
 
 /** Cuántos meses anteriores se muestran en la ficha; el resto va al historial completo. */
 const MESES_ANTERIORES = 3;
@@ -122,7 +122,9 @@ export class IaDelCentro {
       const m = MODELOS_DE_IA[id];
       return {
         id,
-        nombre: m ? `${m.nombre} — ${m.etiqueta}` : id,
+        nombre: m?.nombre ?? id,
+        // Una o dos palabras: "Recomendado", "Económico". La explicación larga va en el title.
+        resumen: m ? m.etiqueta.charAt(0).toUpperCase() + m.etiqueta.slice(1) : null,
         texto: m?.texto ?? null,
       };
     }),
@@ -151,6 +153,8 @@ export class IaDelCentro {
     const nuevo = leerImporte(this.cupoEscrito());
     return nuevo !== null && nuevo !== this.consumo()?.cupoUsd;
   });
+  /** Hay algo para guardar: otro modelo y/o otro cupo. */
+  protected readonly hayCambios = computed(() => this.modeloCambiado() || this.cupoCambiado());
   protected readonly dolares = formatearDolares;
   protected readonly cupo = formatearCupo;
   protected readonly nombreDelMes = nombreDelMes;
@@ -217,34 +221,84 @@ export class IaDelCentro {
     campo?.focus();
   }
 
-  protected guardarCupo(evento?: Event): void {
+  /**
+   * Guarda lo que cambió en Configuración: el modelo y/o el cupo, en ese orden (la respuesta del
+   * modelo trae la ficha entera y pisaría el consumo si llegara después del cupo). Cada uno es un
+   * pedido propio: si falla uno, el otro igual se guarda y el aviso dice cuál falló.
+   */
+  protected guardarCambios(evento?: Event): void {
     evento?.preventDefault();
-    if (this.ocupado() !== null) {
+    if (this.ocupado() !== null || !this.hayCambios()) {
       return;
     }
-    const cupoUsd = leerImporte(this.campoCupo.value);
-    if (cupoUsd === null || cupoUsd < 0.01 || cupoUsd > 100000) {
-      this.errorDeCupo.set('Poné un monto en dólares entre 0,01 y 100.000.');
-      return;
+    let cupoUsd: number | null = null;
+    if (this.cupoCambiado()) {
+      cupoUsd = leerImporte(this.campoCupo.value);
+      if (cupoUsd === null || cupoUsd < 0.01 || cupoUsd > 100000) {
+        this.errorDeCupo.set('Poné un monto en dólares entre 0,01 y 100.000.');
+        return;
+      }
     }
     this.errorDeCupo.set(null);
-    this.ocupado.set('cupo');
+    const modelo = this.modeloCambiado() ? this.modeloElegido() : null;
+    const orgId = this.orgId();
+    const fallos: string[] = [];
+    this.ocupado.set('cambios');
     this.error.set(null);
+
+    const terminar = (): void => {
+      this.ocupado.set(null);
+      if (fallos.length > 0) {
+        this.error.set(fallos.join(' '));
+      }
+    };
+    const guardarElCupo = (): void => {
+      if (cupoUsd === null) {
+        terminar();
+        return;
+      }
+      this.delCentroActual(this.api.fijarCupoDeIa({ orgId, fijarCupoDeIa: { cupoUsd } })).subscribe(
+        {
+          next: (consumo) => {
+            // Devuelve el mes en curso con el cupo nuevo: se actualiza sin releer la ficha.
+            this.ia.update((ia) => (ia === null ? ia : { ...ia, consumo }));
+            this.campoCupo.setValue('');
+            this.avisos.exito('Cupo mensual actualizado');
+            terminar();
+          },
+          error: (error: unknown) => {
+            fallos.push(`No pudimos guardar el cupo: ${mensajeDeError(error)}`);
+            terminar();
+          },
+        },
+      );
+    };
+
+    if (modelo === null) {
+      guardarElCupo();
+      return;
+    }
     this.delCentroActual(
-      this.api.fijarCupoDeIa({ orgId: this.orgId(), fijarCupoDeIa: { cupoUsd } }),
+      this.api.cambiarModeloDeIaDePlataforma({ orgId, cambiarModeloDeIa: { modelo } }),
     ).subscribe({
-      next: (consumo) => {
-        // Devuelve el mes en curso con el cupo nuevo: se actualiza sin releer la ficha.
-        this.ia.update((ia) => (ia === null ? ia : { ...ia, consumo }));
-        this.campoCupo.setValue('');
-        this.ocupado.set(null);
-        this.avisos.exito('Cupo mensual actualizado');
+      next: (ia) => {
+        this.aplicar(ia);
+        this.avisos.exito('Modelo cambiado');
+        guardarElCupo();
       },
       error: (error: unknown) => {
-        this.ocupado.set(null);
-        this.error.set(mensajeDeError(error));
+        fallos.push(`No pudimos cambiar el modelo: ${mensajeDeClave(error)}`);
+        guardarElCupo();
       },
     });
+  }
+
+  /** Vuelve la configuración a lo guardado: modelo de la ficha y cupo sin escribir. */
+  protected descartarCambios(): void {
+    this.modeloElegido.set(this.ia()?.modelo ?? null);
+    this.campoCupo.reset();
+    this.errorDeCupo.set(null);
+    this.error.set(null);
   }
 
   protected guardarClave(evento?: Event): void {
@@ -332,31 +386,6 @@ export class IaDelCentro {
       error: (error: unknown) => {
         this.ocupado.set(null);
         this.error.set(mensajeDeError(error));
-      },
-    });
-  }
-
-  protected guardarModelo(): void {
-    const modelo = this.modeloElegido();
-    if (this.ocupado() !== null || modelo === null || !this.modeloCambiado()) {
-      return;
-    }
-    this.ocupado.set('modelo');
-    this.error.set(null);
-    this.delCentroActual(
-      this.api.cambiarModeloDeIaDePlataforma({
-        orgId: this.orgId(),
-        cambiarModeloDeIa: { modelo },
-      }),
-    ).subscribe({
-      next: (ia) => {
-        this.aplicar(ia);
-        this.ocupado.set(null);
-        this.avisos.exito('Modelo cambiado');
-      },
-      error: (error: unknown) => {
-        this.ocupado.set(null);
-        this.error.set(mensajeDeClave(error));
       },
     });
   }

@@ -1,20 +1,5 @@
-<section class="tarjeta ia" aria-labelledby="ia-titulo" data-testid="ia-del-centro">
-  <div class="tarjeta__cabecera">
-    <h2 id="ia-titulo"><app-icono nombre="chispa" /> Inteligencia artificial</h2>
-    @switch (nivel()) {
-      @case ('INTEGRADA') {
-        <span class="marca-estado marca-estado--info" data-testid="ia-modalidad">IA integrada</span>
-      }
-      @case ('PROPIA') {
-        <span class="marca-estado marca-estado--info" data-testid="ia-modalidad"
-          >IA con su key</span
-        >
-      }
-      @case ('NINGUNA') {
-        <span class="marca-estado marca-estado--neutra" data-testid="ia-modalidad">Sin IA</span>
-      }
-    }
-  </div>
+<section class="ia" aria-labelledby="ia-titulo" data-testid="ia-del-centro">
+  <h2 id="ia-titulo" class="visualmente-oculto">Inteligencia artificial del centro</h2>
 
   @switch (estado()) {
     @case ('cargando') {
@@ -31,13 +16,21 @@
     @case ('listo') {
       @switch (nivel()) {
         @case ('PROPIA') {
-          <p class="ia__texto" data-testid="ia-cuenta-propia">
-            Este centro usa IA con su key. Por privacidad, AKINE no ve su consumo, su modelo ni su
-            configuración.
-          </p>
+          <div class="ia__tarjeta ia__simple">
+            <span class="marca-estado marca-estado--info" data-testid="ia-modalidad"
+              >IA con su key</span
+            >
+            <p class="ia__texto" data-testid="ia-cuenta-propia">
+              Este centro usa IA con su key. Por privacidad, AKINE no ve su consumo, su modelo ni su
+              configuración.
+            </p>
+          </div>
         }
         @case ('NINGUNA') {
-          <p class="ia__texto" data-testid="ia-sin-ia">No contrató IA.</p>
+          <div class="ia__tarjeta ia__simple">
+            <span class="marca-estado marca-estado--neutra" data-testid="ia-modalidad">Sin IA</span>
+            <p class="ia__texto" data-testid="ia-sin-ia">No contrató IA.</p>
+          </div>
         }
         @default {
           @if (error(); as mensaje) {
@@ -46,11 +39,39 @@
             </app-alerta>
           }
 
-          <!-- 1. Lo que requiere una acción (solo si hay algo) -->
+          <!-- Franja de estado, de lado a lado -->
+          <div class="ia__franja">
+            <span class="marca-estado marca-estado--info" data-testid="ia-modalidad"
+              >IA integrada</span
+            >
+            @if (faltaClave()) {
+              <span class="marca-estado marca-estado--suspendida" data-testid="ia-estado"
+                >Falta la clave</span
+              >
+            } @else {
+              @if (noFunciona()) {
+                <span class="marca-estado marca-estado--revocada" data-testid="ia-estado"
+                  >No funciona</span
+                >
+              } @else {
+                <span class="marca-estado marca-estado--activa" data-testid="ia-estado"
+                  >Funcionando</span
+                >
+              }
+              <span class="ia__franja-texto" data-testid="ia-ultima-consulta">
+                @if (ia()?.ultimaConsultaRespondida; as ultima) {
+                  Última consulta respondida el {{ fecha(ultima) }}
+                } @else {
+                  Todavía no respondió ninguna consulta.
+                }
+              </span>
+            }
+          </div>
+
+          <!-- Lo que requiere una acción (solo si hay algo), a todo el ancho -->
           @if (faltaClave()) {
             <div class="ia__accion ia__accion--adv" data-testid="ia-falta-clave">
               <p class="ia__accion-titulo">
-                <span class="marca-estado marca-estado--suspendida">Falta activar</span>
                 <b>La IA de este centro no funciona todavía: falta cargar su clave</b>
               </p>
             </div>
@@ -221,183 +242,180 @@
             </div>
           }
 
-          @if (!faltaClave()) {
-            <!-- 2. El mes en curso. El consumo contra el cupo y su barra son de F4. -->
-            <div class="ia__bloque" data-testid="ia-mes">
-              <h3 class="ia__subtitulo">El mes en curso</h3>
-              <p class="ia__estado">
-                @if (noFunciona()) {
-                  <span class="marca-estado marca-estado--revocada" data-testid="ia-estado"
-                    >No funciona</span
-                  >
-                } @else {
-                  <span class="marca-estado marca-estado--activa" data-testid="ia-estado"
-                    >Funcionando</span
-                  >
-                }
-              </p>
-              <p class="ayuda ayuda--fija" data-testid="ia-ultima-consulta">
-                @if (ia()?.ultimaConsultaRespondida; as ultima) {
-                  Última consulta respondida el {{ fecha(ultima) }}
-                } @else {
-                  Todavía no respondió ninguna consulta.
-                }
-              </p>
-              @if (consumo(); as c) {
-                <div class="ia__cupo" data-testid="ia-consumo">
-                  <p class="ia__cupo-numero">
-                    <span data-testid="ia-consumo-usd">{{ dolares(c.costoEstimadoUsd) }}</span>
-                    <small>de {{ cupo(c.cupoUsd) }} de cupo · {{ nombreDelMesEnCurso() }}</small>
-                  </p>
-                  <app-barra-de-uso [porcentaje]="c.porcentajeDelCupo ?? 0" etiqueta="Cupo usado" />
-                  <p class="ia__cupo-pie">
-                    <span data-testid="ia-consumo-pct">{{ porcentaje() }} % usado</span>
-                    @if (c.consultasRestantesEstimadas !== undefined) {
-                      <span>quedan ≈ {{ c.consultasRestantesEstimadas }} consultas</span>
-                    }
-                    @if (alcanzaHasta(); as hasta) {
-                      <span data-testid="ia-consumo-ritmo"
-                        >Al ritmo actual alcanza hasta el {{ hasta }}</span
-                      >
-                    }
-                  </p>
-                  <p class="ayuda ayuda--fija">
-                    {{ c.consultas }} consultas ·
-                    @if (c.costoOficialUsd !== undefined) {
-                      costo oficial de Anthropic {{ dolares(c.costoOficialUsd) }} (con hasta 24 h de
-                      demora)
-                    } @else {
-                      sin costo oficial todavía
-                    }
-                    @if (c.modelosSinPrecio) {
-                      · hay un modelo sin precio cargado: el estimado es un piso
-                    }
-                  </p>
-                </div>
-              }
-            </div>
+          <div class="ia__grilla" [class.ia__grilla--una]="faltaClave()">
+            @if (!faltaClave()) {
+              <div class="ia__col">
+                <!-- El mes en curso. El consumo contra el cupo y su barra son de F4. -->
+                <section class="ia__tarjeta" aria-labelledby="ia-mes-titulo" data-testid="ia-mes">
+                  <h3 id="ia-mes-titulo" class="ia__subtitulo">El mes en curso</h3>
+                  @if (consumo(); as c) {
+                    <div class="ia__cupo" data-testid="ia-consumo">
+                      <p class="ia__cupo-numero">
+                        <span data-testid="ia-consumo-usd">{{ dolares(c.costoEstimadoUsd) }}</span>
+                        <small
+                          >de {{ cupo(c.cupoUsd) }} de cupo · {{ nombreDelMesEnCurso() }}</small
+                        >
+                      </p>
+                      <app-barra-de-uso
+                        [porcentaje]="c.porcentajeDelCupo ?? 0"
+                        etiqueta="Cupo usado"
+                      />
+                      <p class="ia__cupo-pie">
+                        <span data-testid="ia-consumo-pct">{{ porcentaje() }} % usado</span>
+                        @if (c.consultasRestantesEstimadas !== undefined) {
+                          <span>quedan ≈ {{ c.consultasRestantesEstimadas }} consultas</span>
+                        }
+                        @if (alcanzaHasta(); as hasta) {
+                          <span data-testid="ia-consumo-ritmo"
+                            >Al ritmo actual alcanza hasta el {{ hasta }}</span
+                          >
+                        }
+                      </p>
+                      <p class="ayuda ayuda--fija">
+                        {{ c.consultas }} consultas ·
+                        @if (c.costoOficialUsd !== undefined) {
+                          costo oficial de Anthropic {{ dolares(c.costoOficialUsd) }} (con hasta 24
+                          h de demora)
+                        } @else {
+                          sin costo oficial todavía
+                        }
+                        @if (c.modelosSinPrecio) {
+                          · hay un modelo sin precio cargado: el estimado es un piso
+                        }
+                      </p>
+                    </div>
+                  }
+                </section>
 
-            <!-- 3. Meses anteriores -->
-            <div class="ia__bloque" data-testid="ia-anteriores">
-              <div class="ia__bloque-cab">
-                <h3 class="ia__subtitulo">Meses anteriores</h3>
-                <a [routerLink]="rutaDelHistorial()" data-testid="ia-ver-historial"
-                  >Ver historial completo</a
+                <!-- Meses anteriores -->
+                <section
+                  class="ia__tarjeta ia__tarjeta--crece"
+                  aria-labelledby="ia-anteriores-titulo"
+                  data-testid="ia-anteriores"
                 >
+                  <div class="ia__bloque-cab">
+                    <h3 id="ia-anteriores-titulo" class="ia__subtitulo">Meses anteriores</h3>
+                    <a [routerLink]="rutaDelHistorial()" data-testid="ia-ver-historial"
+                      >Ver historial completo</a
+                    >
+                  </div>
+                  @if (anterioresError(); as mensaje) {
+                    <p class="ayuda ayuda--fija">
+                      No pudimos leer los meses anteriores: {{ mensaje }}
+                    </p>
+                  } @else if (anteriores().length === 0) {
+                    <p class="ayuda ayuda--fija">Todavía no hay meses anteriores con consumo.</p>
+                  } @else {
+                    <div class="tabla-scroll">
+                      <table class="tabla">
+                        <caption class="visualmente-oculto">
+                          Consumo de IA de los meses anteriores
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Mes</th>
+                            <th scope="col" class="num">Consultas</th>
+                            <th scope="col" class="num">Costo oficial</th>
+                            <th scope="col" class="num">Estimado</th>
+                            <th scope="col" class="num">Uso</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (m of anteriores(); track m.mes) {
+                            <tr>
+                              <th scope="row">{{ nombreDelMes(m.mes) }}</th>
+                              <td class="num">{{ m.consultas }}</td>
+                              <td class="num">{{ dolares(m.costoOficialUsd) || '—' }}</td>
+                              <td class="num">{{ dolares(m.costoEstimadoUsd) }}</td>
+                              <td class="num">{{ m.porcentajeDelCupo | number: '1.0-0' }} %</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
               </div>
-              @if (anterioresError(); as mensaje) {
-                <p class="ayuda ayuda--fija">No pudimos leer los meses anteriores: {{ mensaje }}</p>
-              } @else if (anteriores().length === 0) {
-                <p class="ayuda ayuda--fija">Todavía no hay meses anteriores con consumo.</p>
-              } @else {
-                <div class="tabla-scroll">
-                  <table class="tabla">
-                    <caption class="visualmente-oculto">
-                      Consumo de IA de los meses anteriores
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Mes</th>
-                        <th scope="col" class="num">Consultas</th>
-                        <th scope="col" class="num">Costo oficial</th>
-                        <th scope="col" class="num">Estimado</th>
-                        <th scope="col" class="num">Cupo</th>
-                        <th scope="col" class="num">Uso</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (m of anteriores(); track m.mes) {
-                        <tr>
-                          <th scope="row">{{ nombreDelMes(m.mes) }}</th>
-                          <td class="num">{{ m.consultas }}</td>
-                          <td class="num">{{ dolares(m.costoOficialUsd) || '—' }}</td>
-                          <td class="num">{{ dolares(m.costoEstimadoUsd) }}</td>
-                          <td class="num">{{ cupo(m.cupoUsd) }}</td>
-                          <td class="num">{{ m.porcentajeDelCupo | number: '1.0-0' }} %</td>
-                        </tr>
+            }
+
+            <!-- Configuración (el modelo se elige también antes de cargar la clave) -->
+            <form
+              class="ia__tarjeta ia__config"
+              (submit)="guardarCambios($event)"
+              aria-labelledby="ia-config-titulo"
+              data-testid="ia-config"
+            >
+              <h3 id="ia-config-titulo" class="ia__subtitulo">Configuración</h3>
+              <fieldset class="ia__modelos" [disabled]="ocupado() !== null">
+                <legend>Modelo</legend>
+                <div class="ia__chips">
+                  @for (m of modelos(); track m.id) {
+                    <label class="ia__chip" [attr.title]="m.texto">
+                      <input
+                        type="radio"
+                        name="ia-modelo"
+                        [value]="m.id"
+                        [checked]="modeloElegido() === m.id"
+                        (change)="modeloElegido.set(m.id)"
+                      />
+                      <b>{{ m.nombre }}</b>
+                      @if (m.resumen) {
+                        <span>{{ m.resumen }}</span>
                       }
-                    </tbody>
-                  </table>
+                    </label>
+                  }
                 </div>
+              </fieldset>
+
+              @if (!faltaClave()) {
+                @if (consumo(); as c) {
+                  <div class="campo" data-testid="ia-cupo-form">
+                    <label for="ia-cupo">Cupo mensual en dólares</label>
+                    <input
+                      id="ia-cupo"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      [formControl]="campoCupo"
+                      [placeholder]="c.cupoUsd === undefined ? '' : '' + c.cupoUsd"
+                      [attr.aria-invalid]="errorDeCupo() ? true : null"
+                      aria-describedby="ia-cupo-ayuda"
+                    />
+                    <span id="ia-cupo-ayuda" class="ayuda ayuda--fija">
+                      Hoy rige {{ cupo(c.cupoUsd) }}. El nuevo valor rige desde ahora, también para
+                      este mes; el historial anterior se conserva.
+                    </span>
+                    @if (errorDeCupo(); as mensaje) {
+                      <span class="campo__error" role="alert">{{ mensaje }}</span>
+                    }
+                  </div>
+                }
               }
-            </div>
-          }
 
-          <!-- 4. Configuración (el modelo se elige también antes de cargar la clave) -->
-          <fieldset class="ia__bloque ia__modelos" [disabled]="ocupado() !== null">
-            <legend>Configuración · modelo</legend>
-            @for (m of modelos(); track m.id) {
-              <label class="ia__opcion">
-                <input
-                  type="radio"
-                  name="ia-modelo"
-                  [value]="m.id"
-                  [checked]="modeloElegido() === m.id"
-                  (change)="modeloElegido.set(m.id)"
-                />
-                <span class="ia__opcion-texto">
-                  <b>{{ m.nombre }}</b>
-                  @if (m.texto) {
-                    <span class="ayuda ayuda--fija">{{ m.texto }}</span>
-                  }
-                </span>
-              </label>
-            }
-            <p class="acciones">
-              <button
-                type="button"
-                class="boton"
-                [class.boton--secundario]="faltaClave()"
-                [disabled]="ocupado() !== null || !modeloCambiado()"
-                (click)="guardarModelo()"
-              >
-                {{ ocupado() === 'modelo' ? 'Guardando…' : 'Guardar el modelo' }}
-              </button>
-            </p>
-          </fieldset>
+              <div class="ia__pie">
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  [disabled]="ocupado() !== null || !hayCambios()"
+                  (click)="descartarCambios()"
+                >
+                  Descartar
+                </button>
+                <button
+                  type="submit"
+                  class="boton"
+                  [class.boton--secundario]="faltaClave()"
+                  [disabled]="ocupado() !== null || !hayCambios()"
+                >
+                  {{ ocupado() === 'cambios' ? 'Guardando…' : 'Guardar cambios' }}
+                </button>
+              </div>
+            </form>
+          </div>
 
+          <!-- Clave, espacio de trabajo y diagnóstico, a todo el ancho -->
           @if (!faltaClave()) {
-            @if (consumo(); as c) {
-              <form
-                class="ia__bloque ia__cupo-config"
-                (submit)="guardarCupo($event)"
-                data-testid="ia-cupo-form"
-              >
-                <h3 class="ia__subtitulo">Configuración · cupo mensual</h3>
-                <div class="campo">
-                  <label for="ia-cupo">Cupo mensual en dólares</label>
-                  <input
-                    id="ia-cupo"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    [formControl]="campoCupo"
-                    [placeholder]="c.cupoUsd === undefined ? '' : '' + c.cupoUsd"
-                    [attr.aria-invalid]="errorDeCupo() ? true : null"
-                    aria-describedby="ia-cupo-ayuda"
-                  />
-                  <span id="ia-cupo-ayuda" class="ayuda ayuda--fija">
-                    Hoy rige {{ cupo(c.cupoUsd) }}. El nuevo valor rige desde ahora, también para
-                    este mes; el historial anterior se conserva.
-                  </span>
-                  @if (errorDeCupo(); as mensaje) {
-                    <span class="campo__error" role="alert">{{ mensaje }}</span>
-                  }
-                </div>
-                <p class="acciones">
-                  <button
-                    type="submit"
-                    class="boton"
-                    [disabled]="ocupado() !== null || !cupoCambiado()"
-                  >
-                    {{ ocupado() === 'cupo' ? 'Guardando…' : 'Guardar el cupo' }}
-                  </button>
-                </p>
-              </form>
-            }
-
-            <!-- 5. Clave, espacio de trabajo y diagnóstico -->
-            <details class="ia__tecnico" [open]="noFunciona()" data-testid="ia-tecnico">
+            <details class="ia__tarjeta ia__tecnico" [open]="noFunciona()" data-testid="ia-tecnico">
               <summary>Clave, espacio de trabajo y diagnóstico</summary>
               <dl class="ia__datos">
                 <dt>Clave</dt>

@@ -45,3 +45,11 @@ export const RUTA_CONSUMO_DE_IA_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/consumo
 export function rutaHistorialDeIa(orgId: number): string {
   return `/${SEGMENTO_PLATAFORMA}/centros/${orgId}/consumo-de-ia`;
 }
+
+/**
+ * Pantalla propia de la IA de un centro (09/12/2026): consumo y configuración con espacio. Se entra
+ * desde el acordeón del listado o desde Gestionar, y "Volver" regresa al mismo lugar del listado.
+ */
+export function rutaIaDeCentro(orgId: number): string {
+  return `/${SEGMENTO_PLATAFORMA}/centros/${orgId}/inteligencia-artificial`;
+}
