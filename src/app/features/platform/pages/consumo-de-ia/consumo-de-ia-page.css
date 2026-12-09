@@ -1,0 +1,52 @@
+.consumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+}
+
+.consumo__mes {
+  max-width: 14rem;
+}
+
+.consumo__totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--esp-4);
+  margin: 0;
+}
+
+.consumo__total {
+  padding: var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.consumo__total dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.consumo__total dd {
+  margin: var(--esp-1) 0 0;
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-fuerte);
+}
+
+.consumo__total small {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-normal);
+}
+
+.consumo__uso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.consumo__barra {
+  flex: 1;
+  min-width: 4rem;
+}

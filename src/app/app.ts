@@ -31,7 +31,8 @@ import { filter, map, startWith } from 'rxjs';
 import { AnchoDeContenido, DATA_ANCHO } from './core/models/ancho-de-contenido';
 import { AvisosStore } from './core/services/avisos.store';
 import { ManualStore } from './core/services/manual.store';
-import { FlujoDeTurnosStore } from './core/services/flujo-de-turnos.store';
+import { FlujoDeTurnosStore, REGRESO_AL_TURNO } from './core/services/flujo-de-turnos.store';
+import { RegresoStore } from './core/services/regreso.store';
 import { BarraSuperiorDiferida } from './layout/barra-superior/barra-superior-diferida';
 import { CambioDeSede } from './layout/selector-de-sede/cambio-de-sede';
 import { PermissionsStore } from './core/services/permissions.store';
@@ -287,6 +288,17 @@ export class App {
 
   protected readonly avisoDeServicio = this.servicio.aviso;
   protected readonly flujoTurnos = inject(FlujoDeTurnosStore);
+  protected readonly regresos = inject(RegresoStore);
+
+  /** «Volver…»: el turno lo reabre el shell; el resto lo toma la pantalla de origen al montarse. */
+  protected volver(): void {
+    this.regresos.volver(() => {
+      const turnoId = this.regresos.tomar<number>(REGRESO_AL_TURNO);
+      if (turnoId !== null) {
+        this.flujoTurnos.verTurno(turnoId);
+      }
+    });
+  }
 
   protected readonly cambiandoDeSede = inject(CambioDeSede).cambiandoA;
 

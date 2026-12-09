@@ -25,9 +25,8 @@ export function pestanasDeEconomia(permisos: PermissionsStore): Signal<readonly 
     return [
       ...(caja
         ? [
-            { etiqueta: 'Caja diaria', ruta: '/caja' },
-            // `exacta`: si no, Egresos quedaria marcada tambien en Honorarios.
-            { etiqueta: 'Egresos por pagar', ruta: '/egresos', exacta: true },
+            // Caja diaria y Egresos por pagar son una sola pantalla desde el 08/12/2026.
+            { etiqueta: 'Caja y movimientos', ruta: '/caja' },
             { etiqueta: 'Honorarios', ruta: '/egresos/honorarios' },
           ]
         : []),

@@ -207,13 +207,12 @@ fieldset.clases-de-registro {
   font-size: var(--tipo-md);
 }
 
-/* Título en la línea de los rótulos de los filtros, pegado al buscador. */
-.movimientos__titulo {
-  margin-bottom: var(--esp-2);
-}
-
-.movimientos__titulo > h2 {
-  margin: 0;
+/* Pestañas Movimientos / Egresos por pagar con su ayuda, encima de los filtros (08/12/2026). */
+.movimientos__vistas {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
 }
 
 /* Medio de pago con su ícono; el ícono es decorativo, el nombre lo dice el texto. */
@@ -225,4 +224,15 @@ fieldset.clases-de-registro {
 
 .medio app-icono {
   color: var(--color-texto-suave);
+}
+
+/* Los enlaces del detalle ocupan el ancho del panel, en partes iguales. */
+.acciones--parejas {
+  flex-wrap: nowrap;
+}
+
+.acciones--parejas > .boton {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
 }

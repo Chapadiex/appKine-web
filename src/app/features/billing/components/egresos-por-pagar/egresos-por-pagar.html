@@ -1,0 +1,187 @@
+<!-- Pestaña "Por pagar" de la Caja: los egresos de la sede (antes la página /egresos). -->
+<!-- Sólo el período del mes, a la altura de las pestañas: los totales se sacaron (08/12/2026). -->
+@if (resumen(); as r) {
+  <div class="egresos-por-pagar__periodo">
+    <h2 id="titulo-resumen-egresos">
+      Este mes <span class="titulo-periodo">({{ dia(r.desde) }} al {{ dia(r.hasta) }})</span>
+    </h2>
+    <app-ayuda titulo="Egresos del mes">
+      <p>
+        La lista arranca en el primer día del mes de la sede. Cambiá el período en Filtros. Un
+        egreso confirmado se paga una o más veces; sólo el pago en efectivo sale del cajón.
+      </p>
+    </app-ayuda>
+  </div>
+}
+
+<!-- ============================ Listado (UX-14 §1) ============================ -->
+
+<section class="egresos-por-pagar__listado" aria-label="Egresos de la sede">
+  <form class="formulario--libre" [formGroup]="filtro" (ngSubmit)="buscar()" novalidate>
+    <!-- Regla de filtros (plan §3.4): la busqueda del servidor a la vista, el resto en el embudo. -->
+    <app-filtros
+      [activos]="filtrosAvanzadosActivos()"
+      [resultados]="totalConocido()"
+      [unidad]="['egreso', 'egresos']"
+      limpiable
+      (limpiar)="limpiarFiltros()"
+    >
+      <div class="campo" filtro-principal>
+        <label class="visualmente-oculto" for="filtro-q"
+          >Beneficiario, documento, concepto o número de comprobante</label
+        >
+        <div class="campo-busqueda">
+          <app-icono class="campo-busqueda__icono" nombre="buscar" />
+          <input
+            id="filtro-q"
+            type="search"
+            autocomplete="off"
+            maxlength="100"
+            placeholder="Buscar por beneficiario, documento, concepto o comprobante"
+            formControlName="q"
+          />
+        </div>
+      </div>
+      <!-- Fuera del embudo: la busqueda por texto se envia sin abrir los filtros avanzados. -->
+      <button type="submit" class="boton boton--secundario" filtro-frecuente>Buscar</button>
+
+      <div class="campo">
+        <label for="filtro-estado">Estado</label>
+        <select id="filtro-estado" formControlName="estado">
+          <option value="">Todos</option>
+          @for (opcion of estados; track opcion) {
+            <option [value]="opcion">{{ estadoEnPalabras(opcion) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="filtro-categoria">Categoría</label>
+        <select id="filtro-categoria" formControlName="categoria">
+          <option value="">Todas</option>
+          @for (opcion of categorias; track opcion) {
+            <option [value]="opcion">{{ categoriaEnPalabras(opcion) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="filtro-desde">Registrados desde</label>
+        <input id="filtro-desde" type="date" formControlName="desde" />
+      </div>
+
+      <div class="campo">
+        <label for="filtro-hasta">Registrados hasta</label>
+        <input id="filtro-hasta" type="date" formControlName="hasta" />
+      </div>
+    </app-filtros>
+  </form>
+
+  @if (estado().tipo === 'cargando') {
+    <p class="estado estado--cargando">Cargando los egresos…</p>
+  }
+
+  @if (error(); as fallo) {
+    <app-alerta tipo="error" titulo="No se pudieron cargar los egresos">
+      <p>{{ fallo.mensaje }}</p>
+      <p class="alerta__acciones">
+        @if (fallo.causa === 'sin-contexto') {
+          <a class="boton" routerLink="/seleccionar-contexto">Elegir contexto</a>
+        } @else {
+          <button type="button" class="boton boton--secundario" (click)="buscar()">
+            Reintentar
+          </button>
+        }
+      </p>
+    </app-alerta>
+  }
+
+  @if (vacio()) {
+    @if (pagina() > 0) {
+      <app-estado-vacio titulo="No hay más egresos" texto="Esta página quedó vacía.">
+        <button type="button" class="boton boton--secundario" (click)="irAPagina(pagina() - 1)">
+          Volver a la página anterior
+        </button>
+      </app-estado-vacio>
+    } @else if (conFiltros()) {
+      <app-estado-vacio
+        titulo="No hay egresos con esos filtros"
+        texto="Probá con otra búsqueda o con otro período."
+      >
+        <button type="button" class="boton boton--secundario" (click)="limpiarFiltros(true)">
+          Limpiar filtros
+        </button>
+      </app-estado-vacio>
+    } @else {
+      <app-estado-vacio
+        titulo="Este mes todavía no hay egresos"
+        texto="Cargá el primero: queda en borrador hasta confirmarlo."
+      >
+        <button type="button" class="boton boton--secundario" (click)="registrar.emit()">
+          Cargar el primer egreso
+        </button>
+      </app-estado-vacio>
+    }
+  }
+
+  @if (egresos().length > 0) {
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de egresos">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Registrado</th>
+            <th scope="col">Concepto</th>
+            <th scope="col" class="tabla__col--secundaria">Categoría</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="importe tabla__col--secundaria">Total</th>
+            <th scope="col" class="importe">Saldo pendiente</th>
+            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (egreso of egresos(); track egreso.id) {
+            <tr>
+              <td class="celda-fecha">{{ fecha(egreso.registradoEn) }}</td>
+              <td>
+                <span class="celda-principal">{{ egreso.concepto }}</span>
+                <span class="celda-secundaria">{{ egreso.beneficiarioNombre }}</span>
+              </td>
+              <td class="tabla__col--secundaria">{{ categoriaEnPalabras(egreso.categoria) }}</td>
+              <td>
+                <span [class]="claseDeEstado(egreso.estado)">{{
+                  estadoEnPalabras(egreso.estado)
+                }}</span>
+              </td>
+              <td class="importe tabla__col--secundaria">
+                {{ importe(egreso, egreso.importeTotal) }}
+              </td>
+              <td class="importe">{{ importe(egreso, egreso.saldoPendiente) }}</td>
+              <td class="tabla__acciones">
+                <button
+                  type="button"
+                  class="boton boton--secundario boton--chico"
+                  (click)="abrir.emit(egreso.id!)"
+                >
+                  Abrir el egreso<span class="visualmente-oculto"> {{ egreso.concepto }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <!--
+      El contrato pagina con limite y desplazamiento y no devuelve el total: hasta llegar a la
+      ultima pagina el pie ofrece solo las paginas conocidas y la siguiente.
+    -->
+    <app-paginacion
+      etiqueta="Páginas de egresos"
+      [paginaActual]="pagina()"
+      [totalPaginas]="totalPaginas()"
+      [total]="totalConocido()"
+      [porPagina]="porPagina()"
+      (cambioDePagina)="irAPagina($event)"
+      (cambioDePorPagina)="cambiarPorPagina($event)"
+    />
+  }
+</section>

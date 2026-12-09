@@ -196,6 +196,48 @@ describe('SuscripcionDeCentroPage', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="registrar-cobro"]')).toBeNull();
   });
 
+  it(
+    'avisa los centros con IA integrada que no tienen clave cargada',
+    async () => {
+      const fixture = await abrir([
+        { ...centro(1, 'Con clave'), ia: true },
+        { ...centro(2, 'Sin clave'), ia: true, iaFaltaClave: true },
+      ]);
+      const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
+      expect(
+        filas.map((f) => f.querySelector('[data-testid="fila-ia-falta-clave"]') !== null),
+      ).toEqual([false, true]);
+      expect(texto(fixture, '[data-testid="listado-atencion"]')).toContain('1 centro');
+      await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
+    },
+    TIMEOUT_AXE,
+  );
+
+  it('el filtro de nivel de IA lo resuelve el servidor con nivelIa', async () => {
+    const fixture = await abrir([centro(1, 'Una')]);
+    elegir(fixture, '#suscripcion-filtro-ia', 'PROPIA');
+    const filtrado = httpMock.expectOne((r) => r.url === LISTADO);
+    expect(filtrado.request.params.get('nivelIa')).toBe('PROPIA');
+    expect(filtrado.request.params.has('ia')).toBe(false);
+    filtrado.flush(pagina([]));
+    await estabilizar(fixture);
+  });
+
+  it('la pestaña Inteligencia artificial del panel lee la IA del centro elegido', async () => {
+    const fixture = await buscar();
+    httpMock.expectOne(LECTURA).flush(contratacion(3));
+    await estabilizar(fixture);
+    (
+      fixture.nativeElement.querySelector('[data-testid="pestana-ia"]') as HTMLButtonElement
+    ).click();
+    await estabilizar(fixture);
+    httpMock
+      .expectOne('/api/v1/platform/organizations/4/ia')
+      .flush({ nivelIa: 'NINGUNA', adminConfigurada: false });
+    await estabilizar(fixture);
+    expect(texto(fixture, '[data-testid="ia-sin-ia"]')).toContain('No contrató IA');
+  });
+
   it('el plazo de cada fila es el de la prueba o el del período pagado', async () => {
     const enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString();
     const fixture = await abrir([
@@ -360,6 +402,11 @@ describe('SuscripcionDeCentroPage', () => {
     botonIa.click();
     await estabilizar(fixture);
     expect(fixture.nativeElement.querySelector('.fila-consumo')).not.toBeNull();
+    httpMock
+      .expectOne((r) => r.url.endsWith('/ia'))
+      .flush({ nivelIa: 'PROPIA', adminConfigurada: false });
+    await estabilizar(fixture);
+    expect(texto(fixture, '.fila-consumo')).toContain('AKINE no ve su consumo');
     botonIa.click();
     await estabilizar(fixture);
     expect(fixture.nativeElement.querySelector('.fila-consumo')).toBeNull();

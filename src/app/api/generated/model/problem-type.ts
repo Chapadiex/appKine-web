@@ -528,7 +528,15 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_TELEGRAM_SIN_BOT = 'https://akine.app/problems/telegram-sin-bot',
 
-    HTTPS___AKINE_APP_PROBLEMS_ASISTENTE_SIN_CLAVE = 'https://akine.app/problems/asistente-sin-clave',
+    HTTPS___AKINE_APP_PROBLEMS_ASISTENTE_SIN_SERVICIO = 'https://akine.app/problems/asistente-sin-servicio',
+
+    HTTPS___AKINE_APP_PROBLEMS_IA_MODALIDAD_NO_PERMITE_CLAVE = 'https://akine.app/problems/ia-modalidad-no-permite-clave',
+
+    HTTPS___AKINE_APP_PROBLEMS_IA_CUPO_AGOTADO = 'https://akine.app/problems/ia-cupo-agotado',
+
+    HTTPS___AKINE_APP_PROBLEMS_IA_NO_INCLUIDA = 'https://akine.app/problems/ia-no-incluida',
+
+    HTTPS___AKINE_APP_PROBLEMS_ADMIN_DE_ANTHROPIC = 'https://akine.app/problems/admin-de-anthropic',
 
     HTTPS___AKINE_APP_PROBLEMS_CLAVE_NO_VERIFICADA = 'https://akine.app/problems/clave-no-verificada',
 

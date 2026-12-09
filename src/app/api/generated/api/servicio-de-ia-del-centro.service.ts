@@ -19,31 +19,28 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { CargarClaveDeAnthropic } from '../model/cargar-clave-de-anthropic';
 // @ts-ignore
-import { ElegirProveedorDelAsistente } from '../model/elegir-proveedor-del-asistente';
-// @ts-ignore
-import { ProveedorDelAsistente } from '../model/proveedor-del-asistente';
-// @ts-ignore
 import { PruebaDeClave } from '../model/prueba-de-clave';
+// @ts-ignore
+import { ServicioDeIa } from '../model/servicio-de-ia';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
 import { BaseService } from '../api.base.service';
 import {
-    ModeloDelAsistenteServiceInterface,
+    ServicioDeIADelCentroServiceInterface,
     BorrarClaveDeAnthropicRequestParams,
     CargarClaveDeAnthropicRequestParams,
-    ElegirProveedorDelAsistenteRequestParams,
-    GetProveedorDelAsistenteRequestParams,
+    GetServicioDeIaRequestParams,
     ProbarClaveDeAnthropicRequestParams
-} from './modelo-del-asistente.serviceInterface';
+} from './servicio-de-ia-del-centro.serviceInterface';
 
 
 
 @Injectable({
   providedIn: 'root'
 })
-export class ModeloDelAsistenteService extends BaseService implements ModeloDelAsistenteServiceInterface {
+export class ServicioDeIADelCentroService extends BaseService implements ServicioDeIADelCentroServiceInterface {
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
@@ -51,16 +48,16 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
 
     /**
      * Borrar la clave de Anthropic del centro
-     * Borra la clave y vuelve al modelo del servidor. Requiere &#x60;tenant:update&#x60;.
-     * @endpoint delete /api/v1/organizations/{orgId}/ia/asistente/proveedor/clave-anthropic
+     * Solo con IA propia (si no, 409 &#x60;ia-modalidad-no-permite-clave&#x60;). Borra la clave: la IA del centro no responde hasta que cargue otra. Requiere &#x60;tenant:update&#x60;.
+     * @endpoint delete /api/v1/organizations/{orgId}/ia/servicio/clave
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ProveedorDelAsistente>;
-    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ProveedorDelAsistente>>;
-    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ProveedorDelAsistente>>;
+    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ServicioDeIa>;
+    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ServicioDeIa>>;
+    public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ServicioDeIa>>;
     public borrarClaveDeAnthropic(requestParameters: BorrarClaveDeAnthropicRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const orgId = requestParameters?.orgId;
         if (orgId === null || orgId === undefined) {
@@ -96,9 +93,9 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
             }
         }
 
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/asistente/proveedor/clave-anthropic`;
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/servicio/clave`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ProveedorDelAsistente>('delete', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ServicioDeIa>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -113,16 +110,16 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
 
     /**
      * Cargar la clave de API de Anthropic del centro
-     * Verifica la clave con Anthropic (consulta el modelo, sin generar texto ni gastar tokens) y, si la acepta, la guarda cifrada y reemplaza a la anterior. No cambia el modelo elegido. Solo claves de API (&#x60;sk-ant-api...&#x60;): un token de suscripcion o una clave de administracion responden 400. Una clave que Anthropic rechaza, 400 &#x60;validation-error&#x60;; si no se pudo hablar con Anthropic, 503 &#x60;clave-no-verificada&#x60; y no se guarda nada. Mas de seis verificaciones en diez minutos, 429 &#x60;rate-limited&#x60;. Requiere &#x60;tenant:update&#x60;.
-     * @endpoint put /api/v1/organizations/{orgId}/ia/asistente/proveedor/clave-anthropic
+     * Solo con IA propia; con IA integrada o sin IA, 409 &#x60;ia-modalidad-no-permite-clave&#x60;. Verifica la clave con Anthropic (consulta el modelo, sin generar texto ni gastar tokens) y, si la acepta, la guarda cifrada y reemplaza a la anterior. Solo claves de API (&#x60;sk-ant-api...&#x60;): un token de suscripcion o una clave de administracion responden 400. Una clave que Anthropic rechaza, 400 &#x60;validation-error&#x60;; si no se pudo hablar con Anthropic, 503 &#x60;clave-no-verificada&#x60; y no se guarda nada. Mas de seis verificaciones en diez minutos, 429 &#x60;rate-limited&#x60;. Requiere &#x60;tenant:update&#x60;.
+     * @endpoint put /api/v1/organizations/{orgId}/ia/servicio/clave
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ProveedorDelAsistente>;
-    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ProveedorDelAsistente>>;
-    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ProveedorDelAsistente>>;
+    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ServicioDeIa>;
+    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ServicioDeIa>>;
+    public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ServicioDeIa>>;
     public cargarClaveDeAnthropic(requestParameters: CargarClaveDeAnthropicRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const orgId = requestParameters?.orgId;
         if (orgId === null || orgId === undefined) {
@@ -171,9 +168,9 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
             }
         }
 
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/asistente/proveedor/clave-anthropic`;
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/servicio/clave`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ProveedorDelAsistente>('put', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ServicioDeIa>('put', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 body: cargarClaveDeAnthropic,
@@ -188,97 +185,21 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
     }
 
     /**
-     * Elegir el modelo del asistente del centro
-     * SERVIDOR: el modelo del servidor. CLAUDE: Claude con la clave del centro; si Claude no responde (clave revocada, sin credito, caido), la pregunta la contesta el modelo del servidor. Elegir CLAUDE sin clave cargada responde 409 &#x60;asistente-sin-clave&#x60;. Requiere &#x60;tenant:update&#x60;.
-     * @endpoint put /api/v1/organizations/{orgId}/ia/asistente/proveedor
+     * Como tiene IA el centro
+     * La modalidad que le da el plan: INTEGRADA (la plataforma presta la IA con su propia clave), PROPIA (el centro carga su clave de Anthropic) o NINGUNA. Requiere ser miembro vigente. Con PROPIA, el ORG_ADMIN ve ademas los ultimos cuatro caracteres de la clave, quien la cargo y cuando; nunca la clave. Un centro con IA integrada no ve nada de la credencial de la plataforma.
+     * @endpoint get /api/v1/organizations/{orgId}/ia/servicio
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public elegirProveedorDelAsistente(requestParameters: ElegirProveedorDelAsistenteRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ProveedorDelAsistente>;
-    public elegirProveedorDelAsistente(requestParameters: ElegirProveedorDelAsistenteRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ProveedorDelAsistente>>;
-    public elegirProveedorDelAsistente(requestParameters: ElegirProveedorDelAsistenteRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ProveedorDelAsistente>>;
-    public elegirProveedorDelAsistente(requestParameters: ElegirProveedorDelAsistenteRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public getServicioDeIa(requestParameters: GetServicioDeIaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ServicioDeIa>;
+    public getServicioDeIa(requestParameters: GetServicioDeIaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ServicioDeIa>>;
+    public getServicioDeIa(requestParameters: GetServicioDeIaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ServicioDeIa>>;
+    public getServicioDeIa(requestParameters: GetServicioDeIaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         const orgId = requestParameters?.orgId;
         if (orgId === null || orgId === undefined) {
-            throw new Error('Required parameter orgId was null or undefined when calling elegirProveedorDelAsistente.');
-        }
-        const elegirProveedorDelAsistente = requestParameters?.elegirProveedorDelAsistente;
-        if (elegirProveedorDelAsistente === null || elegirProveedorDelAsistente === undefined) {
-            throw new Error('Required parameter elegirProveedorDelAsistente was null or undefined when calling elegirProveedorDelAsistente.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
-        }
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/asistente/proveedor`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ProveedorDelAsistente>('put', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                body: elegirProveedorDelAsistente,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Con que modelo responde el asistente del centro
-     * El modelo elegido y, si hay, los ultimos cuatro caracteres de la clave de Anthropic, quien la cargo y cuando. Nunca devuelve la clave. Requiere &#x60;tenant:update&#x60; (el ORG_ADMIN). Con el asistente apagado en el despliegue, 409 &#x60;asistente-deshabilitado&#x60;.
-     * @endpoint get /api/v1/organizations/{orgId}/ia/asistente/proveedor
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public getProveedorDelAsistente(requestParameters: GetProveedorDelAsistenteRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<ProveedorDelAsistente>;
-    public getProveedorDelAsistente(requestParameters: GetProveedorDelAsistenteRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ProveedorDelAsistente>>;
-    public getProveedorDelAsistente(requestParameters: GetProveedorDelAsistenteRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ProveedorDelAsistente>>;
-    public getProveedorDelAsistente(requestParameters: GetProveedorDelAsistenteRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const orgId = requestParameters?.orgId;
-        if (orgId === null || orgId === undefined) {
-            throw new Error('Required parameter orgId was null or undefined when calling getProveedorDelAsistente.');
+            throw new Error('Required parameter orgId was null or undefined when calling getServicioDeIa.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -310,9 +231,9 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
             }
         }
 
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/asistente/proveedor`;
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/servicio`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ProveedorDelAsistente>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ServicioDeIa>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -327,8 +248,8 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
 
     /**
      * Probar la clave de Anthropic guardada
-     * Vuelve a verificar la clave con Anthropic, sin generar texto ni cambiar nada. Sin clave, 409 &#x60;asistente-sin-clave&#x60;. Cuenta para el limite de verificaciones. Requiere &#x60;tenant:update&#x60;.
-     * @endpoint post /api/v1/organizations/{orgId}/ia/asistente/proveedor/clave-anthropic/prueba
+     * Solo con IA propia (si no, 409 &#x60;ia-modalidad-no-permite-clave&#x60;). Vuelve a verificar la clave con Anthropic, sin generar texto ni cambiar nada. Sin clave cargada, 409 &#x60;conflict&#x60;. Cuenta para el limite de verificaciones. Requiere &#x60;tenant:update&#x60;.
+     * @endpoint post /api/v1/organizations/{orgId}/ia/servicio/clave/prueba
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -372,7 +293,7 @@ export class ModeloDelAsistenteService extends BaseService implements ModeloDelA
             }
         }
 
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/asistente/proveedor/clave-anthropic/prueba`;
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/servicio/clave/prueba`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<PruebaDeClave>('post', `${basePath}${localVarPath}`,
             {

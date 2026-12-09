@@ -222,6 +222,30 @@ describe('SugerenciasDeEvolucion', () => {
     expect(texto(fixture)).not.toContain('Sugerencias para revisar');
   });
 
+  it('el cupo de IA agotado muestra el mensaje del backend y no deja reintentar', async () => {
+    const fixture = await montar({ plan: null });
+    historial().flush({ content: [] });
+    await estabilizar(fixture);
+
+    boton(fixture, 'pedir-sugerencias').click();
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url === RUTA)
+      .flush(
+        {
+          type: 'https://akine.app/problems/ia-cupo-agotado',
+          status: 503,
+          detail: 'La IA del centro llegó al cupo de este mes.',
+        },
+        { status: 503, statusText: 'S' },
+      );
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('La IA del centro llegó al cupo de este mes.');
+    const reintentar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Reintentar'),
+    );
+    expect(reintentar).toBeUndefined();
+  });
+
   it('el modelo ocupado muestra el texto del problema y deja reintentar', async () => {
     const fixture = await montar({ plan: null });
     historial().flush({ content: [] });

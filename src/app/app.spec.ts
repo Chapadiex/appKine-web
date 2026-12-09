@@ -3,10 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { Component } from '@angular/core';
 
 import { ANCHO_AMPLIO, DATA_ANCHO } from './core/models/ancho-de-contenido';
 import { FlujoDeTurnosStore } from './core/services/flujo-de-turnos.store';
+import { RegresoStore } from './core/services/regreso.store';
 import { SessionService } from './core/services/session.service';
 import { PlatformRoleStore } from './core/services/platform-role.store';
 import { PerfilPropioStore } from './core/services/perfil-propio.store';
@@ -201,6 +203,34 @@ describe('App (layout)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(raiz.querySelectorAll('app-flujo-de-turnos').length).toBe(1);
+  });
+
+  it('«Volver al turno» vuelve a la pantalla de origen y reabre el turno', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const flujo = TestBed.inject(FlujoDeTurnosStore);
+    const verTurno = vi.spyOn(flujo, 'verTurno').mockImplementation(() => undefined);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    flujo.recordarRegreso(42, '/agenda?fecha=2026-12-09');
+    fixture.detectChanges();
+
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.volver-al-turno .boton',
+    );
+    expect(boton?.textContent).toContain('Volver al turno');
+    boton!.click();
+    await fixture.whenStable();
+
+    expect(navegar).toHaveBeenCalledWith('/agenda?fecha=2026-12-09');
+    expect(verTurno).toHaveBeenCalledWith(42);
+    expect(TestBed.inject(RegresoStore).regreso()).toBeNull();
+
+    flujo.recordarRegreso(7, '/agenda');
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.volver-al-turno .boton--secundario')!
+      .click();
+    expect(TestBed.inject(RegresoStore).regreso()).toBeNull();
   });
 
   it('sin sesión no queda nada del flujo abierto', () => {

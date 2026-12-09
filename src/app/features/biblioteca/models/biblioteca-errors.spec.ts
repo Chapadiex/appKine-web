@@ -31,6 +31,15 @@ describe('traducirErrorBiblioteca', () => {
     expect(traducido.recargar).toBe(recargar);
   });
 
+  it('ia-cupo-agotado muestra el mensaje del backend', () => {
+    const e = traducirErrorBiblioteca(
+      problema('ia-cupo-agotado', 503, { detail: 'La IA del centro llegó al cupo.' }),
+    );
+    expect(e.mensaje).toBe('La IA del centro llegó al cupo.');
+    expect(e.causa).toBe('asistente-no-disponible');
+    expect(e.recargar).toBe(false);
+  });
+
   it('un 413 sin problemType es demasiado-grande', () => {
     const traducido = traducirErrorBiblioteca(problema(null, 413));
     expect(traducido.causa).toBe('demasiado-grande');
@@ -53,5 +62,13 @@ describe('traducirErrorBiblioteca', () => {
 
   it('algo que no es AkineHttpError es otro', () => {
     expect(traducirErrorBiblioteca(new Error('x')).causa).toBe('otro');
+  });
+
+  it('asistente-sin-servicio muestra el mensaje del backend', () => {
+    const e = traducirErrorBiblioteca(
+      problema('asistente-sin-servicio', 503, { detail: 'Sin servicio de IA.' }),
+    );
+    expect(e.mensaje).toBe('Sin servicio de IA.');
+    expect(e.causa).toBe('asistente-no-disponible');
   });
 });

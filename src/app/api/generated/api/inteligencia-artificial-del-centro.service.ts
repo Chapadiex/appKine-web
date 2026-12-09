@@ -19,13 +19,9 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { AceptarConsentimientoIaRequest } from '../model/aceptar-consentimiento-ia-request';
 // @ts-ignore
-import { EstadoDelMotorResponse } from '../model/estado-del-motor-response';
-// @ts-ignore
 import { FuncionesIaResponse } from '../model/funciones-ia-response';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
-// @ts-ignore
-import { PruebaDelMotorResponse } from '../model/prueba-del-motor-response';
 // @ts-ignore
 import { TextoConsentimientoIaResponse } from '../model/texto-consentimiento-ia-response';
 // @ts-ignore
@@ -39,10 +35,7 @@ import {
     InteligenciaArtificialDelCentroServiceInterface,
     AceptarConsentimientoIaRequestParams,
     GetConsentimientoIaRequestParams,
-    GetEstadoDelMotorDeIaRequestParams,
     GetFuncionesIaDeOrganizacionRequestParams,
-    PrecargarMotorDeIaRequestParams,
-    ProbarMotorDeIaRequestParams,
     UpdateFuncionesIaDeOrganizacionRequestParams
 } from './inteligencia-artificial-del-centro.serviceInterface';
 
@@ -196,68 +189,6 @@ export class InteligenciaArtificialDelCentroService extends BaseService implemen
     }
 
     /**
-     * Estado del servidor de modelos
-     * Si Ollama responde, que modelo usa cada funcion, si esta descargado y cargado, y si corre en GPU o en CPU, y que proveedor usa el asistente (sin la key, solo si hay una). Siempre 200: un servidor caido viaja con alcanzable&#x3D;false. Requiere tenant:update.
-     * @endpoint get /api/v1/organizations/{orgId}/ia/motor
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public getEstadoDelMotorDeIa(requestParameters: GetEstadoDelMotorDeIaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<EstadoDelMotorResponse>;
-    public getEstadoDelMotorDeIa(requestParameters: GetEstadoDelMotorDeIaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<EstadoDelMotorResponse>>;
-    public getEstadoDelMotorDeIa(requestParameters: GetEstadoDelMotorDeIaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<EstadoDelMotorResponse>>;
-    public getEstadoDelMotorDeIa(requestParameters: GetEstadoDelMotorDeIaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const orgId = requestParameters?.orgId;
-        if (orgId === null || orgId === undefined) {
-            throw new Error('Required parameter orgId was null or undefined when calling getEstadoDelMotorDeIa.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/motor`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<EstadoDelMotorResponse>('get', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
      * Funciones de IA del centro
      * Por cada funcion: si el servidor la ofrece, si el centro la quiere y si queda activa. Requiere ser miembro vigente. Un centro que nunca la edito responde todo lo que ofrece el servidor como activo, con version 0.
      * @endpoint get /api/v1/organizations/{orgId}/ia
@@ -307,130 +238,6 @@ export class InteligenciaArtificialDelCentroService extends BaseService implemen
         let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<FuncionesIaResponse>('get', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Cargar los modelos en memoria
-     * Pide a Ollama cargar cada modelo configurado para que la primera pregunta no pague la carga, y devuelve el estado despues. Espera hasta 40 s (el nginx corta a los 60); una sola carga o prueba por vez en todo el servidor. sigue cargando en el servidor y el estado lo muestra al volver a consultarlo. Requiere tenant:update.
-     * @endpoint post /api/v1/organizations/{orgId}/ia/motor/precarga
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public precargarMotorDeIa(requestParameters: PrecargarMotorDeIaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<EstadoDelMotorResponse>;
-    public precargarMotorDeIa(requestParameters: PrecargarMotorDeIaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<EstadoDelMotorResponse>>;
-    public precargarMotorDeIa(requestParameters: PrecargarMotorDeIaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<EstadoDelMotorResponse>>;
-    public precargarMotorDeIa(requestParameters: PrecargarMotorDeIaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const orgId = requestParameters?.orgId;
-        if (orgId === null || orgId === undefined) {
-            throw new Error('Required parameter orgId was null or undefined when calling precargarMotorDeIa.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/motor/precarga`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<EstadoDelMotorResponse>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Probar el modelo
-     * Una pregunta minima al modelo del asistente, con el tiempo que tardo. Siempre 200: un fallo viaja con ok&#x3D;false. No usa datos del centro. Requiere tenant:update.
-     * @endpoint post /api/v1/organizations/{orgId}/ia/motor/prueba
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public probarMotorDeIa(requestParameters: ProbarMotorDeIaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PruebaDelMotorResponse>;
-    public probarMotorDeIa(requestParameters: ProbarMotorDeIaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PruebaDelMotorResponse>>;
-    public probarMotorDeIa(requestParameters: ProbarMotorDeIaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PruebaDelMotorResponse>>;
-    public probarMotorDeIa(requestParameters: ProbarMotorDeIaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const orgId = requestParameters?.orgId;
-        if (orgId === null || orgId === undefined) {
-            throw new Error('Required parameter orgId was null or undefined when calling probarMotorDeIa.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ia/motor/prueba`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<PruebaDelMotorResponse>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

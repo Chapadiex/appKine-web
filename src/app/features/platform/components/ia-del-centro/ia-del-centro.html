@@ -1,0 +1,525 @@
+<section class="tarjeta ia" aria-labelledby="ia-titulo" data-testid="ia-del-centro">
+  <div class="tarjeta__cabecera">
+    <h2 id="ia-titulo"><app-icono nombre="chispa" /> Inteligencia artificial</h2>
+    @switch (nivel()) {
+      @case ('INTEGRADA') {
+        <span class="marca-estado marca-estado--info" data-testid="ia-modalidad">IA integrada</span>
+      }
+      @case ('PROPIA') {
+        <span class="marca-estado marca-estado--info" data-testid="ia-modalidad"
+          >IA con su key</span
+        >
+      }
+      @case ('NINGUNA') {
+        <span class="marca-estado marca-estado--neutra" data-testid="ia-modalidad">Sin IA</span>
+      }
+    }
+  </div>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="estado estado--cargando" role="status">Leyendo la IA del centro…</p>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer la IA del centro">
+        <p>{{ errorDeLectura() }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+        </p>
+      </app-alerta>
+    }
+    @case ('listo') {
+      @switch (nivel()) {
+        @case ('PROPIA') {
+          <p class="ia__texto" data-testid="ia-cuenta-propia">
+            Este centro usa IA con su key. Por privacidad, AKINE no ve su consumo, su modelo ni su
+            configuración.
+          </p>
+        }
+        @case ('NINGUNA') {
+          <p class="ia__texto" data-testid="ia-sin-ia">No contrató IA.</p>
+        }
+        @default {
+          @if (error(); as mensaje) {
+            <app-alerta tipo="error" titulo="No pudimos completar la operación">
+              <p data-testid="ia-error">{{ mensaje }}</p>
+            </app-alerta>
+          }
+
+          <!-- 1. Lo que requiere una acción (solo si hay algo) -->
+          @if (faltaClave()) {
+            <div class="ia__accion ia__accion--adv" data-testid="ia-falta-clave">
+              <p class="ia__accion-titulo">
+                <span class="marca-estado marca-estado--suspendida">Falta activar</span>
+                <b>La IA de este centro no funciona todavía: falta cargar su clave</b>
+              </p>
+            </div>
+          } @else if (noFunciona()) {
+            <div class="ia__accion ia__accion--mal" data-testid="ia-no-funciona">
+              <p class="ia__accion-titulo">
+                <span class="marca-estado marca-estado--revocada">No funciona</span>
+                <b>Anthropic rechaza las consultas de este centro</b>
+              </p>
+              @if (clave() && !clave()!.utilizable) {
+                <p>
+                  La clave guardada ya no se puede leer (cambió la clave de cifrado de la
+                  instalación). Hay que volver a cargarla.
+                </p>
+              } @else if (ia()?.ultimoError; as ultimo) {
+                <p data-testid="ia-ultimo-error-aviso">
+                  {{ fecha(ultimo.ocurridoEn) }} · {{ ultimo.detalle }}
+                </p>
+              }
+              <p>El asistente del centro está detenido hasta resolverlo.</p>
+              @if (prueba(); as p) {
+                <app-alerta
+                  [tipo]="p.resultado === 'VALIDA' ? 'exito' : 'advertencia'"
+                  [titulo]="p.resultado === 'VALIDA' ? 'La clave funciona' : 'La clave no funciona'"
+                >
+                  <p data-testid="ia-prueba">{{ p.detalle }}</p>
+                </app-alerta>
+              }
+              @if (!reemplazando()) {
+                <p class="acciones">
+                  <button
+                    type="button"
+                    class="boton"
+                    [disabled]="ocupado() !== null"
+                    (click)="reemplazando.set(true)"
+                  >
+                    <app-icono nombre="repetir" /> Reemplazar la clave
+                  </button>
+                  <button
+                    type="button"
+                    class="boton boton--secundario"
+                    [disabled]="ocupado() !== null"
+                    (click)="probar()"
+                  >
+                    <app-icono nombre="tilde" />
+                    {{ ocupado() === 'probando' ? 'Probando…' : 'Probar de nuevo' }}
+                  </button>
+                </p>
+              }
+            </div>
+          }
+
+          @if (pideWorkspaceAntes()) {
+            <ng-container *ngTemplateOutlet="formularioDeWorkspace" />
+          }
+
+          @if (mostrarFormularioDeClave()) {
+            <form class="ia__form formulario--libre" novalidate (submit)="guardarClave($event)">
+              <h3 class="ia__subtitulo">Clave de API del centro</h3>
+              <ol class="ia__pasos">
+                <li>
+                  @if (workspace(); as w) {
+                    Abrí su espacio de trabajo
+                    <code>{{ w.nombre }}</code> en
+                  } @else {
+                    Entrá a
+                  }
+                  <a
+                    href="https://platform.claude.com/settings/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Claude Console → API keys</a
+                  >
+                  y creá una clave de API para este centro.
+                </li>
+                <li>
+                  Pegala acá. AKINE la verifica con Anthropic
+                  @if (workspace()) {
+                    y confirma que es de este espacio de trabajo
+                  }
+                  antes de guardarla.
+                </li>
+              </ol>
+              <div class="campo">
+                <label for="ia-clave">Clave de API del centro</label>
+                <input
+                  id="ia-clave"
+                  class="ia__mono"
+                  type="password"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="sk-ant-api03-…"
+                  [formControl]="campoClave"
+                  [attr.aria-invalid]="campoClave.invalid && campoClave.touched"
+                  aria-describedby="ia-clave-ayuda"
+                />
+                <span id="ia-clave-ayuda" class="ayuda ayuda--fija">
+                  Se guarda cifrada y no se vuelve a mostrar. No sirve el token de una suscripción
+                  de Claude ni una clave de administración.
+                </span>
+                @if (campoClave.invalid && campoClave.touched) {
+                  <span class="campo__error" role="alert"
+                    >Pegá la clave que te dio Claude Console.</span
+                  >
+                }
+              </div>
+              <p class="acciones">
+                @if (reemplazando()) {
+                  <button
+                    type="button"
+                    class="boton boton--secundario"
+                    [disabled]="ocupado() !== null"
+                    (click)="cancelarReemplazo()"
+                  >
+                    <app-icono nombre="cerrar" /> Cancelar
+                  </button>
+                }
+                <button type="submit" class="boton" [disabled]="ocupado() !== null">
+                  <app-icono nombre="candado" />
+                  {{ ocupado() === 'guardando' ? 'Verificando…' : 'Verificar y activar' }}
+                </button>
+              </p>
+            </form>
+          }
+
+          @if (faltaClave() && !workspace() && !ia()?.adminConfigurada) {
+            <details class="ia__opcional" data-testid="ia-workspace-manual">
+              <summary>Registrar el espacio de trabajo del centro (opcional)</summary>
+              <ng-container *ngTemplateOutlet="formularioDeWorkspace" />
+            </details>
+          }
+
+          @if (agotado()) {
+            <div class="ia__accion ia__accion--mal" data-testid="ia-cupo-agotado">
+              <p class="ia__accion-titulo">
+                <span class="marca-estado marca-estado--revocada">Cupo agotado</span>
+                <b>El asistente del centro está detenido hasta el mes siguiente</b>
+              </p>
+              <p>
+                Llegó al cupo de {{ nombreDelMesEnCurso() }}. Si corresponde, subí el cupo en
+                Configuración y vuelve a funcionar enseguida.
+              </p>
+              <p class="acciones">
+                <button type="button" class="boton boton--secundario" (click)="irAlCupo()">
+                  Ir a Configuración
+                </button>
+              </p>
+            </div>
+          } @else if (cercaDelCupo()) {
+            <div class="ia__accion ia__accion--adv" data-testid="ia-cupo-casi-agotado">
+              <p class="ia__accion-titulo">
+                <span class="marca-estado marca-estado--suspendida">Cupo casi agotado</span>
+                <b>Usó el {{ porcentaje() }} % del cupo</b>
+                @if (alcanzaHasta(); as hasta) {
+                  <span>y al ritmo actual se termina el {{ hasta }}</span>
+                }
+              </p>
+              <p>
+                Cuando llegue al 100 % el asistente del centro se detiene hasta el mes siguiente. Si
+                corresponde, subí el cupo en Configuración.
+              </p>
+              <p class="acciones">
+                <button type="button" class="boton boton--secundario" (click)="irAlCupo()">
+                  Ir a Configuración
+                </button>
+              </p>
+            </div>
+          }
+
+          @if (!faltaClave()) {
+            <!-- 2. El mes en curso. El consumo contra el cupo y su barra son de F4. -->
+            <div class="ia__bloque" data-testid="ia-mes">
+              <h3 class="ia__subtitulo">El mes en curso</h3>
+              <p class="ia__estado">
+                @if (noFunciona()) {
+                  <span class="marca-estado marca-estado--revocada" data-testid="ia-estado"
+                    >No funciona</span
+                  >
+                } @else {
+                  <span class="marca-estado marca-estado--activa" data-testid="ia-estado"
+                    >Funcionando</span
+                  >
+                }
+              </p>
+              <p class="ayuda ayuda--fija" data-testid="ia-ultima-consulta">
+                @if (ia()?.ultimaConsultaRespondida; as ultima) {
+                  Última consulta respondida el {{ fecha(ultima) }}
+                } @else {
+                  Todavía no respondió ninguna consulta.
+                }
+              </p>
+              @if (consumo(); as c) {
+                <div class="ia__cupo" data-testid="ia-consumo">
+                  <p class="ia__cupo-numero">
+                    <span data-testid="ia-consumo-usd">{{ dolares(c.costoEstimadoUsd) }}</span>
+                    <small>de {{ cupo(c.cupoUsd) }} de cupo · {{ nombreDelMesEnCurso() }}</small>
+                  </p>
+                  <app-barra-de-uso [porcentaje]="c.porcentajeDelCupo ?? 0" etiqueta="Cupo usado" />
+                  <p class="ia__cupo-pie">
+                    <span data-testid="ia-consumo-pct">{{ porcentaje() }} % usado</span>
+                    @if (c.consultasRestantesEstimadas !== undefined) {
+                      <span>quedan ≈ {{ c.consultasRestantesEstimadas }} consultas</span>
+                    }
+                    @if (alcanzaHasta(); as hasta) {
+                      <span data-testid="ia-consumo-ritmo"
+                        >Al ritmo actual alcanza hasta el {{ hasta }}</span
+                      >
+                    }
+                  </p>
+                  <p class="ayuda ayuda--fija">
+                    {{ c.consultas }} consultas ·
+                    @if (c.costoOficialUsd !== undefined) {
+                      costo oficial de Anthropic {{ dolares(c.costoOficialUsd) }} (con hasta 24 h de
+                      demora)
+                    } @else {
+                      sin costo oficial todavía
+                    }
+                    @if (c.modelosSinPrecio) {
+                      · hay un modelo sin precio cargado: el estimado es un piso
+                    }
+                  </p>
+                </div>
+              }
+            </div>
+
+            <!-- 3. Meses anteriores -->
+            <div class="ia__bloque" data-testid="ia-anteriores">
+              <div class="ia__bloque-cab">
+                <h3 class="ia__subtitulo">Meses anteriores</h3>
+                <a [routerLink]="rutaDelHistorial()" data-testid="ia-ver-historial"
+                  >Ver historial completo</a
+                >
+              </div>
+              @if (anterioresError(); as mensaje) {
+                <p class="ayuda ayuda--fija">No pudimos leer los meses anteriores: {{ mensaje }}</p>
+              } @else if (anteriores().length === 0) {
+                <p class="ayuda ayuda--fija">Todavía no hay meses anteriores con consumo.</p>
+              } @else {
+                <div class="tabla-scroll">
+                  <table class="tabla">
+                    <caption class="visualmente-oculto">
+                      Consumo de IA de los meses anteriores
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Mes</th>
+                        <th scope="col" class="num">Consultas</th>
+                        <th scope="col" class="num">Costo oficial</th>
+                        <th scope="col" class="num">Estimado</th>
+                        <th scope="col" class="num">Cupo</th>
+                        <th scope="col" class="num">Uso</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (m of anteriores(); track m.mes) {
+                        <tr>
+                          <th scope="row">{{ nombreDelMes(m.mes) }}</th>
+                          <td class="num">{{ m.consultas }}</td>
+                          <td class="num">{{ dolares(m.costoOficialUsd) || '—' }}</td>
+                          <td class="num">{{ dolares(m.costoEstimadoUsd) }}</td>
+                          <td class="num">{{ cupo(m.cupoUsd) }}</td>
+                          <td class="num">{{ m.porcentajeDelCupo | number: '1.0-0' }} %</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- 4. Configuración (el modelo se elige también antes de cargar la clave) -->
+          <fieldset class="ia__bloque ia__modelos" [disabled]="ocupado() !== null">
+            <legend>Configuración · modelo</legend>
+            @for (m of modelos(); track m.id) {
+              <label class="ia__opcion">
+                <input
+                  type="radio"
+                  name="ia-modelo"
+                  [value]="m.id"
+                  [checked]="modeloElegido() === m.id"
+                  (change)="modeloElegido.set(m.id)"
+                />
+                <span class="ia__opcion-texto">
+                  <b>{{ m.nombre }}</b>
+                  @if (m.texto) {
+                    <span class="ayuda ayuda--fija">{{ m.texto }}</span>
+                  }
+                </span>
+              </label>
+            }
+            <p class="acciones">
+              <button
+                type="button"
+                class="boton"
+                [class.boton--secundario]="faltaClave()"
+                [disabled]="ocupado() !== null || !modeloCambiado()"
+                (click)="guardarModelo()"
+              >
+                {{ ocupado() === 'modelo' ? 'Guardando…' : 'Guardar el modelo' }}
+              </button>
+            </p>
+          </fieldset>
+
+          @if (!faltaClave()) {
+            @if (consumo(); as c) {
+              <form
+                class="ia__bloque ia__cupo-config"
+                (submit)="guardarCupo($event)"
+                data-testid="ia-cupo-form"
+              >
+                <h3 class="ia__subtitulo">Configuración · cupo mensual</h3>
+                <div class="campo">
+                  <label for="ia-cupo">Cupo mensual en dólares</label>
+                  <input
+                    id="ia-cupo"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [formControl]="campoCupo"
+                    [placeholder]="c.cupoUsd === undefined ? '' : '' + c.cupoUsd"
+                    [attr.aria-invalid]="errorDeCupo() ? true : null"
+                    aria-describedby="ia-cupo-ayuda"
+                  />
+                  <span id="ia-cupo-ayuda" class="ayuda ayuda--fija">
+                    Hoy rige {{ cupo(c.cupoUsd) }}. El nuevo valor rige desde ahora, también para
+                    este mes; el historial anterior se conserva.
+                  </span>
+                  @if (errorDeCupo(); as mensaje) {
+                    <span class="campo__error" role="alert">{{ mensaje }}</span>
+                  }
+                </div>
+                <p class="acciones">
+                  <button
+                    type="submit"
+                    class="boton"
+                    [disabled]="ocupado() !== null || !cupoCambiado()"
+                  >
+                    {{ ocupado() === 'cupo' ? 'Guardando…' : 'Guardar el cupo' }}
+                  </button>
+                </p>
+              </form>
+            }
+
+            <!-- 5. Clave, espacio de trabajo y diagnóstico -->
+            <details class="ia__tecnico" [open]="noFunciona()" data-testid="ia-tecnico">
+              <summary>Clave, espacio de trabajo y diagnóstico</summary>
+              <dl class="ia__datos">
+                <dt>Clave</dt>
+                <dd>
+                  @if (clave(); as c) {
+                    <code>sk-ant-…{{ c.ultimos4 }}</code> · cargada el {{ fecha(c.cargadaEn) }}
+                  } @else {
+                    —
+                  }
+                </dd>
+                <dt>Espacio de trabajo</dt>
+                <dd>
+                  @if (workspace(); as w) {
+                    {{ w.nombre }} (<code>{{ w.id }}</code
+                    >)
+                  } @else {
+                    Sin registrar
+                  }
+                </dd>
+                <dt>Modelo</dt>
+                <dd>{{ nombreDelModelo() ?? '—' }}</dd>
+                <dt>Última consulta respondida</dt>
+                <dd>{{ fecha(ia()?.ultimaConsultaRespondida) || 'Ninguna todavía' }}</dd>
+                <dt>Último error</dt>
+                <dd data-testid="ia-ultimo-error">
+                  @if (ia()?.ultimoError; as ultimo) {
+                    {{ fecha(ultimo.ocurridoEn) }} · {{ ultimo.detalle }}
+                  } @else {
+                    Ninguno
+                  }
+                </dd>
+              </dl>
+              @if (prueba(); as p) {
+                @if (!noFunciona()) {
+                  <app-alerta
+                    [tipo]="p.resultado === 'VALIDA' ? 'exito' : 'advertencia'"
+                    [titulo]="
+                      p.resultado === 'VALIDA' ? 'La clave funciona' : 'La clave no funciona'
+                    "
+                  >
+                    <p data-testid="ia-prueba">{{ p.detalle }}</p>
+                  </app-alerta>
+                }
+              }
+              @if (!workspace() && !ia()?.adminConfigurada) {
+                <ng-container *ngTemplateOutlet="formularioDeWorkspace" />
+              }
+              @if (!reemplazando()) {
+                <p class="acciones">
+                  <button
+                    type="button"
+                    class="boton boton--secundario"
+                    [disabled]="ocupado() !== null || !clave()?.utilizable"
+                    (click)="probar()"
+                  >
+                    <app-icono nombre="tilde" />
+                    {{ ocupado() === 'probando' ? 'Probando…' : 'Probar la clave' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="boton boton--secundario"
+                    [disabled]="ocupado() !== null"
+                    (click)="reemplazando.set(true)"
+                  >
+                    <app-icono nombre="repetir" /> Reemplazar la clave
+                  </button>
+                </p>
+              }
+            </details>
+          }
+        }
+      }
+    }
+  }
+</section>
+
+<ng-template #formularioDeWorkspace>
+  <form class="ia__form formulario--libre" novalidate (submit)="registrarWorkspace($event)">
+    <h3 class="ia__subtitulo">Espacio de trabajo en Anthropic</h3>
+    @if (ia()?.adminConfigurada) {
+      <p class="ayuda ayuda--fija">
+        AKINE lo crea en Anthropic con el nombre del centro. Después se carga la clave dentro de ese
+        espacio de trabajo.
+      </p>
+    } @else {
+      <p class="ayuda ayuda--fija">
+        Si ya creaste el espacio de trabajo del centro en Claude Console, pegá su identificador para
+        dejarlo registrado.
+      </p>
+      <div class="campo">
+        <label for="ia-workspace-id">Identificador del espacio de trabajo</label>
+        <input
+          id="ia-workspace-id"
+          class="ia__mono"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="wrkspc_…"
+          [formControl]="campoWorkspaceId"
+        />
+      </div>
+      <div class="campo">
+        <label for="ia-workspace-nombre">Nombre (opcional)</label>
+        <input
+          id="ia-workspace-nombre"
+          type="text"
+          autocomplete="off"
+          [formControl]="campoWorkspaceNombre"
+        />
+      </div>
+    }
+    <p class="acciones">
+      <button type="submit" class="boton" [disabled]="ocupado() !== null">
+        {{
+          ocupado() === 'workspace'
+            ? 'Un momento…'
+            : ia()?.adminConfigurada
+              ? 'Crear el espacio de trabajo'
+              : 'Registrar el espacio de trabajo'
+        }}
+      </button>
+    </p>
+  </form>
+</ng-template>

@@ -37,7 +37,7 @@ export interface DictadoServiceInterface {
 
     /**
      * Repartir un texto dictado entre los campos de la evaluacion
-     * Propone dolor, zona, lateralidad, evolucion, objetivo, motivo y limitacion a partir de un texto dictado. Lo decide el modelo de lenguaje local del asistente (exige tambien &#x60;akine.asistente.enabled&#x60;), y el servidor descarta lo que no valida. **No escribe en la sesion**: la pantalla muestra la propuesta y aplica solo lo que el profesional confirma. Lo que no entro en ningun campo vuelve en &#x60;restante&#x60;.  Requiere &#x60;dictado:use&#x60; y el interruptor &#x60;akine.dictado.enabled&#x60;. No guarda nada: el texto se guarda cuando el profesional guarda la pantalla.
+     * Propone dolor, zona, lateralidad, evolucion, objetivo, motivo y limitacion a partir de un texto dictado. Lo decide el servicio de IA del plan del centro (Claude con su credencial; sin IA o sin credencial, 503 &#x60;asistente-sin-servicio&#x60;), y el servidor descarta lo que no valida. **No escribe en la sesion**: la pantalla muestra la propuesta y aplica solo lo que el profesional confirma. Lo que no entro en ningun campo vuelve en &#x60;restante&#x60;.  Requiere &#x60;dictado:use&#x60; y el interruptor &#x60;akine.dictado.enabled&#x60;. No guarda nada: el texto se guarda cuando el profesional guarda la pantalla.
      * @endpoint post /api/v1/consultorios/{consultorioId}/dictado/evaluaciones
 * @param requestParameters
      */

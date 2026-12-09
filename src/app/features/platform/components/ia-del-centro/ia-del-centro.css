@@ -1,0 +1,206 @@
+.ia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.ia__texto,
+.ia__accion p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.ia__accion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+}
+
+.ia__accion--adv {
+  border-color: var(--color-aviso);
+}
+
+.ia__accion--mal {
+  border-color: var(--color-peligro);
+}
+
+.ia__accion-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.ia__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+/* Formularios cortos de una columna (`formulario--libre`): sin la barra pegada al pie. */
+.ia__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  max-width: 44rem;
+}
+
+.ia .ia__form > .acciones:last-child {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  background: none;
+  flex-direction: row;
+}
+
+.ia__opcional summary {
+  cursor: pointer;
+  font-weight: var(--peso-semi);
+}
+
+.ia__opcional > :not(summary) {
+  margin-top: var(--esp-3);
+}
+
+.ia__subtitulo {
+  margin: 0;
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.ia__estado,
+.ia__bloque > p {
+  margin: 0;
+}
+
+.ia__pasos {
+  margin: 0;
+  padding-left: var(--esp-5);
+}
+
+.ia__mono,
+.ia code,
+.ia__datos code {
+  font-family: var(--fuente-mono);
+}
+
+.ia__modelos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ia__modelos legend {
+  margin-bottom: var(--esp-2);
+  padding: 0;
+  font-weight: var(--peso-semi);
+}
+
+.ia__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+  max-width: 48rem;
+  margin-bottom: var(--esp-2);
+}
+
+.ia__opcion input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.ia__opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+
+.ia__tecnico summary {
+  cursor: pointer;
+  font-weight: var(--peso-semi);
+}
+
+.ia__datos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--esp-1) var(--esp-4);
+  margin: var(--esp-3) 0;
+}
+
+.ia__datos dt {
+  color: var(--color-texto-suave);
+}
+
+.ia__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .ia__datos {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mes en curso contra el cupo (F4). */
+.ia__cupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.ia__cupo-numero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-3);
+  margin: 0;
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.1;
+}
+
+.ia__cupo-numero small {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-normal);
+}
+
+.ia__cupo-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.ia__bloque-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.ia__cupo-config {
+  max-width: 28rem;
+}
+
+.ia .ia__cupo-config > .acciones {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  background: none;
+  flex-direction: row;
+}
