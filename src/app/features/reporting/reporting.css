@@ -94,9 +94,19 @@
   margin: var(--esp-2) 0 0;
   font-size: var(--tipo-2xs);
   color: var(--color-texto-suave);
+}
+
+.indicador__origen summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.indicador__origen dl {
+  margin: var(--esp-2) 0 0;
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: var(--esp-3);
+  row-gap: var(--esp-1);
 }
 
 .indicador__origen dt {
@@ -108,14 +118,56 @@
 }
 
 /*
- * El boton de generar queda en la fila de filtros (reporte, desde, hasta), en las columnas que
- * dejan libres, alineado con la base de los campos. La grilla es la global de 12 columnas (UX-14).
+ * Filtros del reporte en una fila: reporte, desde, hasta y el boton. No usa la grilla de 12: con
+ * el menu lateral abierto el formulario mide menos de 52rem y la grilla duplica cada campo, asi que
+ * "Hasta" y el boton bajaban a otro renglon. Con flex cada uno toma lo que necesita y la fila se
+ * parte recien cuando no entran (telefono: reporte arriba, las dos fechas juntas, el boton abajo).
  */
-.tarjeta form > .acciones--filtro {
-  grid-column: span 4;
-  align-self: end;
-  margin-top: 0;
-  padding-bottom: var(--esp-6);
+.filtro-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-4) var(--esp-6);
+}
+
+.filtro-reporte > * {
+  flex: 1 1 100%;
+}
+
+.filtro-reporte > .campo {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.filtro-reporte > .campo--reporte {
+  flex: 2 1 14rem;
+}
+
+.filtro-reporte > .acciones--filtro {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+}
+
+/* "Generar con IA": panel debajo del formulario, campo y boton en una fila que se parte. */
+.pedido-ia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-4);
+  margin-top: var(--esp-4);
+}
+
+.pedido-ia > .campo--pedido-ia {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.pedido-ia__estado:not(:empty) {
+  margin-top: var(--esp-3);
 }
 
 /* Fecha del reporte y avisos: datos en una linea compacta antes de las secciones. */

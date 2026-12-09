@@ -8,6 +8,9 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
+import { signal } from '@angular/core';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { FuncionesIaStore } from '../../../../core/services/funciones-ia.store';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 
 const CONSULTORIO = 3;
@@ -103,10 +106,15 @@ const SERIE = {
  * declaren, y que el CSV se pida como CSV.
  */
 describe('ReportesPage', () => {
+  // La IA se ve con la funcion ASISTENTE activa y asistente:use; cada spec puede apagarlas.
+  const iaActiva = signal(true);
+  const permisoAsistente = signal(true);
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
 
   beforeEach(async () => {
+    iaActiva.set(true);
+    permisoAsistente.set(true);
     await TestBed.configureTestingModule({
       imports: [ReportesPage],
       providers: [
@@ -114,6 +122,14 @@ describe('ReportesPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        {
+          provide: PermissionsStore,
+          useValue: {
+            cargados: () => false,
+            tiene: (p: string) => p !== 'asistente:use' || permisoAsistente(),
+          },
+        },
+        { provide: FuncionesIaStore, useValue: { activa: () => iaActiva() } },
       ],
     }).compileComponents();
 
@@ -131,7 +147,7 @@ describe('ReportesPage', () => {
     expect(texto).toContain('42');
     expect(texto).toContain('M12 turno');
     expect(texto).toContain('inicio del turno, en la zona de la sede');
-    expect(texto).toContain('ATENDIDO');
+    expect(texto).toContain('Atendido');
     expect(texto).toContain('Casos clínicos: hace falta leer historia clínica (hc:read)');
     expect(texto).toContain('Ves solo tu propia actividad');
     expect(texto).toContain('Los ausentes cuentan aparte');
@@ -398,6 +414,145 @@ describe('ReportesPage', () => {
   );
 
   // ------------------------------------------------------------------------------------
+
+  describe('Generar con IA', () => {
+    it('sin la función ASISTENTE del centro, el botón no se renderiza', async () => {
+      iaActiva.set(false);
+      const fixture = await montar();
+      expect(
+        Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).some((b) =>
+          b.textContent?.includes('Generar con IA'),
+        ),
+      ).toBe(false);
+    });
+
+    it('sin asistente:use, el botón no se renderiza', async () => {
+      permisoAsistente.set(false);
+      const fixture = await montar();
+      expect(contenido(fixture)).not.toContain('Generar con IA');
+    });
+
+    it('si la IA deja de estar disponible con el panel abierto, el panel desaparece', async () => {
+      const fixture = await montar();
+      boton(fixture, 'Generar con IA').click();
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('#pedido-ia')).not.toBeNull();
+      permisoAsistente.set(false);
+      fixture.detectChanges();
+      await estabilizar(fixture);
+      expect((fixture.nativeElement as HTMLElement).querySelector('#pedido-ia')).toBeNull();
+    });
+
+    const INTERPRETAR = `/api/v1/consultorios/${CONSULTORIO}/asistente/reportes/interpretar`;
+
+    async function pedir(texto: string) {
+      const fixture = await montar();
+      boton(fixture, 'Generar con IA').click();
+      fixture.detectChanges();
+      escribir(fixture, '#pedido-ia', texto);
+      armar(fixture);
+      return fixture;
+    }
+
+    it('completa el formulario, dice qué entendió y genera el reporte de siempre', async () => {
+      const fixture = await pedir('turnos de los últimos 5 días');
+      expect(contenido(fixture)).toContain('Pensando…');
+      expect(boton(fixture, 'Armar reporte').disabled).toBe(true);
+
+      const pedido = httpMock.expectOne(INTERPRETAR);
+      expect(pedido.request.body).toEqual({ texto: 'turnos de los últimos 5 días' });
+      pedido.flush({
+        reporte: 'TURNOS',
+        desde: '2026-09-05',
+        hasta: '2026-09-09',
+        entendido: 'Turnos, del 05/09/2026 al 09/09/2026',
+      });
+      httpMock.expectOne(`${BASE}/TURNOS?desde=2026-09-05&hasta=2026-09-09`).flush({
+        ...REPORTE,
+        reporte: 'TURNOS',
+      });
+      await estabilizar(fixture);
+      httpMock
+        .expectOne(`${BASE}/TURNOS/serie?desde=2026-09-05&hasta=2026-09-09&agrupacion=DIA`)
+        .flush({ ...SERIE, series: [] });
+      await estabilizar(fixture);
+
+      const html = fixture.nativeElement as HTMLElement;
+      expect(html.querySelector<HTMLSelectElement>('#reporte-codigo')!.value).toBe('TURNOS');
+      expect(html.querySelector<HTMLInputElement>('#reporte-desde')!.value).toBe('2026-09-05');
+      expect(html.querySelector<HTMLInputElement>('#reporte-hasta')!.value).toBe('2026-09-09');
+      expect(contenido(fixture)).toContain('Entendí: Turnos, del 05/09/2026 al 09/09/2026');
+      expect(contenido(fixture)).not.toContain('Pensando…');
+    });
+
+    it('si no entendió muestra el aviso y no genera nada', async () => {
+      const fixture = await pedir('borrá los turnos de ayer');
+      httpMock
+        .expectOne(INTERPRETAR)
+        .flush({ entendido: 'No encontré un reporte para ese pedido.' });
+      await estabilizar(fixture);
+
+      expect(contenido(fixture)).toContain('No encontré un reporte para ese pedido.');
+      expect(contenido(fixture)).not.toContain('Entendí:');
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    });
+
+    it('409 asistente-deshabilitado: dice que la IA no está activa, con role alert', async () => {
+      const fixture = await pedir('turnos');
+      httpMock
+        .expectOne(INTERPRETAR)
+        .flush(
+          { type: 'https://akine.app/problems/asistente-deshabilitado', status: 409 },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await estabilizar(fixture);
+
+      const alerta = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+      expect(alerta?.textContent).toContain('La IA no está activa en este centro.');
+    });
+
+    it('503 y 403 tienen su mensaje', async () => {
+      const fixture = await pedir('turnos');
+      httpMock
+        .expectOne(INTERPRETAR)
+        .flush({ status: 503 }, { status: 503, statusText: 'Service Unavailable' });
+      await estabilizar(fixture);
+      expect(contenido(fixture)).toContain(
+        'La IA no está disponible ahora. Probá de nuevo en un rato.',
+      );
+
+      armar(fixture);
+      httpMock
+        .expectOne(INTERPRETAR)
+        .flush({ status: 403 }, { status: 403, statusText: 'Forbidden' });
+      await estabilizar(fixture);
+      expect(contenido(fixture)).toContain('No tenés permiso para usar el asistente.');
+    });
+
+    it('Escape cierra el panel y devuelve el foco al botón', async () => {
+      const fixture = await montar();
+      const abrir = boton(fixture, 'Generar con IA');
+      abrir.click();
+      fixture.detectChanges();
+      const html = fixture.nativeElement as HTMLElement;
+      expect(html.querySelector('#pedido-ia')).not.toBeNull();
+
+      html
+        .querySelector('#pedido-ia')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      expect(html.querySelector('#pedido-ia')).toBeNull();
+      expect(document.activeElement).toBe(abrir);
+    });
+  });
+
+  function armar(fixture: ComponentFixture<ReportesPage>) {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('#panel-ia')!
+      .dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  }
 
   async function montar(): Promise<ComponentFixture<ReportesPage>> {
     tenantContext.select({

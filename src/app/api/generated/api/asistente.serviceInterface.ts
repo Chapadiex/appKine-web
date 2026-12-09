@@ -13,6 +13,8 @@ import { Observable }                                        from 'rxjs';
 
 import { ConfirmarAccion } from '../model/models';
 import { ConsultaAsistenteRequest } from '../model/models';
+import { PedidoDeReporteInterpretadoResponse } from '../model/models';
+import { PedidoDeReporteRequest } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { ProgresoDeConsultaResponse } from '../model/models';
 import { RespuestaAsistenteResponse } from '../model/models';
@@ -41,6 +43,11 @@ export interface DescartarAccionDelAsistenteRequestParams {
 export interface GetProgresoDeConsultaAsistenteRequestParams {
     consultorioId: number;
     consultaId: string;
+}
+
+export interface InterpretarPedidoDeReporteRequestParams {
+    consultorioId: number;
+    pedidoDeReporteRequest: PedidoDeReporteRequest;
 }
 
 
@@ -79,5 +86,13 @@ export interface AsistenteServiceInterface {
 * @param requestParameters
      */
     getProgresoDeConsultaAsistente(requestParameters: GetProgresoDeConsultaAsistenteRequestParams, extraHttpRequestParams?: any): Observable<ProgresoDeConsultaResponse>;
+
+    /**
+     * Elegir un reporte con palabras
+     * Convierte un pedido escrito (\&quot;turnos de los últimos 5 días\&quot;, \&quot;lo cobrado este año\&quot;) en el reporte y el período de la pantalla de Reportes. **No genera el reporte**: el cliente lo pide después con &#x60;generarReporte&#x60;, que aplica los permisos de siempre. El modelo de lenguaje solo elige filtros; nunca ve ni calcula un número.  Requiere &#x60;asistente:use&#x60;, el interruptor &#x60;akine.asistente.enabled&#x60; y la IA del centro. El texto viaja al proveedor del modelo; la auditoría no lo guarda. Si el pedido no corresponde a ningún reporte, responde 200 sin &#x60;reporte&#x60; y &#x60;entendido&#x60; dice por qué.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/asistente/reportes/interpretar
+* @param requestParameters
+     */
+    interpretarPedidoDeReporte(requestParameters: InterpretarPedidoDeReporteRequestParams, extraHttpRequestParams?: any): Observable<PedidoDeReporteInterpretadoResponse>;
 
 }

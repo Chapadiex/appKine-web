@@ -26,7 +26,7 @@ export interface IndicadorDeReporteResponse {
      */
     etiqueta?: string;
     /**
-     * De que modulo y tabla sale
+     * De donde sale el numero, en palabras del usuario
      */
     fuente?: string;
     /**

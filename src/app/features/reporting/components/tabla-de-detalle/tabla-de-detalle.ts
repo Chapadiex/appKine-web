@@ -39,7 +39,9 @@ type Fila = readonly string[];
           @for (fila of tabla.visibles(); track $index) {
             <tr>
               @for (valorDeCelda of fila; track $index) {
-                <td [class.importe]="esImporte(valorDeCelda)">{{ celda(valorDeCelda) }}</td>
+                <td [class.importe]="esImporte(valorDeCelda)">
+                  {{ celda(valorDeCelda, columnas()[$index]) }}
+                </td>
               }
             </tr>
           }

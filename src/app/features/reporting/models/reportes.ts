@@ -176,12 +176,56 @@ export function esImporteEnCelda(celda: string | undefined): boolean {
   return celda !== undefined && IMPORTE_EN_CELDA.test(celda);
 }
 
-/** La celda como se lee: los importes con separadores de es-AR; lo demas, tal cual. */
-export function celdaEnPalabras(celda: string | undefined): string {
+/** Una fecha sola en una celda, como la manda el backend: `2026-12-01`. */
+const FECHA_EN_CELDA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Un valor de vocabulario del backend: `CANCELADO`, `EN_CURSO`. */
+const CODIGO_EN_CELDA = /^[A-Z]+(?:_[A-Z]+)*$/;
+
+/**
+ * Columnas cuyas celdas son un valor de vocabulario y no un nombre propio. Solo esas se pasan a
+ * palabras: un financiador "OSDE" o un servicio en mayusculas se dejan como los cargo el centro.
+ */
+const COLUMNAS_DE_CODIGO = new Set(['Estado', 'Naturaleza', 'Tipo', 'Movimiento']);
+
+/** Las palabras del vocabulario que llevan tilde; el resto se lee bien sin ella. */
+const CON_TILDE: Readonly<Record<string, string>> = {
+  CLINICO: 'clínico',
+  TERAPEUTICO: 'terapéutico',
+  DEVOLUCION: 'devolución',
+  ANULACION: 'anulación',
+  INSCRIPCION: 'inscripción',
+};
+
+/** `EN_CURSO` → `En curso`; `CLINICO` → `Clínico`. */
+function codigoEnPalabras(codigo: string): string {
+  const texto = codigo
+    .split('_')
+    .map((palabra) => CON_TILDE[palabra] ?? palabra.toLowerCase())
+    .join(' ');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/**
+ * La celda como se lee: los importes con separadores de es-AR, las fechas como `01/12/2026` y, en
+ * las columnas de vocabulario, el código en palabras. Lo demás, tal cual. El orden y el CSV siguen
+ * usando el valor que mandó el backend.
+ */
+export function celdaEnPalabras(celda: string | undefined, columna?: string): string {
   if (celda === undefined) {
     return '';
   }
-  return esImporteEnCelda(celda) ? formatoDecimal(Number(celda), 2) : celda;
+  if (esImporteEnCelda(celda)) {
+    return formatoDecimal(Number(celda), 2);
+  }
+  const fecha = FECHA_EN_CELDA.exec(celda);
+  if (fecha) {
+    return `${fecha[3]}/${fecha[2]}/${fecha[1]}`;
+  }
+  if (columna !== undefined && COLUMNAS_DE_CODIGO.has(columna) && CODIGO_EN_CELDA.test(celda)) {
+    return codigoEnPalabras(celda);
+  }
+  return celda;
 }
 
 /** Nombre del archivo CSV que se descarga. */

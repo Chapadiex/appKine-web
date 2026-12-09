@@ -17,13 +17,18 @@
 <!-- ================================ Filtros =================================== -->
 
 <!--
-  Filtros frecuentes a la vista (UX-14): reporte y rango de fechas en una fila de la grilla de 12
-  columnas, con "Generar" al lado.
+  Filtros frecuentes a la vista (UX-14): reporte, desde, hasta y "Generar" en una sola fila, que
+  se parte recién cuando no entran (ver `.filtro-reporte`).
 -->
 <section class="tarjeta" aria-labelledby="titulo-filtros-reporte">
   <h2 id="titulo-filtros-reporte" class="visualmente-oculto">Qué reporte y qué período</h2>
-  <form [formGroup]="filtro" (ngSubmit)="generar()" novalidate>
-    <div class="campo campo--4">
+  <form
+    class="formulario--libre filtro-reporte"
+    [formGroup]="filtro"
+    (ngSubmit)="generar()"
+    novalidate
+  >
+    <div class="campo campo--reporte">
       <label for="reporte-codigo">Reporte</label>
       <select id="reporte-codigo" formControlName="reporte">
         @for (opcion of opciones(); track opcion.codigo) {
@@ -58,6 +63,18 @@
       <button type="submit" class="boton" [disabled]="estado().tipo === 'cargando'">
         Generar reporte
       </button>
+      @if (iaDisponible()) {
+        <button
+          #botonIa
+          type="button"
+          class="boton boton--secundario"
+          aria-controls="panel-ia"
+          [attr.aria-expanded]="iaAbierta()"
+          (click)="alternarIa()"
+        >
+          Generar con IA
+        </button>
+      }
     </div>
 
     <p id="ayuda-rango" class="ayuda">
@@ -89,6 +106,52 @@
       </div>
     }
   </form>
+
+  @if (iaAbierta() && iaDisponible()) {
+    <form
+      id="panel-ia"
+      class="pedido-ia"
+      (submit)="$event.preventDefault(); armarConIa()"
+      (keydown.escape)="cerrarIa()"
+      novalidate
+    >
+      <div class="campo campo--pedido-ia">
+        <label for="pedido-ia">¿Qué reporte querés?</label>
+        <input
+          #campoIa
+          id="pedido-ia"
+          type="text"
+          autocomplete="off"
+          placeholder="Turnos de los últimos 5 días"
+          [maxlength]="maximoPedido"
+          [formControl]="pedidoIa"
+        />
+      </div>
+      <button
+        type="submit"
+        class="boton boton--secundario"
+        [disabled]="iaPensando() || pedidoIa.value.trim() === ''"
+      >
+        Armar reporte
+      </button>
+    </form>
+  }
+  <div class="pedido-ia__estado" aria-live="polite">
+    @if (iaPensando()) {
+      <p class="ayuda">Pensando…</p>
+    } @else if (iaEntendido(); as entendido) {
+      <p [class]="entendido.completo ? 'ayuda' : 'campo__error'">
+        @if (entendido.completo) {
+          Entendí: {{ entendido.texto }}
+        } @else {
+          {{ entendido.texto }}
+        }
+      </p>
+    }
+  </div>
+  @if (iaError(); as problema) {
+    <p class="campo__error" role="alert">{{ problema }}</p>
+  }
 </section>
 
 <!-- ================================ Resultado ================================= -->
@@ -236,16 +299,20 @@
         <span class="ayuda">en el período</span>
       </p>
       @if (serie.fuente || serie.criterioDeFecha) {
-        <dl class="indicador__origen">
-          @if (serie.fuente) {
-            <dt>Fuente</dt>
-            <dd>{{ serie.fuente }}</dd>
-          }
-          @if (serie.criterioDeFecha) {
-            <dt>Fecha de corte</dt>
-            <dd>{{ serie.criterioDeFecha }}</dd>
-          }
-        </dl>
+        <!-- Regla del "?": de donde sale el numero es explicacion, queda plegada (RF-M23). -->
+        <details class="indicador__origen">
+          <summary>¿De dónde sale?</summary>
+          <dl>
+            @if (serie.fuente) {
+              <dt>Sale de</dt>
+              <dd>{{ serie.fuente }}</dd>
+            }
+            @if (serie.criterioDeFecha) {
+              <dt>Qué cuenta</dt>
+              <dd>{{ serie.criterioDeFecha }}</dd>
+            }
+          </dl>
+        </details>
       }
 
       <app-grafico-de-barras
@@ -279,16 +346,20 @@
               <span class="indicador__etiqueta">{{ ind.etiqueta || ind.clave }}</span>
               <span class="indicador__valor">{{ valor(ind) }}</span>
               @if (ind.fuente || ind.criterioDeFecha) {
-                <dl class="indicador__origen">
-                  @if (ind.fuente) {
-                    <dt>Fuente</dt>
-                    <dd>{{ ind.fuente }}</dd>
-                  }
-                  @if (ind.criterioDeFecha) {
-                    <dt>Fecha de corte</dt>
-                    <dd>{{ ind.criterioDeFecha }}</dd>
-                  }
-                </dl>
+                <!-- Regla del "?": de donde sale el numero es explicacion, queda plegada (RF-M23). -->
+                <details class="indicador__origen">
+                  <summary>¿De dónde sale?</summary>
+                  <dl>
+                    @if (ind.fuente) {
+                      <dt>Sale de</dt>
+                      <dd>{{ ind.fuente }}</dd>
+                    }
+                    @if (ind.criterioDeFecha) {
+                      <dt>Qué cuenta</dt>
+                      <dd>{{ ind.criterioDeFecha }}</dd>
+                    }
+                  </dl>
+                </details>
               }
             </li>
           }

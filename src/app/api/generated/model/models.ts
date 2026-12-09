@@ -440,6 +440,8 @@ export * from './password-reset-request';
 export * from './pedido-de-cambio-de-plan-page-response';
 export * from './pedido-de-cambio-de-plan-request';
 export * from './pedido-de-cambio-de-plan-response';
+export * from './pedido-de-reporte-interpretado-response';
+export * from './pedido-de-reporte-request';
 export * from './pedido-reciente-response';
 export * from './perfil-de-invitacion';
 export * from './permiso-de-plantilla';

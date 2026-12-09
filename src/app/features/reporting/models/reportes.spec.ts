@@ -82,6 +82,16 @@ describe('reportes', () => {
       expect(celdaEnPalabras('-35.50')).toBe('-35,50');
       expect(celdaEnPalabras('2026')).toBe('2026');
       expect(celdaEnPalabras('12.5')).toBe('12.5');
+    });
+
+    it('pone las fechas como se leen y el vocabulario en palabras, solo en sus columnas', () => {
+      expect(celdaEnPalabras('2026-12-01')).toBe('01/12/2026');
+      expect(celdaEnPalabras('CANCELADO', 'Estado')).toBe('Cancelado');
+      expect(celdaEnPalabras('EN_CURSO', 'Estado')).toBe('En curso');
+      expect(celdaEnPalabras('CLINICO', 'Naturaleza')).toBe('Clínico');
+      // Un nombre propio en mayúsculas no es vocabulario: se deja como lo cargó el centro.
+      expect(celdaEnPalabras('OSDE', 'Financiador')).toBe('OSDE');
+      expect(celdaEnPalabras('OSDE')).toBe('OSDE');
       expect(celdaEnPalabras('Kinesio')).toBe('Kinesio');
       expect(celdaEnPalabras(undefined)).toBe('');
       expect(esImporteEnCelda('0.00')).toBe(true);
