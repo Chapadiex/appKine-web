@@ -20,14 +20,16 @@
     sinAvanzados
   >
     <div class="campo" filtro-principal>
-      <label class="visualmente-oculto" for="catalogo-busqueda">Nombre, código o CUIT</label>
+      <label class="visualmente-oculto" for="catalogo-busqueda"
+        >Nombre, código, CUIT, tipo o estado</label
+      >
       <div class="campo-busqueda">
         <app-icono class="campo-busqueda__icono" nombre="buscar" />
         <input
           id="catalogo-busqueda"
           type="search"
           autocomplete="off"
-          placeholder="Buscar por nombre, código o CUIT"
+          placeholder="Buscar por nombre, código, CUIT, tipo o estado"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)"
         />

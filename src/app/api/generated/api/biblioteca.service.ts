@@ -494,7 +494,7 @@ export class BibliotecaService extends BaseService implements BibliotecaServiceI
 
     /**
      * Listar los libros de la biblioteca
-     * &#x60;q&#x60; busca en titulo y autores; &#x60;estado&#x3D;INACTIVO&#x60; lista los dados de baja. &#x60;sort&#x60; ordena por titulo, creadoEn o estado.
+     * &#x60;q&#x60; busca en titulo, autores, edicion, area y motivo de error; &#x60;estado&#x3D;INACTIVO&#x60; lista los dados de baja. &#x60;sort&#x60; ordena por titulo, creadoEn o estado.
      * @endpoint get /api/v1/organizations/{orgId}/biblioteca/libros
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

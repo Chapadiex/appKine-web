@@ -224,6 +224,12 @@ describe('OrdenesYAutorizacionesPage', () => {
     expect(filas()).toHaveLength(2);
     expect(filas()[0]).toContain('Orden');
 
+    // Varias palabras, sin acentos y en cualquier orden, contra todo lo que muestra la fila.
+    busqueda.value = 'AUT-99 autorizacion';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(filas()).toHaveLength(2);
+
     busqueda.value = 'no existe';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();

@@ -191,6 +191,16 @@ describe('MovimientosDeLaSede', () => {
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe('Ingreso registrado');
   });
 
+  it('busca por lo que muestra la fila: nombre, medio, tipo, origen y fecha, sin mayúsculas ni tildes', async () => {
+    const fixture = await montar([DE_COBRO, GASTO]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    for (const texto of ['PEREZ ana', 'debito', 'efectivo', 'egreso', 'manual', '06/10/2026']) {
+      tipear(fixture, '#movimientos-q', texto);
+      expect(raiz.querySelectorAll('tbody tr'), texto).toHaveLength(1);
+    }
+  });
+
   it('busca, filtra y limpia sobre la lista del período', async () => {
     const fixture = await montar([DE_COBRO, GASTO]);
     const raiz = fixture.nativeElement as HTMLElement;

@@ -130,7 +130,7 @@ export interface CatalogoGlobalDeFinanciadoresServiceInterface {
 
     /**
      * Buscar en el catalogo global de financiadores
-     * Lo que el centro puede adoptar: las entradas ACTIVAS del catalogo de la plataforma, con sus planes ACTIVOS, ordenadas por nombre. q busca por nombre, codigo y CUIT.  Por cada entrada, financiadorAdoptadoId es la copia VIGENTE que este centro ya adopto (null si no la adopto), y actualizacionDisponible avisa que la entrada cambio despues de adoptarla. Es solo informativo: la copia no se actualiza sola.  Exige convenio:read con la sede del contexto.
+     * Lo que el centro puede adoptar: las entradas ACTIVAS del catalogo de la plataforma, con sus planes ACTIVOS, ordenadas por nombre. q busca por nombre, codigo, CUIT, motivo de baja y nombre o codigo de sus planes.  Por cada entrada, financiadorAdoptadoId es la copia VIGENTE que este centro ya adopto (null si no la adopto), y actualizacionDisponible avisa que la entrada cambio despues de adoptarla. Es solo informativo: la copia no se actualiza sola.  Exige convenio:read con la sede del contexto.
      * @endpoint get /api/v1/catalogo-financiadores
 * @param requestParameters
      */

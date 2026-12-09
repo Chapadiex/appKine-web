@@ -28,6 +28,7 @@ import {
 } from '../../../../core/models/invitacion-errors';
 import { formatearInstante } from '../../../../shared/utils/instantes';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
@@ -158,8 +159,8 @@ export class InvitacionesPage {
   });
 
   /**
-   * Busqueda por email (UX-14). El backend no tiene `q` para este listado, pero la lista llega
-   * entera: se filtra aca, sobre lo que ya esta en pantalla.
+   * Busqueda (UX-14) por todo lo que muestra la fila. El backend no tiene `q` para este listado, pero
+   * la lista llega entera: se filtra aca, sobre lo que ya esta en pantalla.
    */
   protected readonly busqueda = signal('');
 
@@ -170,11 +171,20 @@ export class InvitacionesPage {
 
   /** Las filas que coinciden con la busqueda: es lo que ordena y pagina la tabla. */
   protected readonly filasBuscadas = computed(() => {
-    const buscado = normalizar(this.busqueda());
-    const filas = this.filas();
-    return buscado === ''
-      ? filas
-      : filas.filter((invitacion) => normalizar(invitacion.email ?? '').includes(buscado));
+    return filtrarPorBusqueda(this.filas(), this.busqueda(), (invitacion) => [
+      invitacion.email,
+      invitacion.consultorioId === undefined ? 'En toda la organización' : null,
+      this.etiquetaDeRol(invitacion.roleCode),
+      this.formatearInstante(invitacion.createdAt) ?? 'Sin fecha',
+      this.rotuloDeEstado(invitacion),
+      invitacion.estado === 'PENDIENTE' && invitacion.vencida
+        ? 'El enlace que recibio ya no sirve. Reenviala para mandarle uno nuevo'
+        : null,
+      invitacion.estado === 'PENDIENTE' && !invitacion.vencida
+        ? `El enlace vence el ${this.formatearInstante(invitacion.expiraEn)}`
+        : null,
+      invitacion.resolucionNota,
+    ]);
   });
 
   /**
@@ -495,13 +505,4 @@ export class InvitacionesPage {
   private enfocar(selector: string): void {
     this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
-}
-
-/** Texto comparable: sin mayusculas, sin tildes y sin espacios de los costados. */
-function normalizar(texto: string): string {
-  return texto
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('es');
 }

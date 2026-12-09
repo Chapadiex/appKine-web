@@ -319,6 +319,22 @@ describe('CoberturasPage', () => {
     expect(html.textContent).toContain('No encontramos prácticas');
   });
 
+  it('la búsqueda de prácticas recorre lo que muestra la fila (importe, regla), sin mayúsculas ni tildes', async () => {
+    const fixture = await montar();
+    const html = fixture.nativeElement as HTMLElement;
+    const filas = (): number => html.querySelectorAll('tbody tr').length;
+    expect(filas()).toBeGreaterThan(0);
+
+    tipear(html.querySelector<HTMLInputElement>('#buscar-practica'), 'KINESIOLOGÍA PARTICULAR');
+    fixture.detectChanges();
+    expect(filas()).toBeGreaterThan(0);
+    expect(html.querySelector('tbody')?.textContent).toContain('Sesión de kinesiología');
+
+    tipear(html.querySelector<HTMLInputElement>('#buscar-practica'), 'inexistente');
+    fixture.detectChanges();
+    expect(html.textContent).toContain('No encontramos prácticas');
+  });
+
   it('volver a Particular saca la obra social del pedido', async () => {
     const fixture = await montar();
     await elegirOsde(fixture);

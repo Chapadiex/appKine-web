@@ -106,6 +106,20 @@ describe('CasosDeLaHistoria', () => {
     expect(raiz.querySelector('.filtros-barra__resultados')?.textContent).toContain('1 caso');
   });
 
+  it('la busqueda recorre todo lo que muestra la fila: equipo, estado y fecha, sin mayusculas ni tildes', async () => {
+    const fixture = await montar();
+    buscar(fixture, 'LOPEZ maría');
+    expect(filas(fixture)).toHaveLength(1);
+    expect(filas(fixture)[0]).toContain('Caso 1');
+
+    buscar(fixture, 'cerrado');
+    expect(filas(fixture)).toHaveLength(1);
+    expect(filas(fixture)[0]).toContain('Caso 2');
+
+    buscar(fixture, 'sin equipo');
+    expect(filas(fixture)).toHaveLength(0);
+  });
+
   it('el filtro de estado acota y, sin coincidencias, ofrece limpiar los filtros', async () => {
     const fixture = await montar();
     elegir(fixture, '#filtro-estado-caso', 'CERRADOS');

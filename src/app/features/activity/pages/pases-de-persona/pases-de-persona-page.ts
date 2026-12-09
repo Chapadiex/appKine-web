@@ -47,6 +47,7 @@ import {
 } from '../../../../shared/components/tabla/orden-de-servidor';
 import { ListarMovimientosDePaseRequestParams } from '../../../../api/generated/api/pases.serviceInterface';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { formatearFecha, formatearInstante } from '../../../../shared/utils/instantes';
 import {
@@ -176,7 +177,7 @@ export class PasesDePersonaPage {
     actual: 'pases',
   }));
   protected readonly pases = signal<readonly Pase[] | null>(null);
-  /** Busqueda por nombre del pase, sobre la lista completa de la persona. */
+  /** Busqueda por lo que muestra la fila (pase, tipo, saldo, vigencia, precio, estado, motivo de anulacion), sobre la lista completa de la persona. */
   protected readonly busqueda = signal('');
   /**
    * Orden y paginado de la lista completa (plan §3.4). 100 por pagina y no 10: el enlace "renovado
@@ -184,13 +185,22 @@ export class PasesDePersonaPage {
    * otra pagina o fuera de la busqueda, `irAPase` la muestra antes de enfocarla.
    */
   protected readonly tabla = tablaLocal(
-    computed(() => {
-      const texto = this.busqueda().trim().toLowerCase();
-      const todos = this.pases() ?? [];
-      return texto === ''
-        ? todos
-        : todos.filter((pase) => (pase.nombre ?? '').toLowerCase().includes(texto));
-    }),
+    computed(() =>
+      filtrarPorBusqueda(this.pases() ?? [], this.busqueda(), (pase) => [
+        pase.nombre,
+        this.tipoDePase(pase),
+        this.instante(pase.vendidoEn),
+        `${pase.creditosDisponibles} de ${pase.creditosIniciales}`,
+        pase.creditosUsados === undefined ? null : this.usados(pase.creditosUsados),
+        this.vigencia(pase),
+        this.importe(pase.precio, pase.moneda),
+        this.estadoDePase(pase),
+        this.avisoDeVigencia(pase),
+        pase.renovacionAutorizadaPor,
+        pase.estado === 'ANULADO' ? this.instante(pase.anuladoEn) : null,
+        pase.estado === 'ANULADO' ? pase.motivoAnulacion : null,
+      ]),
+    ),
     {
       porPagina: 100,
       columnas: {

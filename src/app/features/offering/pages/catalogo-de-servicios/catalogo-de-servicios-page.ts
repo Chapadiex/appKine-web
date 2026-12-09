@@ -39,6 +39,7 @@ import {
 import { CausaOffering, hayQueRecargar, traducirErrorOffering } from '../../models/offering-errors';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
@@ -230,10 +231,30 @@ export class CatalogoDeServiciosPage {
   protected readonly servicios = computed<readonly ServicioResponse[]>(() => {
     const categoria = this.filtroCategoria();
     const todos = this.todosLosServicios();
-    return categoria === ''
-      ? todos
-      : todos.filter((servicio) => categoriaDe(servicio) === categoria);
+    const deLaCategoria =
+      categoria === '' ? todos : todos.filter((servicio) => categoriaDe(servicio) === categoria);
+    // La lista llega entera (no pagina): se busca aca, contra todo lo que muestra la fila.
+    return filtrarPorBusqueda(deLaCategoria, this.busqueda(), (servicio) =>
+      this.datosBuscables(servicio),
+    );
   });
+
+  /** Todo lo que la fila muestra, tal como se lee en pantalla. */
+  private datosBuscables(servicio: ServicioResponse): readonly (string | null | undefined)[] {
+    return [
+      servicio.nombre,
+      servicio.descripcion,
+      servicio.codigo,
+      categoriaDe(servicio),
+      this.etiquetaDeAlcance(servicio),
+      this.etiquetaDeNaturaleza(servicio.naturaleza),
+      this.etiquetaDeModalidad(servicio.modalidadDefault),
+      servicio.requiereCasoClinicoDefault ? 'Requiere caso' : 'Sin caso',
+      servicio.generaRegistroClinicoDefault ? 'Genera registro' : 'Sin registro',
+      servicio.estado === 'INACTIVO' ? 'Dado de baja' : 'Activo',
+      servicio.estado === 'INACTIVO' ? servicio.deactivationReason : null,
+    ];
+  }
 
   /** Orden y paginado de la lista completa (plan §3.4): el servidor no pagina servicios. */
   protected readonly tabla = tablaLocal(this.servicios, {
@@ -370,7 +391,6 @@ export class CatalogoDeServiciosPage {
       .pipe(debounceTime(ESPERA_DE_BUSQUEDA), takeUntilDestroyed())
       .subscribe((texto) => {
         this.busqueda.set(texto);
-        this.cargar();
       });
   }
 
@@ -390,7 +410,7 @@ export class CatalogoDeServiciosPage {
     // (encontrado por el E2E de servicios contra el backend real).
     this.cargaEnVuelo?.unsubscribe();
     this.cargaEnVuelo = this.api
-      .listarServicios({ texto: this.busqueda(), estado: this.filtroEstado() })
+      .listarServicios({ estado: this.filtroEstado() })
       .pipe(catchError((error: unknown) => of(error instanceof Error ? error : new Error(''))))
       .subscribe((respuesta) => {
         if (respuesta instanceof Error) {
@@ -747,7 +767,7 @@ export class CatalogoDeServiciosPage {
       // Con los MISMOS filtros que tiene la pantalla: releer con otros cambiaria lo que se ve
       // sin que ningun control se haya movido, y el usuario lo leeria como que el filtro se
       // rompio.
-      .listarServicios({ texto: this.busqueda(), estado: this.filtroEstado() })
+      .listarServicios({ estado: this.filtroEstado() })
       .pipe(catchError(() => of(null)))
       .subscribe((servicios) => {
         if (servicios === null || abierto === null) {

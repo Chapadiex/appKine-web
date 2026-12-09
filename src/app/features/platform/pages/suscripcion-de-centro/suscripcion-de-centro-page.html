@@ -27,7 +27,7 @@
   <form class="barra-centros" role="search" (submit)="$event.preventDefault(); buscar()">
     <div class="campo barra-centros__busqueda">
       <label class="visualmente-oculto" for="suscripcion-busqueda"
-        >Nombre o identificador de la organización</label
+        >Nombre, identificador o plan de la organización</label
       >
       <div class="campo-busqueda">
         <app-icono class="campo-busqueda__icono" nombre="buscar" />
@@ -35,7 +35,7 @@
           id="suscripcion-busqueda"
           type="search"
           autocomplete="off"
-          placeholder="Buscar por nombre o identificador de la organización"
+          placeholder="Buscar por nombre, identificador o plan"
           aria-describedby="suscripcion-busqueda-ayuda"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)"

@@ -141,6 +141,23 @@ describe('ClasesDelDiaPage', () => {
     expect(raiz.textContent).toContain('Pilates grupal');
   });
 
+  it('la búsqueda también mira horario, estado e inscriptos, sin mayúsculas ni acentos', async () => {
+    const fixture = await montar();
+    await responder(fixture, DIA);
+    const raiz = fixture.nativeElement as HTMLElement;
+    const busqueda = raiz.querySelector('#clases-dia-busqueda') as HTMLInputElement;
+    for (const texto of ['10:00 a 11:00', 'EN CURSO', '4 de 6', 'PILATES en curso']) {
+      busqueda.value = texto;
+      busqueda.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(raiz.textContent, texto).toContain('Pilates grupal');
+    }
+    busqueda.value = 'cancelada';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(raiz.querySelector('app-estado-vacio')?.textContent).toContain('No encontramos clases');
+  });
+
   it('un error se muestra con reintento', async () => {
     const fixture = await montar();
     httpMock

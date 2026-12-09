@@ -18,6 +18,7 @@ import {
 } from '../../../../api/generated/model/create-medicion-definicion-request';
 import { MedicionDefinicionResponse } from '../../../../api/generated/model/medicion-definicion-response';
 import { UpdateMedicionDefinicionRequest } from '../../../../api/generated/model/update-medicion-definicion-request';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { PERMISO_CATALOGO_MANAGE } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -159,13 +160,17 @@ export class MedidasPage {
 
   protected readonly puedeGestionar = computed(() => this.permisos.tiene(PERMISO_CATALOGO_MANAGE));
 
-  protected readonly filtradas = computed(() => {
-    const texto = normalizar(this.busqueda());
-    const lista = this.medidas() ?? [];
-    return texto === ''
-      ? lista
-      : lista.filter((m) => normalizar(`${m.name ?? ''} ${m.codigo ?? ''}`).includes(texto));
-  });
+  protected readonly filtradas = computed(() =>
+    // Busca por todo lo que muestra la fila: medida, descripcion, codigo, tipo, unidad y rango, de quien es.
+    filtrarPorBusqueda(this.medidas() ?? [], this.busqueda(), (m) => [
+      m.name,
+      m.descripcion,
+      m.codigo,
+      this.etiquetaDeTipo(m.tipo),
+      this.rangoDe(m),
+      this.esGlobal(m) ? 'AKINE' : 'De este centro',
+    ]),
+  );
 
   protected readonly formulario = inject(FormBuilder).nonNullable.group({
     name: ['', [textoRequerido]],
@@ -434,8 +439,4 @@ function numero(texto: string): number | undefined {
   }
   const valor = Number(limpio);
   return Number.isFinite(valor) ? valor : undefined;
-}
-
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }

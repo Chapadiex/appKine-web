@@ -49,7 +49,7 @@
     >
       <div class="campo" filtro-principal>
         <label class="visualmente-oculto" for="biblioteca-busqueda"
-          >Buscar por título o autor</label
+          >Buscar por título, autor, edición o área</label
         >
         <div class="campo-busqueda">
           <app-icono class="campo-busqueda__icono" nombre="buscar" />
@@ -58,7 +58,7 @@
             name="biblioteca-busqueda"
             type="search"
             autocomplete="off"
-            placeholder="Buscar por título o autor"
+            placeholder="Buscar por título, autor, edición o área"
             [value]="busqueda()"
             (input)="alEscribirBusqueda($any($event.target).value)"
           />

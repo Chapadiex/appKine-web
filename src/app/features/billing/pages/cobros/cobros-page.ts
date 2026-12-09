@@ -33,6 +33,7 @@ import {
   saldoAFavorEnCentavos,
 } from '../../models/operaciones-de-cobro';
 
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { BillingApi } from '../../services/billing-api';
 import { FacturaDelCobro } from '../../components/factura-del-cobro/factura-del-cobro';
 import { Cobro } from '../../../../api/generated/model/cobro';
@@ -228,13 +229,18 @@ export class CobrosPage {
   });
 
   /** Orden y paginado de la lista completa (plan §3.4): el backend devuelve un array. */
-  /** Busqueda por numero de comprobante, sobre la lista completa (no viaja al servidor). */
+  /** Busqueda sobre la lista completa (no viaja al servidor): por todo lo que muestra la fila. */
   protected readonly busqueda = signal('');
   protected readonly cobrosBuscados = computed<readonly Cobro[]>(() => {
-    const texto = this.busqueda().replace(/\D/g, '');
-    return texto === ''
-      ? this.cobros()
-      : this.cobros().filter((cobro) => String(cobro.comprobanteNumero ?? '').includes(texto));
+    return filtrarPorBusqueda(this.cobros(), this.busqueda(), (cobro) => [
+      `N.º ${cobro.comprobanteNumero ?? ''}`,
+      this.instanteEnPalabras(cobro.cobradoEn),
+      this.importe(cobro, cobro.total),
+      this.mediosDelCobro(cobro),
+      cobro.imputaciones?.length,
+      this.importe(cobro, cobro.saldoAFavor ?? 0),
+      this.estaAnulado(cobro) ? 'Anulado' : 'Vigente',
+    ]);
   });
 
   protected readonly tabla = tablaLocal(this.cobrosBuscados, {

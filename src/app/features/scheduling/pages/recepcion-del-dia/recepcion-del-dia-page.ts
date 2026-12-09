@@ -83,6 +83,7 @@ import {
   FiltroRapido,
   FiltrosRapidos,
 } from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { NavegadorDeFecha } from '../../../../shared/components/navegador-de-fecha/navegador-de-fecha';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
@@ -332,17 +333,39 @@ export class RecepcionDelDiaPage {
   protected readonly filtrosAvanzadosActivos = computed(() => Number(this.prestacion() !== ''));
 
   protected readonly filtrados = computed(() => {
-    const texto = this.busqueda().trim().toLocaleLowerCase('es');
+    const texto = this.busqueda();
     const grupo = this.filtroDeRecepcion();
     const prestacion = this.prestacion();
     return this.turnos().filter(
       (t) =>
         (grupo === 'todos' || grupoDeRecepcion(t) === grupo) &&
         (prestacion === '' || practicaDe(t) === prestacion) &&
-        (texto === '' ||
-          `${t.personaNombre ?? ''} ${t.documento ?? ''}`.toLocaleLowerCase('es').includes(texto)),
+        coincideConBusqueda(texto, this.datosParaBuscar(t)),
     );
   });
+
+  /** Todo lo que la fila muestra: hora, paciente, documento, practica, estados, motivos, llegada y cobro. */
+  private datosParaBuscar(t: TurnoDelDia): readonly (string | null | undefined)[] {
+    const recepcion = t.recepcion;
+    const cobro = this.cobroDe(t);
+    return [
+      this.rango(t),
+      this.reprogramado(t),
+      t.personaNombre,
+      t.documento,
+      t.practicaNombre,
+      t.ofertaNombre,
+      nombreDeEstado(t.estado),
+      this.cancelado(t) ? t.motivoCancelacion : '',
+      recepcion ? nombreDeEstadoDeRecepcion(recepcion.estado) : 'Sin recepción',
+      recepcion ? textoDeModalidad(recepcion.modalidad) : '',
+      recepcion?.motivoCierre,
+      recepcion?.observacion,
+      cobro?.marca,
+      cobro?.detalle,
+      this.horaDeLlegada(t) || 'Todavía no llegó',
+    ];
+  }
 
   /**
    * Orden y paginado de la lista completa (UX-14 §1): el servidor no la pagina. Arranca en 25 filas

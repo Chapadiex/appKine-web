@@ -848,6 +848,31 @@ describe('PasesDePersonaPage', () => {
     TIMEOUT_AXE,
   );
 
+  it('la búsqueda mira todo lo que muestra la fila, sin mayúsculas ni acentos', async () => {
+    const fixture = await montar([
+      PASE,
+      {
+        ...PASE,
+        id: 78,
+        nombre: 'Abono Yoga',
+        estado: 'ANULADO',
+        motivoAnulacion: 'Error de carga',
+        precio: 1500,
+      },
+    ]);
+    const filas = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    escribir(fixture, '#pases-busqueda', 'PILATES');
+    expect(filas()).toHaveLength(1);
+    escribir(fixture, '#pases-busqueda', '5 de 8');
+    expect(filas()).toHaveLength(2);
+    escribir(fixture, '#pases-busqueda', 'carga anulado');
+    expect(filas()).toHaveLength(1);
+    expect(filas()[0].textContent).toContain('Abono Yoga');
+    escribir(fixture, '#pases-busqueda', '29/11/2026');
+    expect(filas()).toHaveLength(2);
+  });
+
   it('el enlace a un periodo que la busqueda deja afuera lo vuelve a mostrar y lo enfoca', async () => {
     const fixture = await montar([
       { ...ABONO_NOV, nombre: 'Abono de noviembre' },

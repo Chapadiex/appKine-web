@@ -41,7 +41,7 @@
             id="catalogo-plataforma-busqueda"
             type="search"
             autocomplete="off"
-            placeholder="Buscar por nombre, código o CUIT"
+            placeholder="Buscar por nombre, código, CUIT o plan"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
           />

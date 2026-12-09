@@ -38,15 +38,16 @@
       [unidad]="['cobro', 'cobros']"
     >
       <div class="campo" filtro-principal>
-        <label class="visualmente-oculto" for="buscar-cobro">Número de comprobante</label>
+        <label class="visualmente-oculto" for="buscar-cobro"
+          >Comprobante, fecha, importe, medio o estado</label
+        >
         <div class="campo-busqueda">
           <app-icono class="campo-busqueda__icono" nombre="buscar" />
           <input
             id="buscar-cobro"
             type="search"
             autocomplete="off"
-            inputmode="numeric"
-            placeholder="Buscar por número de comprobante"
+            placeholder="Buscar por comprobante, fecha, importe, medio o estado"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
           />
@@ -67,8 +68,8 @@
       </app-estado-vacio>
     } @else if (cobros().length > 0 && tabla.total() === 0) {
       <app-estado-vacio
-        titulo="No hay cobros con ese número"
-        texto="Probá con otro número de comprobante."
+        titulo="No hay cobros con esa búsqueda"
+        texto="Probá con otro dato del cobro."
       >
         <button type="button" class="boton boton--secundario" (click)="busqueda.set('')">
           Limpiar filtros

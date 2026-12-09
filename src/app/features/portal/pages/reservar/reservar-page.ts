@@ -1,3 +1,4 @@
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,10 +30,6 @@ const DIAS_POR_PAGINA = 5;
 
 /** Con esta cantidad de prácticas o más aparece el buscador. */
 const PRACTICAS_PARA_BUSCAR = 5;
-
-function sinTildes(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
 
 /** Mañana hasta las 13 h de la sede; el resto, tarde. `hora` viene como "HH:mm". */
 function franjaDe(hora: string): Franja {
@@ -129,11 +126,16 @@ export class ReservarPage implements OnInit {
   );
   protected readonly ofertasFiltradas = computed(() => {
     const sede = this.sede();
-    const texto = sinTildes(this.busqueda().trim());
+    const texto = this.busqueda();
+    // Busca por lo que muestra cada opcion: practica, sede y duracion.
     return this.ofertas().filter(
       (o) =>
         (sede === null || o.consultorioId === sede) &&
-        (texto === '' || sinTildes(o.nombre ?? '').includes(texto)),
+        coincideConBusqueda(texto, [
+          o.nombre,
+          o.consultorioNombre,
+          o.duracionMinutos == null ? null : `${o.duracionMinutos} min`,
+        ]),
     );
   });
   protected readonly horarios = signal<PortalHorarioResponse[]>([]);

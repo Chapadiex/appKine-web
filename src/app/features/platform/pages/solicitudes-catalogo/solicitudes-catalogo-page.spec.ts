@@ -190,6 +190,11 @@ describe('SolicitudesCatalogoPage', () => {
       '1 solicitud',
     );
 
+    // Tipo y estado en espanol, sin distinguir mayusculas ni acentos, varias palabras = Y.
+    escribir(anfitrion, '#solicitudes-busqueda', 'PRACTICA pendiente KINESIO', 'input');
+    fixture.detectChanges();
+    expect(anfitrion.querySelectorAll('tbody tr').length).toBe(1);
+
     escribir(anfitrion, '#solicitudes-busqueda', 'nada parecido', 'input');
     fixture.detectChanges();
     const vacio = anfitrion.querySelector('app-estado-vacio')!;

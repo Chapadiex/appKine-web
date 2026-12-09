@@ -210,6 +210,33 @@ describe('CatalogoDeFinanciadoresPage', () => {
     httpMock.expectNone((p) => p.url === CATALOGO);
   });
 
+  it('el buscador recorre tipo, CUIT y estado en el centro, sin mayusculas ni tildes', async () => {
+    const fixture = await montar();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const campo = raiz.querySelector('#catalogo-busqueda') as HTMLInputElement;
+    const buscar = async (valor: string): Promise<void> => {
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+      await asentar(fixture);
+    };
+
+    await buscar('PREPAGA');
+    expect(textoDe(fixture)).toContain('Código OSDE');
+    expect(textoDe(fixture)).not.toContain('Código IOSFA');
+
+    await buscar('30546741253');
+    expect(textoDe(fixture)).toContain('Código OSDE');
+    expect(textoDe(fixture)).not.toContain('Código IOSFA');
+
+    await buscar('EN EL CENTRO');
+    expect(textoDe(fixture)).toContain('Código IOSFA');
+    expect(textoDe(fixture)).not.toContain('Código OSDE');
+
+    await buscar('sin cuit');
+    expect(textoDe(fixture)).toContain('Código IOSFA');
+    expect(textoDe(fixture)).not.toContain('Código OSDE');
+  });
+
   it('sin entradas y sin filtros dice que el catalogo todavia esta vacio', async () => {
     const fixture = await montar(undefined, []);
     expect(

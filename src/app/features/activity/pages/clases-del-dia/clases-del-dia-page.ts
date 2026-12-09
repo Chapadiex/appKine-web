@@ -1,3 +1,4 @@
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { marcaDeEstadoDeClase } from '../../models/clases';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
@@ -75,16 +76,17 @@ export class ClasesDelDiaPage {
     const actual = this.estado();
     return actual.tipo === 'listo' ? actual.clases : [];
   });
-  /** Busqueda por nombre de la clase, sobre la lista del dia (llega entera). */
+  /** Busqueda por todo lo que muestra la fila (nombre, horario, estado, inscriptos), sobre la lista del dia (llega entera). */
   protected readonly busqueda = signal('');
-  private readonly filtradas = computed(() => {
-    const texto = this.busqueda().trim().toLowerCase();
-    return texto === ''
-      ? this.clases()
-      : this.clases().filter((clase) =>
-          `${clase.titulo ?? ''} ${clase.ofertaNombre ?? ''}`.toLowerCase().includes(texto),
-        );
-  });
+  private readonly filtradas = computed(() =>
+    filtrarPorBusqueda(this.clases(), this.busqueda(), (clase) => [
+      clase.titulo,
+      clase.ofertaNombre,
+      `${this.hora(clase.inicio, this.zona())} a ${this.hora(clase.fin, this.zona())}`,
+      this.etiquetaDeEstado(clase.estado),
+      `${clase.ocupados ?? 0} de ${clase.capacidad ?? '—'}`,
+    ]),
+  );
   /** Orden y paginado de la lista completa (plan §3.4): la agenda del dia no se pagina. */
   protected readonly tabla = tablaLocal(this.filtradas, {
     columnas: {
