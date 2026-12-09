@@ -86,6 +86,8 @@ export class AltaDeEgreso {
   /** `true` si no se pudo leer el padron de colaboradores: solo queda el beneficiario externo. */
   protected readonly sinColaboradores = signal(false);
   protected readonly creando = signal(false);
+  /** Segundo paso: resumen del egreso y recién «Confirmar» lo carga (09/12/2026). */
+  protected readonly confirmando = signal(false);
   protected readonly errorAlta = signal<ErrorEgreso | null>(null);
   protected readonly altaIntentada = signal(false);
   protected readonly tipoBeneficiario = signal<string>(
@@ -149,6 +151,10 @@ export class AltaDeEgreso {
     ) {
       return;
     }
+    if (!this.confirmando()) {
+      this.confirmando.set(true);
+      return;
+    }
 
     const v = this.alta.getRawValue();
     const colaborador = v.tipoBeneficiario === this.COLABORADOR;
@@ -181,6 +187,7 @@ export class AltaDeEgreso {
         },
         error: (error: unknown) => {
           this.creando.set(false);
+          this.confirmando.set(false);
           const traducido = traducirErrorEgreso(error);
           if (traducido.renovarClave === true) {
             this.claveDeAlta = nuevaClaveDeIntento();
@@ -207,6 +214,35 @@ export class AltaDeEgreso {
       default:
         return this.alta.controls[nombre].invalid;
     }
+  }
+
+  /** Lo que se muestra en el resumen de confirmación. */
+  protected resumen(): { importe: string; beneficiario: string; detalle: string } {
+    const v = this.alta.getRawValue();
+    const centavos = centavosDeTexto(v.importe) ?? 0;
+    const vinculo = this.colaboradores().find(
+      (c) => String(c.id) === String(v.beneficiarioMembershipId),
+    );
+    const beneficiario =
+      v.tipoBeneficiario === this.COLABORADOR
+        ? vinculo
+          ? this.nombreDe(vinculo)
+          : ''
+        : v.beneficiarioNombre.trim();
+    const comprobante = [v.comprobanteTipo.trim(), v.comprobanteNumero.trim()]
+      .filter((p) => p !== '')
+      .join(' ');
+    const detalle = [v.concepto.trim(), categoriaEnPalabras(v.categoria), comprobante]
+      .filter((p) => p !== '')
+      .join(' · ');
+    return {
+      importe: new Intl.NumberFormat('es-AR', {
+        style: 'currency',
+        currency: v.moneda || 'ARS',
+      }).format(deCentavos(centavos)),
+      beneficiario,
+      detalle,
+    };
   }
 
   protected nombreDe(membership: MembershipResponse): string {

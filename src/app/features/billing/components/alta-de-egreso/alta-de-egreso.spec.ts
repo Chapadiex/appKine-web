@@ -197,9 +197,13 @@ describe('AltaDeEgreso', () => {
   }
 
   function enviar(fixture: ComponentFixture<AltaDeEgreso>) {
-    (fixture.nativeElement as HTMLElement)
-      .querySelector('form')!
-      .dispatchEvent(new Event('submit'));
+    const raiz = fixture.nativeElement as HTMLElement;
+    raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
+    // Desde el 09/12/2026 el primer envío muestra el resumen; el segundo confirma.
+    if (raiz.querySelector('.a-confirmar')) {
+      raiz.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    }
   }
 });
