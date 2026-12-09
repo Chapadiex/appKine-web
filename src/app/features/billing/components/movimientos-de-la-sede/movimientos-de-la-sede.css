@@ -236,3 +236,39 @@ fieldset.clases-de-registro {
   justify-content: center;
   text-align: center;
 }
+
+/*
+ * Caja en una sola pantalla (09/12/2026). La página de caja mide lo que la ventana con la misma
+ * condición; esta tarjeta ocupa el alto que queda y lo que no entra lo desplaza la tabla. Sin esto
+ * la tarjeta se desbordaba fuera del shell: el documento crecía más que la columna de la barra
+ * lateral y la barra, pegada a esa columna, se iba para arriba al bajar.
+ */
+@media (min-width: 48rem) and (min-height: 36rem) {
+  :host {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .movimientos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .movimientos > [role='tabpanel'] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #panel-movimientos .tabla-scroll {
+    flex: 1 1 auto;
+    min-height: 6rem;
+    max-height: none;
+  }
+}
