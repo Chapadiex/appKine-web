@@ -17,6 +17,7 @@ import {
   ResolveCatalogoSolicitudRequest,
   ResolveCatalogoSolicitudRequestEstadoEnum,
 } from '../../../../api/generated/model/resolve-catalogo-solicitud-request';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { formatearInstante } from '../../../../shared/utils/instantes';
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -137,17 +138,17 @@ export class SolicitudesCatalogoPage {
     () => this.busqueda().trim() !== '' || this.filtroEstado() !== 'PENDIENTE',
   );
 
-  protected readonly solicitudesBuscadas = computed(() => {
-    const buscado = normalizar(this.busqueda());
-    const solicitudes = this.solicitudes();
-    return buscado === ''
-      ? solicitudes
-      : solicitudes.filter((solicitud) =>
-          [solicitud.nombrePropuesto, solicitud.codigoPropuesto, this.nombreDeCentro(solicitud)]
-            .map((texto) => normalizar(texto ?? ''))
-            .some((texto) => texto.includes(buscado)),
-        );
-  });
+  /** Busca en todo lo que la fila muestra: fecha, centro, tipo, pedido, codigo y estado. */
+  protected readonly solicitudesBuscadas = computed(() =>
+    filtrarPorBusqueda(this.solicitudes(), this.busqueda(), (solicitud) => [
+      formatearInstante(solicitud.createdAt) ?? 'Sin fecha',
+      this.nombreDeCentro(solicitud),
+      this.etiquetaDeTipo(solicitud.tipo),
+      solicitud.nombrePropuesto,
+      solicitud.codigoPropuesto,
+      this.etiquetaDeEstado(solicitud.estado),
+    ]),
+  );
 
   /** Orden y paginado de la lista completa (plan §3.4): el servidor no pagina solicitudes. */
   protected readonly tabla = tablaLocal(this.solicitudesBuscadas, {
@@ -420,13 +421,4 @@ export class SolicitudesCatalogoPage {
   private enfocar(selector: string): void {
     this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
-}
-
-/** Texto comparable: sin mayusculas, sin tildes y sin espacios de los costados. */
-function normalizar(texto: string): string {
-  return texto
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('es');
 }

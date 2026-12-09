@@ -54,7 +54,7 @@
         <input
           id="busqueda-servicio"
           type="search"
-          placeholder="Buscar por nombre o código"
+          placeholder="Buscar por nombre, código, categoría, origen o estado"
           [value]="busqueda()"
           (input)="teclear($any($event.target).value)"
           autocomplete="off"
@@ -62,7 +62,7 @@
         />
       </div>
       <p class="visualmente-oculto" id="busqueda-servicio-ayuda">
-        Busca por nombre y por código mientras escribis. No distingue mayusculas ni acentos.
+        Busca en todo lo que muestra la tabla (nombre, descripción, código, categoría, origen, naturaleza, modalidad y estado) mientras escribis. No distingue mayusculas ni acentos.
       </p>
     </div>
 

@@ -1,3 +1,4 @@
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
   ETIQUETA_PESTANAS_DE_ACTIVIDADES,
@@ -272,7 +273,7 @@ export class ClasesDeLaSemanaPage {
 
   /** Lo que llego, filtrado y ordenado por hora de inicio. Las tres vistas dibujan esto. */
   private readonly filtradas = computed<readonly Clase[]>(() => {
-    const texto = this.busqueda().trim().toLowerCase();
+    const texto = this.busqueda();
     const estado = this.filtroDeEstado();
     const profesional = this.filtroDeProfesional();
     const actividad = this.filtroDeActividad();
@@ -282,13 +283,7 @@ export class ClasesDeLaSemanaPage {
       .filter((c) => profesional === '' || String(c.profesionalId) === profesional)
       .filter((c) => actividad === '' || String(c.ofertaId) === actividad)
       .filter((c) => lugar === '' || String(c.espacioId) === lugar)
-      .filter(
-        (c) =>
-          texto === '' ||
-          `${nombreDeClase(c)} ${c.ofertaNombre ?? ''} ${c.profesionalNombre ?? ''} ${c.espacioNombre ?? ''}`
-            .toLowerCase()
-            .includes(texto),
-      )
+      .filter((c) => coincideConBusqueda(texto, this.datosDeBusqueda(c)))
       .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? ''));
   });
 
@@ -547,6 +542,21 @@ export class ClasesDeLaSemanaPage {
   protected rango(clase: Clase): string {
     const zona = this.zona();
     return `${horaDeSede(clase.inicio, zona)} a ${horaDeSede(clase.fin, zona)}`;
+  }
+
+  /** Todo lo que la fila de la tabla muestra: clase, dia y horario, profesional, lugar, cupo y estado. */
+  private datosDeBusqueda(clase: Clase): readonly (string | null | undefined)[] {
+    return [
+      nombreDeClase(clase),
+      clase.ofertaNombre,
+      this.diaCorto(clase),
+      this.rango(clase),
+      clase.profesionalNombre,
+      clase.espacioNombre,
+      this.ocupacion(clase),
+      this.completa(clase) ? 'completa' : '',
+      textoDeEstadoDeClase(clase.estado),
+    ];
   }
 
   protected capacidad(clase: Clase): number {

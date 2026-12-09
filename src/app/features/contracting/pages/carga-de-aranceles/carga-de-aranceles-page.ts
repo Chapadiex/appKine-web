@@ -19,6 +19,7 @@ import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -244,14 +245,20 @@ export class CargaDeArancelesPage {
   );
 
   protected readonly visibles = computed(() => {
-    const texto = this.busqueda().trim().toLocaleLowerCase('es');
     const filtro = this.filtro();
-    return this.practicas().filter(
-      (p) =>
-        (filtro === 'todas' || (filtro === 'sin') === (this.actual(p) === null)) &&
-        (texto === '' ||
-          [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto))),
+    const porFiltro = this.practicas().filter(
+      (p) => filtro === 'todas' || (filtro === 'sin') === (this.actual(p) === null),
     );
+    // Busca por todo lo que muestra la fila: practica, codigo, precio particular, arancel actual y sus notas.
+    return filtrarPorBusqueda(porFiltro, this.busqueda(), (p) => [
+      p.nombre,
+      p.codigo,
+      this.financiador() ? this.pesos(p.arancel, 'Sin precio') : null,
+      this.textoActual(p),
+      this.heredada(p) ? 'De todos los planes' : null,
+      this.financiador() && this.actual(p) === null && p.paga ? `Hoy paga ${this.pesos(p.paga)}` : null,
+      this.bloqueada(p) ? 'Falta el precio particular' : null,
+    ]);
   });
 
   private readonly elegibles = computed(() => this.visibles().filter((p) => !this.bloqueada(p)));

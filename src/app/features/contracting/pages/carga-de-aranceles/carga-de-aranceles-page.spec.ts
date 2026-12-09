@@ -92,6 +92,30 @@ describe('CargaDeArancelesPage', () => {
     expect(html.textContent).toContain('Elegí la cobertura');
   });
 
+  it('la búsqueda recorre lo que muestra la fila, sin mayúsculas ni tildes', async () => {
+    conRuta({ cobertura: 'particular' });
+    const fixture = entrar();
+    httpMock.expectOne((r) => r.url === '/api/v1/consultorios/3/ofertas').flush(CATALOGO);
+    httpMock.expectOne((r) => r.url === '/api/v1/coberturas/practicas').flush([CON_ARANCEL]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const filas = (): number => html.querySelectorAll('.aranceles__lista tbody tr').length;
+
+    escribir(html, '#aranceles-buscar', 'SESION');
+    fixture.detectChanges();
+    expect(filas()).toBe(1);
+
+    escribir(html, '#aranceles-buscar', 'kin-01');
+    fixture.detectChanges();
+    expect(filas()).toBe(1);
+
+    // "Sin arancel" es lo que dicen las filas sin precio cargado.
+    escribir(html, '#aranceles-buscar', 'sin arancel');
+    fixture.detectChanges();
+    expect(filas()).toBe(2);
+  });
+
   it('particular: lista todo el catálogo y aplica el mismo arancel a las elegidas', async () => {
     conRuta({ cobertura: 'particular' });
     const fixture = entrar();

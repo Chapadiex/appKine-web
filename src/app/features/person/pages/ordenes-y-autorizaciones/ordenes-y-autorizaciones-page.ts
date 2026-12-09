@@ -64,6 +64,7 @@ import {
   Paginacion,
 } from '../../../../shared/components/paginacion/paginacion';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { VisorDeDocumento } from '../../components/visor-de-documento/visor-de-documento';
@@ -302,27 +303,59 @@ export class OrdenesYAutorizacionesPage {
    */
   protected readonly papelesBuscados = computed<readonly Papel[]>(() => {
     const texto = this.busquedaDePapeles();
-    const coincide = (valores: readonly (string | null | undefined)[]) =>
-      filtrarPorTexto([valores], texto, (v) => v).length > 0;
+    const coincide = (datos: readonly (string | null | undefined)[]) =>
+      coincideConBusqueda(texto, datos);
     return this.papeles().flatMap((papel): Papel[] => {
       if (papel.tipo === 'autorizacion') {
-        return coincide(this.textosDeAutorizacion(papel.autorizacion)) ? [papel] : [];
+        return coincide(this.textosDeAutorizacion(papel.autorizacion, null)) ? [papel] : [];
       }
       const orden = papel.orden;
-      if (coincide(['orden', orden.numero, emisorEnPalabras(orden), situacionDeOrden(orden)])) {
+      if (coincide(this.textosDeOrden(orden))) {
         return [papel];
       }
-      const hijas = papel.autorizaciones.filter((a) => coincide(this.textosDeAutorizacion(a)));
+      const hijas = papel.autorizaciones.filter((a) =>
+        coincide(this.textosDeAutorizacion(a, orden)),
+      );
       return hijas.length > 0 ? [{ ...papel, autorizaciones: hijas }] : [];
     });
   });
 
-  private textosDeAutorizacion(autorizacion: AutorizacionResponse): (string | undefined)[] {
+  /** Todo lo que la fila de la orden muestra, tal como se lee. */
+  private textosDeOrden(orden: OrdenResponse): (string | null | undefined)[] {
     return [
-      'autorización',
+      'Orden',
+      orden.numero || 'Sin número',
+      emisorEnPalabras(orden),
+      vigenciaDeDocumento(orden.vigenciaDesde, orden.vigenciaHasta),
+      avisoDeVencimiento(orden.diasParaVencer),
+      sesionesDeOrden(orden),
+      situacionDeOrden(orden),
+      orden.deactivationReason,
+      orden.adjuntoId ? undefined : 'Sin documento',
+    ];
+  }
+
+  /** Todo lo que la fila de la autorizacion muestra; `orden` es la que la contiene, si la hay. */
+  private textosDeAutorizacion(
+    autorizacion: AutorizacionResponse,
+    orden: OrdenResponse | null,
+  ): (string | null | undefined)[] {
+    return [
+      'Autorización',
       autorizacion.numero,
+      this.estaSenalada(autorizacion) ? 'Es la que se pisa' : undefined,
       this.financiadorDe(autorizacion),
+      orden !== null && this.mismaVigencia(autorizacion, orden)
+        ? 'Igual que la orden'
+        : vigenciaDeDocumento(autorizacion.vigenciaDesde, autorizacion.vigenciaHasta),
+      avisoDeVencimiento(autorizacion.diasParaVencer),
+      saldoEnPalabras(autorizacion),
+      consumosARevisarEnPalabras(autorizacion),
       estadoDeAutorizacion(autorizacion),
+      autorizacionInactiva(autorizacion) ? 'dada de baja' : undefined,
+      autorizacion.motivo,
+      habilitaEnPalabras(autorizacion),
+      autorizacion.adjuntoId ? undefined : 'Sin documento',
     ];
   }
 
@@ -1276,30 +1309,6 @@ export class OrdenesYAutorizacionesPage {
     this.practicasSinPermiso.set(false);
     this.adjuntos.set([]);
   }
-}
-
-/** Sin tildes ni mayusculas: "garcia" encuentra a "García". */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-/** Las filas cuyo texto contiene lo buscado. Sin busqueda, todas. */
-function filtrarPorTexto<T>(
-  filas: readonly T[],
-  busqueda: string,
-  textos: (fila: T) => readonly (string | null | undefined)[],
-): readonly T[] {
-  const buscado = normalizar(busqueda);
-  if (buscado === '') {
-    return filas;
-  }
-  return filas.filter((fila) =>
-    textos(fila).some((texto) => texto && normalizar(texto).includes(buscado)),
-  );
 }
 
 /** `''` significa "no lo mandes", no "mandalo vacio". */

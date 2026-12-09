@@ -12,6 +12,7 @@ import { PERMISO_CONVENIO_MANAGE } from '../../../../core/models/permisos';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { publicarMigas } from '../../../../core/services/migas.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -145,15 +146,14 @@ export class CargaMasivaDeCoberturasPage {
     return (estado.tipo === 'listo' ? estado.pagina : []).filter((p) => p.practicaId !== undefined);
   });
 
-  protected readonly visibles = computed(() => {
-    const texto = this.busqueda().trim().toLocaleLowerCase('es');
-    if (texto === '') {
-      return this.practicas();
-    }
-    return this.practicas().filter((p) =>
-      [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto)),
-    );
-  });
+  protected readonly visibles = computed(() =>
+    // Busca por todo lo que muestra la fila: practica, codigo y arancel.
+    filtrarPorBusqueda(this.practicas(), this.busqueda(), (p) => [
+      p.nombre,
+      p.codigo,
+      this.pesos(p.arancel),
+    ]),
+  );
 
   protected readonly todasVisiblesElegidas = computed(
     () =>

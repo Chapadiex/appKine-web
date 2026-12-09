@@ -20,6 +20,7 @@ import { ProfesionalHabilitado } from '../../../../api/generated/model/profesion
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ESTADOS_DE_CASO, ROLES_EN_CASO, esVigente } from '../../models/etiquetas-de-casos';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { fechaYHora, rotulo } from '../../models/etiquetas-de-historia';
 import { SedeClinicaApi, ofertaElegible } from '../../services/sede-clinica-api';
 import { VisitaClinica } from '../../services/visita-clinica';
@@ -96,15 +97,19 @@ export class CasosDeLaHistoria {
 
   /** Activos primero y despues los cerrados, acotados por la busqueda y el estado. */
   protected readonly visibles = computed(() => {
-    const texto = normalizar(this.busqueda().trim());
     const estado = this.filtroEstado();
-    const coincide = (caso: CasoClinico): boolean =>
-      (estado === 'TODOS' || (estado === 'CERRADOS') === (caso.estado === 'CERRADO')) &&
-      (texto === '' ||
-        normalizar(
-          `caso ${caso.numeroCaso ?? ''} ${this.nombreDeOferta(caso)} ${caso.diagnosticoPresuntivo ?? ''}`,
-        ).includes(texto));
-    const lista = this.casos().filter(coincide);
+    const porEstado = this.casos().filter(
+      (caso) => estado === 'TODOS' || (estado === 'CERRADOS') === (caso.estado === 'CERRADO'),
+    );
+    // Busca por todo lo que muestra la fila: caso y actividad, diagnostico, equipo, fechas y estado.
+    const lista = filtrarPorBusqueda(porEstado, this.busqueda(), (caso) => [
+      `Caso ${caso.numeroCaso ?? ''} ${this.nombreDeOferta(caso)}`,
+      caso.diagnosticoPresuntivo,
+      caso.estado === 'CERRADO' ? '—' : this.equipoDe(caso),
+      fechaYHora(caso.abiertoEn),
+      caso.cerradoEn ? fechaYHora(caso.cerradoEn) : '—',
+      this.estadoDe(caso),
+    ]);
     return [
       ...lista.filter((c) => c.estado !== 'CERRADO'),
       ...lista.filter((c) => c.estado === 'CERRADO'),
@@ -303,12 +308,4 @@ export class CasosDeLaHistoria {
     if (!Array.isArray(ids)) return [];
     return this.casos().filter((c) => c.id !== undefined && ids.includes(c.id));
   }
-}
-
-/** Sin mayusculas ni tildes: "lumbalgía" encuentra "Lumbalgia". */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 }

@@ -50,6 +50,7 @@ import {
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { AltaDeEgreso } from '../alta-de-egreso/alta-de-egreso';
 import { EgresosPorPagar } from '../egresos-por-pagar/egresos-por-pagar';
@@ -109,10 +110,6 @@ interface EnlaceDeDetalle {
 
 /** El servidor devuelve hasta 200; con más, se pide acotar las fechas. */
 const LIMITE_DEL_PERIODO = 200;
-
-function sinTildes(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
 
 /**
  * Movimientos de la sede dentro de la Caja diaria (08/12/2026: Caja y Movimientos pasaron a ser
@@ -223,7 +220,7 @@ export class MovimientosDeLaSede {
   );
 
   protected readonly filas = computed(() => {
-    const texto = sinTildes(this.busqueda().trim());
+    const texto = this.busqueda();
     const tipo = this.filtroTipo();
     const origen = this.filtroOrigen();
     const medio = this.filtroMedio();
@@ -233,8 +230,16 @@ export class MovimientosDeLaSede {
         (tipo === '' || m.tipo === tipo) &&
         (origen === '' || m.tipoOrigen === origen) &&
         (medio === '' || m.medio === medio) &&
-        (texto === '' ||
-          sinTildes(`${m.concepto ?? ''} ${contraparte?.nombre ?? ''}`).includes(texto))
+        coincideConBusqueda(texto, [
+          // Todo lo que muestra la fila: fecha y hora, tipo, origen, quien, concepto, medio e importe.
+          this.instante(m.registradoEn),
+          this.tipoEnPalabras(m.tipo),
+          this.origenEnPalabras(m.tipoOrigen),
+          contraparte?.nombre,
+          m.concepto,
+          m.medio ? this.medioEnPalabras(m.medio) : null,
+          this.importeConSigno(m),
+        ])
       );
     });
   });

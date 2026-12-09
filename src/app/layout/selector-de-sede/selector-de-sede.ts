@@ -8,6 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 
+import { coincideConBusqueda } from '../../shared/utils/busqueda-local';
 import { AkineHttpError } from '../../core/interceptors/error.interceptor';
 import { AuthorizedContextResponse } from '../../api/generated/model/authorized-context-response';
 import { CambioDeSede } from './cambio-de-sede';
@@ -84,15 +85,9 @@ export class SelectorDeSede extends Desplegable {
 
   /** Las que coinciden con la busqueda, con la actual primero. */
   protected readonly opciones = computed(() => {
-    const texto = normalizar(this.busqueda());
+    const texto = this.busqueda();
     return this.sedes()
-      .filter(
-        (sede) =>
-          texto === '' ||
-          normalizar(`${sede.consultorioName ?? ''} ${sede.organizationName ?? ''}`).includes(
-            texto,
-          ),
-      )
+      .filter((sede) => coincideConBusqueda(texto, [sede.consultorioName, sede.organizationName]))
       .sort((a, b) => Number(this.esActual(b)) - Number(this.esActual(a)));
   });
 
@@ -154,9 +149,4 @@ export class SelectorDeSede extends Desplegable {
       },
     });
   }
-}
-
-/** Minusculas y sin tildes: "cordoba" encuentra "Córdoba". */
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }

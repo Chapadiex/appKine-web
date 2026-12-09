@@ -141,14 +141,14 @@
       [unidad]="['cargo', 'cargos']"
     >
       <div class="campo" filtro-principal>
-        <label class="visualmente-oculto" for="buscar-deuda">Prestación o concepto</label>
+        <label class="visualmente-oculto" for="buscar-deuda">Fecha, prestación, concepto, importe o estado</label>
         <div class="campo-busqueda">
           <app-icono class="campo-busqueda__icono" nombre="buscar" />
           <input
             id="buscar-deuda"
             type="search"
             autocomplete="off"
-            placeholder="Buscar por prestación o concepto"
+            placeholder="Buscar por fecha, prestación, concepto, importe o estado"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
           />
@@ -177,7 +177,7 @@
     @if (obligaciones().length > 0 && tabla.total() === 0) {
       <app-estado-vacio
         titulo="No hay cargos con esa búsqueda"
-        texto="Probá con otra prestación o concepto."
+        texto="Probá con otro dato del cargo."
       >
         <button type="button" class="boton boton--secundario" (click)="busqueda.set('')">
           Limpiar filtros

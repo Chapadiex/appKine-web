@@ -84,6 +84,27 @@ describe('MedicionesPage', () => {
     expect(filas.find((f) => f.includes('Borg'))).toContain('La mantiene AKINE');
   });
 
+  it('la busqueda recorre tipo, unidad, sentido y de quien es, sin mayusculas ni tildes', async () => {
+    const fixture = await montar();
+    const el = fixture.nativeElement as HTMLElement;
+    const buscar = (valor: string): string[] => {
+      const campo = el.querySelector('#busqueda-mediciones') as HTMLInputElement;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return Array.from(el.querySelectorAll('tbody tr')).map((tr) => tr.textContent ?? '');
+    };
+
+    // Tipo en palabras, y "No aplica" de los que no tienen sentido de mejora.
+    expect(buscar('ESCALA').length).toBeGreaterThan(0);
+    expect(buscar('ESCALA').every((f) => f.includes('Escala de Borg'))).toBe(true);
+    expect(buscar('no aplica').every((f) => f.includes('Marcha'))).toBe(true);
+    expect(buscar('grados').every((f) => f.includes('grados'))).toBe(true);
+    // Palabras sueltas en cualquier orden: Y entre todos los datos.
+    expect(buscar('centro marcha').length).toBe(1);
+    expect(buscar('plataforma marcha')).toHaveLength(0);
+  });
+
   it('el alta manda el sentido de mejora elegido', async () => {
     const fixture = await montar();
     const pagina = fixture.componentInstance as unknown as {

@@ -44,6 +44,7 @@ import {
   sePuedeAnular,
 } from '../../models/etiquetas-de-obligacion';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -213,19 +214,28 @@ export class CuentaCorrientePage {
    * saldo corrido—, asi que reordenar no cambia lo que dice ninguna fila; sin orden elegido queda
    * el del servidor.
    */
-  /** Busqueda por prestacion o concepto, sobre la lista completa (no viaja al servidor). */
+  /** Busqueda sobre la lista completa (no viaja al servidor): por todo lo que muestra la fila. */
   protected readonly busqueda = signal('');
-  protected readonly obligacionesBuscadas = computed<readonly Obligacion[]>(() => {
-    const texto = normalizar(this.busqueda());
-    if (texto === '') {
-      return this.obligaciones();
-    }
-    return this.obligaciones().filter((obligacion) =>
-      normalizar(
-        `${obligacion.snapshotNombre ?? ''} ${conceptoEnPalabras(obligacion.concepto)}`,
-      ).includes(texto),
-    );
-  });
+  protected readonly obligacionesBuscadas = computed<readonly Obligacion[]>(() =>
+    filtrarPorBusqueda(this.obligaciones(), this.busqueda(), (obligacion) => [
+      // Todo lo que muestra la fila, tal como se lee en la tabla.
+      this.fechaEnPalabras(obligacion.devengadaEn),
+      obligacion.snapshotNombre,
+      esDeClase(obligacion)
+        ? this.conceptoDeClase(obligacion)
+        : origenEnPalabras(obligacion.origen),
+      conceptoEnPalabras(obligacion.concepto),
+      obligacion.convenio?.convenioNombre ? `Convenio ${obligacion.convenio.convenioNombre}` : null,
+      obligacion.alertaPracticaNoHabilitada
+        ? 'Revisar la práctica facturada no está habilitada en la actividad'
+        : null,
+      this.importe(obligacion, obligacion.snapshotPrecio),
+      this.importe(obligacion, obligacion.importeOriginal),
+      this.importe(obligacion, obligacion.saldo),
+      estadoEnPalabras(obligacion.estado),
+      !sePuedeAnular(obligacion) ? obligacion.motivoAnulacion : null,
+    ]),
+  );
 
   protected readonly tabla = tablaLocal(this.obligacionesBuscadas, {
     columnas: {
@@ -667,13 +677,4 @@ export class CuentaCorrientePage {
     const id = Number(this.personaId());
     return Number.isFinite(id) && id > 0 ? id : null;
   }
-}
-
-/** Para buscar sin distinguir mayusculas ni tildes. */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }

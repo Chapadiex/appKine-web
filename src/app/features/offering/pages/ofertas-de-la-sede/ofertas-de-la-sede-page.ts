@@ -55,6 +55,7 @@ import {
 import { textoRequerido } from '../../../../shared/validators/texto-requerido';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -257,16 +258,35 @@ export class OfertasDeLaSedePage {
   /** Lo que muestra la tabla: lo cargado, acotado por el filtro rapido y la busqueda. */
   protected readonly ofertas = computed<readonly OfertaResponse[]>(() => {
     const modalidad = this.filtroModalidad();
-    const texto = normalizar(this.busqueda().trim());
-    return this.ofertasCargadas().filter(
-      (oferta) =>
-        (modalidad === 'TODAS' || oferta.modalidad === modalidad) &&
-        (texto === '' ||
-          normalizar(
-            `${oferta.nombreComercial ?? ''} ${this.nombreDelServicio(oferta)} ${oferta.descripcion ?? ''}`,
-          ).includes(texto)),
+    const texto = this.busqueda();
+    const deLaModalidad = this.ofertasCargadas().filter(
+      (oferta) => modalidad === 'TODAS' || oferta.modalidad === modalidad,
     );
+    return filtrarPorBusqueda(deLaModalidad, texto, (oferta) => this.datosBuscables(oferta));
   });
+
+  /** Todo lo que la fila muestra (celdas, etiquetas y tooltip de estado), tal como se lee. */
+  private datosBuscables(oferta: OfertaResponse): readonly (string | number | null | undefined)[] {
+    const servicio = this.nombreDelServicio(oferta);
+    const esquema = this.esquemaDeLaFila(oferta.esquemaCobro);
+    const situacion = this.situacion(oferta);
+    return [
+      oferta.nombreComercial,
+      servicio,
+      oferta.descripcion,
+      modalidadConCapacidad(oferta),
+      `${oferta.duracionMinutos} min`,
+      oferta.precioBase === undefined || oferta.precioBase === null
+        ? 'Sin precio'
+        : `$ ${formatearImporte(oferta.precioBase)}`,
+      oferta.exigePrepago ? 'Exige prepago' : null,
+      esquema.etiqueta,
+      oferta.admiteObraSocial ? 'Admite obra social' : null,
+      formatearFecha(oferta.vigenciaDesde),
+      oferta.vigenciaHasta ? `Hasta ${formatearFecha(oferta.vigenciaHasta)}` : 'Sin fecha de fin',
+      this.textoDelEstado(oferta, situacion),
+    ];
+  }
 
   /** Orden y paginado de la lista completa (plan §3.4): el servidor no pagina ofertas. */
   protected readonly tabla = tablaLocal(this.ofertas, {
@@ -1157,14 +1177,6 @@ const ICONO_DEL_ESTADO: Record<ClaveDeVigencia, NombreDeIcono> = {
 /** Para una actividad grupal (yoga, pilates...): una hora y un cupo razonable para empezar. */
 const DURACION_SUGERIDA_GRUPAL = 60;
 const CAPACIDAD_SUGERIDA_GRUPAL = 10;
-
-/** Texto comparable para la busqueda: minusculas y sin acentos. */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
 /** El valor del selector, o null si no se eligio ninguno de los que publica el contrato. */
 function esquemaDeCobro(valor: string): `${EsquemaCobro}` | null {

@@ -313,6 +313,42 @@ describe('ClasesDeLaSemanaPage', () => {
     TIMEOUT_AXE,
   );
 
+  it('la búsqueda mira todo lo que muestra la fila, sin mayúsculas ni acentos', async () => {
+    otorgar(httpMock, PERMISO_CLASE_READ);
+    const fixture = montar('2026-10-14', 'lista');
+    esperarClases().flush([
+      {
+        ...CLASE,
+        id: 1,
+        titulo: 'Yoga suave',
+        profesionalNombre: 'Ana Pérez',
+        estado: 'CANCELADA',
+      },
+      { ...CLASE, id: 2, titulo: 'Pilates mat', profesionalNombre: 'Beto', ocupados: 3 },
+    ]);
+    await asentar(fixture);
+    const raiz = fixture.nativeElement as HTMLElement;
+    const filas = () => Array.from(raiz.querySelectorAll('tbody tr'));
+    const buscar = async (texto: string) => {
+      const input = raiz.querySelector('#clases-busqueda') as HTMLInputElement;
+      input.value = texto;
+      input.dispatchEvent(new Event('input'));
+      await asentar(fixture);
+    };
+    await buscar('perez');
+    expect(filas().map((f) => f.textContent)).toEqual([expect.stringContaining('Yoga suave')]);
+    await buscar('CANCELADA');
+    expect(filas()).toHaveLength(1);
+    expect(filas()[0].textContent).toContain('Yoga suave');
+    await buscar('3 de 8');
+    expect(filas()).toHaveLength(1);
+    expect(filas()[0].textContent).toContain('Pilates mat');
+    await buscar('mat grande');
+    expect(filas()).toHaveLength(1);
+    await buscar('18:00');
+    expect(filas()).toHaveLength(2);
+  });
+
   it('filtra por profesional con las opciones de lo que llegó', async () => {
     otorgar(httpMock, PERMISO_CLASE_READ);
     const fixture = montar('2026-10-14');
@@ -604,7 +640,7 @@ describe('ClasesDeLaSemanaPage', () => {
 
     // La busqueda tolera los nombres que faltan.
     const busqueda = raiz.querySelector('#clases-busqueda') as HTMLInputElement;
-    busqueda.value = 'sin sala';
+    busqueda.value = 'YOGA sin sala';
     busqueda.dispatchEvent(new Event('input'));
     await asentar(fixture);
     expect(filas()).toHaveLength(1);

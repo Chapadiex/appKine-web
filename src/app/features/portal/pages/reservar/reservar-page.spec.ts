@@ -180,6 +180,20 @@ describe('ReservarPage', () => {
       expect(p.conBuscador()).toBe(false);
     });
 
+    it('la búsqueda también mira la sede y la duración que muestra cada opción', async () => {
+      const p = await pagina([
+        { ...kinesio, duracionMinutos: 30 },
+        { ...drenaje, duracionMinutos: 45 },
+      ]);
+
+      p.busqueda.set('NORTE');
+      expect(p.ofertasFiltradas().map((o) => o.ofertaId)).toEqual([7]);
+      p.busqueda.set('45 min');
+      expect(p.ofertasFiltradas().map((o) => o.ofertaId)).toEqual([7]);
+      p.busqueda.set('centro kinesiologia');
+      expect(p.ofertasFiltradas().map((o) => o.ofertaId)).toEqual([1]);
+    });
+
     it('los filtros de franja y profesional dejan sólo sus horarios y la grilla pagina', async () => {
       const p = await pagina([kinesio, drenaje]);
       await p.elegirOferta(kinesio);

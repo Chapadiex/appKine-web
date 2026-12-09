@@ -38,7 +38,7 @@
         <input
           id="busqueda-mediciones"
           type="search"
-          placeholder="Buscar por nombre o código"
+          placeholder="Buscar por nombre, código, tipo o unidad"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)"
           autocomplete="off"

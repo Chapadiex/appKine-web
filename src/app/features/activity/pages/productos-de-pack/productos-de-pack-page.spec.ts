@@ -107,6 +107,32 @@ describe('ProductosDePackPage', () => {
     TIMEOUT_AXE,
   );
 
+  it('la búsqueda mira todo lo que muestra la fila, sin mayúsculas ni acentos', async () => {
+    const fixture = await montar([
+      PACK,
+      {
+        ...PACK,
+        id: 10,
+        nombre: 'Pack viejo',
+        precio: 1500,
+        active: false,
+        deactivationReason: 'Error de carga',
+      },
+    ]);
+    const filas = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+    escribir(fixture, '#productos-busqueda', 'PILATES reformer');
+    expect(filas()).toHaveLength(2);
+    escribir(fixture, '#productos-busqueda', '8 creditos');
+    expect(filas()).toHaveLength(2);
+    escribir(fixture, '#productos-busqueda', 'dado de baja carga');
+    expect(filas()).toHaveLength(1);
+    escribir(fixture, '#productos-busqueda', 'vigente');
+    expect(filas()).toHaveLength(1);
+    escribir(fixture, '#productos-busqueda', '40.000');
+    expect(filas()).toHaveLength(1);
+  });
+
   it('sin productos lo dice; el alta ofrece las ofertas del esquema de cada tipo', async () => {
     const fixture = await montar([]);
     expect(textoDe(fixture)).toContain('no tiene productos vigentes');

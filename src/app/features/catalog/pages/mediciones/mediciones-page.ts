@@ -20,6 +20,7 @@ import {
   CreateMedicionDefinicionRequestTipoEnum,
 } from '../../../../api/generated/model/create-medicion-definicion-request';
 import { UpdateMedicionDefinicionRequestMejoraCuandoEnum } from '../../../../api/generated/model/update-medicion-definicion-request';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { PERMISO_CONSULTORIO_MANAGE } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -110,20 +111,20 @@ export class MedicionesPage {
   protected readonly busqueda = signal('');
   protected readonly filtroAlcance = signal<Alcance>('TODOS');
 
-  /** La clave de busqueda de cada fila se normaliza una vez por lectura, no en cada tecla. */
-  private readonly conClave = computed(() =>
-    this.definiciones().map((d) => ({ d, clave: normalizar(`${d.name ?? ''} ${d.codigo ?? ''}`) })),
-  );
-
   protected readonly filtradas = computed(() => {
-    const texto = normalizar(this.busqueda());
     const alcance = this.filtroAlcance();
-    return this.conClave()
-      .filter(
-        ({ d, clave }) =>
-          (alcance === 'TODOS' || d.alcance === alcance) && (texto === '' || clave.includes(texto)),
-      )
-      .map(({ d }) => d);
+    const porAlcance =
+      alcance === 'TODOS' ? this.definiciones() : this.definiciones().filter((d) => d.alcance === alcance);
+    // Busca por todo lo que muestra la fila: nombre, codigo, tipo, unidad y rango, sentido de mejora y de quien es.
+    return filtrarPorBusqueda(porAlcance, this.busqueda(), (d) => [
+      d.name,
+      d.codigo,
+      this.tipoEnPalabras(d.tipo),
+      d.unidad,
+      d.unidad ? this.rango(d) : null,
+      d.tipo === 'NUMERICO' || d.tipo === 'ESCALA' ? this.sentidoEnPalabras(d.mejoraCuando) : 'No aplica',
+      d.alcance === 'GLOBAL' ? 'De la plataforma' : 'De este centro',
+    ]);
   });
 
   protected readonly tabla = tablaLocal(this.filtradas, {
@@ -350,10 +351,6 @@ export class MedicionesPage {
         }),
       );
   }
-}
-
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 /** El numero del campo, con coma o punto decimal; `undefined` si esta vacio o no es un numero. */

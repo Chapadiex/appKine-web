@@ -670,6 +670,33 @@ describe('AgendaPage', () => {
       await asentar(fixture);
       expect(raiz(fixture).querySelectorAll('button.turno')).toHaveLength(2);
     });
+
+    it('el buscador tambien busca por servicio, profesional, box y estado, varias palabras a la vez', async () => {
+      const fixture = await montar();
+      const otro = {
+        ...A_REUBICAR,
+        fueraDeDisponibilidad: false,
+        profesionalNombre: 'Ñandú, Rosa',
+        turno: { ...A_REUBICAR.turno, ofertaNombre: 'Rehabilitación', personaNombre: 'Díaz, Luis' },
+      };
+      leida().flush({ ...AGENDA, turnos: [TURNO, otro] });
+      await asentar(fixture);
+
+      const buscar = async (texto: string): Promise<number> => {
+        const campo = raiz(fixture).querySelector('#agenda-paciente') as HTMLInputElement;
+        campo.value = texto;
+        campo.dispatchEvent(new Event('input'));
+        await asentar(fixture);
+        return raiz(fixture).querySelectorAll('button.turno').length;
+      };
+      expect(await buscar('REHABILITACION')).toBe(1);
+      expect(await buscar('nandu')).toBe(1);
+      expect(await buscar('lopez')).toBe(1);
+      expect(await buscar('box 1 kinesiologia')).toBe(1);
+      expect(await buscar('confirmado')).toBe(2);
+      expect(await buscar('09:30')).toBe(1);
+      expect(await buscar('kinesiologia rosa')).toBe(0);
+    });
   });
 
   describe('turno:manage solo propio (contrato 0.154.0)', () => {

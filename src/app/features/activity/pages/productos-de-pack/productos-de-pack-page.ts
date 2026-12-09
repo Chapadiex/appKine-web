@@ -1,3 +1,4 @@
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
   ETIQUETA_PESTANAS_DE_ACTIVIDADES,
@@ -135,17 +136,22 @@ export class ProductosDePackPage {
   protected readonly fecha = formatearFecha;
 
   protected readonly productos = signal<readonly Producto[] | null>(null);
-  /** Busqueda por nombre u oferta, sobre la lista completa (el servidor no busca productos). */
+  /** Busqueda por todo lo que muestra la fila (producto, tipo, actividad, creditos, precio, vigencia, estado), sobre la lista completa (el servidor no busca productos). */
   protected readonly busqueda = signal('');
-  private readonly filtrados = computed(() => {
-    const texto = this.busqueda().trim().toLowerCase();
-    const todos = this.productos() ?? [];
-    return texto === ''
-      ? todos
-      : todos.filter((producto) =>
-          `${producto.nombre ?? ''} ${this.nombreDeOferta(producto)}`.toLowerCase().includes(texto),
-        );
-  });
+  private readonly filtrados = computed(() =>
+    filtrarPorBusqueda(this.productos() ?? [], this.busqueda(), (producto) => [
+      producto.nombre,
+      producto.descripcion,
+      this.tipoDeProducto(producto),
+      this.nombreDeOferta(producto),
+      this.creditos(producto.creditos),
+      this.importe(producto.precio, producto.moneda),
+      `${this.abono(producto) ? 'Periodo de hasta ' : ''}${producto.vigenciaDias} días`,
+      this.ventana(producto),
+      producto.active === false ? 'Dado de baja' : 'Vigente',
+      producto.active === false ? producto.deactivationReason : null,
+    ]),
+  );
   /** Orden y paginado de la lista completa (plan §3.4): el servidor no pagina productos. */
   protected readonly tabla = tablaLocal(this.filtrados, {
     columnas: {

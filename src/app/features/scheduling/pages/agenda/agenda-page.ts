@@ -19,6 +19,7 @@ import { Subscription, forkJoin, map } from 'rxjs';
 
 import { AgendaOperativa } from '../../../../api/generated/model/agenda-operativa';
 import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
+import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { RecursoLibre } from '../../../../api/generated/model/recurso-libre';
 import { TurnoDeCalendario } from '../../../../api/generated/model/turno-de-calendario';
 import {
@@ -347,18 +348,37 @@ export class AgendaPage {
     const estado = this.estadoElegido();
     const chocan = this.chocanConClase();
     const oferta = this.ofertaId();
-    const paciente = normalizar(this.paciente());
+    const paciente = this.paciente();
     return (turno: TurnoDeCalendario) =>
       (estado === '' ||
         (estado === A_REUBICAR
           ? turno.fueraDeDisponibilidad === true || chocan.has(turno.turno?.id ?? -1)
           : turno.turno?.operativo?.estadoOperativo === estado)) &&
       (oferta === null || turno.turno?.ofertaId === oferta) &&
-      (paciente === '' ||
-        normalizar(`${turno.turno?.personaNombre ?? ''} ${turno.turno?.documento ?? ''}`).includes(
-          paciente,
-        ));
+      coincideConBusqueda(paciente, this.datosParaBuscar(turno));
   });
+
+  /** Todo lo que el turno muestra en la agenda: paciente, DNI, horario, servicio, profesional, box, estado y marcas. */
+  private datosParaBuscar(turno: TurnoDeCalendario): readonly (string | undefined)[] {
+    const t = turno.turno;
+    const operativo = t?.operativo;
+    return [
+      t?.personaNombre,
+      t?.documento,
+      this.hora(t?.inicio),
+      this.hora(t?.fin),
+      t?.ofertaNombre,
+      turno.profesionalNombre,
+      operativo?.profesionalNombre,
+      operativo?.espacioNombre,
+      this.lineaClinica(turno),
+      nombreDeEstadoOperativo(operativo?.estadoOperativo),
+      operativo?.sobreturno ? 'Sobreturno' : '',
+      this.reprogramado(t),
+      turno.fueraDeDisponibilidad ? 'A reubicar' : '',
+      this.chocaConClase(turno) ? 'A reubicar' : '',
+    ];
+  }
 
   /** La grilla del mes: conteos por dia y por estado, con los mismos filtros que el resto. */
   protected readonly semanasDelMes = computed<readonly (readonly DiaDelMes[])[]>(() =>
@@ -1015,15 +1035,6 @@ export class AgendaPage {
       profesionalId: this.profesionalId() ?? undefined,
     });
   }
-}
-
-/** Para buscar sin que importen mayusculas ni tildes. */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 function numeroOVacio(valor: string): number | null {

@@ -114,10 +114,36 @@ describe('CobrosPage', () => {
 
     escribirEn(fixture, '#buscar-cobro', '999');
     expect(raiz.querySelector('app-estado-vacio')?.textContent).toContain(
-      'No hay cobros con ese número',
+      'No hay cobros con esa búsqueda',
     );
     apretar(fixture, 'Limpiar filtros');
     expect(raiz.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
+  });
+
+  it('busca por medio, estado y fecha tal como se muestran, sin mayúsculas ni tildes', async () => {
+    const lista = [
+      { ...COBRO, id: 1, comprobanteNumero: 140 },
+      {
+        ...COBRO,
+        id: 2,
+        comprobanteNumero: 141,
+        cobradoEn: '2026-10-20T13:02:00Z',
+        medios: [{ medio: 'TRANSFERENCIA', importe: 8500.5 }],
+        estado: 'ANULADO',
+      },
+    ];
+    const fixture = await montar(lista);
+    const raiz = fixture.nativeElement as HTMLElement;
+    const resultados = () => raiz.querySelector('.filtros-barra__resultados')?.textContent?.trim();
+
+    escribirEn(fixture, '#buscar-cobro', 'TRANSFERENCIA');
+    expect(resultados()).toBe('1 cobro');
+    escribirEn(fixture, '#buscar-cobro', 'vigente');
+    expect(resultados()).toBe('1 cobro');
+    escribirEn(fixture, '#buscar-cobro', '20/10/2026');
+    expect(resultados()).toBe('1 cobro');
+    escribirEn(fixture, '#buscar-cobro', 'efectivo');
+    expect(resultados()).toBe('1 cobro');
   });
 
   it('abrir el comprobante lo RELEE del servidor: no reimprime lo que hay en memoria', async () => {

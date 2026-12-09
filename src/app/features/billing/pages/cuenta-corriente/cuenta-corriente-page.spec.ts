@@ -281,6 +281,40 @@ describe('CuentaCorrientePage', () => {
     expect(texto(fixture)).toContain('Saldo a favor');
   });
 
+  it('busca por fecha, estado e importe tal como se muestran, sin mayúsculas ni tildes', async () => {
+    const fixture = await montar([
+      PENDIENTE,
+      {
+        ...PENDIENTE,
+        id: 9002,
+        estado: 'ANULADA',
+        snapshotNombre: 'Pilates',
+        devengadaEn: '2026-10-20T12:00:00Z',
+        importeOriginal: 100,
+        saldo: 0,
+        snapshotPrecio: 100,
+        motivoAnulacion: 'Cargado por equivocación',
+      },
+    ]);
+    const raiz = fixture.nativeElement as HTMLElement;
+    const resultados = () => raiz.querySelector('.filtros-barra__resultados')?.textContent?.trim();
+    const buscar = (valor: string) => {
+      const buscador = raiz.querySelector<HTMLInputElement>('#buscar-deuda')!;
+      buscador.value = valor;
+      buscador.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    buscar('20/10/2026');
+    expect(resultados()).toBe('1 cargo');
+    buscar('EQUIVOCACION');
+    expect(resultados()).toBe('1 cargo');
+    buscar('kinesiologia pendiente');
+    expect(resultados()).toBe('1 cargo');
+    buscar('kinesiologia anulada');
+    expect(raiz.querySelector('app-estado-vacio')).not.toBeNull();
+  });
+
   it('busca por prestación, cuenta en la barra y ofrece limpiar si no encuentra', async () => {
     const fixture = await montar([PENDIENTE]);
     const raiz = fixture.nativeElement as HTMLElement;

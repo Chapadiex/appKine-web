@@ -28,6 +28,7 @@ import { ParticipanteEnAtencionGrupal } from '../../../../api/generated/model/pa
 import { ResultadoDeAtencionGrupal } from '../../../../api/generated/model/resultado-de-atencion-grupal';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { PERMISO_HC_WRITE } from '../../../../core/models/permisos';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { FocoAlMontar } from '../../../../shared/directives/foco-al-montar.directive';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import {
@@ -233,13 +234,21 @@ export class AtencionGrupalPage {
   /** Lo que se escribe en la busqueda de participantes (UX-14). Acota la tabla, no el lote. */
   protected readonly busqueda = signal('');
 
-  /** Los participantes que coinciden con la busqueda, por nombre, sin tildes ni mayusculas. */
-  private readonly coincidentes = computed(() => {
-    const texto = normalizar(this.busqueda().trim());
-    return texto === ''
-      ? this.filas()
-      : this.filas().filter((fila) => normalizar(fila.nombre).includes(texto));
-  });
+  /** Los participantes que coinciden con la busqueda, por todo lo que muestra la fila. */
+  private readonly coincidentes = computed(() =>
+    filtrarPorBusqueda(this.filas(), this.busqueda(), (fila) => [
+      fila.nombre,
+      fila.asistencia,
+      ...(fila.atenciones.length === 0
+        ? [
+            'Sin atención',
+            this.derivadas().has(fila.inscripcionId)
+              ? `Derivada al ${this.derivadas().get(fila.inscripcionId)}`
+              : null,
+          ]
+        : fila.atenciones.map((atencion) => this.etiquetaDeAtencion(atencion))),
+    ]),
+  );
 
   /** La tabla de participantes: orden por columna y el pie estandar (UX-14). */
   protected readonly tabla = tablaLocal(this.coincidentes, {
@@ -788,12 +797,4 @@ function pideMotivo(resultado: ResultadoDeAtencionGrupal): boolean {
       item.atencion === undefined &&
       traducirFalloDeAtencion(item.problemType, item.detalle).causa === 'requiere-justificacion',
   );
-}
-
-/** Sin mayusculas ni tildes: "garcia" encuentra "García". */
-function normalizar(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 }

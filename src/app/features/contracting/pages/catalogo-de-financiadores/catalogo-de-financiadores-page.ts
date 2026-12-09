@@ -10,6 +10,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { ContractingApi } from '../../services/contracting-api';
 import { traducirErrorContracting } from '../../models/contracting-errors';
 import { etiquetaDeTipo } from '../../models/etiquetas-de-contracting';
+import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
@@ -92,18 +93,21 @@ export class CatalogoDeFinanciadoresPage {
     const actual = this.estado();
     return actual.tipo === 'listo' ? actual.entradas : [];
   });
-  /** Lo que se ve: filtrado en pantalla por nombre, código o CUIT mientras se escribe. */
-  protected readonly entradas = computed(() => {
-    const texto = this.busqueda().trim().toLocaleLowerCase('es');
-    if (texto === '') {
-      return this.todas();
-    }
-    return this.todas().filter((entrada) =>
-      [entrada.nombre, entrada.codigo, entrada.cuit, entrada.observaciones].some((valor) =>
-        (valor ?? '').toLocaleLowerCase('es').includes(texto),
-      ),
-    );
-  });
+  /**
+   * Lo que se ve: filtrado en pantalla por todo lo que muestra la fila (financiador, codigo, tipo,
+   * CUIT, cantidad de planes y si ya esta en el centro) mas las observaciones del catalogo.
+   */
+  protected readonly entradas = computed(() =>
+    filtrarPorBusqueda(this.todas(), this.busqueda(), (entrada) => [
+      entrada.nombre,
+      `Código ${entrada.codigo ?? ''}`,
+      this.etiquetaDeTipo(entrada.tipo),
+      entrada.cuit || 'Sin CUIT',
+      this.cantidadDePlanes(entrada),
+      entrada.financiadorAdoptadoId ? 'En el centro' : 'No agregado',
+      entrada.observaciones,
+    ]),
+  );
 
   /** Orden y paginado de la lista completa (plan Â§3.4): el catalogo llega entero. */
   protected readonly tabla = tablaLocal(this.entradas, {

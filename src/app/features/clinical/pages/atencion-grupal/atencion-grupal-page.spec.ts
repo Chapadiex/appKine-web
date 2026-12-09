@@ -179,6 +179,18 @@ describe('AtencionGrupalPage', () => {
       '1 participante',
     );
 
+    // Tambien busca por lo demas que muestra la fila (asistencia, atencion).
+    escribir(fixture, '#busqueda-participantes', 'AUSENTE');
+    expect(raiz.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
+    for (const fila of Array.from(raiz.querySelectorAll('tbody tr'))) {
+      expect(fila.textContent).toContain('Ausente');
+    }
+    escribir(fixture, '#busqueda-participantes', 'ATENCION CERRADA');
+    expect(raiz.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
+    for (const fila of Array.from(raiz.querySelectorAll('tbody tr'))) {
+      expect(fila.textContent).toContain('Atención cerrada');
+    }
+
     escribir(fixture, '#busqueda-participantes', 'nadie');
     expect(raiz.querySelector('app-estado-vacio')?.textContent).toContain(
       'No encontramos participantes',

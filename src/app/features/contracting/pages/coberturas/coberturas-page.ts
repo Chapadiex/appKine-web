@@ -36,6 +36,10 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import {
+  filtrarPorBusqueda,
+  normalizarParaBuscar,
+} from '../../../../shared/utils/busqueda-local';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
@@ -273,14 +277,19 @@ export class CoberturasPage {
     return estado.tipo === 'listo' ? estado.pagina : [];
   });
   protected readonly busquedaPracticas = signal('');
-  private readonly practicasFiltradas = computed(() => {
-    const texto = this.busquedaPracticas().trim().toLocaleLowerCase('es');
-    return texto === ''
-      ? this.practicas()
-      : this.practicas().filter((p) =>
-          [p.nombre, p.codigo].some((v) => (v ?? '').toLocaleLowerCase('es').includes(texto)),
-        );
-  });
+  private readonly practicasFiltradas = computed(() =>
+    // Busca por todo lo que muestra la fila: practica, codigo, importes, porcentaje, regla y vigencia.
+    filtrarPorBusqueda(this.practicas(), this.busquedaPracticas(), (p) => [
+      p.nombre,
+      p.codigo,
+      this.pesos(p.arancel),
+      this.porcentaje(p.porcentajeFinanciador),
+      this.pesos(p.pagaFinanciador),
+      this.pesos(p.coseguro),
+      p.reglaAplicada,
+      this.vigenciaDePractica(p)?.texto,
+    ]),
+  );
   protected readonly tablaPracticas = tablaLocal(this.practicasFiltradas, {
     columnas: {
       practica: (p) => p.nombre,
@@ -496,9 +505,9 @@ export class CoberturasPage {
     const elegido =
       estado.tipo === 'listo' ? estado.pagina.find((f) => String(f.id) === valor) : undefined;
     if (elegido) {
-      const buscado = this.textoBuscado().trim().toLocaleLowerCase('es');
+      const buscado = normalizarParaBuscar(this.textoBuscado());
       const plan = buscado
-        ? elegido.planes?.find((p) => (p.nombre ?? '').toLocaleLowerCase('es').includes(buscado))
+        ? elegido.planes?.find((p) => normalizarParaBuscar(p.nombre).includes(buscado))
         : undefined;
       this.elegirFinanciador(elegido, plan?.id);
     }

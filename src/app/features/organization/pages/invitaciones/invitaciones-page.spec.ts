@@ -333,6 +333,12 @@ describe('InvitacionesPage', () => {
       '1 invitación',
     );
 
+    // Tambien por lo demas que muestra la fila: el rol y el estado, tal como se leen.
+    busqueda.value = 'PROFESIONAL pendiente, con el enlace vencido';
+    busqueda.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(anfitrion.querySelectorAll('tbody tr').length).toBe(1);
+
     busqueda.value = 'nadie';
     busqueda.dispatchEvent(new Event('input'));
     fixture.detectChanges();

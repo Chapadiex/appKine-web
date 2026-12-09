@@ -643,28 +643,34 @@ describe('CatalogoDeServiciosPage', () => {
     expect(anfitrion.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
   });
 
-  it('la búsqueda incremental hace una sola peticion por rafaga de teclas', async () => {
-    // Sin el debounce sale una peticion por tecla: cinco letras son cinco listados y el ultimo
-    // en llegar no tiene por que ser el de la ultima tecla, asi que la tabla puede quedar
-    // mostrando el resultado de una busqueda que el usuario ya no tiene escrita.
+  it('la búsqueda filtra en el navegador por todo lo que muestra la fila, sin pedir de nuevo', async () => {
+    // La lista llega entera: buscar no relee. Y busca por la categoria, la naturaleza y el estado
+    // tal como se leen en pantalla, sin distinguir mayusculas ni acentos.
     const fixture = await montar();
+    const filas = () => (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr').length;
 
     vi.useFakeTimers();
-    escribir(fixture, '#busqueda-servicio', 'ki');
-    escribir(fixture, '#busqueda-servicio', 'kin');
-    escribir(fixture, '#busqueda-servicio', 'kine');
+    escribir(fixture, '#busqueda-servicio', 'BIENESTAR');
     vi.advanceTimersByTime(300);
     vi.useRealTimers();
     fixture.detectChanges();
 
-    const pedidos = httpMock.match(esListado());
-    expect(pedidos.length).toBe(1);
-    expect(pedidos[0].request.params.get('q')).toBe('kine');
-    pedidos[0].flush([KINE]);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    expect(httpMock.match(esListado()).length).toBe(0);
+    expect(filas()).toBe(1);
 
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr').length).toBe(1);
+    vi.useFakeTimers();
+    escribir(fixture, '#busqueda-servicio', 'activo akine');
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    fixture.detectChanges();
+    expect(filas()).toBe(2);
+
+    vi.useFakeTimers();
+    escribir(fixture, '#busqueda-servicio', 'zzz');
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    fixture.detectChanges();
+    expect(filas()).toBe(0);
   });
 
   it('la edicion manda cada campo que cambio, incluida la descripción vaciada a proposito', async () => {
