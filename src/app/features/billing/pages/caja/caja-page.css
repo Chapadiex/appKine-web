@@ -102,9 +102,19 @@
 }
 
 .cifras__heroe dd {
-  color: var(--color-texto-fuerte);
+  color: var(--color-acento);
   font-size: var(--tipo-2xl);
   line-height: 1.2;
+}
+
+/* Color por cifra (08/12/2026): el cajón en el color de la marca, lo que entró en verde y lo que
+   salió en rojo. El rótulo de arriba sigue diciendo qué es: el color no es el único indicio. */
+.cifras__ingresos dd {
+  color: var(--color-exito);
+}
+
+.cifras__egresos dd {
+  color: var(--color-peligro);
 }
 
 .cifras__heroe .cifras__nota {
@@ -138,10 +148,9 @@
   font-weight: var(--peso-medio);
 }
 
-.banda-de-caja__medios .boton-texto {
-  min-height: 1.5rem;
-  margin-left: auto;
-  color: var(--color-enlace);
+/* Botón visible (08/12/2026): antes era un enlace de texto chico que se perdía en la franja. */
+.banda-de-caja__detalle {
+  margin: var(--esp-2) 0 var(--esp-2) auto;
 }
 
 /* --- Formularios de los paneles ----------------------------------------------------------- */
@@ -250,4 +259,61 @@
     padding: 0 var(--esp-4);
     font-size: var(--tipo-xs);
   }
+}
+
+/* Panel "Detalle por medio de pago": valores resaltados. */
+.medio-de-pago {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-medio);
+}
+
+.medio-de-pago app-icono {
+  color: var(--color-texto-suave);
+}
+
+.tabla--medios .importe {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.medios__entro {
+  color: var(--color-exito);
+  font-weight: var(--peso-fuerte);
+}
+
+.medios__salio {
+  color: var(--color-peligro);
+  font-weight: var(--peso-fuerte);
+}
+
+.medios__total {
+  color: var(--color-texto-fuerte);
+  font-weight: var(--peso-fuerte);
+}
+
+.medios__resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0 0;
+}
+
+.medios__resumen > div {
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.medios__resumen dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.medios__resumen dd {
+  margin: var(--esp-1) 0 0;
+  font-size: var(--tipo-lg);
 }

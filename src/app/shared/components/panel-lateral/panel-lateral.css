@@ -12,6 +12,7 @@
   box-sizing: border-box;
   width: min(34rem, 100%);
   max-width: 100%;
+  transition: width 180ms ease-out;
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
@@ -211,4 +212,10 @@
 
 .panel-lateral__nota {
   margin: 0 0 var(--esp-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-lateral {
+    transition: none;
+  }
 }

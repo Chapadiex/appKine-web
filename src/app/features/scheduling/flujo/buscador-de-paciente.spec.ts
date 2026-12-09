@@ -34,7 +34,7 @@ const esperarBusqueda = (): Promise<void> => new Promise((listo) => setTimeout(l
 
 /**
  * Buscar a quién se le da el turno y darlo de alta sin salir del flujo. Lo que decide: una respuesta
- * vieja no pisa a la nueva, y el alta son dos llamadas que pueden fallar por separado.
+ * vieja no pisa a la nueva, y el alta es la misma del padrón (`app-alta-de-paciente`).
  */
 describe('BuscadorDePaciente', () => {
   let httpMock: HttpTestingController;
@@ -156,14 +156,18 @@ describe('BuscadorDePaciente', () => {
     expect(boton(fixture, 'Crear paciente')).toBeUndefined();
   });
 
-  it('el alta rápida precarga lo tipeado y hace las dos llamadas: persona y perfil', async () => {
+  it('el alta es la del padrón: precarga lo tipeado, crea la persona, la activa y la elige', async () => {
     const fixture = await abrirAlta('Perez Ana Maria');
 
-    expect(valor(fixture, '#flujo-alta-apellido')).toBe('Perez');
-    expect(valor(fixture, '#flujo-alta-nombre')).toBe('Ana Maria');
+    expect(valor(fixture, '#alta-persona-apellido')).toBe('Perez');
+    expect(valor(fixture, '#alta-persona-nombre')).toBe('Ana Maria');
+    // Los mismos campos que "Nueva persona": documento opcional, fecha, contacto y obra social.
+    expect(raiz(fixture).querySelector('#alta-persona-fecha-nacimiento')).not.toBeNull();
+    expect(raiz(fixture).querySelector('#alta-persona-financiador')).toBeNull();
+    expect(raiz(fixture).textContent).toContain('No hay obras sociales para elegir');
 
-    completar(fixture, '#flujo-alta-dni', ' 30111222 ');
-    completar(fixture, '#flujo-alta-telefono', '3514000000');
+    completar(fixture, '#alta-persona-numero-documento', ' 30111222 ');
+    completar(fixture, '#alta-persona-telefono', '3514000000');
     enviar(fixture);
 
     const alta = httpMock.expectOne((r) => r.url === PERSONAS && r.method === 'POST');
@@ -176,9 +180,8 @@ describe('BuscadorDePaciente', () => {
     });
     alta.flush({ ...ANA, esPaciente: false });
 
-    // El turno exige el perfil: la segunda llamada va sola, sin que nadie la pida.
     const activacion = httpMock.expectOne(perfil(12));
-    expect(activacion.request.method).toBe('POST');
+    expect(activacion.request.body).toEqual({ motivo: 'Alta desde la reserva de un turno' });
     activacion.flush(ANA);
     expect(elegidas).toEqual([ANA]);
   });
@@ -186,24 +189,13 @@ describe('BuscadorDePaciente', () => {
   it('con un número tipeado lo precarga como documento', async () => {
     const fixture = await abrirAlta('30111222');
 
-    expect(valor(fixture, '#flujo-alta-dni')).toBe('30111222');
-    expect(valor(fixture, '#flujo-alta-apellido')).toBe('');
+    expect(valor(fixture, '#alta-persona-numero-documento')).toBe('30111222');
+    expect(valor(fixture, '#alta-persona-apellido')).toBe('');
   });
 
-  it('con datos incompletos avisa y no manda nada', async () => {
-    const fixture = await abrirAlta('Perez');
-
-    enviar(fixture);
-    await asentar(fixture);
-
-    expect(raiz(fixture).querySelector('[role="alert"]')?.textContent).toContain(
-      'Completá nombre, apellido, DNI y teléfono',
-    );
-    httpMock.expectNone((r) => r.url === PERSONAS && r.method === 'POST');
-  });
-
-  it('documento repetido: ofrece usar la persona que ya existe y la activa si hace falta', async () => {
-    const fixture = await altaLista();
+  it('documento repetido: "Usar esta persona" la activa como paciente y la elige', async () => {
+    const fixture = await abrirAlta('Perez Ana');
+    completar(fixture, '#alta-persona-numero-documento', '30111222');
     enviar(fixture);
 
     httpMock
@@ -214,96 +206,23 @@ describe('BuscadorDePaciente', () => {
           status: 409,
           personaExistenteId: 77,
         },
-        { status: 409, statusText: 'C' },
+        { status: 409, statusText: 'Conflict' },
       );
     httpMock.expectOne(`${PERSONAS}/77`).flush({ ...ANA, id: 77, esPaciente: false });
     await asentar(fixture);
 
-    expect(raiz(fixture).textContent).toContain('Ya hay una persona con ese documento.');
-    boton(fixture, 'Usar Perez, Ana')?.click();
-
+    boton(fixture, 'Usar esta persona')?.click();
     httpMock.expectOne(perfil(77)).flush({ ...ANA, id: 77 });
-    expect(elegidas.map((p) => p.id)).toEqual([77]);
+    expect(elegidas).toEqual([{ ...ANA, id: 77 }]);
   });
 
-  it('la que ya es paciente se usa directo, sin activarla de nuevo', async () => {
-    const fixture = await altaLista();
-    enviar(fixture);
+  it('"Cancelar" vuelve a la búsqueda sin mandar nada', async () => {
+    const fixture = await abrirAlta('Perez');
 
-    httpMock
-      .expectOne((r) => r.url === PERSONAS && r.method === 'POST')
-      .flush(
-        {
-          type: 'https://akine.app/problems/persona-documento-taken',
-          status: 409,
-          personaExistenteId: 77,
-        },
-        { status: 409, statusText: 'C' },
-      );
-    httpMock.expectOne(`${PERSONAS}/77`).flush({ ...ANA, id: 77 });
-    await asentar(fixture);
-
-    boton(fixture, 'Usar Perez, Ana')?.click();
-    expect(elegidas.map((p) => p.id)).toEqual([77]);
-  });
-
-  it('una persona parecida se confirma a mano y el reintento lo declara', async () => {
-    const fixture = await altaLista();
-    enviar(fixture);
-
-    httpMock
-      .expectOne((r) => r.url === PERSONAS && r.method === 'POST')
-      .flush(
-        { type: 'https://akine.app/problems/persona-posible-duplicado', status: 409 },
-        { status: 409, statusText: 'C' },
-      );
-    await asentar(fixture);
-    expect(raiz(fixture).textContent).toContain('Hay una persona muy parecida');
-
-    boton(fixture, 'Es otra persona: crearla igual')?.click();
-
-    const reintento = httpMock.expectOne((r) => r.url === PERSONAS && r.method === 'POST');
-    expect(reintento.request.body.confirmaPosibleDuplicado).toBe(true);
-    reintento.flush({ ...ANA, esPaciente: false });
-    httpMock.expectOne(perfil(12)).flush(ANA);
-    expect(elegidas).toEqual([ANA]);
-  });
-
-  it('si falla la activación la persona ya existe: se dice y el reintento solo activa', async () => {
-    const fixture = await altaLista();
-    enviar(fixture);
-
-    httpMock
-      .expectOne((r) => r.url === PERSONAS && r.method === 'POST')
-      .flush({ ...ANA, esPaciente: false });
-    httpMock
-      .expectOne(perfil(12))
-      .flush({ status: 500, detail: 'Falló' }, { status: 500, statusText: 'E' });
-    await asentar(fixture);
-    expect(raiz(fixture).textContent).toContain(
-      'La persona se creó, pero no pudimos activarla como paciente',
-    );
-
-    boton(fixture, 'Usar Perez, Ana')?.click();
-
-    httpMock.expectOne(perfil(12)).flush(ANA);
-    httpMock.expectNone((r) => r.url === PERSONAS && r.method === 'POST');
-    expect(elegidas).toEqual([ANA]);
-  });
-
-  it('otro error del alta se muestra y "Volver" regresa a la búsqueda', async () => {
-    const fixture = await altaLista();
-    enviar(fixture);
-
-    httpMock
-      .expectOne((r) => r.url === PERSONAS && r.method === 'POST')
-      .flush({ status: 400, detail: 'El teléfono no es válido' }, { status: 400, statusText: 'B' });
-    await asentar(fixture);
-    expect(raiz(fixture).textContent).toContain('El teléfono no es válido');
-
-    boton(fixture, 'Volver')?.click();
+    boton(fixture, 'Cancelar')?.click();
     await asentar(fixture);
     expect(raiz(fixture).querySelector('#flujo-paciente')).not.toBeNull();
+    httpMock.expectNone((r) => r.url === PERSONAS && r.method === 'POST');
   });
 
   // -------------------------------------------------------------------------------------
@@ -334,13 +253,8 @@ describe('BuscadorDePaciente', () => {
     await asentar(fixture);
     boton(fixture, 'Crear paciente')?.click();
     await asentar(fixture);
-    return fixture;
-  }
-
-  async function altaLista(): Promise<ComponentFixture<BuscadorDePaciente>> {
-    const fixture = await abrirAlta('Perez Ana');
-    completar(fixture, '#flujo-alta-dni', '30111222');
-    completar(fixture, '#flujo-alta-telefono', '3514000000');
+    httpMock.expectOne((r) => r.url === '/api/v1/financiadores').flush([]);
+    await asentar(fixture);
     return fixture;
   }
 

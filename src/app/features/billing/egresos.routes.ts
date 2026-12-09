@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { PERMISO_CAJA_OPERATE } from '../../core/models/permisos';
@@ -19,11 +20,11 @@ import { permissionGuard } from '../../core/guards/permission.guard';
  */
 export const routes: Routes = [
   {
+    // Egresos por pagar es una pestaña de la Caja desde el 08/12/2026: la ruta vieja redirige para
+    // no romper marcadores ni las migas del detalle.
     path: '',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CAJA_OPERATE)],
-    loadComponent: () => import('./pages/egresos/egresos-page').then((m) => m.EgresosPage),
-    title: 'AKINE - Egresos por pagar',
-    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).parseUrl('/caja?vista=por-pagar'),
   },
   {
     // Liquidacion de honorarios por clase (DP-38, RF-M22-006/007). Vive bajo /egresos porque lo

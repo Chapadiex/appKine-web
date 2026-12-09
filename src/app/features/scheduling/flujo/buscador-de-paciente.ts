@@ -8,14 +8,14 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
-import { CreatePersonaRequestTipoDocumentoEnum } from '../../../api/generated/model/create-persona-request';
 import { PersonaResponse } from '../../../api/generated/model/persona-response';
-import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 import { PERMISO_PACIENTE_MANAGE } from '../../../core/models/permisos';
-import { Alerta } from '../../../shared/components/alerta/alerta';
+import {
+  AltaDePaciente,
+  PrecargaDeAlta,
+} from '../../../shared/components/alta-de-paciente/alta-de-paciente';
 import { PermisoDirective } from '../../../shared/directives/permiso.directive';
 import { traducirErrorAgenda } from '../models/agenda-errors';
 import { SchedulingApi } from '../services/scheduling-api';
@@ -28,14 +28,14 @@ const ESPERA_DE_BUSQUEDA_MS = 300;
  * <p>La busqueda es del servidor y por teclazo, y <b>`switchMap` cancela la anterior</b>: con el
  * `setTimeout` de las pantallas viejas, una respuesta lenta de "Per" podia pisar a la de "Perez".
  *
- * <p>El alta rapida son dos llamadas en el contrato: la persona y su perfil de paciente, porque
- * Persona y Paciente son cosas distintas (03.01). El turno exige el perfil, asi que aca van juntas. Si
- * la segunda falla, la persona ya existe y el reintento solo repite la activacion.
+ * <p>El alta es la misma que la del padrón (`app-alta-de-paciente`, 08/12/2026): mismos campos, obra
+ * social y rechazos. Antes había acá un formulario corto propio y la persona quedaba cargada distinto
+ * según desde dónde se la diera de alta.
  */
 @Component({
   selector: 'app-buscador-de-paciente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta, PermisoDirective, ReactiveFormsModule],
+  imports: [AltaDePaciente, PermisoDirective],
   styleUrl: './flujo.css',
   template: `
     @if (!creando()) {
@@ -110,93 +110,14 @@ const ESPERA_DE_BUSQUEDA_MS = 300;
         }
       </div>
     } @else {
-      <form class="flujo" [formGroup]="alta" (ngSubmit)="crear()">
-        <h3 class="flujo__dato">Paciente nuevo</h3>
-
-        @if (errorDeAlta(); as error) {
-          <app-alerta tipo="advertencia" [titulo]="tituloDelError()">
-            <p>{{ error }}</p>
-            @if (existente(); as persona) {
-              <p class="alerta__acciones">
-                <button
-                  type="button"
-                  class="boton boton--secundario"
-                  (click)="usarExistente(persona)"
-                >
-                  Usar {{ persona.apellido }}, {{ persona.nombre }}
-                </button>
-              </p>
-            }
-            @if (posibleDuplicado()) {
-              <p class="alerta__acciones">
-                <button type="button" class="boton boton--secundario" (click)="crear(true)">
-                  Es otra persona: crearla igual
-                </button>
-              </p>
-            }
-          </app-alerta>
-        }
-
-        <div class="flujo__campos">
-          <div class="campo campo--mitad">
-            <label for="flujo-alta-nombre">Nombre</label>
-            <input id="flujo-alta-nombre" formControlName="nombre" autocomplete="off" required />
-          </div>
-          <div class="campo campo--mitad">
-            <label for="flujo-alta-apellido">Apellido</label>
-            <input
-              id="flujo-alta-apellido"
-              formControlName="apellido"
-              autocomplete="off"
-              required
-            />
-          </div>
-          <div class="campo campo--mitad">
-            <label for="flujo-alta-dni">DNI</label>
-            <input
-              id="flujo-alta-dni"
-              formControlName="dni"
-              inputmode="numeric"
-              autocomplete="off"
-              required
-            />
-          </div>
-          <div class="campo campo--mitad">
-            <label for="flujo-alta-telefono">Teléfono</label>
-            <input
-              id="flujo-alta-telefono"
-              formControlName="telefono"
-              type="tel"
-              autocomplete="off"
-              required
-            />
-          </div>
-          <div class="campo">
-            <label for="flujo-alta-correo">Correo (opcional)</label>
-            <input
-              id="flujo-alta-correo"
-              formControlName="correo"
-              type="email"
-              autocomplete="off"
-            />
-          </div>
-        </div>
-
-        @if (faltanDatos()) {
-          <p class="estado estado--error" role="alert">
-            Completá nombre, apellido, DNI y teléfono para continuar.
-          </p>
-        }
-
-        <div class="acciones">
-          <button type="button" class="boton boton--secundario" (click)="creando.set(false)">
-            Volver
-          </button>
-          <button type="submit" class="boton" [disabled]="enviando()">
-            {{ enviando() ? 'Creando…' : 'Crear paciente' }}
-          </button>
-        </div>
-      </form>
+      <app-alta-de-paciente
+        [precarga]="precarga()"
+        motivo="Alta desde la reserva de un turno"
+        [elegirExistente]="true"
+        (creada)="elegir($event)"
+        (existente)="usarExistente($event)"
+        (cancelar)="creando.set(false)"
+      />
     }
   `,
 })
@@ -223,20 +144,7 @@ export class BuscadorDePaciente {
   protected readonly errorDeBusqueda = signal<string | null>(null);
 
   protected readonly creando = signal(false);
-  protected readonly enviando = signal(false);
-  protected readonly faltanDatos = signal(false);
-  protected readonly errorDeAlta = signal<string | null>(null);
-  protected readonly tituloDelError = signal('No pudimos crear al paciente');
-  protected readonly existente = signal<PersonaResponse | null>(null);
-  protected readonly posibleDuplicado = signal(false);
-
-  protected readonly alta = new FormGroup({
-    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    apellido: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    dni: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    telefono: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    correo: new FormControl('', { nonNullable: true }),
-  });
+  protected readonly precarga = signal<PrecargaDeAlta | null>(null);
 
   private readonly textos = new Subject<string>();
   /** Lo ultimo escrito: precarga el alta, para no volver a pedir lo que ya se tipeo. */
@@ -325,89 +233,32 @@ export class BuscadorDePaciente {
     return [documento, persona.telefono, persona.email].filter(Boolean).join(' · ');
   }
 
+  /** Lo tipeado en el buscador precarga el alta: un número es el documento; si no, apellido y nombre. */
   protected abrirAlta(): void {
     const texto = this.ultimoTexto;
     if (/^\d+$/.test(texto)) {
-      this.alta.controls.dni.setValue(texto);
+      this.precarga.set({ numeroDocumento: texto });
     } else if (texto !== '') {
       const [apellido, ...nombre] = texto.split(/\s+/);
-      this.alta.controls.apellido.setValue(apellido);
-      this.alta.controls.nombre.setValue(nombre.join(' '));
+      this.precarga.set({ apellido, nombre: nombre.join(' ') });
+    } else {
+      this.precarga.set(null);
     }
     this.creando.set(true);
   }
 
-  protected crear(confirmaDuplicado = false): void {
-    if (this.alta.invalid) {
-      this.faltanDatos.set(true);
-      return;
-    }
-    this.faltanDatos.set(false);
-    this.errorDeAlta.set(null);
-    this.existente.set(null);
-    this.posibleDuplicado.set(false);
-    this.enviando.set(true);
-
-    const datos = this.alta.getRawValue();
-    this.api
-      .crearPersona({
-        nombre: datos.nombre.trim(),
-        apellido: datos.apellido.trim(),
-        tipoDocumento: CreatePersonaRequestTipoDocumentoEnum.DNI,
-        numeroDocumento: datos.dni.trim(),
-        telefono: datos.telefono.trim(),
-        email: datos.correo.trim() === '' ? undefined : datos.correo.trim(),
-        confirmaPosibleDuplicado: confirmaDuplicado || undefined,
-      })
-      .subscribe({
-        next: (persona) => this.activar(persona),
-        error: (error: unknown) => this.alRechazarAlta(error),
-      });
-  }
-
-  private activar(persona: PersonaResponse): void {
-    this.api.activarPerfilDePaciente(persona.id ?? 0).subscribe({
-      next: (activada) => {
-        this.enviando.set(false);
-        this.elegida.emit(activada);
-      },
-      error: (error: unknown) => {
-        this.enviando.set(false);
-        this.tituloDelError.set('La persona se creó, pero no pudimos activarla como paciente');
-        this.errorDeAlta.set(traducirErrorAgenda(error).mensaje);
-        this.existente.set(persona);
-      },
-    });
-  }
-
+  /** Una persona ya registrada: si todavía no es paciente, se le activa el perfil para el turno. */
   protected usarExistente(persona: PersonaResponse): void {
     if (persona.esPaciente) {
       this.elegida.emit(persona);
       return;
     }
-    this.enviando.set(true);
-    this.errorDeAlta.set(null);
-    this.activar(persona);
-  }
-
-  private alRechazarAlta(error: unknown): void {
-    this.enviando.set(false);
-    this.tituloDelError.set('No pudimos crear al paciente');
-    if (error instanceof AkineHttpError && error.problemType === 'persona-documento-taken') {
-      this.errorDeAlta.set('Ya hay una persona con ese documento.');
-      const id = error.numeroDeExtension('personaExistenteId');
-      if (id !== null) {
-        this.api.verPersona(id).subscribe((persona) => this.existente.set(persona));
-      }
-      return;
-    }
-    if (error instanceof AkineHttpError && error.problemType === 'persona-posible-duplicado') {
-      this.errorDeAlta.set(
-        'Hay una persona muy parecida. Revisá si no es la misma antes de seguir.',
-      );
-      this.posibleDuplicado.set(true);
-      return;
-    }
-    this.errorDeAlta.set(traducirErrorAgenda(error).mensaje);
+    this.api.activarPerfilDePaciente(persona.id ?? 0).subscribe({
+      next: (activada) => this.elegida.emit(activada),
+      error: (error: unknown) => {
+        this.creando.set(false);
+        this.errorDeBusqueda.set(traducirErrorAgenda(error).mensaje);
+      },
+    });
   }
 }

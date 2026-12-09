@@ -244,9 +244,16 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     const concepto = `Insumos E2E ${sufijo}`;
 
     await navegar(page, '/egresos');
-    await expect(page.getByRole('heading', { name: 'Egresos por pagar', level: 1 })).toBeVisible();
-    // El alta vive en un panel lateral que se abre desde el encabezado (refactor UX/UI).
-    await page.getByRole('button', { name: 'Registrar egreso' }).click();
+    // Egresos por pagar es una pestaña de la Caja desde el 08/12/2026: /egresos redirige ahí, y el
+    // alta va en el panel Registrar (Egreso → Factura o deuda a pagar).
+    await expect(page.getByRole('heading', { name: 'Caja y movimientos', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Egresos por pagar' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Registrar', exact: true }).click();
+    await page.getByRole('button', { name: 'Egreso', exact: true }).click();
+    await page.getByLabel('Factura o deuda a pagar').check();
     const colaborador = page.getByLabel('Colaborador', { exact: true });
     await colaborador.locator('option').nth(1).waitFor({ state: 'attached' });
     await colaborador.selectOption({ index: 1 });
@@ -263,7 +270,7 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     expect(creado.status()).toBe(201);
     expect(creado.request().postDataJSON()).toMatchObject({ ofertaId: oferta.id });
     egresoCreado = ((await creado.json()) as { id: number }).id;
-    await expect(page).toHaveURL(new RegExp(`/egresos/${egresoCreado}$`));
+    await expect(page.getByRole('heading', { name: 'Detalle del egreso' })).toBeVisible();
     await expect(dato(page, 'Servicio u oferta')).toContainText(oferta.nombre);
 
     // La correccion reemplaza: tiene que volver a mandar la oferta, o el egreso queda sin imputar.

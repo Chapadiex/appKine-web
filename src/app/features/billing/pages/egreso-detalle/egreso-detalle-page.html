@@ -1,15 +1,21 @@
-<app-cabecera-de-pagina titulo="{{ egreso()?.concepto ?? 'Egreso' }}">
-  @if (egreso(); as e) {
+@if (!enPanel()) {
+  <app-cabecera-de-pagina titulo="{{ egreso()?.concepto ?? 'Egreso' }}">
+    @if (egreso(); as e) {
+      <span [class]="claseDeEstado(e.estado)">{{ estadoEnPalabras(e.estado) }}</span>
+    }
+    <app-ayuda titulo="Sobre esta pantalla">
+      <p>
+        El detalle de un gasto de la sede: sus datos, el comprobante y los pagos. Un egreso nace en
+        borrador, se confirma con su comprobante y se salda con uno o más pagos. Un egreso no se
+        borra: se anula y queda en el historial con su motivo.
+      </p>
+    </app-ayuda>
+  </app-cabecera-de-pagina>
+} @else if (egreso(); as e) {
+  <p class="egreso-en-panel">
     <span [class]="claseDeEstado(e.estado)">{{ estadoEnPalabras(e.estado) }}</span>
-  }
-  <app-ayuda titulo="Sobre esta pantalla">
-    <p>
-      El detalle de un gasto de la sede: sus datos, el comprobante y los pagos. Un egreso nace en
-      borrador, se confirma con su comprobante y se salda con uno o más pagos. Un egreso no se
-      borra: se anula y queda en el historial con su motivo.
-    </p>
-  </app-ayuda>
-</app-cabecera-de-pagina>
+  </p>
+}
 
 @if (carga().tipo === 'cargando') {
   <p class="estado estado--cargando">Cargando el egreso…</p>
