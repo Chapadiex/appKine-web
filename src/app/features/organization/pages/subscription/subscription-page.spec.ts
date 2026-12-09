@@ -248,7 +248,34 @@ describe('SubscriptionPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(texto(fixture)).toContain('no administra este centro');
+    // Es informativo, no una falla: sin rojo, sin reintento, y dice a quien pedir el permiso.
+    expect(texto(fixture)).toContain('El plan y los pagos los ve quien administra el centro');
+    expect(texto(fixture)).toContain('Ver los datos y la suscripción del centro');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    expect(texto(fixture)).not.toContain('Reintentar');
+    expect(texto(fixture)).not.toContain('No pudimos leer la suscripción');
+  });
+
+  it('sin permiso sobre el plan igual muestra los términos de la cuenta', async () => {
+    terminos.set({ versionVigente: '2026-11-20', pendiente: true });
+    seleccionar();
+    const fixture = TestBed.createComponent(SubscriptionPage);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(URL_SUSCRIPCION)
+      .flush(
+        { type: 'https://akine.app/problems/forbidden' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Los terminos son de la cuenta, no del plan: no dependen de `tenant:read`.
+    expect(texto(fixture)).toContain('Términos y condiciones');
+    expect(texto(fixture)).toContain('2026-11-20');
+    expect(fixture.nativeElement.querySelector('a[href="/auth/aceptar-terminos"]')).toBeTruthy();
   });
 
   it('un missing-tenant-context ofrece elegir contexto en vez de reintentar', async () => {

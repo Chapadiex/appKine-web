@@ -145,6 +145,16 @@
             }
           }
 
+          @case ('sin-permiso') {
+            <h2 id="titulo-suscripcion" class="visualmente-oculto">Tu plan</h2>
+            <app-alerta tipo="info" titulo="El plan y los pagos los ve quien administra el centro">
+              <p>
+                Si necesitás verlos, pedile a quien administra el centro el permiso «Ver los datos y
+                la suscripción del centro». Tus términos y condiciones están más abajo.
+              </p>
+            </app-alerta>
+          }
+
           @case ('error') {
             <h2 id="titulo-suscripcion" class="visualmente-oculto">Tu plan</h2>
             <app-alerta tipo="error" titulo="No pudimos leer la suscripción">
