@@ -105,20 +105,20 @@
 -->
 <ng-container #avisos />
 <ng-container #flujoDeTurnos />
-@if (flujoTurnos.turnoDeRegreso() && !flujoTurnos.solicitud()) {
-  <div class="volver-al-turno" role="region" aria-label="Volver al turno">
-    <button type="button" class="boton" (click)="flujoTurnos.volverAlTurno()">
-      ← Volver al turno
-    </button>
-    <button
-      type="button"
-      class="boton boton--secundario"
-      aria-label="Descartar volver al turno"
-      (click)="flujoTurnos.olvidarRegreso()"
-    >
-      ✕
-    </button>
-  </div>
+@if (regresos.regreso(); as regreso) {
+  @if (!flujoTurnos.solicitud()) {
+    <div class="volver-al-turno" role="region" [attr.aria-label]="regreso.etiqueta">
+      <button type="button" class="boton" (click)="volver()">← {{ regreso.etiqueta }}</button>
+      <button
+        type="button"
+        class="boton boton--secundario"
+        [attr.aria-label]="'Descartar ' + regreso.etiqueta.toLowerCase()"
+        (click)="regresos.olvidar()"
+      >
+        ✕
+      </button>
+    </div>
+  }
 }
 <!-- Acceso flotante al asistente de datos: decide solo si se dibuja (sesión, sede y permiso). -->
 <ng-container #asistente />

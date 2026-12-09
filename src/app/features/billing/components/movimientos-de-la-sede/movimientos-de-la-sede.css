@@ -226,3 +226,14 @@ fieldset.clases-de-registro {
 .medio app-icono {
   color: var(--color-texto-suave);
 }
+
+/* Los enlaces del detalle ocupan el ancho del panel, en partes iguales. */
+.acciones--parejas {
+  flex-wrap: nowrap;
+}
+
+.acciones--parejas > .boton {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
+}

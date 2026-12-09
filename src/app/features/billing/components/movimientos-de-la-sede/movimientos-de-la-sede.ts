@@ -12,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
 
 import { EstadoDeCuentaDeFinanciador } from '../../../../api/generated/model/estado-de-cuenta-de-financiador';
@@ -33,6 +33,7 @@ import { PERMISO_COBRO_REGISTER, PERMISO_PACIENTE_READ } from '../../../../core/
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { RegresoStore } from '../../../../core/services/regreso.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
@@ -80,6 +81,14 @@ interface OpcionDeClase {
 }
 
 /** Adónde lleva el detalle de un movimiento: la pantalla donde vive lo que lo originó. */
+/** Clave del movimiento abierto en {@link RegresoStore}. */
+const REGRESO_A_LA_CAJA = 'caja-movimiento';
+
+interface MovimientoAReabrir {
+  readonly movimientoId: number;
+  readonly desde: string;
+}
+
 interface EnlaceDeDetalle {
   readonly etiqueta: string;
   readonly ruta: readonly (string | number)[];
@@ -130,6 +139,10 @@ export class MovimientosDeLaSede {
   private readonly dia = inject(DiaDeLaSede);
   private readonly avisos = inject(AvisosStore);
   private readonly permisos = inject(PermissionsStore);
+  private readonly router = inject(Router);
+  private readonly regresos = inject(RegresoStore);
+  /** Movimiento que estaba abierto cuando se fue a otra pantalla: se reabre al volver. */
+  private reabrir = this.regresos.tomar<MovimientoAReabrir>(REGRESO_A_LA_CAJA);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -338,6 +351,11 @@ export class MovimientosDeLaSede {
   });
 
   constructor() {
+    if (this.reabrir !== null) {
+      this.desde.set(this.reabrir.desde);
+      this.fechasElegidas = true;
+    }
+    let primerContexto = true;
     this.dia.alinear(
       () => this.hasta(),
       (hoy) => {
@@ -359,7 +377,11 @@ export class MovimientosDeLaSede {
         this.cerrarPanel();
         this.cerrarDetalle();
         this.financiadores.set([]);
-        this.fechasElegidas = false;
+        if (!primerContexto) {
+          this.fechasElegidas = false;
+          this.reabrir = null;
+        }
+        primerContexto = false;
         this.cargar();
       });
     });
@@ -418,6 +440,7 @@ export class MovimientosDeLaSede {
         this.todos.set(lista);
         this.resumen.set(resumen);
         this.carga.set({ tipo: 'listo' });
+        this.reabrirAlVolver(lista);
       },
       error: (error: unknown) => {
         this.todos.set([]);
@@ -480,6 +503,30 @@ export class MovimientosDeLaSede {
         return [{ etiqueta: 'Ver el egreso', ruta: ['/egresos', c.id] }];
       default:
         return [];
+    }
+  }
+
+  /** Antes de ir a otra pantalla desde el detalle: el shell ofrece «Volver a la caja». */
+  protected recordarRegreso(fila: MovimientoDelPeriodo): void {
+    const movimientoId = fila.movimiento?.id;
+    if (movimientoId === undefined) {
+      return;
+    }
+    const valor: MovimientoAReabrir = { movimientoId, desde: this.desde() };
+    this.regresos.recordar({
+      etiqueta: 'Volver a la caja',
+      url: this.router.url,
+      clave: REGRESO_A_LA_CAJA,
+      valor,
+    });
+  }
+
+  private reabrirAlVolver(lista: readonly MovimientoDelPeriodo[]): void {
+    const id = this.reabrir?.movimientoId;
+    this.reabrir = null;
+    const fila = id === undefined ? undefined : lista.find((f) => f.movimiento?.id === id);
+    if (fila !== undefined) {
+      this.verDetalle(fila);
     }
   }
 

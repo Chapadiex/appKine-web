@@ -309,11 +309,15 @@
 
       @if (enlacesDe(fila); as enlaces) {
         @if (enlaces.length > 0) {
-          <div class="acciones">
+          <div class="acciones acciones--parejas">
             @for (enlace of enlaces; track enlace.etiqueta; let primero = $first) {
-              <a class="boton" [class.boton--secundario]="!primero" [routerLink]="enlace.ruta">{{
-                enlace.etiqueta
-              }}</a>
+              <a
+                class="boton"
+                [class.boton--secundario]="!primero"
+                [routerLink]="enlace.ruta"
+                (click)="recordarRegreso(fila)"
+                >{{ enlace.etiqueta }}</a
+              >
             }
           </div>
         }
@@ -387,7 +391,7 @@
   <app-panel-lateral
     titulo="Registrar un movimiento"
     subtitulo="Elegí si entra o sale plata y qué es."
-    [ancho]="clase() === 'OBRA_SOCIAL' ? 'grande' : 'normal'"
+    [ancho]="clase() === 'OBRA_SOCIAL' && cuentaDeFinanciador() !== null ? 'grande' : 'normal'"
     (cerrar)="cerrarPanel()"
   >
     <div class="campo campo--ancho">

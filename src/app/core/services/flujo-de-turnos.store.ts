@@ -1,11 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 
 import {
   ContextoDeTurno,
   SolicitudDeTurnos,
   VistaInicialDeTurno,
 } from '../models/contexto-de-turno';
+import { RegresoStore } from './regreso.store';
+
+/** Clave con la que el turno se guarda en {@link RegresoStore}. */
+export const REGRESO_AL_TURNO = 'turno';
 
 /**
  * La puerta de entrada al flujo unico de turnos (TURNO - Tecnico §1 y §3).
@@ -21,34 +24,21 @@ import {
 export class FlujoDeTurnosStore {
   private readonly actual = signal<SolicitudDeTurnos | null>(null);
   private readonly contador = signal(0);
-  private readonly router = inject(Router);
-  private readonly regreso = signal<{ turnoId: number; url: string } | null>(null);
+  private readonly regresos = inject(RegresoStore);
 
   readonly solicitud = this.actual.asReadonly();
   readonly cambios = this.contador.asReadonly();
-  /** Turno del que se salió a otra pantalla: el shell ofrece «Volver al turno» (08/12/2026). */
-  readonly turnoDeRegreso = this.regreso.asReadonly();
-
-  /** Recuerda el turno y la pantalla desde la que se abrió, antes de navegar a otra. */
+  /**
+   * Recuerda el turno y la pantalla desde la que se abrió, antes de navegar a otra: el shell
+   * ofrece «Volver al turno» y al volver reabre el detalle (08/12/2026).
+   */
   recordarRegreso(turnoId: number, url: string): void {
-    this.regreso.set({ turnoId, url });
-  }
-
-  /** Vuelve a la pantalla de origen y reabre el detalle del turno. */
-  volverAlTurno(): void {
-    const regreso = this.regreso();
-    if (regreso === null) {
-      return;
-    }
-    this.regreso.set(null);
-    this.router
-      .navigateByUrl(regreso.url)
-      .then(() => this.verTurno(regreso.turnoId))
-      .catch(() => undefined);
-  }
-
-  olvidarRegreso(): void {
-    this.regreso.set(null);
+    this.regresos.recordar({
+      etiqueta: 'Volver al turno',
+      url,
+      clave: REGRESO_AL_TURNO,
+      valor: turnoId,
+    });
   }
 
   nuevoTurno(contexto: ContextoDeTurno): void {
@@ -60,7 +50,7 @@ export class FlujoDeTurnosStore {
   }
 
   verTurno(turnoId: number, vista?: VistaInicialDeTurno): void {
-    this.regreso.set(null);
+    this.regresos.olvidar();
     this.actual.set({ tipo: 'detalle', turnoId, vista });
   }
 
