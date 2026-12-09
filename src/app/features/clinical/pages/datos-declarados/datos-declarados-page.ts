@@ -34,6 +34,7 @@ import {
   FichaDeIngreso,
   TildeDeEnfermedad,
   TildeSuelto,
+  partirDetalle,
 } from '../../components/ficha-de-ingreso/ficha-de-ingreso';
 import { FichaDictada, resumirDictado } from '../../models/dictado-de-ficha';
 import { CATEGORIAS_DE_ADJUNTO, TIPOS_DE_ANTECEDENTE } from '../../models/etiquetas-de-historia';
@@ -49,6 +50,7 @@ import {
   DatosDeclaradosResponse,
   DetalleDeAntecedente,
   FichaDeIngresoRequest,
+  FichaDeIngresoResponse,
   OcupacionResponse,
   TipoDatoDeclarado,
 } from './datos-declarados.api';
@@ -58,6 +60,9 @@ export const MOTIVO_DESTILDADO = 'Destildado en la ficha de ingreso';
 
 /** Motivo fijo de la baja cuando se quita algo con "Quitar". */
 export const MOTIVO_QUITADO = 'Quitado en los datos declarados';
+
+/** Motivo fijo de la baja de lo que cargo un dictado que se deshizo. */
+export const MOTIVO_DICTADO_DESHECHO = 'Deshecho el dictado de la ficha';
 
 /** Motivo fijo de la observacion anterior cuando se escribe una nueva. */
 export const MOTIVO_OBSERVACION_REEMPLAZADA = 'Reemplazada por una observación nueva';
@@ -89,6 +94,20 @@ const CATEGORIAS_DECLARABLES: readonly AdjuntoClinicoResponseCategoriaEnum[] = [
   AdjuntoClinicoResponseCategoriaEnum.IMAGEN,
   AdjuntoClinicoResponseCategoriaEnum.OTRO,
 ];
+
+/**
+ * Lo necesario para deshacer un dictado de la ficha: lo que creo y como estaba todo antes. Vive en
+ * la pantalla: recargar la pagina o cambiar de paciente lo olvida.
+ */
+interface PasoDeDictado {
+  readonly dictado: FichaDictada;
+  /** Antecedentes (condiciones incluidas) que dio de alta el dictado. */
+  readonly creados: readonly number[];
+  /** La ficha antes del dictado (`null` si no habia). */
+  readonly fichaAntes: FichaDeIngresoResponse | null;
+  /** La observacion antes y la que dejo el dictado; `null` si no la toco. */
+  readonly observacion: { readonly antes: string; readonly despues: string } | null;
+}
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -188,6 +207,26 @@ export class DatosDeclaradosPage {
 
   protected readonly guardandoObservaciones = signal(false);
 
+  /** Los dictados de esta visita que se pueden deshacer, el mas nuevo al final. */
+  private readonly dictados = signal<readonly PasoDeDictado[]>([]);
+  private readonly cargandoDictado = signal(false);
+  private readonly deshaciendo = signal(false);
+  protected readonly dictadosDeshacibles = computed(() => this.dictados().length);
+  /** Mientras se carga o se deshace un dictado, o viaja un guardado, no se deshace otro. */
+  protected readonly ocupadoConDictado = computed(
+    () =>
+      this.cargandoDictado() ||
+      this.deshaciendo() ||
+      this.guardandoFicha() ||
+      this.guardandoObservaciones(),
+  );
+  protected readonly etiquetaDeshacer = computed(() => {
+    const cuantos = this.dictadosDeshacibles();
+    return cuantos > 1
+      ? `Deshacer el último dictado (quedan ${cuantos} para volver a como estaba antes)`
+      : 'Deshacer el dictado: vuelve la ficha a como estaba antes';
+  });
+
   protected readonly cabecera = cabeceraDePersona(() => ({
     personaId: this.personaId(),
     persona: this.persona(),
@@ -267,6 +306,7 @@ export class DatosDeclaradosPage {
         this.estado.set({ tipo: 'cargando' });
         this.persona.set(null);
         this.adjuntoAbierto.set(null);
+        this.dictados.set([]);
         // La ficha solo da el nombre de la cabecera: si falla, la pantalla sigue sin el.
         this.personas.verPersona({ personaId }).subscribe({
           next: (persona) => this.persona.set(persona),
@@ -368,6 +408,18 @@ export class DatosDeclaradosPage {
    * relectura, y recién ahí la ficha: así su guardado sale con la versión vigente y nada lo pisa.
    */
   protected async cargarDictado(dictado: FichaDictada): Promise<void> {
+    this.cargandoDictado.set(true);
+    try {
+      await this.cargarDictadoYAnotar(dictado);
+    } finally {
+      this.cargandoDictado.set(false);
+    }
+  }
+
+  private async cargarDictadoYAnotar(dictado: FichaDictada): Promise<void> {
+    const fichaAntes = this.datos()?.ficha ?? null;
+    const observacionAntes = this.observacionActual().trim();
+    const creados: number[] = [];
     const tildadas = this.enfermedadesTildadas();
     let fallas = 0;
     const pedidos = [
@@ -402,7 +454,10 @@ export class DatosDeclaradosPage {
     ];
     for (const pedido of pedidos) {
       try {
-        await firstValueFrom(pedido());
+        const creado = await firstValueFrom(pedido());
+        if (creado?.id !== undefined) {
+          creados.push(creado.id);
+        }
       } catch (error: unknown) {
         if (esSinPerfil(error)) {
           this.estado.set({ tipo: 'sin-perfil' });
@@ -425,9 +480,21 @@ export class DatosDeclaradosPage {
       .filter((a) => a.tipo === 'OTRO')
       .map((a) => a.descripcion)
       .join(' ');
+    const observacionDespues = observacionAntes ? `${observacionAntes} ${observado}` : observado;
     if (observado) {
-      const previa = this.observacionActual().trim();
-      await this.guardarObservaciones(previa ? `${previa} ${observado}` : observado);
+      await this.guardarObservaciones(observacionDespues);
+    }
+    const tocoLaFicha = CAMPOS_DE_FICHA_DICTABLES.some((campo) => dictado[campo] !== undefined);
+    if (creados.length > 0 || tocoLaFicha || observado) {
+      this.dictados.update((pila) => [
+        ...pila,
+        {
+          dictado,
+          creados,
+          fichaAntes,
+          observacion: observado ? { antes: observacionAntes, despues: observacionDespues } : null,
+        },
+      ]);
     }
     if (fallas > 0) {
       this.avisos.error('Parte del dictado no se cargó', {
@@ -436,6 +503,88 @@ export class DatosDeclaradosPage {
     } else {
       this.avisos.exito('Dictado cargado', {
         descripcion: `${resumirDictado(dictado)} en la historia clínica.`,
+        accion: {
+          etiqueta: 'Deshacer',
+          ejecutar: () => {
+            this.deshacerDictado().catch(() => undefined);
+          },
+        },
+      });
+    }
+  }
+
+  /**
+   * Deshace el ultimo dictado: da de baja lo que dio de alta y vuelve la ficha y las observaciones
+   * a como estaban. Lo que despues se cambio a mano no se pisa: un campo vuelve atras solo si sigue
+   * con el valor dictado, y un antecedente ya quitado o revisado queda como esta.
+   */
+  protected async deshacerDictado(): Promise<void> {
+    const paso = this.dictados().at(-1);
+    if (!paso || this.ocupadoConDictado()) {
+      return;
+    }
+    this.deshaciendo.set(true);
+    let fallas = 0;
+    try {
+      const vigentes = new Set((this.datos()?.antecedentes ?? []).map((a) => a.id));
+      for (const id of paso.creados) {
+        if (!vigentes.has(id)) {
+          continue;
+        }
+        try {
+          await firstValueFrom(
+            this.api.darDeBaja(
+              this.id(),
+              'antecedentes',
+              id,
+              MOTIVO_DICTADO_DESHECHO,
+              this.justificacion(),
+            ),
+          );
+        } catch (error: unknown) {
+          if (esSinPerfil(error)) {
+            this.estado.set({ tipo: 'sin-perfil' });
+            return;
+          }
+          fallas++;
+        }
+      }
+      const ficha = fichaSinElDictado(paso, this.datos()?.ficha ?? null);
+      if (ficha) {
+        try {
+          const guardada = await firstValueFrom(
+            this.api.declararFicha(this.id(), ficha, this.justificacion()),
+          );
+          this.estado.update((estado) =>
+            estado.tipo === 'lista'
+              ? { tipo: 'lista', datos: { ...estado.datos, ficha: guardada } }
+              : estado,
+          );
+        } catch {
+          fallas++;
+        }
+      }
+      const observacion = paso.observacion;
+      if (observacion && this.observacionActual().trim() === observacion.despues.trim()) {
+        // Guarda la anterior (o ninguna) y da de baja la que dejo el dictado.
+        await this.guardarObservaciones(observacion.antes);
+      }
+    } finally {
+      this.dictados.update((pila) => pila.slice(0, -1));
+      this.deshaciendo.set(false);
+      this.refrescar();
+    }
+    const quedan = this.dictadosDeshacibles();
+    if (fallas > 0) {
+      this.avisos.error('El dictado no se deshizo del todo', {
+        descripcion: `${fallas} ${fallas === 1 ? 'dato no se pudo' : 'datos no se pudieron'} volver atrás (si ya lo revisó un profesional, se da de baja desde la historia). Revisá la ficha.`,
+      });
+    } else {
+      this.avisos.exito('Dictado deshecho', {
+        descripcion:
+          quedan > 0
+            ? `La ficha volvió a como estaba antes de ese dictado. Podés deshacer ${quedan === 1 ? 'uno más' : `${quedan} más`}.`
+            : 'La ficha volvió a como estaba antes de dictar.',
       });
     }
   }
@@ -719,6 +868,65 @@ export class DatosDeclaradosPage {
     }
     return `Sin revisar · ${quienYCuando(dato.cargadoPorNombre, cargadoEn ?? null)}`;
   }
+}
+
+/** Los campos de la ficha que un dictado puede cambiar. */
+const CAMPOS_DE_FICHA_DICTABLES = [
+  'ocupacion',
+  'pesoKg',
+  'alturaCm',
+  'actividad',
+  'detalle',
+] as const;
+
+/**
+ * La ficha con los campos de un dictado vueltos a su valor anterior, o `null` si no hay nada que
+ * cambiar. Un campo vuelve solo si todavia tiene lo dictado: lo corregido a mano despues se respeta.
+ */
+export function fichaSinElDictado(
+  paso: Pick<PasoDeDictado, 'dictado' | 'fichaAntes'>,
+  actual: FichaDeIngresoResponse | null,
+): FichaDeIngresoRequest | null {
+  if (!actual) {
+    return null;
+  }
+  const { dictado, fichaAntes: antes } = paso;
+  const ficha: FichaDeIngresoRequest = {
+    ocupacionId: actual.ocupacionId,
+    pesoKg: actual.pesoKg,
+    alturaCm: actual.alturaCm,
+    actividad: actual.actividad as FichaDeIngresoRequest['actividad'],
+    detalle: actual.detalle,
+    version: actual.version,
+  };
+  if (dictado.ocupacion && mismoTexto(actual.ocupacionNombre, dictado.ocupacion)) {
+    ficha.ocupacionId = antes?.ocupacionId;
+  }
+  if (dictado.pesoKg !== undefined && actual.pesoKg === dictado.pesoKg) {
+    ficha.pesoKg = antes?.pesoKg;
+  }
+  if (dictado.alturaCm !== undefined && actual.alturaCm === dictado.alturaCm) {
+    ficha.alturaCm = antes?.alturaCm;
+  }
+  if (
+    dictado.actividad !== undefined &&
+    (actual.actividad as string | undefined) === dictado.actividad
+  ) {
+    ficha.actividad = antes?.actividad as FichaDeIngresoRequest['actividad'];
+  }
+  if (
+    dictado.detalle !== undefined &&
+    mismoTexto(partirDetalle(actual.detalle ?? '').queHace, partirDetalle(dictado.detalle).queHace)
+  ) {
+    ficha.detalle = antes?.detalle;
+  }
+  const cambia =
+    ficha.ocupacionId !== actual.ocupacionId ||
+    ficha.pesoKg !== actual.pesoKg ||
+    ficha.alturaCm !== actual.alturaCm ||
+    ficha.actividad !== actual.actividad ||
+    ficha.detalle !== actual.detalle;
+  return cambia ? ficha : null;
 }
 
 function quienYCuando(nombre: string | null | undefined, instante: string | null): string {

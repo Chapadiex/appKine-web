@@ -19,6 +19,15 @@
   margin: 0;
 }
 
+/* Deshacer dictado: en la cabecera de la ficha, junto al micrófono. */
+.declarados__deshacer {
+  gap: var(--esp-2);
+}
+
+.declarados__deshacer .declarados__cuenta {
+  margin-inline-start: 0;
+}
+
 /* La cuenta va dentro del `h2` de la tarjeta, como en el resto de las secciones. */
 .declarados__cuenta {
   display: inline-block;

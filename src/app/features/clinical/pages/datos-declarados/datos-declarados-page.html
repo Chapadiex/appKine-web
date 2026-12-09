@@ -64,6 +64,27 @@
         (tildarSuelta)="tildarSuelta($event)"
         (otraCondicion)="agregarOtraCondicion($event)"
       >
+        <!--
+          Deshacer dictado (09/12/2026): cada toque revierte el último dictado de esta visita, hasta
+          volver a como estaba la ficha antes del primero.
+        -->
+        @if (dictadosDeshacibles() > 0) {
+          <button
+            type="button"
+            fichaAcciones
+            class="boton boton--secundario boton--chico declarados__deshacer"
+            [disabled]="ocupadoConDictado()"
+            [attr.aria-label]="etiquetaDeshacer()"
+            [title]="etiquetaDeshacer()"
+            (click)="deshacerDictado()"
+          >
+            <app-icono nombre="deshacer" />
+            Deshacer dictado
+            @if (dictadosDeshacibles() > 1) {
+              <span class="declarados__cuenta">{{ dictadosDeshacibles() }}</span>
+            }
+          </button>
+        }
         <app-dictado-de-ficha
           fichaAcciones
           (cargar)="cargarDictado($event)"
