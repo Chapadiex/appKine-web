@@ -443,8 +443,8 @@ export class FichaDeIngreso {
 }
 
 /** Lo mismo que `--dictado-paso` en design-system.css: el IMC cuenta en el turno de la altura. */
-const DICTADO_PASO_MS = 110;
-const IMC_CUENTA_MS = 600;
+const DICTADO_PASO_MS = 165;
+const IMC_CUENTA_MS = 900;
 
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');

@@ -262,7 +262,7 @@ export class DictadoDeFicha {
 
   /** Cada cambio entra un poco después del anterior. */
   protected retraso(i: number): string {
-    return `${i * 110}ms`;
+    return `${i * 165}ms`;
   }
 
   private irAEtapa(i: number): void {

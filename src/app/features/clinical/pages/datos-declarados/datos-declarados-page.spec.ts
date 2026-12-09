@@ -300,7 +300,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(chips).toEqual(['Docente', '72 kg', '175 cm', 'Regular', 'Juega al tenis', '+4']);
     // Cada chip entra después del anterior.
     expect(raizDe().querySelectorAll<HTMLElement>('.barra__chip')[2].style.animationDelay).toBe(
-      '220ms',
+      '330ms',
     );
 
     const verCambios = Array.from(raizDe().querySelectorAll('button')).find((b) =>

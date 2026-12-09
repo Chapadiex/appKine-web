@@ -51,7 +51,7 @@ describe('FichaDeIngreso', () => {
     expect(campos.map((c) => c.style.getPropertyValue('--orden'))).toEqual(['0', '1', '2']);
     expect(imc()).toBe('0,0');
 
-    await new Promise((listo) => setTimeout(listo, 1100));
+    await new Promise((listo) => setTimeout(listo, 1600));
     fixture.detectChanges();
     expect(imc()).toBe('24,0');
 

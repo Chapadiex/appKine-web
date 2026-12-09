@@ -236,11 +236,11 @@ describe('DictadoDeFicha: la barra de dictado', () => {
       ]);
       expect(chips.map((c) => c.style.animationDelay)).toEqual([
         '0ms',
-        '110ms',
-        '220ms',
+        '165ms',
         '330ms',
-        '440ms',
-        '550ms',
+        '495ms',
+        '660ms',
+        '825ms',
       ]);
       expect(raiz().querySelector('[role="status"]')?.textContent).toContain('Penicilina');
     });
