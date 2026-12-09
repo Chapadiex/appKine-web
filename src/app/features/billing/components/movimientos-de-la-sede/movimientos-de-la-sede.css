@@ -206,9 +206,20 @@ fieldset.clases-de-registro {
   font-size: var(--tipo-md);
 }
 
-/* Contador de la lista en la fila del título, contra el borde derecho. */
+/* Contador de la lista, en su línea, justo encima del buscador. */
 .movimientos__cantidad {
-  margin: 0 0 0 auto;
+  margin: 0 0 var(--esp-3);
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
+}
+
+/* Medio de pago con su ícono; el ícono es decorativo, el nombre lo dice el texto. */
+.medio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.medio app-icono {
+  color: var(--color-texto-suave);
 }

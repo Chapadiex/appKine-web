@@ -14,13 +14,14 @@
         desde ahí; un cobro se anula desde Pagos y saldos del paciente.
       </p>
     </app-ayuda>
-    <!-- El contador va junto al título, arriba del buscador (08/12/2026). -->
-    @if (carga().tipo === 'listo') {
-      <p class="movimientos__cantidad" aria-live="polite">
-        {{ filas().length }} {{ filas().length === 1 ? 'movimiento' : 'movimientos' }}
-      </p>
-    }
   </div>
+
+  <!-- El contador va en su propia línea, justo encima del buscador (08/12/2026). -->
+  @if (carga().tipo === 'listo') {
+    <p class="movimientos__cantidad" aria-live="polite">
+      {{ filas().length }} {{ filas().length === 1 ? 'movimiento' : 'movimientos' }}
+    </p>
+  }
 
   <app-filtros [activos]="filtrosActivos()" limpiable (limpiar)="limpiarFiltros()">
     <div class="campo" filtro-principal>
@@ -171,7 +172,12 @@
                   }
                 </td>
                 <td class="tabla__col--secundaria" data-rotulo="Medio">
-                  {{ medioEnPalabras(fila.movimiento?.medio) }}
+                  @if (fila.movimiento?.medio) {
+                    <span class="medio">
+                      <app-icono [trazo]="iconoDelMedio(fila.movimiento?.medio)" />
+                      {{ medioEnPalabras(fila.movimiento?.medio) }}
+                    </span>
+                  }
                 </td>
                 <td
                   class="importe"
@@ -258,7 +264,12 @@
         }
         <div>
           <dt>Medio</dt>
-          <dd>{{ medioEnPalabras(m.medio) }}</dd>
+          <dd class="medio">
+            @if (m.medio) {
+              <app-icono [trazo]="iconoDelMedio(m.medio)" />
+            }
+            {{ medioEnPalabras(m.medio) }}
+          </dd>
         </div>
         <div>
           <dt>Cuenta en el arqueo</dt>
