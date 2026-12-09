@@ -19,7 +19,7 @@ export interface ConsultaAsistenteRequest {
      */
     consultaId?: string;
     /**
-     * Turnos previos, del mas viejo al mas nuevo; el servidor usa los ultimos tres
+     * Turnos previos, del mas viejo al mas nuevo; el servidor usa los ultimos cinco
      */
     historial?: Array<TurnoPrevioRequest>;
     /**
