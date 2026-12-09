@@ -279,6 +279,19 @@ describe('MovimientosDeLaSede', () => {
     expect(enlace.textContent).toContain('Pérez, Ana');
   });
 
+  it('la pestaña Egresos por pagar lista los egresos de la sede', async () => {
+    const fixture = await montar([]);
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    boton(raiz, 'Egresos por pagar').click();
+    fixture.detectChanges();
+    httpMock.expectOne(`${BASE}/egresos/resumen`).flush({ porMoneda: [] });
+    httpMock.expectOne((p) => p.url === `${BASE}/egresos`).flush([]);
+    await estabilizar(fixture);
+    expect(raiz.querySelector('#panel-por-pagar app-egresos-por-pagar')).not.toBeNull();
+    expect(raiz.textContent).toContain('Este mes todavía no hay egresos');
+  });
+
   it('un egreso ofrece cargar la factura o un gasto, y avisa si la caja está cerrada', async () => {
     const fixture = await montar([]);
     const raiz = fixture.nativeElement as HTMLElement;
@@ -288,7 +301,12 @@ describe('MovimientosDeLaSede', () => {
     boton(raiz, 'Egreso').click();
     fixture.detectChanges();
     elegirClase(fixture, 'FACTURA');
-    expect(raiz.querySelector('a[href="/egresos?registrar=1"]')).not.toBeNull();
+    // La factura se carga en el mismo panel desde el 08/12/2026: el alta pide colaboradores y servicios.
+    expect(raiz.querySelector('app-alta-de-egreso #alta-concepto')).not.toBeNull();
+    httpMock
+      .expectOne((p) => p.url === '/api/v1/organizations/1/memberships')
+      .flush({ content: [] });
+    httpMock.expectOne((p) => p.url === `${BASE}/ofertas`).flush([]);
 
     elegirClase(fixture, 'GASTO_EN_EL_ACTO');
     httpMock.expectOne((p) => p.method === 'GET' && p.url === `${BASE}/caja/jornadas`).flush([]);

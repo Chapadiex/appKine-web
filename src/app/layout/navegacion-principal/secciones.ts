@@ -226,8 +226,14 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Economía',
     icono: 'economia',
     secciones: [
-      { etiqueta: 'Caja diaria', ruta: '/caja', permisos: [PERMISO_CAJA_OPERATE] },
-      { etiqueta: 'Egresos por pagar', ruta: '/egresos', permisos: [PERMISO_CAJA_OPERATE] },
+      // Caja diaria y Egresos por pagar son una sola pantalla desde el 08/12/2026.
+      // El detalle de un egreso (/egresos/:id) cuelga de la Caja: ahí está su pestaña.
+      {
+        etiqueta: 'Caja y movimientos',
+        ruta: '/caja',
+        permisos: [PERMISO_CAJA_OPERATE],
+        tambien: ['/egresos'],
+      },
       { etiqueta: 'Honorarios', ruta: '/egresos/honorarios', permisos: [PERMISO_CAJA_OPERATE] },
       {
         etiqueta: 'Presentaciones',
