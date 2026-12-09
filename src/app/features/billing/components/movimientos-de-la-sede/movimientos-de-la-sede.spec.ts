@@ -314,6 +314,8 @@ describe('MovimientosDeLaSede', () => {
     expect(raiz.textContent).toContain('La caja está cerrada');
     elegirOpcion(fixture, '#manual-medio', 'TRANSFERENCIA');
 
+    // Con la clase elegida, la elección está plegada: «Cambiar» la vuelve a abrir.
+    reabrirEleccion(fixture);
     boton(raiz, 'Ingreso').click();
     fixture.detectChanges();
     elegirClase(fixture, 'OTRO_INGRESO');
@@ -370,7 +372,20 @@ describe('MovimientosDeLaSede', () => {
     return encontrado;
   }
 
+  function reabrirEleccion(fixture: ComponentFixture<MovimientosDeLaSede>): void {
+    const cambiar = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '.eleccion-hecha button',
+      ),
+    ][0];
+    if (cambiar) {
+      cambiar.click();
+      fixture.detectChanges();
+    }
+  }
+
   function elegirClase(fixture: ComponentFixture<MovimientosDeLaSede>, clase: string): void {
+    reabrirEleccion(fixture);
     const opcion = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       `input[value="${clase}"]`,
     )!;

@@ -5,14 +5,11 @@
     role="region"
     aria-label="Tabla de liquidaciones con saldo"
   >
-    <table class="tabla">
+    <table class="tabla tabla--reparto">
       <thead>
         <tr>
           <th scope="col"><span class="visualmente-oculto">Paga esta liquidación</span></th>
           <th scope="col">Liquidación</th>
-          <th scope="col">Presentada</th>
-          <th scope="col" class="importe">Presentado</th>
-          <th scope="col" class="importe">Ya explicado</th>
           <th scope="col" class="importe">Saldo</th>
           <th scope="col" class="importe">A imputar</th>
         </tr>
@@ -20,7 +17,7 @@
       <tbody>
         @for (l of liquidaciones(); track l.presentacionId) {
           <tr [class.fila--seleccionada]="marcada(l)">
-            <td>
+            <td class="reparto__marca">
               @if (esDeEstaSede(l)) {
                 <input
                   type="checkbox"
@@ -37,20 +34,18 @@
                   >N.º {{ l.numero }}</a
                 >
               } @else {
-                <span class="celda-principal">N.º {{ l.numero }}</span>
-                <span class="celda-secundaria">De otra sede</span>
+                <span class="celda-principal">N.º {{ l.numero }} · De otra sede</span>
               }
-              <span class="celda-secundaria">
+              <span class="celda-secundaria reparto__periodo">
                 {{ fecha(l.periodoDesde) }} al {{ fecha(l.periodoHasta) }}
               </span>
+              <span class="celda-secundaria">
+                {{ estadoEnPalabras(l.estado) }} {{ antiguedad(l.diasDesdePresentada) }}
+              </span>
             </th>
-            <td>
-              <span class="celda-principal">{{ antiguedad(l.diasDesdePresentada) }}</span>
-              <span class="celda-secundaria">{{ estadoEnPalabras(l.estado) }}</span>
-            </td>
-            <td class="importe">{{ importe(l.totalPresentado) }}</td>
             <td class="importe">
-              {{ importe((l.totalPresentado ?? 0) - (l.saldo ?? 0)) }}
+              <span class="celda-principal">{{ importe(l.saldo) }}</span>
+              <span class="celda-secundaria">de {{ importe(l.totalPresentado) }}</span>
               <span class="celda-secundaria">
                 Cobrado {{ importe(l.totalCobrado) }}
                 @if (l.totalDebitado) {
@@ -61,20 +56,24 @@
                 }
               </span>
             </td>
-            <td class="importe">{{ importe(l.saldo) }}</td>
-            <td class="importe">
+            <td class="importe reparto__imputar">
               @if (marcada(l)) {
-                <input
-                  type="number"
-                  inputmode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  class="campo-en-tabla"
-                  [attr.aria-label]="'Importe para la liquidación N.º ' + l.numero"
-                  [value]="imputado(l)"
-                  [disabled]="registrando()"
-                  (input)="cambiarImputado(l, $any($event.target).value)"
-                />
+                <div class="campo-importe">
+                  <span class="campo-importe__signo" aria-hidden="true">$</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    class="campo-en-tabla"
+                    [attr.aria-label]="'Importe para la liquidación N.º ' + l.numero"
+                    [value]="imputado(l)"
+                    [disabled]="registrando()"
+                    (input)="cambiarImputado(l, $any($event.target).value)"
+                  />
+                </div>
+              } @else {
+                <span class="celda-secundaria">Marcala para imputar</span>
               }
             </td>
           </tr>
@@ -95,13 +94,17 @@
       <p>{{ mensaje }}</p>
     </app-alerta>
   }
-  <div class="campo">
-    <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta">Total del ingreso</span>
-    <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
-      importe(totalDelIngreso())
-    }}</output>
+  <div class="campo campo--4">
+    <label for="ingreso-fecha">Fecha del pago</label>
+    <input
+      id="ingreso-fecha"
+      type="date"
+      [value]="fechaPago()"
+      [disabled]="registrando()"
+      (change)="fechaPago.set($any($event.target).value)"
+    />
   </div>
-  <div class="campo">
+  <div class="campo campo--4">
     <label for="ingreso-medio">Medio</label>
     <select
       id="ingreso-medio"
@@ -113,19 +116,8 @@
         <option [value]="m" [selected]="m === medio()">{{ medioEnPalabras(m) }}</option>
       }
     </select>
-    <p class="ayuda ayuda--fija">{{ destinoDelPago(medio()) }}</p>
   </div>
-  <div class="campo">
-    <label for="ingreso-fecha">Fecha del pago</label>
-    <input
-      id="ingreso-fecha"
-      type="date"
-      [value]="fechaPago()"
-      [disabled]="registrando()"
-      (change)="fechaPago.set($any($event.target).value)"
-    />
-  </div>
-  <div class="campo campo--3">
+  <div class="campo campo--4">
     <label for="ingreso-comprobante"
       >N.º de comprobante <span class="campo__opcional">(opcional)</span></label
     >
@@ -138,17 +130,27 @@
       (input)="comprobante.set($any($event.target).value)"
     />
   </div>
-  <div class="acciones">
-    @if (faltante(); as falta) {
-      <p id="ingreso-faltante" class="ayuda">{{ falta }}</p>
-    }
-    <button
-      type="submit"
-      class="boton"
-      [disabled]="registrando() || faltante() !== ''"
-      [attr.aria-describedby]="faltante() !== '' ? 'ingreso-faltante' : null"
-    >
-      {{ registrando() ? 'Registrando…' : 'Registrar el ingreso' }}
-    </button>
+  <p class="ayuda ayuda--fija">{{ destinoDelPago(medio()) }}</p>
+
+  <div class="reparto__pie">
+    <div class="reparto__total">
+      <span class="total-del-ingreso__etiqueta" id="ingreso-total-etiqueta">Total del ingreso</span>
+      <output class="total-del-ingreso" aria-labelledby="ingreso-total-etiqueta">{{
+        importe(totalDelIngreso())
+      }}</output>
+    </div>
+    <div class="reparto__accion">
+      @if (faltante(); as falta) {
+        <p id="ingreso-faltante" class="ayuda">{{ falta }}</p>
+      }
+      <button
+        type="submit"
+        class="boton"
+        [disabled]="registrando() || faltante() !== ''"
+        [attr.aria-describedby]="faltante() !== '' ? 'ingreso-faltante' : null"
+      >
+        {{ registrando() ? 'Registrando…' : 'Registrar el ingreso' }}
+      </button>
+    </div>
   </div>
 </form>
