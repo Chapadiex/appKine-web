@@ -186,6 +186,35 @@ export function mismoDato(a: string, b: string): boolean {
   return cubiertas / corto.size > 0.5;
 }
 
+/**
+ * Si dos antecedentes son el mismo dato. Tienen que ser del mismo tipo, y con zonas distintas (las dos presentes)
+ * nunca lo son: «fractura de muñeca» y «fractura de tobillo». Después alcanza con cualquiera de: que los textos
+ * se cubran (`mismoDato`), la misma zona, el mismo año con alguna raíz en común, o que el texto de uno nombre la
+ * zona del otro («rodilla» en «se operó la rodilla»).
+ */
+export function mismoAntecedente(a: AntecedenteDictado, b: AntecedenteDictado): boolean {
+  if (a.tipo !== b.tipo) {
+    return false;
+  }
+  const zonaA = normalizar(a.zona);
+  const zonaB = normalizar(b.zona);
+  if (zonaA !== '' && zonaB !== '') {
+    return zonaA === zonaB;
+  }
+  if (mismoDato(a.descripcion, b.descripcion)) {
+    return true;
+  }
+  if (a.anio !== undefined && a.anio === b.anio) {
+    const rb = raices(b.descripcion);
+    if ([...raices(a.descripcion)].some((r) => rb.has(r))) {
+      return true;
+    }
+  }
+  const textoA = normalizar(a.descripcion);
+  const textoB = normalizar(b.descripcion);
+  return (zonaB !== '' && textoA.includes(zonaB)) || (zonaA !== '' && textoB.includes(zonaA));
+}
+
 function numero(texto: string): number | undefined {
   const n = Number(texto.trim().replace(',', '.'));
   return Number.isFinite(n) ? n : undefined;
@@ -433,7 +462,7 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
     }
   }
 
-  // Antecedentes: del mismo tipo y que dicen lo mismo (`mismoDato`) son uno solo, el del modelo, con el año y
+  // Antecedentes: del mismo tipo y que dicen lo mismo (`mismoAntecedente`) son uno solo, el del modelo, con el año y
   // la zona de cualquiera de los dos. Lo que solo vieron las reglas se ofrece. Dentro del modelo se repite
   // solo lo idéntico.
   const claveDe = (a: AntecedenteDictado) => `antecedente:${a.tipo}:${normalizar(a.descripcion)}`;
@@ -449,8 +478,7 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
     if (a.tipo === Tipo.OTRO) {
       continue;
     }
-    const parecido = (v: AntecedenteDictado) =>
-      v.tipo === a.tipo && mismoDato(v.descripcion, a.descripcion);
+    const parecido = (v: AntecedenteDictado) => mismoAntecedente(v, a);
     const i = delModeloAntecedentes.findIndex(parecido);
     if (i >= 0) {
       const m = delModeloAntecedentes[i];

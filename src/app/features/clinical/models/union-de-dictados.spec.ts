@@ -1,7 +1,13 @@
 import { AntecedenteResponseTipoEnum as Tipo } from '../../../api/generated/model/antecedente-response';
 import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/generated/model/ficha-de-ingreso-request';
 import { FichaDictada, interpretarDictadoDeFicha } from './dictado-de-ficha';
-import { ItemDeFichaIa, fichaDesdeIa, mismoDato, unirDictados } from './union-de-dictados';
+import {
+  ItemDeFichaIa,
+  fichaDesdeIa,
+  mismoAntecedente,
+  mismoDato,
+  unirDictados,
+} from './union-de-dictados';
 
 const VACIA: FichaDictada = { condiciones: [], antecedentes: [] };
 
@@ -475,5 +481,94 @@ describe('unirDictados: equivalencia tolerante', () => {
     );
 
     expect(r.porConfirmar.length).toBe(1);
+  });
+});
+
+describe('mismoAntecedente', () => {
+  const operacion = { tipo: Tipo.QUIRURGICO, descripcion: 'operación de rodilla' };
+  const opero = { tipo: Tipo.QUIRURGICO, descripcion: 'se operó la rodilla' };
+
+  it('la misma zona, aunque el texto difiera', () => {
+    expect(
+      mismoAntecedente(
+        { ...operacion, zona: 'Rodilla' },
+        { ...opero, zona: 'rodilla', anio: 2019 },
+      ),
+    ).toBe(true);
+  });
+
+  it('el mismo año con una raíz en común', () => {
+    expect(mismoAntecedente({ ...operacion, anio: 2019 }, { ...opero, anio: 2019 })).toBe(true);
+    expect(
+      mismoAntecedente(
+        { tipo: Tipo.QUIRURGICO, descripcion: 'apendicitis', anio: 2019 },
+        { ...opero, anio: 2019 },
+      ),
+    ).toBe(false);
+  });
+
+  it('el texto de uno nombra la zona del otro', () => {
+    expect(mismoAntecedente({ ...operacion, zona: 'Rodilla' }, { ...opero })).toBe(true);
+    expect(
+      mismoAntecedente({ tipo: Tipo.QUIRURGICO, descripcion: 'cirugía', zona: 'Rodilla' }, opero),
+    ).toBe(true);
+  });
+
+  it('zonas distintas nunca equivalen, ni con el mismo texto o año', () => {
+    expect(
+      mismoAntecedente(
+        { tipo: Tipo.MEDICO, descripcion: 'Fractura', zona: 'Muñeca', anio: 2019 },
+        { tipo: Tipo.MEDICO, descripcion: 'Fractura', zona: 'Tobillo', anio: 2019 },
+      ),
+    ).toBe(false);
+  });
+
+  it('otro tipo no equivale', () => {
+    expect(mismoAntecedente(operacion, { ...opero, tipo: Tipo.MEDICO })).toBe(false);
+  });
+});
+
+describe('unirDictados: la operación de rodilla', () => {
+  const delModelo = (resto: Partial<ItemDeFichaIa>) =>
+    ia(item('ANTECEDENTE', 'operación de rodilla', { tipo: Tipo.QUIRURGICO, ...resto }));
+  const reglas = (a: object): FichaDictada => ({
+    ...VACIA,
+    antecedentes: [{ tipo: Tipo.QUIRURGICO, descripcion: 'Se operó la rodilla', ...a }],
+  });
+
+  it('con zona y año: uno solo y ninguna duda', () => {
+    const r = unirDictados(
+      reglas({ zona: 'Rodilla', anio: 2019 }),
+      delModelo({ zona: 'Rodilla', anio: 2019 }),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes).toEqual([
+      { tipo: Tipo.QUIRURGICO, descripcion: 'operación de rodilla', zona: 'Rodilla', anio: 2019 },
+    ]);
+  });
+
+  it('sin año: igual', () => {
+    const r = unirDictados(reglas({ zona: 'Rodilla' }), delModelo({ zona: 'Rodilla' }));
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes.length).toBe(1);
+  });
+
+  it('el modelo sin zona: el texto de las reglas la nombra y toma su año', () => {
+    const r = unirDictados(reglas({ zona: 'Rodilla', anio: 2019 }), delModelo({}));
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes[0]).toEqual(
+      expect.objectContaining({ anio: 2019, zona: 'Rodilla' }),
+    );
+  });
+
+  it('con otra zona son dos datos', () => {
+    const r = unirDictados(reglas({ zona: 'Rodilla' }), delModelo({ zona: 'Cadera' }));
+
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual([
+      'antecedente:QUIRURGICO:se opero la rodilla',
+    ]);
   });
 });
