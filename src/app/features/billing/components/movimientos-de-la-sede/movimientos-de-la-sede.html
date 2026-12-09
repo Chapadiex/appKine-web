@@ -60,7 +60,7 @@
           </div>
         </div>
         <div class="campo" filtro-frecuente>
-          <label for="movimientos-desde">Desde</label>
+          <label class="visualmente-oculto" for="movimientos-desde">Desde</label>
           <input
             id="movimientos-desde"
             type="date"
@@ -69,7 +69,7 @@
           />
         </div>
         <div class="campo" filtro-frecuente>
-          <label for="movimientos-hasta">Hasta</label>
+          <label class="visualmente-oculto" for="movimientos-hasta">Hasta</label>
           <input
             id="movimientos-hasta"
             type="date"
@@ -425,46 +425,67 @@
     ancho="amplio"
     (cerrar)="cerrarPanel()"
   >
-    <div class="campo campo--ancho">
-      <span class="campo__rotulo" id="registrar-sentido-rotulo">¿Entra o sale plata?</span>
-      <div class="segmento" role="group" aria-labelledby="registrar-sentido-rotulo">
+    @if (clase() === null || eligiendo() || claseElegida() === null) {
+      <div class="campo campo--ancho">
+        <span class="campo__rotulo" id="registrar-sentido-rotulo">¿Entra o sale plata?</span>
+        <div class="segmento" role="group" aria-labelledby="registrar-sentido-rotulo">
+          <button
+            type="button"
+            class="segmento__ingreso"
+            [attr.aria-pressed]="sentido() === 'INGRESO'"
+            (click)="elegirSentido('INGRESO')"
+          >
+            <app-icono nombre="agregar" /> Ingreso
+          </button>
+          <button
+            type="button"
+            class="segmento__egreso"
+            [attr.aria-pressed]="sentido() === 'EGRESO'"
+            (click)="elegirSentido('EGRESO')"
+          >
+            <app-icono nombre="menos" /> Egreso
+          </button>
+        </div>
+      </div>
+
+      <fieldset class="campo campo--ancho clases-de-registro">
+        <legend class="campo__rotulo">¿Qué es?</legend>
+        @for (opcion of opcionesDeClase(); track opcion.clase) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="clase-de-registro"
+              [value]="opcion.clase"
+              [checked]="clase() === opcion.clase"
+              (change)="elegirClase(opcion.clase)"
+            />
+            <span>
+              <span class="celda-principal">{{ opcion.etiqueta }}</span>
+              <span class="celda-secundaria">{{ opcion.descripcion }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+    } @else {
+      <!-- La elección hecha queda en una línea; «Cambiar» la vuelve a abrir. -->
+      <div class="eleccion-hecha">
+        <span
+          class="eleccion-hecha__sentido"
+          [class.eleccion-hecha__sentido--egreso]="sentido() === 'EGRESO'"
+        >
+          <app-icono [nombre]="sentido() === 'INGRESO' ? 'agregar' : 'menos'" />
+          {{ sentido() === 'INGRESO' ? 'Ingreso' : 'Egreso' }}
+        </span>
+        <span class="eleccion-hecha__clase">{{ claseElegida()!.etiqueta }}</span>
         <button
           type="button"
-          class="segmento__ingreso"
-          [attr.aria-pressed]="sentido() === 'INGRESO'"
-          (click)="elegirSentido('INGRESO')"
+          class="boton boton--secundario boton--chico"
+          (click)="eligiendo.set(true)"
         >
-          <app-icono nombre="agregar" /> Ingreso
-        </button>
-        <button
-          type="button"
-          class="segmento__egreso"
-          [attr.aria-pressed]="sentido() === 'EGRESO'"
-          (click)="elegirSentido('EGRESO')"
-        >
-          <app-icono nombre="menos" /> Egreso
+          Cambiar
         </button>
       </div>
-    </div>
-
-    <fieldset class="campo campo--ancho clases-de-registro">
-      <legend class="campo__rotulo">¿Qué es?</legend>
-      @for (opcion of opcionesDeClase(); track opcion.clase) {
-        <label class="opcion-radio">
-          <input
-            type="radio"
-            name="clase-de-registro"
-            [value]="opcion.clase"
-            [checked]="clase() === opcion.clase"
-            (change)="elegirClase(opcion.clase)"
-          />
-          <span>
-            <span class="celda-principal">{{ opcion.etiqueta }}</span>
-            <span class="celda-secundaria">{{ opcion.descripcion }}</span>
-          </span>
-        </label>
-      }
-    </fieldset>
+    }
 
     @switch (clase()) {
       <!-- ------------------------------ Obra social ------------------------------ -->
