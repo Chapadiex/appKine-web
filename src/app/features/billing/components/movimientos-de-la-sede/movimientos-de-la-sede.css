@@ -193,6 +193,7 @@ fieldset.clases-de-registro {
 .detalle-movimiento dd {
   margin: 0;
   color: var(--color-texto);
+  font-weight: var(--peso-fuerte);
 }
 
 .detalle-reversion {
@@ -206,11 +207,13 @@ fieldset.clases-de-registro {
   font-size: var(--tipo-md);
 }
 
-/* Contador de la lista, en su línea, justo encima del buscador. */
-.movimientos__cantidad {
-  margin: 0 0 var(--esp-3);
-  color: var(--color-texto-suave);
-  font-size: var(--tipo-sm);
+/* Título en la línea de los rótulos de los filtros, pegado al buscador. */
+.movimientos__titulo {
+  margin-bottom: var(--esp-2);
+}
+
+.movimientos__titulo > h2 {
+  margin: 0;
 }
 
 /* Medio de pago con su ícono; el ícono es decorativo, el nombre lo dice el texto. */

@@ -101,6 +101,10 @@ describe('MovimientosDeLaSede', () => {
     expect(panel.textContent).toContain('Pérez, Ana');
     expect(panel.querySelector('a[href="/pacientes/40/cuenta-corriente"]')).not.toBeNull();
     expect(panel.textContent).toContain('se anula desde Pagos y saldos');
+
+    (panel.querySelector('button[aria-label="Cerrar el panel"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(raiz.querySelector('app-panel-lateral')).toBeNull();
   });
 
   it('un gasto manual se revierte desde su detalle con motivo, sólo con caja abierta', async () => {
@@ -184,6 +188,11 @@ describe('MovimientosDeLaSede', () => {
     elegirOpcion(fixture, '#movimientos-origen', 'MANUAL');
     elegirOpcion(fixture, '#movimientos-medio', 'EFECTIVO');
     expect(raiz.querySelectorAll('tbody tr')).toHaveLength(1);
+
+    // El "Limpiar filtros" de la barra vuelve todo a su valor por defecto.
+    boton(raiz.querySelector('app-filtros')!, 'Limpiar filtros').click();
+    fixture.detectChanges();
+    expect(raiz.querySelectorAll('tbody tr')).toHaveLength(2);
   });
 
   it('un cambio de fechas cancela la lectura anterior y la última manda', async () => {
