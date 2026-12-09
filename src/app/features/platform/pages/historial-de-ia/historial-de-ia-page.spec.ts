@@ -61,7 +61,7 @@ describe('HistorialDeIaPage', () => {
   afterEach(() => httpMock.verify());
 
   it(
-    'un renglón por mes con detalle por modelo, cupo de entonces y enlace de vuelta a la ficha',
+    'un renglón por mes con detalle por modelo, cupo de entonces y enlace de vuelta a la IA del centro',
     async () => {
       await abrir({
         content: [mes('2026-12'), mes('2026-11', { cupoUsd: 15, costoOficialUsd: undefined })],
@@ -78,9 +78,10 @@ describe('HistorialDeIaPage', () => {
       expect(html().querySelector('h1, .cabecera-de-pagina__titulo')?.textContent).toContain(
         'Kine Centro',
       );
-      expect(html().querySelector<HTMLAnchorElement>('a.boton')!.getAttribute('href')).toContain(
-        '/plataforma/suscripciones?org=7',
+      expect(html().querySelector<HTMLAnchorElement>('a.boton')!.getAttribute('href')).toBe(
+        '/plataforma/centros/7/inteligencia-artificial?nombre=Kine%20Centro',
       );
+      expect(html().querySelector('a.boton')!.textContent).toContain('Volver a la IA del centro');
       await esperarSinViolaciones(html());
     },
     TIMEOUT_AXE,

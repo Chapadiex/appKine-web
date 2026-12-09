@@ -340,6 +340,15 @@
               "
             />
           </div>
+          @if (tieneIa(c.adicionales)) {
+            <a
+              class="boton boton--secundario boton--chico resumen__ia"
+              data-testid="enlace-ia"
+              [routerLink]="rutaIa(elegido.id)"
+              [queryParams]="{ nombre: elegido.name }"
+              >Inteligencia artificial →</a
+            >
+          }
           <div class="resumen__estados">
             <span
               data-testid="suscripcion-estado"
@@ -568,16 +577,6 @@
           (click)="pestanaDelPanel.set('arca')"
         >
           ARCA
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pestanas-del-panel__pestana"
-          data-testid="pestana-ia"
-          [attr.aria-selected]="pestanaDelPanel() === 'ia'"
-          (click)="pestanaDelPanel.set('ia')"
-        >
-          Inteligencia artificial
         </button>
       </div>
 
@@ -1142,8 +1141,6 @@
         @if (elegido.id; as orgId) {
           <app-configuracion-arca [orgId]="orgId" alcance="plataforma" />
         }
-      } @else if (elegido.id !== undefined) {
-        <app-ia-del-centro [orgId]="elegido.id" />
       }
     }
   </app-panel-lateral>

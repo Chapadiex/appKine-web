@@ -727,3 +727,7 @@
 .fila-resumen > td {
   padding: var(--esp-3) var(--esp-5) var(--esp-5);
 }
+
+.resumen__ia {
+  margin-inline-start: auto;
+}
