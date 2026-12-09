@@ -12,6 +12,7 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const CONSULTORIO = 3;
 const PERSONA = 128;
@@ -293,7 +294,7 @@ describe('RegistroDeCobroPage', () => {
   });
 
   it('sin sede en el contexto no arma ninguna URL y manda al selector', async () => {
-    const fixture = TestBed.createComponent(RegistroDeCobroPage);
+    const fixture = crearConCabeceraDeFichaFija(RegistroDeCobroPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -387,7 +388,7 @@ describe('RegistroDeCobroPage', () => {
         consultorioId: CONSULTORIO,
         consultorioName: 'Sede Centro',
       });
-      const fixture = TestBed.createComponent(RegistroDeCobroPage);
+      const fixture = crearConCabeceraDeFichaFija(RegistroDeCobroPage);
       fixture.componentRef.setInput('personaId', String(PERSONA));
       fixture.componentRef.setInput('turnoId', '77');
       fixture.componentRef.setInput('importeSugerido', '15000');
@@ -414,7 +415,7 @@ describe('RegistroDeCobroPage', () => {
       consultorioName: 'Sede Centro',
     });
 
-    const fixture = TestBed.createComponent(RegistroDeCobroPage);
+    const fixture = crearConCabeceraDeFichaFija(RegistroDeCobroPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

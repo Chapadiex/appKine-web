@@ -12,6 +12,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = 7;
 const FICHA = `/api/v1/personas/${PERSONA}`;
@@ -585,7 +586,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 
@@ -621,7 +622,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 
@@ -861,7 +862,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', 'abc');
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -906,7 +907,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 
@@ -937,7 +938,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     responderCarga(fixture, { catalogo: 'falla' });
@@ -1385,7 +1386,7 @@ describe('OrdenesYAutorizacionesPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
 
-    const fixture = TestBed.createComponent(OrdenesYAutorizacionesPage);
+    const fixture = crearConCabeceraDeFichaFija(OrdenesYAutorizacionesPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

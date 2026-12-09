@@ -1,26 +1,28 @@
-@if (enPanel()) {
-  <!-- En un panel lateral la cabecera es la de la pantalla anfitriona. -->
-} @else if (modoPrepago()) {
-  <app-cabecera-de-ficha [modelo]="cabecera()" titulo="Registrar un prepago">
+<!-- En un panel lateral no hay banda propia: la cabecera es la de la pantalla anfitriona. -->
+@if (!enPanel()) {
+  <app-cabecera-de-ficha
+    [modelo]="cabecera()"
+    [titulo]="modoPrepago() ? 'Registrar un prepago' : 'Registrar un cobro'"
+  >
     <app-ayuda titulo="Sobre esta pantalla">
-      <p>
-        Esto registra un <b>anticipo</b> por el turno de hoy. No hay deuda todavía: se genera al
-        cerrar la atención, y en ese momento el anticipo se imputa solo. Si sobra, queda a favor del
-        paciente; si el paciente no viene, el anticipo queda disponible para reintegrarlo.
-      </p>
+      @if (modoPrepago()) {
+        <p>
+          Esto registra un <b>anticipo</b> por el turno de hoy. No hay deuda todavía: se genera al
+          cerrar la atención, y en ese momento el anticipo se imputa solo. Si sobra, queda a favor
+          del paciente; si el paciente no viene, el anticipo queda disponible para reintegrarlo.
+        </p>
+      } @else {
+        <p>
+          Esto registra <b>dinero recibido</b> y lo imputa a deuda. <b>No es la caja</b>: el arqueo
+          y el turno de caja son otro circuito (M20) y viven en la sección Caja.
+        </p>
+      }
     </app-ayuda>
-    <a class="enlace" routerLink="/agenda/recepcion" [queryParams]="queryRecepcion()">
-      Volver a la recepción del día
-    </a>
-  </app-cabecera-de-ficha>
-} @else {
-  <app-cabecera-de-ficha [modelo]="cabecera()" titulo="Registrar un cobro">
-    <app-ayuda titulo="Sobre esta pantalla">
-      <p>
-        Esto registra <b>dinero recibido</b> y lo imputa a deuda. <b>No es la caja</b>: el arqueo y
-        el turno de caja son otro circuito (M20) y viven en la sección Caja.
-      </p>
-    </app-ayuda>
+    @if (modoPrepago()) {
+      <a class="enlace" routerLink="/agenda/recepcion" [queryParams]="queryRecepcion()">
+        Volver a la recepción del día
+      </a>
+    }
   </app-cabecera-de-ficha>
 }
 

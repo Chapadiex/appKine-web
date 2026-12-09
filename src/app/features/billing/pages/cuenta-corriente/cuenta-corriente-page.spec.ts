@@ -16,6 +16,7 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const CONSULTORIO = 3;
 const PERSONA = 128;
@@ -350,7 +351,7 @@ describe('CuentaCorrientePage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(CuentaCorrientePage);
+    const fixture = crearConCabeceraDeFichaFija(CuentaCorrientePage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 
@@ -603,7 +604,7 @@ describe('CuentaCorrientePage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_COBRO_REGISTER] });
 
-    const fixture = TestBed.createComponent(CuentaCorrientePage);
+    const fixture = crearConCabeceraDeFichaFija(CuentaCorrientePage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

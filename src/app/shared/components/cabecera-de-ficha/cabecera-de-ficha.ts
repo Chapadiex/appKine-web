@@ -1,84 +1,64 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ViewEncapsulation,
-  computed,
+  DestroyRef,
+  TemplateRef,
+  inject,
   input,
+  viewChild,
 } from '@angular/core';
 
-import { Pestana, Pestanas } from '../pestanas/pestanas';
-
-/** Una marca de estado al lado del titulo. El tono elige el color, no el texto. */
-export interface MarcaDeFicha {
-  readonly texto: string;
-
-  readonly tono: 'activa' | 'revocada' | 'neutra';
-}
-
-/** Todo lo que la banda dibuja. Lo arma quien sabe de dominio; la banda no decide nada. */
-export interface ModeloDeCabeceraDeFicha {
-  readonly titulo: string;
-
-  /** Con ruta, el titulo es un enlace a la ficha; sin ella, texto (o el `h1`, ver abajo). */
-  readonly rutaTitulo: string | null;
-
-  /** Datos cortos al lado del titulo: el documento, por ejemplo. */
-  readonly datos: readonly string[];
-
-  readonly marcas: readonly MarcaDeFicha[];
-
-  readonly pestanas: readonly Pestana[];
-
-  /** Pantallas de la pestaña actual cuando agrupa varias (05/12/2026). */
-  readonly subpestanas?: readonly Pestana[];
-
-  readonly etiquetaPestanas: string;
-}
+import { CabeceraDeFichaFijaStore } from '../../../core/services/cabecera-de-ficha-fija.store';
+import type { ModeloDeCabeceraDeFicha } from './cabecera-de-ficha-vista';
 
 /**
- * Cabecera de una ficha en dos filas (08/11/2026). Arriba la identificacion: el nombre, con el
- * perfil ("Paciente") y el "?", y debajo el documento y el estado. Abajo la navegacion: las
- * pestanas de las pantallas hermanas a la izquierda y las acciones a la derecha. Es identica en la
- * ficha y en cada pestana, asi que nada cambia de lugar al navegar.
+ * La banda de la ficha, vista desde la pantalla (09/12/2026).
  *
- * <p>Antes vivia como `app-cabecera-de-persona` en cuatro copias (person, billing, activity y
- * clinical) porque las features no pueden importarse entre si (ADR-0004). La parte de dominio
- * -que pestanas ve quien, como se escribe el documento- subio a `core/models/cabecera-de-persona`;
- * aca queda solo el dibujo, que no sabe que es una persona.
+ * <p>No dibuja nada en su lugar: le presta el modelo, el titulo y lo proyectado a la banda fija
+ * que dibuja el layout raiz (ver {@link CabeceraDeFichaFijaStore}). Asi la banda no se rearma al cambiar
+ * de pestana y las pestanas quedan siempre a la misma altura. La pantalla la usa igual que antes:
  *
- * <p><b>La ficha y sus hermanas.</b> A la vista arriba va siempre la persona. En la ficha el `h1`
- * es su nombre; en una hermana (`titulo`: "Coberturas") el `h1` es el de la seccion, oculto a
- * la vista: lo lee el lector de pantalla y la seccion se ve en la pestana marcada. La ruta de navegacion ("Padrón / Perez, Ana / Coberturas")
- * vive en la barra superior (UX-13) y la publica `cabeceraDePersona`.
+ * <pre>
+ * &lt;app-cabecera-de-ficha [modelo]="cabecera()" titulo="Coberturas"&gt;
+ *   &lt;app-ayuda titulo="Sobre esta pantalla"&gt;…&lt;/app-ayuda&gt;
+ *   &lt;a class="enlace" …&gt;Una accion&lt;/a&gt;
+ * &lt;/app-cabecera-de-ficha&gt;
+ * </pre>
  *
- * <p><b>Dos ranuras.</b> `app-ayuda` va pegada al titulo (el "?"); el resto, a la derecha (las
- * acciones de la pantalla).
+ * <p><b>Dos ranuras.</b> `app-ayuda` va pegada al nombre (el "?"); el resto, a la derecha.
  *
- * <p>`ViewEncapsulation.None` para que los estilos alcancen a lo proyectado; las clases llevan el
- * prefijo `cabecera-ficha` y no chocan con nada.
+ * <p><b>Una por pantalla, y fuera de un `@if` si se puede.</b> Se anota al construirse: arriba de
+ * todo en la plantilla se construye junto con la pantalla y la banda ni se entera del cambio.
  */
 @Component({
   selector: 'app-cabecera-de-ficha',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Pestanas],
-  templateUrl: './cabecera-de-ficha.html',
-  styleUrl: './cabecera-de-ficha.css',
-  encapsulation: ViewEncapsulation.None,
-  host: { class: 'cabecera-ficha' },
+  template: `
+    <ng-template #ayuda><ng-content select="app-ayuda, akine-ayuda" /></ng-template>
+    <ng-template #acciones>
+      <ng-content select="[cabeceraAcciones]" />
+      <ng-content />
+    </ng-template>
+  `,
+  host: { hidden: '' },
 })
 export class CabeceraDeFicha {
-  readonly modelo = input.required<ModeloDeCabeceraDeFicha>();
+  // Sin `required`: la banda lo lee apenas se anota, antes de que lleguen los inputs.
+  readonly modelo = input<ModeloDeCabeceraDeFicha | null>(null);
 
   /** El titulo de la seccion en una pantalla hermana. Sin el, el titulo es el de la ficha. */
   readonly titulo = input<string | null>(null);
 
-  /** El tipo de persona ("Paciente"), al lado del nombre. */
-  protected readonly perfiles = computed(() =>
-    this.modelo().marcas.filter((marca) => marca.tono === 'neutra'),
-  );
+  private readonly ayuda = viewChild('ayuda', { read: TemplateRef });
+  private readonly acciones = viewChild('acciones', { read: TemplateRef });
 
-  /** El estado ("Activa", "De baja"), en la linea del documento. */
-  protected readonly estados = computed(() =>
-    this.modelo().marcas.filter((marca) => marca.tono !== 'neutra'),
-  );
+  constructor() {
+    const borrar = inject(CabeceraDeFichaFijaStore).prestar({
+      modelo: this.modelo,
+      titulo: this.titulo,
+      ayuda: this.ayuda,
+      acciones: this.acciones,
+    });
+    inject(DestroyRef).onDestroy(borrar);
+  }
 }

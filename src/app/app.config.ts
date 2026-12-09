@@ -10,6 +10,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withNavigationErrorHandler,
+  withViewTransitions,
 } from '@angular/router';
 
 import { provideApi } from './api/generated/provide-api';
@@ -18,6 +19,7 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { PrecargaDeModulos } from './core/services/precarga-de-modulos';
 import { recargarTrasDespliegue } from './core/services/recarga-tras-despliegue';
 import { SessionService } from './core/services/session.service';
+import { soloEntrePestanasDeLaFicha } from './core/services/transicion-de-ficha';
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 
@@ -43,6 +45,11 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withNavigationErrorHandler(recargarTrasDespliegue),
+      // Entre pestanas de la ficha de una persona el contenido se funde; en el resto, nada.
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: soloEntrePestanasDeLaFicha,
+      }),
     ),
 
     provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),

@@ -99,6 +99,9 @@ export class App {
   private readonly anclaAsistente = viewChild.required('asistente', { read: ViewContainerRef });
   private readonly anclaRecorrido = viewChild.required('recorrido', { read: ViewContainerRef });
   private readonly anclaManual = viewChild.required('manual', { read: ViewContainerRef });
+  private readonly anclaCabeceraDeFicha = viewChild.required('cabeceraDeFicha', {
+    read: ViewContainerRef,
+  });
   private readonly manual = inject(ManualStore);
 
   constructor() {
@@ -114,6 +117,16 @@ export class App {
     let destruido = false;
     inject(DestroyRef).onDestroy(() => (destruido = true));
     afterNextRender(() => {
+      // La banda de la ficha de una persona, fija entre sus pestañas (09/12/2026). Baja ya, sin
+      // esperar a la ficha: si no, la primera ficha se dibujaria sin banda un momento.
+      import('./layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija').then(
+        (m) => {
+          if (!destruido) {
+            this.anclaCabeceraDeFicha().createComponent(m.CabeceraDeFichaFija);
+          }
+        },
+        () => undefined,
+      );
       // La barra lateral: hasta que llega, el shell se dibuja sin su columna (`conBarraLateral`).
       import('./layout/navegacion-principal/navegacion-principal').then(
         (m) => {

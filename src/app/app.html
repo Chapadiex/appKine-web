@@ -84,6 +84,11 @@
         </a>
       }
       <!--
+        La banda de la ficha de una persona, fija entre sus pestañas (09/12/2026): vive aca y no en
+        cada pantalla, asi no se rearma al navegar. Llega en su chunk (ver `CabeceraDeFichaFija`).
+      -->
+      <ng-container #cabeceraDeFicha />
+      <!--
         Cambio de sede en curso: la pantalla sale del DOM y vuelve a crearse con la sede nueva, asi
         no queda en pantalla nada leido con la anterior (ver `CambioDeSede`).
       -->

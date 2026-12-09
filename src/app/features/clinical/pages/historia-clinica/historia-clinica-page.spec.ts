@@ -17,6 +17,7 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 import { By } from '@angular/platform-browser';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { PERMISO_HC_WRITE } from '../../../../core/models/permisos';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = 12;
 const HC = 88;
@@ -366,7 +367,7 @@ describe('HistoriaClinicaPage', () => {
 
   describe('errores de la carga', () => {
     it('un id de persona inválido es "no encontrado", sin pedir nada', async () => {
-      const fixture = TestBed.createComponent(HistoriaClinicaPage);
+      const fixture = crearConCabeceraDeFichaFija(HistoriaClinicaPage);
       TestBed.inject(VisitaClinica).iniciar(-3);
       await estabilizar(fixture);
       httpMock.expectNone((r) => r.url === HISTORIA_POR_PERSONA);
@@ -510,7 +511,7 @@ describe('HistoriaClinicaPage', () => {
   }
 
   async function montar(): Promise<ComponentFixture<HistoriaClinicaPage>> {
-    const fixture = TestBed.createComponent(HistoriaClinicaPage);
+    const fixture = crearConCabeceraDeFichaFija(HistoriaClinicaPage);
     TestBed.inject(VisitaClinica).iniciar(PERSONA);
     fixture.detectChanges();
     await fixture.whenStable();
