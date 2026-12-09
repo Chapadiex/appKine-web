@@ -169,7 +169,7 @@ type Estado =
     VisorDeAdjunto,
   ],
   templateUrl: './datos-declarados-page.html',
-  styleUrl: './datos-declarados-page.css',
+  styleUrls: ['./datos-declarados-page.css', './dictado-recien.css'],
 })
 export class DatosDeclaradosPage {
   private readonly api = inject(DatosDeclaradosApi);
