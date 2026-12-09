@@ -335,3 +335,46 @@
     margin-bottom: var(--esp-5);
   }
 }
+
+/*
+ * Paso de confirmar (09/12/2026): antes de registrar plata se muestra un resumen grande, sin campos
+ * editables, y recién «Confirmar» la registra. Lo usan el alta manual de Movimientos y el reparto
+ * de un ingreso de obra social.
+ */
+.a-confirmar {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-7);
+  border: var(--borde-fino) solid var(--color-accion-fondo);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.a-confirmar p {
+  margin: 0;
+}
+
+.a-confirmar__titulo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.a-confirmar__importe {
+  color: var(--color-exito-texto);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.a-confirmar__importe--egreso {
+  color: var(--color-peligro-texto);
+}
+
+.a-confirmar__detalle {
+  color: var(--color-texto);
+}

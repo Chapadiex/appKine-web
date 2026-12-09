@@ -55,6 +55,8 @@ export class RepartoDeIngreso {
   protected readonly fechaPago = signal(this.dia.hoy());
   protected readonly comprobante = signal('');
   protected readonly registrando = signal(false);
+  /** Segundo paso: resumen del ingreso y recién «Confirmar» lo registra (09/12/2026). */
+  protected readonly confirmando = signal(false);
   protected readonly errorDelIngreso = signal('');
   private claveDelIngreso = nuevaClaveDeIntento();
 
@@ -146,6 +148,10 @@ export class RepartoDeIngreso {
     ) {
       return;
     }
+    if (!this.confirmando()) {
+      this.confirmando.set(true);
+      return;
+    }
     const comprobante = this.comprobante().trim();
     const total = this.totalDelIngreso();
     this.registrando.set(true);
@@ -165,6 +171,7 @@ export class RepartoDeIngreso {
       .subscribe({
         next: (ingreso) => {
           this.registrando.set(false);
+          this.confirmando.set(false);
           this.claveDelIngreso = nuevaClaveDeIntento();
           this.comprobante.set('');
           const partes = ingreso.pagos?.length ?? 0;
@@ -178,6 +185,7 @@ export class RepartoDeIngreso {
         },
         error: (error: unknown) => {
           this.registrando.set(false);
+          this.confirmando.set(false);
           this.errorDelIngreso.set(traducirErrorPresentacion(error).mensaje);
         },
       });

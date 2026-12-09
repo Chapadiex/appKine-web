@@ -377,6 +377,12 @@ export class MovimientosDeLaSede {
   protected readonly medioManual = signal<string>(RegistrarMovimientoDeCajaMedioEnum.EFECTIVO);
   protected readonly conceptoManual = signal('');
   protected readonly enviandoManual = signal(false);
+  /** Segundo paso del alta manual: se muestra el resumen y recién «Confirmar» registra (09/12/2026). */
+  protected readonly confirmandoManual = signal(false);
+  protected readonly importeConfirmado = computed(() => {
+    const centavos = centavosDeTexto(this.importeManual());
+    return centavos === null ? 0 : deCentavos(centavos);
+  });
   protected readonly errorManual = signal('');
   private claveManual = nuevaClaveDeIntento();
 
@@ -664,6 +670,7 @@ export class MovimientosDeLaSede {
   /** El borrador quedó cargado: se confirma y se paga en su detalle. */
   protected egresoCreado(egreso: Egreso): void {
     this.panelAbierto.set(false);
+    this.confirmandoManual.set(false);
     this.clase.set(null);
     this.egresosPorPagar()?.recargar();
     this.avisos.exito('Egreso cargado en borrador', {
@@ -718,6 +725,7 @@ export class MovimientosDeLaSede {
   protected elegirClase(clase: ClaseDeRegistro): void {
     this.clase.set(clase);
     this.eligiendo.set(false);
+    this.confirmandoManual.set(false);
     this.errorManual.set('');
     if (clase === 'OBRA_SOCIAL' && this.financiadores().length === 0) {
       this.pedidoDeFinanciadores?.unsubscribe();
@@ -850,6 +858,10 @@ export class MovimientosDeLaSede {
     ) {
       return;
     }
+    if (!this.confirmandoManual()) {
+      this.confirmandoManual.set(true);
+      return;
+    }
     const concepto = this.conceptoManual().trim();
     const tipo =
       this.clase() === 'GASTO_EN_EL_ACTO'
@@ -880,6 +892,7 @@ export class MovimientosDeLaSede {
         },
         error: (error: unknown) => {
           this.enviandoManual.set(false);
+          this.confirmandoManual.set(false);
           const traducido = traducirErrorCaja(error);
           if (traducido.renovarClave === true) {
             this.claveManual = nuevaClaveDeIntento();
