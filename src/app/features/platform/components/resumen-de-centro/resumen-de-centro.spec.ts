@@ -27,10 +27,12 @@ class SuscripcionFalsa extends BloqueFalso {
 @Component({
   selector: 'app-resumen-contratado',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: PLANTILLA,
+  template:
+    PLANTILLA + `<button type="button" (click)="irA.emit('suscripcion')">{{ topes() }}</button>`,
 })
 class ContratadoFalso extends BloqueFalso {
   protected readonly seccion = 'datos';
+  protected readonly topes = () => this.idDelBloque().replace('-contratado', '-topes');
 }
 
 @Component({
@@ -67,11 +69,12 @@ describe('ResumenDeCentro', () => {
     await fixture.whenStable();
   });
 
-  it('renderiza los cuatro bloques con ids únicos del centro', () => {
+  it('renderiza los cinco bloques con ids únicos del centro', () => {
     const ids = [...html().querySelectorAll('button')].map((b) => b.textContent);
     expect(ids).toEqual([
       'resumen-12-suscripcion',
       'resumen-12-contratado',
+      'resumen-12-topes',
       'resumen-12-ia',
       'resumen-12-organizacion',
     ]);
@@ -83,6 +86,6 @@ describe('ResumenDeCentro', () => {
     html()
       .querySelectorAll('button')
       .forEach((b) => b.click());
-    expect(secciones).toEqual(['suscripcion', 'datos', 'ia', 'sedes']);
+    expect(secciones).toEqual(['suscripcion', 'datos', 'suscripcion', 'ia', 'sedes']);
   });
 });

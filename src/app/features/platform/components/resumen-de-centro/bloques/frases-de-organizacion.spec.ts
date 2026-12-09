@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ConfiguracionArca } from '../../../../../api/generated';
-import {
-  contenidoDeOrganizacion,
-  cuitConGuiones,
-  LecturaDeOrganizacion,
-} from './frases-de-organizacion';
+import { contenidoDeOrganizacion, LecturaDeOrganizacion } from './frases-de-organizacion';
 
 const arca = (extra: Record<string, unknown> = {}): ConfiguracionArca =>
   ({
@@ -24,137 +20,121 @@ type Suelta = { [K in keyof LecturaDeOrganizacion]?: unknown };
 const lectura = (extra: Suelta = {}): LecturaDeOrganizacion =>
   ({
     datos: { name: 'Kinesio Norte', legalName: 'Kinesio Norte SRL', taxId: '30712345678' },
-    administradores: [{ estado: 'ACTIVA' }, { estado: 'ACTIVA' }, { estado: 'REVOCADA' }],
+    administradores: [
+      { estado: 'ACTIVA', accountName: 'Laura Pérez', founder: true },
+      { estado: 'ACTIVA', accountName: 'Juan Gómez' },
+      { estado: 'REVOCADA', accountName: 'Ex Admin' },
+    ],
     invitaciones: [],
     sedes: [{ active: true }, { active: true }, { active: true }, { active: false }] as never,
     arca: arca(),
     ...extra,
   }) as LecturaDeOrganizacion;
 
+const alerta = (extra: Suelta) => contenidoDeOrganizacion(lectura(extra));
+
 describe('contenidoDeOrganizacion', () => {
-  it('centro completo: tres datos (admins, sedes, ARCA), sin CUIT ni avisos', () => {
+  it('centro completo: ok, razón social y admin fundador con "y 1 más"', () => {
     const c = contenidoDeOrganizacion(lectura());
-    expect(c.titular).toBe('Kinesio Norte SRL');
-    expect(c.datos).toEqual(['2 admins', '3 sedes', 'ARCA punto 4']);
-    expect(c.avisos).toEqual([]);
+    expect(c.estado).toEqual({ tono: 'ok', texto: 'Completa' });
+    expect(c.renglones).toEqual(['Kinesio Norte SRL', 'admin Laura Pérez y 1 más']);
   });
 
-  it('el CUIT va solo si sobra lugar', () => {
-    const c = contenidoDeOrganizacion(lectura({ arca: null }));
-    expect(c.datos).toEqual(['2 admins', '3 sedes', 'CUIT 30-71234567-8']);
-    expect(contenidoDeOrganizacion(lectura({ arca: null, sedes: null })).datos).toEqual([
-      '2 admins',
-      'CUIT 30-71234567-8',
-    ]);
-  });
-
-  it('singular: 1 admin y 1 sede', () => {
-    const c = contenidoDeOrganizacion(
-      lectura({ administradores: [{ estado: 'ACTIVA' }], sedes: [{ active: true }] as never }),
+  it('un solo admin activo: sin "y N más"; prefiere al fundador aunque no sea el primero', () => {
+    const uno = contenidoDeOrganizacion(
+      lectura({ administradores: [{ estado: 'ACTIVA', accountName: 'Laura Pérez' }] }),
     );
-    expect(c.datos.slice(0, 2)).toEqual(['1 admin', '1 sede']);
-  });
-
-  it('una invitación sin aceptar es aviso', () => {
-    const c = contenidoDeOrganizacion(
-      lectura({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'ACEPTADA' }] }),
-    );
-    expect(c.avisos).toEqual(['1 invitación sin aceptar']);
-  });
-
-  it('varias invitaciones en plural', () => {
-    const c = contenidoDeOrganizacion(
-      lectura({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'PENDIENTE', vencida: true }] }),
-    );
-    expect(c.avisos).toEqual(['2 invitaciones sin aceptar']);
-  });
-
-  it('sin razón social ni CUIT: titular con el nombre y aviso de lo que falta', () => {
-    const c = contenidoDeOrganizacion(lectura({ datos: { name: 'Kinesio Norte' } }));
-    expect(c.titular).toBe('Kinesio Norte');
-    expect(c.datos.some((d) => d.startsWith('CUIT'))).toBe(false);
-    expect(c.avisos).toEqual(['falta razón social y CUIT']);
-  });
-
-  it('falta solo el CUIT', () => {
-    const c = contenidoDeOrganizacion(
-      lectura({ datos: { name: 'K', legalName: 'K SRL', taxId: '  ' } }),
-    );
-    expect(c.avisos).toEqual(['falta CUIT']);
-  });
-
-  it('usa el nombre del listado si los datos no traen ninguno', () => {
-    expect(
-      contenidoDeOrganizacion(lectura({ datos: {}, nombreDelCentro: 'Del listado' })).titular,
-    ).toBe('Del listado');
-  });
-
-  it('ARCA sin configurar: aviso solo si el centro factura solo', () => {
-    const conAviso = contenidoDeOrganizacion(
+    expect(uno.renglones[1]).toBe('admin Laura Pérez');
+    const fundador = contenidoDeOrganizacion(
       lectura({
-        arca: arca({
-          estado: 'SIN_CONFIGURAR',
-          puntoVenta: null,
-          facturarCobrosAutomaticamente: true,
-        }),
+        administradores: [
+          { estado: 'ACTIVA', accountName: 'Juan Gómez' },
+          { estado: 'ACTIVA', accountName: 'Laura Pérez', founder: true },
+        ],
       }),
     );
-    expect(conAviso.avisos).toEqual(['sin ARCA']);
-    expect(conAviso.datos).not.toContain('sin ARCA');
-    const sinAviso = contenidoDeOrganizacion(
-      lectura({ arca: arca({ estado: 'SIN_CONFIGURAR', puntoVenta: null }) }),
+    expect(fundador.renglones[1]).toBe('admin Laura Pérez y 1 más');
+  });
+
+  it('admin sin nombre resuelto: cuenta sin inventar el nombre', () => {
+    const c = contenidoDeOrganizacion(lectura({ administradores: [{ estado: 'ACTIVA' }] }));
+    expect(c.renglones[1]).toBe('1 admin');
+  });
+
+  it('sin poder leer admins: sedes y punto de ARCA', () => {
+    const c = contenidoDeOrganizacion(
+      lectura({ administradores: null, sedes: [{ active: true }, { active: false }] }),
     );
-    expect(sinAviso.datos).toContain('sin ARCA');
-    expect(sinAviso.avisos).toEqual([]);
+    expect(c.renglones).toEqual(['Kinesio Norte SRL', '1 sede · ARCA punto 4']);
+  });
+
+  it('sin admins, sedes ni ARCA legibles: solo la razón social', () => {
+    const c = contenidoDeOrganizacion(lectura({ administradores: null, sedes: null, arca: null }));
+    expect(c.estado.tono).toBe('ok');
+    expect(c.renglones).toEqual(['Kinesio Norte SRL']);
   });
 
   it('ARCA lista sin punto de venta no inventa el número', () => {
-    const c = contenidoDeOrganizacion(lectura({ arca: arca({ puntoVenta: null }) }));
-    expect(c.datos.at(-1)).toBe('ARCA lista');
-  });
-
-  it('certificado vencido es aviso; esperando certificado es dato', () => {
-    expect(
-      contenidoDeOrganizacion(lectura({ arca: arca({ estado: 'CERTIFICADO_VENCIDO' }) })).avisos,
-    ).toEqual(['certificado de ARCA vencido']);
-    expect(
-      contenidoDeOrganizacion(lectura({ arca: arca({ estado: 'ESPERANDO_CERTIFICADO' }) })).datos,
-    ).toContain('ARCA espera certificado');
-  });
-
-  it('lecturas secundarias caídas: sus datos no van', () => {
     const c = contenidoDeOrganizacion(
-      lectura({ administradores: null, invitaciones: null, sedes: null, arca: null }),
+      lectura({ administradores: null, sedes: null, arca: arca({ puntoVenta: null }) }),
     );
-    expect(c.datos).toEqual(['CUIT 30-71234567-8']);
-    expect(c.avisos).toEqual([]);
+    expect(c.renglones).toEqual(['Kinesio Norte SRL']);
   });
 
-  it('si falla solo una de admins/sedes, la otra queda sola', () => {
-    expect(contenidoDeOrganizacion(lectura({ sedes: null })).datos[0]).toBe('2 admins');
+  it('sin razón social ni CUIT: "Faltan datos" y qué falta', () => {
+    const c = alerta({ datos: { name: 'Kinesio Norte' } });
+    expect(c.estado).toEqual({ tono: 'alerta', texto: 'Faltan datos' });
+    expect(c.renglones).toEqual(['falta razón social y CUIT']);
   });
 
-  it('cero se dice "sin"', () => {
-    const c = contenidoDeOrganizacion(lectura({ administradores: [], sedes: [] }));
-    expect(c.datos.slice(0, 2)).toEqual(['sin admins', 'sin sedes']);
+  it('falta solo el CUIT', () => {
+    const c = alerta({ datos: { name: 'K', legalName: 'K SRL', taxId: '  ' } });
+    expect(c.renglones).toEqual(['falta CUIT']);
   });
 
-  it('con mucho que avisar, máximo dos avisos', () => {
-    const c = contenidoDeOrganizacion(
-      lectura({
-        datos: { name: 'K' },
-        invitaciones: [{ estado: 'PENDIENTE' }],
-        arca: arca({ estado: 'CERTIFICADO_VENCIDO' }),
-      }),
-    );
-    expect(c.avisos).toEqual(['1 invitación sin aceptar', 'falta razón social y CUIT']);
+  it('invitaciones sin aceptar: "Revisar", singular y plural', () => {
+    const una = alerta({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'ACEPTADA' }] });
+    expect(una.estado).toEqual({ tono: 'alerta', texto: 'Revisar' });
+    expect(una.renglones).toEqual(['1 invitación sin aceptar']);
+    expect(
+      alerta({ invitaciones: [{ estado: 'PENDIENTE' }, { estado: 'PENDIENTE' }] }).renglones,
+    ).toEqual(['2 invitaciones sin aceptar']);
   });
-});
 
-describe('cuitConGuiones', () => {
-  it('agrega guiones, respeta los que ya están y deja intacto lo que no es un CUIT', () => {
-    expect(cuitConGuiones('30712345678')).toBe('30-71234567-8');
-    expect(cuitConGuiones('30-71234567-8')).toBe('30-71234567-8');
-    expect(cuitConGuiones('123')).toBe('123');
+  it('sin admins activos es faltante; con la lectura caída no se inventa', () => {
+    expect(alerta({ administradores: [{ estado: 'REVOCADA' }] }).renglones).toEqual([
+      'sin admins activos',
+    ]);
+    expect(alerta({ administradores: [] }).renglones).toEqual(['sin admins activos']);
+    expect(alerta({ administradores: null }).estado.tono).toBe('ok');
+  });
+
+  it('certificado vencido es faltante; esperando certificado no', () => {
+    const c = alerta({ arca: arca({ estado: 'CERTIFICADO_VENCIDO' }) });
+    expect(c.estado.texto).toBe('Revisar');
+    expect(c.renglones).toEqual(['certificado de ARCA vencido']);
+    expect(alerta({ arca: arca({ estado: 'ESPERANDO_CERTIFICADO' }) }).estado.tono).toBe('ok');
+  });
+
+  it('ARCA sin configurar: faltante solo si el centro factura solo', () => {
+    const sin = { estado: 'SIN_CONFIGURAR', puntoVenta: null };
+    const conFactura = alerta({ arca: arca({ ...sin, facturarCobrosAutomaticamente: true }) });
+    expect(conFactura.renglones).toEqual(['ARCA sin configurar']);
+    expect(alerta({ arca: arca(sin) }).estado.tono).toBe('ok');
+  });
+
+  it('con mucho que pedir: dos renglones, en orden de prioridad', () => {
+    const c = alerta({
+      datos: { name: 'K' },
+      invitaciones: [{ estado: 'PENDIENTE' }],
+      arca: arca({ estado: 'CERTIFICADO_VENCIDO' }),
+    });
+    expect(c.estado.texto).toBe('Faltan datos');
+    expect(c.renglones).toEqual(['falta razón social y CUIT', '1 invitación sin aceptar']);
+  });
+
+  it('lecturas secundarias caídas: solo cuenta lo que se pudo leer', () => {
+    const c = alerta({ administradores: null, invitaciones: null, sedes: null, arca: null });
+    expect(c.estado.tono).toBe('ok');
   });
 });

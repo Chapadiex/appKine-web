@@ -10,7 +10,9 @@ function montar(sobre: Record<string, unknown> = {}) {
     getDatosDeCentroEnPlataforma: vi.fn(() =>
       of({ name: 'K', legalName: 'K SRL', taxId: '30712345678' }),
     ),
-    listAdministradoresDeCentroEnPlataforma: vi.fn(() => of([{ estado: 'ACTIVA' }])),
+    listAdministradoresDeCentroEnPlataforma: vi.fn(() =>
+      of([{ estado: 'ACTIVA', accountName: 'Laura Pérez' }]),
+    ),
     listInvitacionesDeAdministradorEnPlataforma: vi.fn(() => of([])),
     listSedesDeCentroEnPlataforma: vi.fn(() => of([{ active: true }])),
     getArcaEnPlataforma: vi.fn(() => of({ estado: 'LISTA', puntoVenta: 4 })),
@@ -31,10 +33,11 @@ function montar(sobre: Record<string, unknown> = {}) {
 }
 
 describe('ResumenOrganizacion', () => {
-  it('muestra titular y datos', () => {
+  it('muestra estado, razón social y admin', () => {
     const { texto } = montar();
+    expect(texto()).toContain('Completa');
     expect(texto()).toContain('K SRL');
-    expect(texto()).toContain('1 admin · 1 sede · ARCA punto 4');
+    expect(texto()).toContain('admin Laura Pérez');
     expect(texto()).toContain('Datos');
   });
 
@@ -42,6 +45,7 @@ describe('ResumenOrganizacion', () => {
     const { texto } = montar({
       listInvitacionesDeAdministradorEnPlataforma: vi.fn(() => of([{ estado: 'PENDIENTE' }])),
     });
+    expect(texto()).toContain('Revisar');
     expect(texto()).toContain('1 invitación sin aceptar');
     expect(texto()).toContain('Admins');
   });
@@ -50,8 +54,8 @@ describe('ResumenOrganizacion', () => {
     const { texto } = montar({
       getArcaEnPlataforma: vi.fn(() => throwError(() => new Error('500'))),
     });
-    expect(texto()).toContain('1 admin · 1 sede');
-    expect(texto()).not.toContain('ARCA');
+    expect(texto()).toContain('Completa');
+    expect(texto()).toContain('admin Laura Pérez');
   });
 
   it('si fallan los datos, error del bloque y Reintentar vuelve a leer', () => {

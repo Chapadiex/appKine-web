@@ -42,19 +42,23 @@ import { SeccionDelPanel } from './resumen-de-centro.model';
   `,
   styles: `
     /* Los bloques son elementos propios (inline por defecto): en bloque, para que la grilla los
-       estire y queden todos de la misma altura. */
+       estire y queden todos de la misma altura. El de la contratación dibuja dos bloques
+       (Contratado y Topes del plan) con la misma lectura: su host no ocupa celda. */
     .resumen-de-centro > * {
       display: block;
       min-width: 0;
     }
+    .resumen-de-centro > app-resumen-contratado {
+      display: contents;
+    }
     .resumen-de-centro {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: var(--esp-3);
     }
     @media (max-width: 75rem) {
       .resumen-de-centro {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
     @media (max-width: 40rem) {

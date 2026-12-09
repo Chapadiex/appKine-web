@@ -13,10 +13,9 @@ import { IAIntegradaPlataformaService } from '../../../../../api/generated/api/i
 import { IaDePlataforma } from '../../../../../api/generated/model/ia-de-plataforma';
 import { PlatformOrganizationResponse } from '../../../../../api/generated/model/platform-organization-response';
 import { mensajeDeError } from '../../../../../core/models/mensaje-de-error';
-import { BarraDeUso } from '../../../../../shared/components/barra-de-uso/barra-de-uso';
 import { BloqueDeResumen } from '../bloque-de-resumen';
 import { LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
-import { atajoDeIa, contenidoDeIa, necesitaLecturaDeIa, porcentajeDeLaBarra } from './frases-de-ia';
+import { atajoDeIa, contenidoDeIa, necesitaLecturaDeIa } from './frases-de-ia';
 
 type Lectura =
   | { readonly tipo: 'cargando' }
@@ -30,7 +29,7 @@ type Lectura =
 @Component({
   selector: 'app-resumen-ia',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BloqueDeResumen, BarraDeUso],
+  imports: [BloqueDeResumen],
   template: `
     <app-bloque-de-resumen
       titulo="IA"
@@ -39,12 +38,7 @@ type Lectura =
       [atajo]="atajo()"
       (irA)="irA.emit($event)"
       (reintentar)="reintentar()"
-    >
-      @let porcentaje = porcentajeDeLaBarra();
-      @if (porcentaje !== null) {
-        <app-barra-de-uso [porcentaje]="porcentaje" etiqueta="Cupo de IA usado" [compacta]="true" />
-      }
-    </app-bloque-de-resumen>
+    />
   `,
 })
 export class ResumenIa {
@@ -74,7 +68,6 @@ export class ResumenIa {
     return necesitaLecturaDeIa(centro) ? centro.id : undefined;
   });
   protected readonly atajo = computed(() => atajoDeIa(this.centro(), this.ia()));
-  protected readonly porcentajeDeLaBarra = computed(() => porcentajeDeLaBarra(this.ia()));
 
   constructor() {
     effect((alLimpiar) => {

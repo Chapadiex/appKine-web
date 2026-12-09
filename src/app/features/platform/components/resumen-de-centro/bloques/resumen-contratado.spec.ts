@@ -51,12 +51,18 @@ describe('ResumenContratado', () => {
       planCode: 'CRECIMIENTO',
       servicios: ['KINESIOLOGIA', 'ACTIVIDADES'],
       adicionales: ['IA'],
+      maxPacientes: 20,
+      maxProfesionales: 2,
+      maxSedes: 1,
     });
     ajustes[0].flush({ cambioProgramado: { planCode: 'RED', rigeDesde: '2027-01-15' } });
     await fixture.whenStable();
     const texto = html().textContent ?? '';
     expect(texto).toContain('Kinesiología + Actividades');
     expect(texto).toContain('IA');
+    expect(texto).toContain('Topes del plan');
+    expect(texto).toContain('20 pacientes · 2 profesionales');
+    expect(texto).toContain('1 sede');
     expect(texto).toContain(`pasa a Plan ${nombreVisibleDePlan('RED')} el 15/01`);
   });
 
@@ -68,7 +74,8 @@ describe('ResumenContratado', () => {
     await fixture.whenStable();
     const texto = html().textContent ?? '';
     expect(texto).toContain('Kinesiología');
-    expect(texto).toContain('solo lectura');
+    expect(texto).toContain('en solo lectura');
+    expect(texto).toContain('Sin topes');
     expect(texto).not.toContain('pasa a Plan');
     expect(html().querySelector('[role="alert"]')).toBeNull();
   });
@@ -78,6 +85,6 @@ describe('ResumenContratado', () => {
     const { contratacion } = pendientes();
     contratacion[0].flush({}, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
-    expect(html().querySelector('[role="alert"]')).not.toBeNull();
+    expect(html().querySelectorAll('[role="alert"]').length).toBe(2);
   });
 });

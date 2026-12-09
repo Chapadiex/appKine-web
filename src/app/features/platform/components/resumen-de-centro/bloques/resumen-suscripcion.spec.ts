@@ -49,10 +49,9 @@ describe('ResumenSuscripcion', () => {
       .flush({ cargos: [{ estado: 'PENDIENTE' }, { estado: 'PAGADO' }] });
     await fixture.whenStable();
     const texto = html().textContent ?? '';
-    expect(texto).toContain('Vence en 10 días');
-    expect(texto).toContain('débito');
-    expect(texto).toContain('último cobro $ 200 el 01/10');
+    expect(texto).toContain('Cargos pendientes');
     expect(texto).toContain('1 cargo pendiente');
+    expect(texto).toContain('débito autorizado');
   });
 
   it('si fallan las lecturas secundarias muestra igual lo que sabe de la fila', async () => {
@@ -68,9 +67,10 @@ describe('ResumenSuscripcion', () => {
       .flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const texto = html().textContent ?? '';
-    expect(texto).toContain('Vence en 10 días');
-    expect(texto).toContain('débito');
-    expect(texto).not.toContain('cargos');
+    expect(texto).toContain('Al día');
+    expect(texto).toContain('vence en 10 días');
+    expect(texto).toContain('débito autorizado');
+    expect(texto).not.toContain('cargo');
     expect(texto).not.toContain('último cobro');
   });
 });

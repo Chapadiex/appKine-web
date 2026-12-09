@@ -46,11 +46,51 @@ function datoDeCambio(d: DatosDeContratado): string | null {
 
 /** Arma el bloque "Contratado" de un centro. Un dato que no se pudo leer no va. */
 export function contenidoDeContratado(d: DatosDeContratado): ContenidoDelBloque {
+  const servicios = [datoDeServicios(d.servicios), DATO_DE_IA[d.nivelIa]]
+    .filter((x): x is string => x !== null)
+    .join(' · ');
+  const renglones = [d.soloLectura ? 'en solo lectura' : null, servicios || null, datoDeCambio(d)]
+    .filter((x): x is string => x !== null)
+    .slice(0, 2);
   return {
-    titular: `Plan ${nombreVisibleDePlan(d.planCode, d.planName)}`,
-    datos: [datoDeServicios(d.servicios), DATO_DE_IA[d.nivelIa], datoDeCambio(d)].filter(
-      (x): x is string => x !== null,
-    ),
-    avisos: d.soloLectura ? ['solo lectura'] : [],
+    estado: {
+      tono: d.soloLectura ? 'alerta' : 'neutro',
+      texto: `Plan ${nombreVisibleDePlan(d.planCode, d.planName)}`,
+    },
+    renglones,
+  };
+}
+
+/** Los topes que fija el plan; `null`/ausente = sin tope. No incluye el uso real del centro. */
+export interface DatosDeTopes {
+  readonly maxPacientes?: number | null;
+  readonly maxProfesionales?: number | null;
+  readonly maxSedes?: number | null;
+}
+
+function cantidad(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/** Arma el bloque "Topes del plan": solo lo que el plan permite, nunca lo que el centro usa. */
+export function contenidoDeTopes(d: DatosDeTopes): ContenidoDelBloque {
+  const { maxPacientes: p, maxProfesionales: pr, maxSedes: s } = d;
+  const sinTopes = p == null && pr == null && s == null;
+  if (sinTopes) {
+    return {
+      estado: { tono: 'ok', texto: 'Sin topes' },
+      renglones: ['sin límite de pacientes', 'ni de profesionales'],
+    };
+  }
+  const personas =
+    p == null && pr == null
+      ? 'pacientes y profesionales sin tope'
+      : [
+          p == null ? 'pacientes sin tope' : cantidad(p, 'paciente', 'pacientes'),
+          pr == null ? 'profesionales sin tope' : cantidad(pr, 'profesional', 'profesionales'),
+        ].join(' · ');
+  return {
+    estado: { tono: 'neutro', texto: 'Con topes' },
+    renglones: [personas, s == null ? 'sedes sin tope' : cantidad(s, 'sede', 'sedes')],
   };
 }

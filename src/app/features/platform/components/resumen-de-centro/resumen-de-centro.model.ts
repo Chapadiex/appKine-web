@@ -1,22 +1,40 @@
 /**
- * Contrato del acordeón de "Centros y suscripciones" (09/12/2026): cada centro se despliega en
- * cuatro bloques de solo lectura (Suscripción, Contratado, IA y Organización). Versión compacta
- * (v3, 09/12/2026): cada bloque es un titular, una línea de datos cortos unidos con " · " y, solo
- * si hay algo pendiente, una línea de avisos en ámbar. Lo que está bien no ocupa frase propia
- * ("sin cargos" va dentro de los datos). El atajo, de una palabra, va en la esquina del bloque.
+ * Contrato del acordeón de "Centros y suscripciones" (v6 simple, 09/12/2026): cinco bloques de solo
+ * lectura (Suscripción, Contratado, Topes del plan, IA y Organización). Cada bloque contesta una
+ * pregunta con una franja de estado (ícono + una o dos palabras: "Al día", "Faltan datos") y abajo,
+ * como mucho, dos renglones cortos o una barra. Verde = bien, ámbar = pide acción, gris = neutro;
+ * el estado nunca va solo con color (siempre ícono y palabra). El atajo va en la esquina.
  */
 
 /** Pestañas del panel "Gestionar" de la página de suscripciones. */
 export type SeccionDelPanel =
   'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'arca' | 'ia';
 
+export type TonoDelEstado = 'ok' | 'alerta' | 'neutro';
+
+export interface EstadoDelBloque {
+  readonly tono: TonoDelEstado;
+  /** Una o dos palabras: "Al día", "Cerca del cupo", "Faltan datos", "Plan Inicial". */
+  readonly texto: string;
+  /** Dato chico a la derecha de la franja ("vence en 14 días", "41 %"). */
+  readonly detalle?: string | null;
+}
+
+export interface BarraDelBloque {
+  readonly etiqueta: string;
+  /** "US$ 4,10 de 10". */
+  readonly valor: string;
+  /** 0 a 100. */
+  readonly porcentaje: number;
+  readonly tono?: 'ia' | 'alerta';
+}
+
 export interface ContenidoDelBloque {
-  /** Lo más importante, en pocas palabras ("Vence en 18 días", "US$ 0,36 de 20"). */
-  readonly titular: string;
-  /** Datos cortos, en minúscula salvo nombres propios; se muestran unidos con " · ". */
-  readonly datos: readonly string[];
-  /** Lo pendiente (ámbar, unido con " · "). Si hay alguno, el bloque lleva borde de atención. */
-  readonly avisos: readonly string[];
+  readonly estado: EstadoDelBloque;
+  /** Como mucho dos renglones cortos, sin punto final; en una línea cada uno. */
+  readonly renglones: readonly string[];
+  /** Una sola barra (el cupo de IA); si hay barra, va antes de los renglones. */
+  readonly barra?: BarraDelBloque | null;
 }
 
 export type LecturaDelBloque =

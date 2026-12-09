@@ -29,7 +29,7 @@ describe('ResumenIa', () => {
     await fixture.whenStable();
   }
 
-  it('integrada: lee la ficha y muestra titular, barra y datos', async () => {
+  it('integrada: lee la ficha y muestra estado, barra y consultas', async () => {
     await abrir({ ia: true });
     http.expectOne(URL).flush({
       adminConfigurada: false,
@@ -46,22 +46,22 @@ describe('ResumenIa', () => {
     });
     await fixture.whenStable();
     const texto = html().textContent ?? '';
+    expect(texto).toContain('Funcionando');
     expect(texto).toContain('US$ 3,42 de 10');
-    expect(texto).toContain('Sonnet 5.5');
-    expect(html().querySelector('app-barra-de-uso')).not.toBeNull();
+    expect(texto).toContain('3 consultas');
   });
 
   it('con su propia clave no pide nada y no hay barra', async () => {
     await abrir({ ia: true, iaPropia: true });
     http.expectNone(URL);
-    expect(html().textContent).toContain('IA con su propia clave');
-    expect(html().querySelector('app-barra-de-uso')).toBeNull();
+    expect(html().textContent).toContain('Clave propia');
+    expect(html().textContent).not.toContain('Cupo del mes');
   });
 
   it('sin IA no pide nada y el atajo cambia la contratación', async () => {
     await abrir({ ia: false });
     http.expectNone(URL);
-    expect(html().textContent).toContain('No contrató IA');
+    expect(html().textContent).toContain('Sin IA');
     expect(html().textContent).toContain('Cambiar');
   });
 
@@ -85,7 +85,6 @@ describe('ResumenIa', () => {
       .flush({ adminConfigurada: false, nivelIa: 'INTEGRADA', estado: 'FALTA_CLAVE' });
     await fixture.whenStable();
     expect(html().textContent).toContain('Falta la clave');
-    expect(html().textContent).toContain('falta cargar la clave');
     expect(html().textContent).toContain('Cargar clave');
   });
 });

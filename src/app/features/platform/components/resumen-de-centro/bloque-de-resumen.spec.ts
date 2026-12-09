@@ -12,7 +12,7 @@ const ATAJO: AtajoDelBloque = { texto: 'Cobros', seccion: 'cobros' };
 
 const listo = (contenido: Partial<ContenidoDelBloque> = {}): LecturaDelBloque => ({
   tipo: 'listo',
-  contenido: { titular: 'Vence en 18 días', datos: [], avisos: [], ...contenido },
+  contenido: { estado: { tono: 'ok', texto: 'Al día' }, renglones: [], ...contenido },
 });
 
 describe('BloqueDeResumen', () => {
@@ -33,7 +33,7 @@ describe('BloqueDeResumen', () => {
     await montar({ tipo: 'cargando' });
     expect(q('[role="status"]')?.textContent).toContain('Leyendo');
     expect(q('section')?.getAttribute('aria-busy')).toBe('true');
-    expect(q('.bloque__titular')).toBeNull();
+    expect(q('.bloque__estado')).toBeNull();
   });
 
   it('error: muestra el mensaje y Reintentar emite reintentar', async () => {
@@ -48,35 +48,51 @@ describe('BloqueDeResumen', () => {
     expect(reintentos).toBe(1);
   });
 
-  it('listo: titular, título accesible y datos unidos con " · "', async () => {
-    await montar(listo({ datos: ['hasta el 31/12/2026', '1 mes', 'sin cargos'] }));
-    expect(q('.bloque__titular')?.textContent).toContain('Vence en 18 días');
-    expect(q('.bloque__datos')?.textContent?.trim()).toBe(
-      'hasta el 31/12/2026 · 1 mes · sin cargos',
-    );
+  it('listo: franja de estado con ícono, palabra y detalle; título accesible', async () => {
+    await montar(listo({ estado: { tono: 'ok', texto: 'Al día', detalle: 'vence en 14 días' } }));
+    const estado = q('.bloque__estado');
+    expect(estado?.classList).toContain('bloque__estado--ok');
+    expect(q('.bloque__estado-texto')?.textContent?.trim()).toBe('Al día');
+    expect(q('.bloque__estado-detalle')?.textContent?.trim()).toBe('vence en 14 días');
+    expect(estado?.querySelector('app-icono')).not.toBeNull();
     const titulo = q('h3');
     expect(titulo?.id).toBe('resumen-4-suscripcion-titulo');
     expect(q('section')?.getAttribute('aria-labelledby')).toBe(titulo?.id);
     expect(q('section')?.getAttribute('aria-busy')).toBeNull();
   });
 
-  it('sin datos ni avisos no dibuja esas líneas', async () => {
-    await montar(listo({ datos: ['', '  '] }));
-    expect(q('.bloque__datos')).toBeNull();
-    expect(q('.bloque__avisos')).toBeNull();
+  it('sin detalle no dibuja el detalle; cada tono tiene su clase', async () => {
+    await montar(listo({ estado: { tono: 'alerta', texto: 'Faltan datos' } }));
+    expect(q('.bloque__estado-detalle')).toBeNull();
+    expect(q('.bloque__estado')?.classList).toContain('bloque__estado--alerta');
+    await montar(listo({ estado: { tono: 'neutro', texto: 'Plan Inicial' } }));
+    expect(q('.bloque__estado')?.classList).toContain('bloque__estado--neutro');
   });
 
-  it('los avisos van en su línea, unidos con " · ", y el bloque lleva borde de atención', async () => {
-    await montar(listo({ avisos: ['falta la clave', 'sin sede'] }));
-    expect(q('.bloque__avisos')?.textContent?.trim()).toBe('falta la clave · sin sede');
-    expect(q('section')?.classList).toContain('bloque--atencion');
+  it('dibuja como mucho dos renglones y saltea los vacíos', async () => {
+    await montar(listo({ renglones: ['uno', '  ', 'dos', 'tres'] }));
+    const renglones = [...html().querySelectorAll('.bloque__renglon')].map((r) =>
+      r.textContent?.trim(),
+    );
+    expect(renglones).toEqual(['uno', 'dos']);
   });
 
-  it('sin avisos no hay borde de atención; cargando o con error tampoco', async () => {
-    await montar(listo({ datos: ['todo bien'] }));
-    expect(q('section')?.classList).not.toContain('bloque--atencion');
-    await montar({ tipo: 'error', mensaje: 'Falló.' });
-    expect(q('section')?.classList).not.toContain('bloque--atencion');
+  it('la barra es un medidor accesible con su valor y su ancho', async () => {
+    await montar(
+      listo({
+        barra: { etiqueta: 'Cupo del mes', valor: 'US$ 4,10 de 10', porcentaje: 41, tono: 'ia' },
+      }),
+    );
+    const medidor = q('[role="meter"]');
+    expect(medidor?.getAttribute('aria-valuenow')).toBe('41');
+    expect(medidor?.getAttribute('aria-valuetext')).toBe('US$ 4,10 de 10');
+    expect(q('.bloque__barra')?.classList).toContain('bloque__barra--ia');
+    expect((q('.bloque__relleno') as HTMLElement).style.width).toBe('41%');
+  });
+
+  it('sin barra no dibuja el medidor', async () => {
+    await montar(listo());
+    expect(q('[role="meter"]')).toBeNull();
   });
 
   it('el atajo está en la cabecera, emite la sección y usa la etiqueta accesible', async () => {

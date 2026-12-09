@@ -1,20 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { Icono } from '../../../../shared/components/icono/icono';
 import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from './resumen-de-centro.model';
 
+const ICONO_DEL_TONO = { ok: 'exito', alerta: 'advertencia', neutro: 'info' } as const;
+
 /**
- * Un bloque del acordeón de un centro (v3, compacto): título y atajo en la cabecera, titular, una
- * línea de datos y, si hay algo pendiente, una línea de avisos. Es solo presentación: quien lo usa
- * lee los datos y arma el contenido. El `ng-content` va entre el titular y los datos (ahí el
- * bloque de IA pone la barra del cupo).
+ * Un bloque del acordeón de un centro (v6 simple): título y atajo en la cabecera, una franja de
+ * estado (ícono + palabra + detalle) y como mucho una barra y dos renglones. Es solo presentación.
  */
 @Component({
   selector: 'app-bloque-de-resumen',
+  imports: [Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
       class="bloque"
-      [class.bloque--atencion]="avisos().length > 0"
       [attr.aria-labelledby]="idDelTitulo()"
       [attr.aria-busy]="lectura().tipo === 'cargando' ? 'true' : null"
     >
@@ -41,13 +42,33 @@ import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from './resumen-de-
           </button>
         </p>
       } @else {
-        <p class="bloque__titular">{{ l.contenido.titular }}</p>
-        <ng-content />
-        @if (datos()) {
-          <p class="bloque__datos">{{ datos() }}</p>
+        @let e = l.contenido.estado;
+        <p [class]="'bloque__estado bloque__estado--' + e.tono">
+          <app-icono class="bloque__icono" [nombre]="iconoDelTono()" />
+          <span class="bloque__estado-texto">{{ e.texto }}</span>
+          @if (e.detalle) {
+            <span class="bloque__estado-detalle">{{ e.detalle }}</span>
+          }
+        </p>
+        @if (l.contenido.barra; as b) {
+          <div [class]="'bloque__barra bloque__barra--' + (b.tono ?? 'normal')">
+            <span>{{ b.etiqueta }}</span>
+            <b>{{ b.valor }}</b>
+            <span
+              class="bloque__riel"
+              role="meter"
+              [attr.aria-label]="b.etiqueta"
+              [attr.aria-valuenow]="b.porcentaje"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuetext]="b.valor"
+            >
+              <span class="bloque__relleno" [style.width.%]="b.porcentaje"></span>
+            </span>
+          </div>
         }
-        @if (avisos().length > 0) {
-          <p class="bloque__avisos">{{ avisos().join(' · ') }}</p>
+        @for (r of renglones(); track $index) {
+          <p class="bloque__renglon" [title]="r">{{ r }}</p>
         }
       }
     </section>
@@ -69,10 +90,10 @@ export class BloqueDeResumen {
     const l = this.lectura();
     return l.tipo === 'listo' ? l.contenido : null;
   });
-  protected readonly datos = computed(() =>
-    (this.contenido()?.datos ?? []).filter((d) => d.trim() !== '').join(' · '),
+  protected readonly iconoDelTono = computed(
+    () => ICONO_DEL_TONO[this.contenido()?.estado.tono ?? 'neutro'],
   );
-  protected readonly avisos = computed(() =>
-    (this.contenido()?.avisos ?? []).filter((a) => a.trim() !== ''),
+  protected readonly renglones = computed(() =>
+    (this.contenido()?.renglones ?? []).filter((r) => r.trim() !== '').slice(0, 2),
   );
 }

@@ -2,9 +2,9 @@ import { IaDePlataforma } from '../../../../../api/generated/model/ia-de-platafo
 import { PlatformOrganizationResponse } from '../../../../../api/generated/model/platform-organization-response';
 import { porcentajeEntero } from '../../../../../shared/components/barra-de-uso/barra-de-uso';
 import { formatearCupo, formatearDolares } from '../../../../../shared/utils/dolares';
-import { diaYMes, mesSiguiente } from '../../../../../shared/utils/meses';
-import { MODELOS_DE_IA } from '../../../models/modelos-de-ia';
-import { AtajoDelBloque, ContenidoDelBloque } from '../resumen-de-centro.model';
+import { formatearFecha, formatearHora } from '../../../../../shared/utils/instantes';
+import { diaYMes } from '../../../../../shared/utils/meses';
+import { AtajoDelBloque, BarraDelBloque, ContenidoDelBloque } from '../resumen-de-centro.model';
 
 /** Lo que el bloque necesita de la fila del listado. */
 export type FilaDeIa = Pick<PlatformOrganizationResponse, 'ia' | 'iaPropia' | 'iaFaltaClave'>;
@@ -14,26 +14,12 @@ export function necesitaLecturaDeIa(centro: FilaDeIa): boolean {
   return centro.ia === true && centro.iaPropia !== true;
 }
 
-function nombreDelModelo(id: string | undefined): string | null {
-  return id ? (MODELOS_DE_IA[id]?.nombre ?? id) : null;
-}
-
-const MAX_DETALLE = 40;
+const MAX_DETALLE = 30;
 
 /** El detalle del último error, sin punto final y recortado con "…". */
 function detalleCorto(detalle: string): string {
   const limpio = detalle.replace(/[.\s]+$/, '').trim();
   return limpio.length > MAX_DETALLE ? `${limpio.slice(0, MAX_DETALLE - 1).trimEnd()}…` : limpio;
-}
-
-/** El porcentaje de la barra del cupo, o `null` si no hay barra que mostrar. */
-export function porcentajeDeLaBarra(ia: IaDePlataforma | null): number | null {
-  const c = ia?.consumo;
-  if (ia?.nivelIa !== 'INTEGRADA' || ia.estado === 'FALTA_CLAVE' || !c) return null;
-  if (c.cupoUsd === undefined || c.porcentajeDelCupo === undefined) return null;
-  // Sin consumo el titular ya lo dice: una barra vacía no suma.
-  if (c.consultas === 0 && !c.costoEstimadoUsd) return null;
-  return c.porcentajeDelCupo;
 }
 
 /** A dónde lleva el atajo: a cargar la clave, a cambiar la contratación o a la pestaña de IA. */
@@ -61,75 +47,105 @@ function faltaClave(centro: FilaDeIa, ia: IaDePlataforma | null): boolean {
   return ia ? ia.estado === 'FALTA_CLAVE' : centro.iaFaltaClave === true;
 }
 
+/** "hoy 10:42" si fue hoy; si no, "el 05/12". `null` si el instante no se puede leer. */
+function cuandoFue(instante: string, ahora: Date): string | null {
+  const dia = formatearFecha(instante);
+  if (!dia) return null;
+  if (dia === formatearFecha(ahora.toISOString())) {
+    const hora = formatearHora(instante);
+    return hora ? `hoy ${hora}` : 'hoy';
+  }
+  return `el ${dia.slice(0, 5)}`;
+}
+
+function renglonDeConsultas(ia: IaDePlataforma, ahora: Date): string {
+  const consultas = ia.consumo?.consultas ?? 0;
+  const base = `${consultas} ${consultas === 1 ? 'consulta' : 'consultas'}`;
+  const cuando = ia.ultimaConsultaRespondida ? cuandoFue(ia.ultimaConsultaRespondida, ahora) : null;
+  return cuando ? `${base} · última ${cuando}` : base;
+}
+
+function barraDelCupo(
+  consumo: NonNullable<IaDePlataforma['consumo']>,
+  alerta: boolean,
+): BarraDelBloque | null {
+  if (consumo.cupoUsd === undefined || consumo.porcentajeDelCupo === undefined) return null;
+  return {
+    etiqueta: 'Cupo del mes',
+    valor: `${formatearDolares(consumo.costoEstimadoUsd)} de ${formatearCupo(consumo.cupoUsd).replace(/^US\$ /, '')}`,
+    porcentaje: Math.min(100, Math.max(0, consumo.porcentajeDelCupo)),
+    tono: alerta ? 'alerta' : 'ia',
+  };
+}
+
 /**
  * El contenido del bloque IA de un centro. `ia` es la lectura de la plataforma; con su clave o
- * sin IA no hace falta y puede ser `null`. "Funcionando" no se escribe: se sobreentiende si no
- * hay aviso.
+ * sin IA no hace falta y puede ser `null`. `ahora` solo existe para fijar "hoy" en los tests.
  */
-export function contenidoDeIa(centro: FilaDeIa, ia: IaDePlataforma | null): ContenidoDelBloque {
+export function contenidoDeIa(
+  centro: FilaDeIa,
+  ia: IaDePlataforma | null,
+  ahora: Date = new Date(),
+): ContenidoDelBloque {
   if (!centro.ia || ia?.nivelIa === 'NINGUNA') {
-    return { titular: 'No contrató IA', datos: [], avisos: [] };
+    return { estado: { tono: 'neutro', texto: 'Sin IA' }, renglones: [] };
   }
   if (centro.iaPropia === true || ia?.nivelIa === 'PROPIA') {
     return {
-      titular: 'IA con su propia clave',
-      datos: ['AKINE no ve su consumo'],
-      avisos: [],
+      estado: { tono: 'neutro', texto: 'Clave propia' },
+      renglones: ['AKINE no ve su consumo'],
     };
   }
   if (faltaClave(centro, ia)) {
-    return { titular: 'Falta la clave', datos: [], avisos: ['falta cargar la clave'] };
+    return { estado: { tono: 'alerta', texto: 'Falta la clave' }, renglones: [] };
   }
   if (!ia) {
-    return { titular: 'IA integrada', datos: [], avisos: [] };
+    return { estado: { tono: 'neutro', texto: 'IA integrada' }, renglones: [] };
   }
 
   const consumo = ia.consumo;
-  const modelo = nombreDelModelo(ia.modelo);
-  const datosDelModelo = modelo ? [modelo] : [];
   const sinConsumo = !consumo || (consumo.consultas === 0 && !consumo.costoEstimadoUsd);
 
   if (ia.estado === 'NO_FUNCIONA') {
     const detalle = ia.ultimoError?.detalle ? detalleCorto(ia.ultimoError.detalle) : '';
     return {
-      titular: consumo && !sinConsumo ? titularDeConsumo(consumo) : 'No funciona',
-      datos: datosDelModelo,
-      avisos: detalle ? ['no funciona', detalle] : ['no funciona'],
+      estado: { tono: 'alerta', texto: 'No funciona' },
+      renglones: detalle ? [detalle] : [],
     };
   }
 
   if (sinConsumo) {
-    return { titular: 'Sin consumo este mes', datos: datosDelModelo, avisos: [] };
-  }
-
-  if (consumo.agotado) {
-    const hasta = mesSiguiente(consumo.mes);
     return {
-      titular: titularDeConsumo(consumo),
-      datos: datosDelModelo,
-      avisos: [hasta ? `cupo agotado hasta ${hasta}` : 'cupo agotado'],
+      estado: { tono: 'neutro', texto: 'Sin uso' },
+      renglones: [ia.ultimaConsultaRespondida ? 'sin consumo este mes' : 'nunca consultó'],
     };
   }
 
-  const datos: string[] = [];
-  if (consumo.porcentajeDelCupo !== undefined) {
-    datos.push(`${porcentajeEntero(consumo.porcentajeDelCupo)} %`);
+  const detalle =
+    consumo.porcentajeDelCupo === undefined
+      ? null
+      : `${porcentajeEntero(consumo.porcentajeDelCupo)} %`;
+  const alerta = consumo.agotado === true || consumo.superoAviso === true;
+  const renglones = [renglonDeConsultas(ia, ahora)];
+
+  if (consumo.agotado) {
+    return {
+      estado: { tono: 'alerta', texto: 'Cupo agotado', detalle },
+      renglones,
+      barra: barraDelCupo(consumo, true),
+    };
   }
-  datos.push(...datosDelModelo);
-  if (consumo.porcentajeDelCupo !== undefined) {
+  if (consumo.superoAviso) {
     const llega = diaYMes(consumo.fechaEstimadaDeAgotamiento);
-    datos.push(llega ? `alcanza hasta el ${llega}` : 'alcanza el mes');
+    return {
+      estado: { tono: 'alerta', texto: 'Cerca del cupo', detalle },
+      renglones: llega ? [`al ritmo actual llega al ${llega}`, ...renglones] : renglones,
+      barra: barraDelCupo(consumo, true),
+    };
   }
-
   return {
-    titular: titularDeConsumo(consumo),
-    datos,
-    avisos: consumo.superoAviso ? ['cerca del cupo'] : [],
+    estado: { tono: 'ok', texto: 'Funcionando', detalle },
+    renglones,
+    barra: barraDelCupo(consumo, alerta),
   };
-}
-
-function titularDeConsumo(consumo: NonNullable<IaDePlataforma['consumo']>): string {
-  const gastado = formatearDolares(consumo.costoEstimadoUsd);
-  if (consumo.cupoUsd === undefined) return `${gastado} este mes`;
-  return `${gastado} de ${formatearCupo(consumo.cupoUsd).replace(/^US\$ /, '')}`;
 }

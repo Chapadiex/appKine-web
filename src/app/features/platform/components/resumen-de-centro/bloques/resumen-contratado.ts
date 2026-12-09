@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -18,11 +19,11 @@ import { nivelDeIa } from '../../../models/contratacion';
 import { mensajeDeError } from '../../../../../core/models/mensaje-de-error';
 import { BloqueDeResumen } from '../bloque-de-resumen';
 import { AtajoDelBloque, LecturaDelBloque, SeccionDelPanel } from '../resumen-de-centro.model';
-import { contenidoDeContratado } from './frases-de-contratado';
+import { contenidoDeContratado, contenidoDeTopes } from './frases-de-contratado';
 
 /**
- * Bloque "Contratado" del acordeón de un centro: plan, servicios, IA y cambio programado. Solo
- * lee; si falla la lectura del cambio programado se arma igual, sin ese dato.
+ * Bloques "Contratado" (plan, servicios, IA y cambio programado) y "Topes del plan" del acordeón
+ * de un centro, con una sola lectura. Solo lee; el uso real del centro no se pide; si falla la lectura del cambio programado se arma igual, sin ese dato.
  */
 @Component({
   selector: 'app-resumen-contratado',
@@ -32,8 +33,16 @@ import { contenidoDeContratado } from './frases-de-contratado';
     <app-bloque-de-resumen
       titulo="Contratado"
       [idDelBloque]="idDelBloque()"
-      [lectura]="lectura()"
+      [lectura]="lecturaContratado()"
       [atajo]="atajo"
+      (irA)="irA.emit($event)"
+      (reintentar)="leer()"
+    />
+    <app-bloque-de-resumen
+      titulo="Topes del plan"
+      [idDelBloque]="idDelBloqueTopes()"
+      [lectura]="lecturaTopes()"
+      [atajo]="atajoTopes"
       (irA)="irA.emit($event)"
       (reintentar)="leer()"
     />
@@ -45,6 +54,11 @@ export class ResumenContratado {
     seccion: 'suscripcion',
     etiqueta: 'Cambiar la contratación',
   };
+  protected readonly atajoTopes: AtajoDelBloque = {
+    texto: 'Cambiar',
+    seccion: 'suscripcion',
+    etiqueta: 'Cambiar el plan',
+  };
   private readonly api = inject(ContratacionService);
   private readonly destruccion = inject(DestroyRef);
 
@@ -52,7 +66,14 @@ export class ResumenContratado {
   readonly idDelBloque = input.required<string>();
   readonly irA = output<SeccionDelPanel>();
 
-  protected readonly lectura = signal<LecturaDelBloque>({ tipo: 'cargando' });
+  protected readonly idDelBloqueTopes = computed(() =>
+    this.idDelBloque().replace(/-contratado$/, '-topes'),
+  );
+
+  private readonly lectura = signal<LecturaDelBloque>({ tipo: 'cargando' });
+  private readonly topes = signal<LecturaDelBloque>({ tipo: 'cargando' });
+  protected readonly lecturaContratado = this.lectura.asReadonly();
+  protected readonly lecturaTopes = this.topes.asReadonly();
   private pedido: Subscription | null = null;
 
   constructor() {
@@ -68,6 +89,7 @@ export class ResumenContratado {
     this.pedido?.unsubscribe();
     if (orgId === undefined) return;
     this.lectura.set({ tipo: 'cargando' });
+    this.topes.set({ tipo: 'cargando' });
     this.pedido = forkJoin({
       contratacion: this.api.getContratacionDeCentroEnPlataforma({ orgId }),
       ajustes: this.api.getAjustesDeContratacion({ orgId }).pipe(
@@ -77,7 +99,8 @@ export class ResumenContratado {
     })
       .pipe(takeUntilDestroyed(this.destruccion))
       .subscribe({
-        next: ({ contratacion: c, ajustes }) =>
+        next: ({ contratacion: c, ajustes }) => {
+          this.topes.set({ tipo: 'listo', contenido: contenidoDeTopes(c) });
           this.lectura.set({
             tipo: 'listo',
             contenido: contenidoDeContratado({
@@ -95,9 +118,13 @@ export class ResumenContratado {
               cambioProgramado: ajustes.cambio,
               ajustesLeidos: ajustes.leido,
             }),
-          }),
-        error: (error: unknown) =>
-          this.lectura.set({ tipo: 'error', mensaje: mensajeDeError(error) }),
+          });
+        },
+        error: (error: unknown) => {
+          const fallo = { tipo: 'error', mensaje: mensajeDeError(error) } as const;
+          this.lectura.set(fallo);
+          this.topes.set(fallo);
+        },
       });
   }
 }
