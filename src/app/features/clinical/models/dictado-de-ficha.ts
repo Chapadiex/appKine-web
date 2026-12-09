@@ -81,6 +81,14 @@ export const TIPOS_POR_PALABRA: readonly (readonly [AntecedenteResponseTipoEnum,
   [AntecedenteResponseTipoEnum.MEDICO, /\bmedic[oa]s?\b/],
 ];
 
+/**
+ * Lesiones y eventos que son un antecedente médico aunque no se diga "antecedentes": "tuvo una
+ * fractura de muñeca", "se esguinzó el tobillo". Fuera de `TIPOS_POR_PALABRA` a propósito: ahí una
+ * palabra sola es un rótulo, y "fractura" sola es un dato.
+ */
+const LESION =
+  /\b(?:fractur|lesion|esguin|luxac|desgarr|tendin|rotura|se rompio|infarto|acv\b|bypass)/;
+
 /** Palabras de relleno al principio de un rótulo: "algo quirúrgico", "los médicos". */
 const RELLENO_DE_ROTULO = /^(?:(?:algo|los|las|de|en|antecedentes?)\s+)+/;
 
@@ -140,6 +148,7 @@ export function interpretarDictadoDeFicha(dictado: string): FichaDictada {
     ...(nivel ? { actividad: nivel } : {}),
     condiciones: condicionesDe(plano),
     antecedentes: [
+      ...antecedentesSueltosDe(fueraDeLugar(original, plano, partes)),
       ...condicionesSueltasDe(partes.get('condiciones')),
       ...antecedentesDe(partes.get('antecedentes')),
       ...observacionesDe(partes.get('observaciones')),
@@ -184,6 +193,62 @@ function nivelEnTodo(
   return undefined;
 }
 
+/** El tipo de antecedente que una frase dice por sí sola, o nada si no lo dice. */
+function tipoPropio(plano: string): AntecedenteResponseTipoEnum | undefined {
+  return (
+    TIPOS_POR_PALABRA.find(([, palabras]) => palabras.test(plano))?.[0] ??
+    (LESION.test(plano) ? AntecedenteResponseTipoEnum.MEDICO : undefined)
+  );
+}
+
+/**
+ * Las frases dichas fuera de una parte que las reciba: antes de la primera marca ("alérgico a la
+ * penicilina" a secas) o después del dato de ocupación, peso o altura ("peso 70 kilos, toma
+ * enalapril"). Ahí sólo se busca lo que es un antecedente por sí mismo.
+ */
+function fueraDeLugar(original: string, plano: string, partes: Map<Parte, Tramo>): Tramo[] {
+  const primera = Math.min(...MARCAS.map(([, marca]) => marca.exec(plano)?.index ?? plano.length));
+  const sueltas = frases({ original: original.slice(0, primera), plano: plano.slice(0, primera) });
+  for (const parte of ['ocupacion', 'peso', 'altura'] as const) {
+    const tramo = partes.get(parte);
+    if (tramo) {
+      sueltas.push(...frases(tramo).slice(1));
+    }
+  }
+  return sueltas;
+}
+
+/**
+ * Antecedentes dichos sin decir "antecedentes" (09/12/2026): antes "alérgico a la penicilina" solo
+ * daba "no encontré datos". Sólo cuenta la frase que dice su tipo; lo negado, lo de la actividad y
+ * las condiciones de la lista quedan para sus campos.
+ */
+function antecedentesSueltosDe(sueltas: readonly Tramo[]): AntecedenteDictado[] {
+  const conocidas = Object.values(SINONIMOS_DE_CONDICION).flat();
+  const resultado: AntecedenteDictado[] = [];
+  for (const f of sueltas) {
+    // Una condición típica de la ficha ("hernia de disco") va con su nombre, para que quede tildada.
+    const tipica = TIPICAS_POR_PALABRA.find(([, raices]) =>
+      raices.some((r) => f.plano.includes(r)),
+    );
+    if (tipica && !NEGACION.test(f.plano)) {
+      resultado.push({ tipo: AntecedenteResponseTipoEnum.MEDICO, descripcion: tipica[0] });
+      continue;
+    }
+    const tipo = tipoPropio(f.plano);
+    if (
+      !tipo ||
+      NEGACION.test(f.plano) ||
+      nivelDe(f.plano) ||
+      conocidas.some((raiz) => f.plano.includes(raiz))
+    ) {
+      continue;
+    }
+    resultado.push(armarAntecedente(f, tipo));
+  }
+  return resultado;
+}
+
 /**
  * Lo nombrado después de "tiene" que no está en la lista de la ficha ("TDAH", "celiaquía"): va
  * como antecedente médico. Un hábito o una medicación ("fuma", "toma enalapril") va con su tipo.
@@ -197,14 +262,15 @@ function condicionesSueltasDe(tramo: Tramo | undefined): AntecedenteDictado[] {
   const conocidas = Object.values(SINONIMOS_DE_CONDICION).flat();
   const resultado: AntecedenteDictado[] = [];
   for (const f of frases(tramo)) {
+    const tipo = tipoPropio(f.plano);
     if (
       NEGACION.test(f.plano) ||
-      esDeActividad(f.plano) ||
+      nivelDe(f.plano) ||
+      (!tipo && esDeActividad(f.plano)) ||
       conocidas.some((raiz) => f.plano.includes(raiz))
     ) {
       continue;
     }
-    const tipo = TIPOS_POR_PALABRA.find(([, palabras]) => palabras.test(f.plano))?.[0];
     if (tipo) {
       resultado.push(armarAntecedente(f, tipo));
       continue;
@@ -354,7 +420,10 @@ function actividadDe(
       actividad ??= nivel;
       continue;
     }
-    if (/^fisica$/.test(frase.plano) || (suelta && !HACE_ACTIVIDAD.test(frase.plano))) {
+    if (
+      /^fisica$/.test(frase.plano) ||
+      (suelta && (!HACE_ACTIVIDAD.test(frase.plano) || tipoPropio(frase.plano)))
+    ) {
       continue;
     }
     resto.push(frase.original.replace(CONECTOR_INICIAL, ''));

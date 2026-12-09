@@ -350,3 +350,64 @@ describe('interpretarDictadoDeFicha · un solo destino por frase', () => {
     });
   });
 });
+
+/** Antecedentes dichos sin decir "antecedentes" (09/12/2026): antes daban "no encontré datos". */
+describe('interpretarDictadoDeFicha · antecedentes sin la palabra clave', () => {
+  const CASOS: readonly (readonly [string, Tipo, string])[] = [
+    ['Alérgico a la penicilina', Tipo.ALERGIA, 'Alérgico a la penicilina'],
+    ['Es alérgica al ibuprofeno', Tipo.ALERGIA, 'Es alérgica al ibuprofeno'],
+    ['Se operó de la rodilla en 2019', Tipo.QUIRURGICO, 'Se operó de la rodilla'],
+    ['Toma enalapril', Tipo.MEDICACION, 'Toma enalapril'],
+    ['Fuma', Tipo.HABITO, 'Fuma'],
+    ['Su padre tuvo un infarto', Tipo.FAMILIAR, 'Su padre tuvo un infarto'],
+    ['Tuvo una fractura de muñeca', Tipo.MEDICO, 'Tuvo una fractura de muñeca'],
+    [
+      'Se esguinzó el tobillo jugando al fútbol',
+      Tipo.MEDICO,
+      'Se esguinzó el tobillo jugando al fútbol',
+    ],
+  ];
+  const contextos = (frase: string) => [
+    frase,
+    `${frase}.`,
+    `Peso 70 kilos, ${frase}`,
+    `Ocupación docente. ${frase}. Tiene asma.`,
+    `Altura 1,70. ${frase}`,
+  ];
+  for (const [frase, tipo, descripcion] of CASOS) {
+    it.each(contextos(frase))(`«${frase}» en «%s» → antecedente ${tipo}`, (dictado) => {
+      const ficha = interpretarDictadoDeFicha(dictado);
+      expect(nadaReconocido(ficha)).toBe(false);
+      expect(ficha.antecedentes.filter((a) => a.tipo === tipo)).toEqual([
+        expect.objectContaining({ descripcion }),
+      ]);
+      // Una lesión haciendo deporte es un antecedente, no lo que hace.
+      expect(ficha.detalle).toBeUndefined();
+    });
+  }
+
+  it('«tiene una lesión de ligamento cruzado» no se pierde por ser larga', () => {
+    expect(interpretarDictadoDeFicha('Tiene una lesión de ligamento cruzado').antecedentes).toEqual(
+      [{ tipo: Tipo.MEDICO, descripcion: 'Una lesión de ligamento cruzado' }],
+    );
+  });
+
+  it('lo negado no se carga: «no es alérgico a nada»', () => {
+    expect(interpretarDictadoDeFicha('No es alérgico a nada').antecedentes).toEqual([]);
+  });
+
+  it('una condición típica dicha suelta queda con su nombre: «hernia de disco»', () => {
+    expect(interpretarDictadoDeFicha('Hernia de disco lumbar').antecedentes).toEqual([
+      { tipo: Tipo.MEDICO, descripcion: 'Hernia de disco' },
+    ]);
+  });
+
+  it('el dictado completo con antecedentes sueltos los carga todos', () => {
+    const ficha = interpretarDictadoDeFicha(
+      'Peso 70 kilos. Alérgico a la penicilina. Toma enalapril. Tiene diabetes.',
+    );
+    expect(ficha.pesoKg).toBe(70);
+    expect(ficha.condiciones).toEqual(['DIABETES']);
+    expect(ficha.antecedentes.map((a) => a.tipo)).toEqual([Tipo.ALERGIA, Tipo.MEDICACION]);
+  });
+});
