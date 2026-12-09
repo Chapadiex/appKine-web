@@ -1,30 +1,29 @@
 <!-- ================================== Listado ================================== -->
 
 <section class="tarjeta movimientos" aria-labelledby="titulo-movimientos">
-  <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-    <h2 id="titulo-movimientos">Movimientos</h2>
-    <app-ayuda titulo="Movimientos">
-      <p>
-        Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos de
-        egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
-        transferencia también figura.
-      </p>
-      <p>
-        Hacé clic en una fila para ver el detalle del movimiento. Un movimiento manual se revierte
-        desde ahí; un cobro se anula desde Pagos y saldos del paciente.
-      </p>
-    </app-ayuda>
-  </div>
-
-  <!-- El contador va en su propia línea, justo encima del buscador (08/12/2026). -->
-  @if (carga().tipo === 'listo') {
-    <p class="movimientos__cantidad" aria-live="polite">
-      {{ filas().length }} {{ filas().length === 1 ? 'movimiento' : 'movimientos' }}
-    </p>
-  }
-
-  <app-filtros [activos]="filtrosActivos()" limpiable (limpiar)="limpiarFiltros()">
+  <app-filtros
+    [activos]="filtrosActivos()"
+    [resultados]="carga().tipo === 'listo' ? filas().length : null"
+    [unidad]="['movimiento', 'movimientos']"
+    limpiable
+    (limpiar)="limpiarFiltros()"
+  >
     <div class="campo" filtro-principal>
+      <!-- El título ocupa la línea de los rótulos de Desde y Hasta, encima del buscador (08/12/2026). -->
+      <div class="titulo-con-ayuda movimientos__titulo">
+        <h2 id="titulo-movimientos">Movimientos</h2>
+        <app-ayuda titulo="Movimientos">
+          <p>
+            Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos
+            de egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
+            transferencia también figura.
+          </p>
+          <p>
+            Hacé clic en una fila para ver el detalle del movimiento. Un movimiento manual se
+            revierte desde ahí; un cobro se anula desde Pagos y saldos del paciente.
+          </p>
+        </app-ayuda>
+      </div>
       <label class="visualmente-oculto" for="movimientos-q">Concepto o quién pagó o cobró</label>
       <div class="campo-busqueda">
         <app-icono class="campo-busqueda__icono" nombre="buscar" />
