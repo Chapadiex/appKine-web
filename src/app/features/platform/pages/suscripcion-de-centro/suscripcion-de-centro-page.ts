@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -75,7 +75,8 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DatosDeCentro } from '../../components/datos-de-centro/datos-de-centro';
-import { ConsumoDeIaDeCentro } from '../../components/consumo-de-ia-de-centro/consumo-de-ia-de-centro';
+import { ResumenDeCentro } from '../../components/resumen-de-centro/resumen-de-centro';
+import { SeccionDelPanel } from '../../components/resumen-de-centro/resumen-de-centro.model';
 import { ConfiguracionArcaComponent } from '../../../../shared/components/configuracion-arca/configuracion-arca';
 
 type Estado =
@@ -149,7 +150,7 @@ interface OpcionDeFiltro {
     Alerta,
     RouterLink,
     DatosDeCentro,
-    ConsumoDeIaDeCentro,
+    ResumenDeCentro,
     IaDelCentro,
     ConfiguracionArcaComponent,
   ],
@@ -157,6 +158,7 @@ interface OpcionDeFiltro {
   styleUrl: './suscripcion-de-centro-page.css',
 })
 export class SuscripcionDeCentroPage implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly plataforma = inject(PlataformaService);
   private readonly contratacionDeCentro = inject(ContratacionService);
   private readonly avisos = inject(AvisosStore);
@@ -806,12 +808,29 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.leerDebito(centro.id);
   }
 
-  /** Organización con la tabla de consumo de IA desplegada debajo de su fila (una a la vez). */
-  protected readonly consumoAbierto = signal<number | null>(null);
+  /** Organización con el resumen desplegado debajo de su fila (una a la vez). */
+  protected readonly resumenAbierto = signal<number | null>(null);
 
-  protected alternarConsumo(orgId: number | undefined): void {
+  protected alternarResumen(orgId: number | undefined): void {
     if (orgId === undefined) return;
-    this.consumoAbierto.update((actual) => (actual === orgId ? null : orgId));
+    this.resumenAbierto.update((actual) => (actual === orgId ? null : orgId));
+  }
+
+  /** Esc con el foco en la fila desplegada: la cierra y devuelve el foco a su botón ▸. */
+  protected cerrarResumen(evento: Event, orgId: number | undefined): void {
+    if (orgId === undefined || this.resumenAbierto() !== orgId) return;
+    evento.stopPropagation();
+    this.resumenAbierto.set(null);
+    this.host.nativeElement
+      .querySelector<HTMLButtonElement>(`button[data-resumen-de="${orgId}"]`)
+      ?.focus();
+  }
+
+  /** Atajo de un bloque del resumen: abre "Gestionar" de ese centro en la pestaña pedida. */
+  protected abrirGestion(centro: CentroElegido, seccion: SeccionDelPanel): void {
+    this.elegir(centro);
+    if (seccion === 'cobros') this.verCobros();
+    else this.pestanaDelPanel.set(seccion);
   }
 
   protected importe(monto: number | undefined): string {

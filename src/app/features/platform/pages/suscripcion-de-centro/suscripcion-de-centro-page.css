@@ -690,8 +690,40 @@
   color: var(--color-texto-suave);
 }
 
-/* Consumo de IA desplegado debajo de la fila de la organización. */
-.fila-consumo > td {
+/* Acordeón del centro (09/12/2026): el botón ▸/▾ de la primera columna y la fila del resumen,
+   con el mismo fondo que la fila abierta para que se lean como un solo bloque. */
+.tabla__desplegar {
+  width: 1%;
+  padding-inline-end: 0;
+}
+
+.desplegar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.desplegar:hover {
+  background: var(--color-superficie-sutil);
+}
+
+.tabla tbody tr.fila--abierta > * {
+  border-bottom-color: transparent;
+}
+
+.tabla tbody tr.fila--abierta > *,
+.fila-resumen > td {
+  background: var(--color-superficie-sutil);
+}
+
+.fila-resumen > td {
   padding: var(--esp-3) var(--esp-5) var(--esp-5);
-  background: var(--color-fondo-sutil, var(--color-superficie-2, transparent));
 }

@@ -151,6 +151,7 @@
             </caption>
             <thead>
               <tr>
+                <th scope="col"><span class="visualmente-oculto">Resumen</span></th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="nombre">Organización</th>
                 <th scope="col" appOrdenable [tabla]="orden" columna="plan">Contratado</th>
                 <th scope="col" class="tabla__num" appOrdenable [tabla]="orden" columna="meses">
@@ -167,9 +168,26 @@
                 <tr
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
+                  [class.fila--abierta]="resumenAbierto() === c.id"
                   [class.fila--vence-pronto]="urgenciaDeFila(c) === 'pronto'"
                   [class.fila--vence-cerca]="urgenciaDeFila(c) === 'cerca'"
                 >
+                  <td class="tabla__desplegar">
+                    <button
+                      type="button"
+                      class="desplegar"
+                      [attr.data-resumen-de]="c.id"
+                      [attr.aria-expanded]="resumenAbierto() === c.id"
+                      [attr.aria-controls]="resumenAbierto() === c.id ? 'resumen-' + c.id : null"
+                      [attr.aria-label]="
+                        (resumenAbierto() === c.id ? 'Ocultar' : 'Ver') + ' el resumen de ' + c.name
+                      "
+                      (click)="alternarResumen(c.id)"
+                      (keydown.escape)="cerrarResumen($event, c.id)"
+                    >
+                      <span aria-hidden="true">{{ resumenAbierto() === c.id ? '▾' : '▸' }}</span>
+                    </button>
+                  </td>
                   <th scope="row">
                     {{ c.name }}
                     <span class="centro__slug">{{ c.slug }}</span>
@@ -191,10 +209,6 @@
                       [ia]="!!c.ia"
                       [iaPropia]="!!c.iaPropia"
                       [globoDelPlan]="globoDePlanDeFila(c)"
-                      [iaDesplegable]="true"
-                      [iaAbierta]="consumoAbierto() === c.id"
-                      [idDelDetalle]="'consumo-' + c.id"
-                      (alternarIa)="alternarConsumo(c.id)"
                     />
                   </td>
                   <td class="tabla__num">
@@ -240,10 +254,14 @@
                     </button>
                   </td>
                 </tr>
-                @if (consumoAbierto() === c.id) {
-                  <tr class="fila-consumo" [id]="'consumo-' + c.id">
-                    <td colspan="7">
-                      <app-consumo-de-ia-de-centro [orgId]="c.id" />
+                @if (resumenAbierto() === c.id) {
+                  <tr
+                    class="fila-resumen"
+                    [id]="'resumen-' + c.id"
+                    (keydown.escape)="cerrarResumen($event, c.id)"
+                  >
+                    <td colspan="8">
+                      <app-resumen-de-centro [centro]="c" (irA)="abrirGestion(c, $event)" />
                     </td>
                   </tr>
                 }

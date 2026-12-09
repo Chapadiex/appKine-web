@@ -90,24 +90,3 @@
   color: var(--color-texto-suave);
   font-size: var(--tipo-xs);
 }
-
-/* IA como botón que despliega el consumo debajo de la fila (listado de la consola). */
-.marca-ia--boton,
-.marca-ia--boton[data-globo] {
-  gap: 0.25rem;
-  font: inherit;
-  font-weight: var(--peso-fuerte);
-  cursor: pointer;
-}
-
-.marca-ia--boton:hover {
-  filter: brightness(0.95);
-}
-
-.marca-ia__flecha {
-  transition: transform 0.15s ease;
-}
-
-.marca-ia--boton[aria-expanded='true'] .marca-ia__flecha {
-  transform: rotate(180deg);
-}

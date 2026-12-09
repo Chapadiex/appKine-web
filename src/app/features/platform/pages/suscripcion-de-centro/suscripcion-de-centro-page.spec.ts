@@ -1,9 +1,13 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { SuscripcionDeCentroPage } from './suscripcion-de-centro-page';
+import { PlatformOrganizationResponse } from '../../../../api/generated/model/platform-organization-response';
+import { ResumenDeCentro } from '../../components/resumen-de-centro/resumen-de-centro';
+import { SeccionDelPanel } from '../../components/resumen-de-centro/resumen-de-centro.model';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
@@ -46,6 +50,22 @@ const pagina = (content: unknown[], page = 0, totalPages = 1, totalElements = co
 
 const KINESIO_NORTE = centro(4, 'Kinesio Norte');
 
+/** El resumen real lee cuatro endpoints por centro: acá se reemplaza por uno que solo emite el atajo. */
+@Component({
+  selector: 'app-resumen-de-centro',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span data-testid="resumen-falso">{{ centro().name }}</span>
+    <button type="button" data-seccion="ia" (click)="irA.emit('ia')">IA</button>
+    <button type="button" data-seccion="cobros" (click)="irA.emit('cobros')">Cobros</button>
+    <button type="button" data-seccion="datos" (click)="irA.emit('datos')">Datos</button>
+  `,
+})
+class ResumenFalso {
+  readonly centro = input.required<PlatformOrganizationResponse>();
+  readonly irA = output<SeccionDelPanel>();
+}
+
 /**
  * La suscripcion de un centro desde la consola (D3, `appKine-api` #133). Lo que importa: que la
  * version del cambio de plan salga de la lectura de plataforma —no del GET del tenant, que sin
@@ -63,7 +83,12 @@ describe('SuscripcionDeCentroPage', () => {
         provideRouter([]),
         provideApi(''),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(SuscripcionDeCentroPage, {
+        remove: { imports: [ResumenDeCentro] },
+        add: { imports: [ResumenFalso] },
+      })
+      .compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -252,7 +277,7 @@ describe('SuscripcionDeCentroPage', () => {
       centro(10, 'I', 'PRUEBA'),
     ]);
     const plazos = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
-      (fila) => fila.querySelectorAll('td')[3]?.textContent?.trim(),
+      (fila) => fila.querySelectorAll('td')[4]?.textContent?.trim(),
     );
     expect(plazos).toEqual([
       expect.stringMatching(/^Faltan \d+ días$/),
@@ -395,21 +420,8 @@ describe('SuscripcionDeCentroPage', () => {
         .value,
     ).toBe('ACTIVA');
     expect(texto(fixture, 'tbody tr:nth-child(2) .marca-plan__sigla')).toBe('CE');
-    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA, ver consumo');
-    const botonIa = fixture.nativeElement.querySelector(
-      'tbody tr:nth-child(2) .marca-ia--boton',
-    ) as HTMLButtonElement;
-    botonIa.click();
-    await estabilizar(fixture);
-    expect(fixture.nativeElement.querySelector('.fila-consumo')).not.toBeNull();
-    httpMock
-      .expectOne((r) => r.url.endsWith('/ia'))
-      .flush({ nivelIa: 'PROPIA', adminConfigurada: false });
-    await estabilizar(fixture);
-    expect(texto(fixture, '.fila-consumo')).toContain('AKINE no ve su consumo');
-    botonIa.click();
-    await estabilizar(fixture);
-    expect(fixture.nativeElement.querySelector('.fila-consumo')).toBeNull();
+    expect(texto(fixture, 'tbody tr:nth-child(2) .marca-ia')).toBe('IA');
+    expect(fixture.nativeElement.querySelector('.marca-ia--boton')).toBeNull();
 
     escribir(fixture, '  norte ');
     enviar(fixture, 0);
@@ -499,6 +511,135 @@ describe('SuscripcionDeCentroPage', () => {
     },
     TIMEOUT_AXE,
   );
+
+  describe('acordeón de centros', () => {
+    const SUR = centro(5, 'Kinesio Sur');
+    const boton = (fixture: ComponentFixture<SuscripcionDeCentroPage>, nombre: string) =>
+      fixture.nativeElement.querySelector(
+        `button[aria-label$="el resumen de ${nombre}"]`,
+      ) as HTMLButtonElement;
+
+    it('abre y cierra el resumen con aria-expanded, aria-controls y el rótulo del botón', async () => {
+      const fixture = await abrir([KINESIO_NORTE, SUR]);
+      const b = boton(fixture, 'Kinesio Norte');
+      expect(b.getAttribute('aria-label')).toBe('Ver el resumen de Kinesio Norte');
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(b.getAttribute('aria-controls')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
+
+      b.click();
+      await estabilizar(fixture);
+      expect(b.getAttribute('aria-expanded')).toBe('true');
+      expect(b.getAttribute('aria-label')).toBe('Ocultar el resumen de Kinesio Norte');
+      const fila = fixture.nativeElement.querySelector('.fila-resumen') as HTMLElement;
+      expect(fila.id).toBe('resumen-4');
+      expect(b.getAttribute('aria-controls')).toBe('resumen-4');
+      expect(fila.querySelector('td')?.getAttribute('colspan')).toBe('8');
+      expect(texto(fixture, '.fila-resumen')).toContain('Kinesio Norte');
+      expect(fixture.nativeElement.querySelector('tr.fila--abierta')).not.toBeNull();
+
+      b.click();
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
+      expect(fixture.nativeElement.querySelector('tr.fila--abierta')).toBeNull();
+    });
+
+    it('deja un solo centro desplegado a la vez', async () => {
+      const fixture = await abrir([KINESIO_NORTE, SUR]);
+      boton(fixture, 'Kinesio Norte').click();
+      await estabilizar(fixture);
+      boton(fixture, 'Kinesio Sur').click();
+      await estabilizar(fixture);
+      const filas = fixture.nativeElement.querySelectorAll('.fila-resumen');
+      expect(filas).toHaveLength(1);
+      expect((filas[0] as HTMLElement).id).toBe('resumen-5');
+      expect(boton(fixture, 'Kinesio Norte').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('abrir el resumen no mueve el foco', async () => {
+      const fixture = await abrir();
+      const b = boton(fixture, 'Kinesio Norte');
+      b.focus();
+      b.click();
+      await estabilizar(fixture);
+      expect(document.activeElement).toBe(b);
+    });
+
+    it('Esc dentro de la fila desplegada la cierra y devuelve el foco al botón', async () => {
+      const fixture = await abrir();
+      boton(fixture, 'Kinesio Norte').click();
+      await estabilizar(fixture);
+      const interno = fixture.nativeElement.querySelector(
+        '.fila-resumen button',
+      ) as HTMLButtonElement;
+      interno.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
+      expect(document.activeElement).toBe(boton(fixture, 'Kinesio Norte'));
+    });
+
+    it('Esc en el botón del centro abierto lo cierra', async () => {
+      const fixture = await abrir();
+      const b = boton(fixture, 'Kinesio Norte');
+      b.click();
+      await estabilizar(fixture);
+      b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).toBeNull();
+      expect(document.activeElement).toBe(b);
+    });
+
+    it('Esc en el botón de otro centro no cierra el desplegado', async () => {
+      const fixture = await abrir([KINESIO_NORTE, SUR]);
+      boton(fixture, 'Kinesio Norte').click();
+      await estabilizar(fixture);
+      boton(fixture, 'Kinesio Sur').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.fila-resumen')).not.toBeNull();
+    });
+
+    it('el atajo de IA abre Gestionar de ese centro en la pestaña IA', async () => {
+      const fixture = await abrir([KINESIO_NORTE, SUR]);
+      boton(fixture, 'Kinesio Sur').click();
+      await estabilizar(fixture);
+      (fixture.nativeElement.querySelector('[data-seccion="ia"]') as HTMLButtonElement).click();
+      httpMock.expectOne('/api/v1/platform/organizations/5/contratacion').flush(contratacion(3));
+      await estabilizar(fixture);
+      httpMock.expectOne('/api/v1/platform/organizations/5/cobros').flush([]);
+      // La pestaña IA lee el estado y, después, el historial del cupo.
+      for (let vuelta = 0; vuelta < 2; vuelta++) {
+        httpMock
+          .match((r) => r.url.startsWith('/api/v1/platform/organizations/5/ia'))
+          .forEach((r) =>
+            r.flush(
+              r.request.url.endsWith('/historial') ? { content: [] } : { nivelIa: 'INTEGRADA' },
+            ),
+          );
+        await estabilizar(fixture);
+      }
+      expect(texto(fixture, '.panel-lateral__titulo')).toBe('Kinesio Sur');
+      expect(
+        fixture.nativeElement.querySelector('app-panel-lateral [role="tab"][aria-selected="true"]')
+          ?.textContent,
+      ).toContain('Inteligencia artificial');
+    });
+
+    it('el atajo de cobros abre Gestionar y lee el historial de cobros', async () => {
+      const fixture = await abrir();
+      boton(fixture, 'Kinesio Norte').click();
+      await estabilizar(fixture);
+      (fixture.nativeElement.querySelector('[data-seccion="cobros"]') as HTMLButtonElement).click();
+      httpMock.expectOne(LECTURA).flush(contratacion(3));
+      httpMock.expectOne((r) => r.url === COBROS && r.method === 'GET').flush([]);
+      await estabilizar(fixture);
+      expect(
+        fixture.nativeElement.querySelector('app-panel-lateral [role="tab"][aria-selected="true"]')
+          ?.textContent,
+      ).toContain('Cobros');
+    });
+  });
 
   /** Abre la pantalla: el catalogo de planes y la primera pagina del listado, en ACTIVA. */
   async function abrir(
