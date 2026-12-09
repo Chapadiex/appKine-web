@@ -258,8 +258,13 @@
             </li>
           }
         </ul>
-        <button type="button" class="boton-texto" (click)="abrirPanel('medios')">
-          Ver detalle
+        <button
+          type="button"
+          class="boton boton--secundario boton--chico banda-de-caja__detalle"
+          (click)="abrirPanel('medios')"
+        >
+          Ver detalle por medio
+          <app-icono nombre="chevron-derecha" />
         </button>
       </div>
     }
@@ -379,7 +384,8 @@
   <!-- ------------------------------ Detalle por medio ------------------------------ -->
   @if (panel() === 'medios') {
     <app-panel-lateral titulo="Detalle por medio de pago" (cerrar)="cerrarPanel()">
-      <table class="tabla">
+      <!-- Valores resaltados (08/12/2026): entró en verde, salió en rojo, total en negrita. -->
+      <table class="tabla tabla--medios">
         <thead>
           <tr>
             <th scope="col">Medio</th>
@@ -392,27 +398,44 @@
           @for (total of abierta.totalesPorMedio; track total.medio) {
             <tr>
               <td>
-                {{ medioEnPalabras(total.medio) }}
+                <span class="medio-de-pago">
+                  <app-icono [trazo]="iconoDelMedio(total.medio)" />
+                  {{ medioEnPalabras(total.medio) }}
+                </span>
                 @if (total.afectaArqueo) {
                   <span class="celda-secundaria">entra en el arqueo</span>
                 }
               </td>
-              <td class="importe">{{ importe(total.ingresos) }}</td>
-              <td class="importe">{{ importe(total.egresos) }}</td>
-              <td class="importe">{{ importe(total.total) }}</td>
+              <td class="importe" [class.medios__entro]="(total.ingresos ?? 0) > 0">
+                {{ importe(total.ingresos) }}
+              </td>
+              <td class="importe" [class.medios__salio]="(total.egresos ?? 0) > 0">
+                {{ importe(total.egresos) }}
+              </td>
+              <td class="importe medios__total">{{ importe(total.total) }}</td>
             </tr>
           }
         </tbody>
       </table>
       @if (abierta.resumen; as r) {
-        <p class="ayuda ayuda--fija">
-          Ingresos: efectivo {{ importe(r.efectivoIngresos) }} · otros medios
-          {{ importe(r.otrosMediosIngresos) }}
-        </p>
-        <p class="ayuda ayuda--fija">
-          Egresos: efectivo {{ importe(r.efectivoEgresos) }} · otros medios
-          {{ importe(r.otrosMediosEgresos) }}
-        </p>
+        <dl class="medios__resumen">
+          <div>
+            <dt>Ingresos en efectivo</dt>
+            <dd class="medios__entro">{{ importe(r.efectivoIngresos) }}</dd>
+          </div>
+          <div>
+            <dt>Ingresos por otros medios</dt>
+            <dd class="medios__entro">{{ importe(r.otrosMediosIngresos) }}</dd>
+          </div>
+          <div>
+            <dt>Egresos en efectivo</dt>
+            <dd class="medios__salio">{{ importe(r.efectivoEgresos) }}</dd>
+          </div>
+          <div>
+            <dt>Egresos por otros medios</dt>
+            <dd class="medios__salio">{{ importe(r.otrosMediosEgresos) }}</dd>
+          </div>
+        </dl>
       }
     </app-panel-lateral>
   }

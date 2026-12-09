@@ -144,13 +144,14 @@ describe('CajaPage', () => {
     expect(raiz.querySelector('tbody tr')?.textContent).toContain('Cobro N.º 14');
 
     // Lo que entro y salio por medio se abre a pedido.
-    apretar(fixture, 'Ver detalle');
+    apretar(fixture, 'Ver detalle por medio');
     const detalle = (raiz.querySelector('app-panel-lateral')?.textContent ?? '').replace(
       /\s+/g,
       '',
     );
     expect(detalle).toContain('$700,50$200,00$500,50');
-    expect(detalle).toContain('efectivo$700,50·otrosmedios$2.000,00');
+    expect(detalle).toContain('Ingresosenefectivo$700,50');
+    expect(detalle).toContain('Ingresosporotrosmedios$2.000,00');
   });
 
   it('Registrar abre el panel de la tabla de movimientos, abierta o cerrada', async () => {

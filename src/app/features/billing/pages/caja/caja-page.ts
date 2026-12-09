@@ -8,7 +8,11 @@ import { JornadaCaja } from '../../../../api/generated/model/jornada-caja';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ErrorCaja, traducirErrorCaja } from '../../models/caja-errors';
 import { aCentavos, centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
-import { instanteEnPalabras, medioEnPalabras } from '../../models/etiquetas-de-cobro';
+import {
+  iconoDelMedio,
+  instanteEnPalabras,
+  medioEnPalabras,
+} from '../../models/etiquetas-de-cobro';
 import { fechaEnPalabras, importeEnPalabras } from '../../models/etiquetas-de-obligacion';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
@@ -90,6 +94,7 @@ export class CajaPage {
   private readonly movimientosDeLaSede = viewChild(MovimientosDeLaSede);
 
   protected readonly medioEnPalabras = medioEnPalabras;
+  protected readonly iconoDelMedio = iconoDelMedio;
   protected readonly instanteEnPalabras = (valor: string | undefined): string =>
     instanteEnPalabras(valor, this.diaDeLaSede.zona());
   protected readonly fechaEnPalabras = (valor: string | undefined): string =>
