@@ -113,15 +113,9 @@
             type="button"
             class="boton boton--chico"
             [disabled]="ocupado() !== null"
-            (click)="facturar()"
+            (click)="pedirConfirmacion('facturar')"
           >
-            {{
-              ocupado() === 'facturar'
-                ? 'Facturando…'
-                : factura()?.estado === Estado.RECHAZADO
-                  ? 'Volver a facturar'
-                  : 'Facturar'
-            }}
+            {{ factura()?.estado === Estado.RECHAZADO ? 'Volver a facturar' : 'Facturar' }}
           </button>
         }
         @if (puedeEmitirNota()) {
@@ -129,15 +123,74 @@
             type="button"
             class="boton boton--chico"
             [disabled]="ocupado() !== null"
-            (click)="emitirNotaDeCredito()"
+            (click)="pedirConfirmacion('nota-de-credito')"
           >
-            {{ ocupado() === 'nota-de-credito' ? 'Emitiendo…' : 'Emitir nota de crédito' }}
+            Emitir nota de crédito
           </button>
         }
       </p>
     }
   }
 </section>
+
+@if (aConfirmar(); as operacion) {
+  <app-panel-lateral
+    [titulo]="operacion === 'facturar' ? 'Facturar el cobro' : 'Emitir nota de crédito'"
+    [subtitulo]="comprobanteNumero() ? 'Comprobante N.º ' + comprobanteNumero() : ''"
+    (cerrar)="cerrarConfirmacion()"
+  >
+    <dl class="reenvio__datos">
+      @if (comprobanteNumero()) {
+        <dt>Comprobante</dt>
+        <dd>N.º {{ comprobanteNumero() }}</dd>
+      }
+      @if (cobradoEn()) {
+        <dt>Cobrado</dt>
+        <dd>{{ cobradoEn() }}</dd>
+      }
+      @if (total()) {
+        <dt>Importe</dt>
+        <dd class="importe">{{ total() }}</dd>
+      }
+      @if (operacion === 'nota-de-credito' && factura(); as f) {
+        <dt>Anula</dt>
+        <dd>{{ titulo(f) }}</dd>
+      }
+      <dt>Se envía a</dt>
+      <dd>
+        @if (correoDeLaFicha() === undefined) {
+          Buscando…
+        } @else {
+          {{ correoDeLaFicha() || 'Sin correo cargado: no se envía' }}
+        }
+      </dd>
+    </dl>
+    <p class="ayuda ayuda--fija">
+      {{
+        operacion === 'facturar'
+          ? 'Se pide la factura electrónica a ARCA con estos datos.'
+          : 'Se pide a ARCA la nota de crédito que anula la factura de este cobro.'
+      }}
+    </p>
+    <div class="acciones">
+      <button type="button" class="boton" [disabled]="ocupado() !== null" (click)="confirmar()">
+        @if (operacion === 'facturar') {
+          {{ ocupado() === 'facturar' ? 'Facturando…' : 'Facturar' }}
+        } @else {
+          {{ ocupado() === 'nota-de-credito' ? 'Emitiendo…' : 'Emitir nota de crédito' }}
+        }
+      </button>
+      <button
+        type="button"
+        class="boton boton--secundario"
+        [disabled]="ocupado() !== null"
+        (click)="cerrarConfirmacion()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </app-panel-lateral>
+}
 
 @if (aReenviar(); as c) {
   <app-panel-lateral

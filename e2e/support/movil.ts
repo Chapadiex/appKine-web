@@ -441,6 +441,18 @@ export async function instalarApiMovil(
     if (camino === `${base}/caja/jornadas`) return json([JORNADA]);
     if (camino === `${base}/caja/jornadas/${JORNADA.id}`) return json(JORNADA);
     if (camino === `${base}/caja/movimientos`) return json(MOVIMIENTOS);
+    // La tabla unica de la caja (08/12/2026): movimientos del periodo con su contraparte.
+    if (camino === `${base}/movimientos`)
+      return json(MOVIMIENTOS.map((movimiento) => ({ movimiento })));
+    if (camino === `${base}/movimientos/resumen`) {
+      return json({
+        desde: FECHA_MOVIL,
+        hasta: FECHA_MOVIL,
+        ingresos: 1233567.5,
+        egresos: 0,
+        neto: 1233567.5,
+      });
+    }
     if (camino === `${base}/egresos`) return json(EGRESOS);
     if (camino === `${base}/egresos/resumen`) return json(RESUMEN_DE_EGRESOS);
     if (camino === `${base}/presentaciones`) return json(PRESENTACIONES);

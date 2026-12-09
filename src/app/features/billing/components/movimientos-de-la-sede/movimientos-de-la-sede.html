@@ -1,77 +1,28 @@
-<app-cabecera-de-pagina titulo="Movimientos">
-  <app-ayuda titulo="Sobre esta pantalla">
-    <p>
-      Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos de
-      egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
-      transferencia también figura.
-    </p>
-    <p>
-      Para registrar algo nuevo usá <b>Registrar</b>: elegís si es un ingreso o un egreso y qué es,
-      y el formulario pide lo que corresponde.
-    </p>
-  </app-ayuda>
-  <div cabeceraAcciones>
-    <button type="button" class="boton" (click)="abrirPanel()">
-      <app-icono nombre="agregar" />
-      Registrar
-    </button>
-  </div>
-
-  <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
-</app-cabecera-de-pagina>
-
-<!-- ============================= Totales del período ============================= -->
-
-@if (resumen(); as r) {
-  <section aria-labelledby="titulo-resumen-movimientos">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-resumen-movimientos">
-        Del período
-        <span class="titulo-periodo">({{ fecha(r.desde) }} al {{ fecha(r.hasta) }})</span>
-      </h2>
-      <app-ayuda titulo="Totales del período">
-        <p>
-          Suman todo lo que entró y salió entre las dos fechas, por cualquier medio. No cambian con
-          la búsqueda ni con los filtros de la lista. Una reversión resta de lo que revierte.
-        </p>
-      </app-ayuda>
-    </div>
-    <dl class="cifras">
-      <div>
-        <dt>Entró</dt>
-        <dd class="importe">{{ importe(r.ingresos) }}</dd>
-      </div>
-      <div>
-        <dt>Salió</dt>
-        <dd class="importe">{{ importe(r.egresos) }}</dd>
-      </div>
-      <div>
-        <dt>Neto</dt>
-        <dd class="importe">
-          {{ importe(r.neto) }}
-          @if ((r.porMedio?.length ?? 0) > 0) {
-            <span class="cifras__nota">
-              @for (m of r.porMedio; track m.medio; let ultimo = $last) {
-                {{ medioEnPalabras(m.medio) }} {{ importe(m.neto) }}{{ ultimo ? '' : ' · ' }}
-              }
-            </span>
-          }
-        </dd>
-      </div>
-    </dl>
-  </section>
-}
-
 <!-- ================================== Listado ================================== -->
 
-<section class="tarjeta" aria-label="Movimientos de la sede">
-  <app-filtros
-    [activos]="filtrosActivos()"
-    [resultados]="carga().tipo === 'listo' ? filas().length : null"
-    [unidad]="['movimiento', 'movimientos']"
-    limpiable
-    (limpiar)="limpiarFiltros()"
-  >
+<section class="tarjeta movimientos" aria-labelledby="titulo-movimientos">
+  <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+    <h2 id="titulo-movimientos">Movimientos</h2>
+    <app-ayuda titulo="Movimientos">
+      <p>
+        Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos de
+        egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
+        transferencia también figura.
+      </p>
+      <p>
+        Hacé clic en una fila para ver el detalle del movimiento. Un movimiento manual se revierte
+        desde ahí; un cobro se anula desde Pagos y saldos del paciente.
+      </p>
+    </app-ayuda>
+    <!-- El contador va junto al título, arriba del buscador (08/12/2026). -->
+    @if (carga().tipo === 'listo') {
+      <p class="movimientos__cantidad" aria-live="polite">
+        {{ filas().length }} {{ filas().length === 1 ? 'movimiento' : 'movimientos' }}
+      </p>
+    }
+  </div>
+
+  <app-filtros [activos]="filtrosActivos()" limpiable (limpiar)="limpiarFiltros()">
     <div class="campo" filtro-principal>
       <label class="visualmente-oculto" for="movimientos-q">Concepto o quién pagó o cobró</label>
       <div class="campo-busqueda">
@@ -169,20 +120,11 @@
       }
     } @else {
       <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de movimientos">
-        <table class="tabla">
+        <table class="tabla tabla--densa tabla--apilable">
           <thead>
             <tr>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="fecha">Fecha</th>
+              <th scope="col" appOrdenable [tabla]="tabla" columna="fecha">Fecha y hora</th>
               <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
-              <th
-                scope="col"
-                class="tabla__col--secundaria"
-                appOrdenable
-                [tabla]="tabla"
-                columna="origen"
-              >
-                Origen
-              </th>
               <th scope="col" appOrdenable [tabla]="tabla" columna="quien">Quién y concepto</th>
               <th
                 scope="col"
@@ -200,32 +142,40 @@
           </thead>
           <tbody>
             @for (fila of tabla.visibles(); track fila.movimiento?.id) {
-              <tr>
-                <td class="celda-fecha">{{ fecha(fila.movimiento?.fechaNegocio) }}</td>
-                <td>{{ tipoEnPalabras(fila.movimiento?.tipo) }}</td>
-                <td class="tabla__col--secundaria">
-                  {{ origenEnPalabras(fila.movimiento?.tipoOrigen) }}
+              <!-- La fila entera abre el detalle con el mouse; el botón del concepto, con teclado. -->
+              <tr
+                class="fila--con-detalle"
+                [class.fila--seleccionada]="esDetalle(fila)"
+                (click)="verDetalle(fila)"
+              >
+                <td class="celda-fecha" data-rotulo="Fecha y hora">
+                  {{ instante(fila.movimiento?.registradoEn) }}
                 </td>
-                <td>
-                  @if (fila.contraparte?.nombre; as nombre) {
-                    @if (enlaceDe(fila); as enlace) {
-                      <a class="celda-principal" [routerLink]="enlace">{{ nombre }}</a>
-                    } @else {
-                      <span class="celda-principal">{{ nombre }}</span>
-                    }
+                <td data-rotulo="Tipo">
+                  {{ tipoEnPalabras(fila.movimiento?.tipo) }}
+                  <span class="celda-secundaria">{{
+                    origenEnPalabras(fila.movimiento?.tipoOrigen)
+                  }}</span>
+                </td>
+                <td class="tabla__celda--ancha" data-rotulo="Quién y concepto">
+                  <button
+                    type="button"
+                    class="ver-movimiento celda-principal"
+                    [id]="'ver-movimiento-' + fila.movimiento?.id"
+                    [attr.aria-pressed]="esDetalle(fila)"
+                  >
+                    {{ fila.contraparte?.nombre ?? fila.movimiento?.concepto }}
+                  </button>
+                  @if (fila.contraparte?.nombre) {
                     <span class="celda-secundaria">{{ fila.movimiento?.concepto }}</span>
-                  } @else {
-                    <span class="celda-principal">{{ fila.movimiento?.concepto }}</span>
-                  }
-                  @if (fila.movimiento?.motivo) {
-                    <span class="celda-secundaria">Motivo: {{ fila.movimiento?.motivo }}</span>
                   }
                 </td>
-                <td class="tabla__col--secundaria">
+                <td class="tabla__col--secundaria" data-rotulo="Medio">
                   {{ medioEnPalabras(fila.movimiento?.medio) }}
                 </td>
                 <td
                   class="importe"
+                  data-rotulo="Importe"
                   [class.importe--suma]="!restaDelSaldo(fila.movimiento?.tipo)"
                   [class.importe--resta]="restaDelSaldo(fila.movimiento?.tipo)"
                 >
@@ -237,6 +187,14 @@
         </table>
       </div>
       <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de movimientos" />
+      @if (resumen(); as r) {
+        <p class="resumen-del-periodo">
+          Del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}: entró
+          <b class="importe--suma">{{ importe(r.ingresos) }}</b> · salió
+          <b class="importe--resta">{{ importe(r.egresos) }}</b> · neto
+          <b>{{ importe(r.neto) }}</b>
+        </p>
+      }
       @if (recortado()) {
         <p class="ayuda ayuda--fija">
           Se muestran los 200 movimientos más recientes del período. Acortá las fechas para ver el
@@ -246,6 +204,172 @@
     }
   }
 </section>
+
+<!-- ================================== Detalle ================================== -->
+
+@if (detalle(); as fila) {
+  @if (fila.movimiento; as m) {
+    <app-panel-lateral
+      titulo="Detalle del movimiento"
+      [subtitulo]="tipoEnPalabras(m.tipo) + ' · ' + origenEnPalabras(m.tipoOrigen)"
+      (cerrar)="cerrarDetalle()"
+    >
+      <p
+        class="detalle-importe"
+        [class.importe--suma]="!restaDelSaldo(m.tipo)"
+        [class.importe--resta]="restaDelSaldo(m.tipo)"
+      >
+        {{ importeConSigno(m) }}
+      </p>
+
+      <dl class="detalle-movimiento">
+        <div>
+          <dt>Fecha y hora</dt>
+          <dd>{{ instante(m.registradoEn) }}</dd>
+        </div>
+        <div>
+          <dt>Jornada de caja</dt>
+          <dd>{{ fecha(m.fechaNegocio) }}</dd>
+        </div>
+        <div>
+          <dt>Concepto</dt>
+          <dd>{{ m.concepto }}</dd>
+        </div>
+        @if (fila.contraparte?.nombre; as nombre) {
+          <div>
+            <dt>
+              @switch (fila.contraparte?.tipo) {
+                @case ('PACIENTE') {
+                  Paciente
+                }
+                @case ('FINANCIADOR') {
+                  Obra social
+                }
+                @case ('EGRESO') {
+                  Egreso
+                }
+                @default {
+                  Quién
+                }
+              }
+            </dt>
+            <dd>{{ nombre }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Medio</dt>
+          <dd>{{ medioEnPalabras(m.medio) }}</dd>
+        </div>
+        <div>
+          <dt>Cuenta en el arqueo</dt>
+          <dd>{{ m.afectaArqueo ? 'Sí, es efectivo del cajón' : 'No, no pasa por el cajón' }}</dd>
+        </div>
+        @if (m.motivo) {
+          <div>
+            <dt>Motivo</dt>
+            <dd>{{ m.motivo }}</dd>
+          </div>
+        }
+        @if (m.movimientoOrigenId !== undefined && m.movimientoOrigenId !== null) {
+          <div>
+            <dt>Revierte a</dt>
+            <dd>
+              @if (revierteA(); as original) {
+                {{ original.concepto }} · {{ importeConSigno(original) }} ({{
+                  instante(original.registradoEn)
+                }})
+              } @else {
+                Un movimiento anterior a estas fechas
+              }
+            </dd>
+          </div>
+        }
+        @if (revertidoPor(); as reversion) {
+          <div>
+            <dt>Revertido</dt>
+            <dd>
+              {{ instante(reversion.registradoEn) }}
+              @if (reversion.motivo) {
+                · {{ reversion.motivo }}
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (enlacesDe(fila); as enlaces) {
+        @if (enlaces.length > 0) {
+          <div class="acciones">
+            @for (enlace of enlaces; track enlace.etiqueta; let primero = $first) {
+              <a class="boton" [class.boton--secundario]="!primero" [routerLink]="enlace.ruta">{{
+                enlace.etiqueta
+              }}</a>
+            }
+          </div>
+        }
+      }
+
+      @if (m.tipoOrigen === 'COBRO' && revertidoPor() === null) {
+        <p class="ayuda ayuda--fija">
+          Un cobro no se revierte desde la caja: se anula desde Pagos y saldos del paciente, y la
+          plata sale del cajón con su comprobante.
+        </p>
+      }
+
+      @if (sePuedeRevertir()) {
+        @if (!revirtiendo()) {
+          <div class="acciones">
+            <button type="button" class="boton boton--secundario" (click)="pedirReversion()">
+              Revertir el movimiento
+            </button>
+          </div>
+        } @else {
+          <section class="detalle-reversion" aria-labelledby="titulo-reversion">
+            <h3 id="titulo-reversion">Revertir el movimiento</h3>
+            @if (errorReversion(); as mensaje) {
+              <app-alerta tipo="error" titulo="No pudimos revertir el movimiento">
+                <p>{{ mensaje }}</p>
+              </app-alerta>
+            }
+            <p class="ayuda ayuda--fija">
+              Revertir no borra nada: asienta un movimiento opuesto en la jornada abierta. Un
+              movimiento se revierte una sola vez.
+            </p>
+            <form (submit)="confirmarReversion($event)">
+              <div class="campo campo--ancho">
+                <label for="motivo-reversion">Motivo de la reversión</label>
+                <input
+                  id="motivo-reversion"
+                  type="text"
+                  autocomplete="off"
+                  maxlength="200"
+                  [value]="motivoReversion()"
+                  (input)="motivoReversion.set($any($event.target).value)"
+                />
+              </div>
+              <div class="acciones">
+                <button
+                  type="submit"
+                  class="boton"
+                  [disabled]="motivoReversion().trim() === '' || enviandoReversion()"
+                >
+                  {{ enviandoReversion() ? 'Revirtiendo…' : 'Confirmar la reversión' }}
+                </button>
+                <button
+                  type="button"
+                  class="boton boton--secundario"
+                  (click)="revirtiendo.set(false)"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+      }
+    </app-panel-lateral>
+  }
+}
 
 <!-- ================================== Registrar ================================== -->
 
@@ -434,20 +558,17 @@
 <ng-template #manual>
   @if (cajaAbierta() === false) {
     <app-alerta tipo="advertencia" titulo="La caja está cerrada">
-      <p>Un ingreso o un gasto suelto se asienta en la caja del día. Abrila para registrarlo.</p>
-      <p class="alerta__acciones">
-        <a class="boton boton--secundario" routerLink="/caja">Ir a la caja</a>
+      <p>
+        Un ingreso o un gasto suelto se asienta en la caja del día. Abrila desde esta misma pantalla
+        para registrarlo.
       </p>
     </app-alerta>
   }
   @if (cajaDeOtroDia(); as fechaDeCaja) {
     <app-alerta tipo="advertencia" titulo="La caja abierta es del {{ fecha(fechaDeCaja) }}">
       <p>
-        Lo que registres queda en ese día y no en el período de hoy. Si ya terminó, cerrala y abrí
-        la de hoy.
-      </p>
-      <p class="alerta__acciones">
-        <a class="boton boton--secundario" routerLink="/caja">Ir a la caja</a>
+        Lo que registres queda en ese día y no en el de hoy. Si ya terminó, arqueala y cerrala, y
+        abrí la de hoy.
       </p>
     </app-alerta>
   }

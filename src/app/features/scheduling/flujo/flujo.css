@@ -991,3 +991,11 @@ a.flujo__secundario {
   padding: var(--esp-2) var(--esp-4);
   gap: 0;
 }
+
+/* Prepago cobrado (08/12/2026): marca rellena para que se vea de un vistazo. */
+.flujo__pagado {
+  border-color: var(--color-exito);
+  background: var(--color-exito);
+  color: var(--color-superficie);
+  font-weight: var(--peso-fuerte);
+}
