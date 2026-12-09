@@ -532,7 +532,7 @@
               <app-reparto-de-ingreso
                 [financiadorId]="financiadorId()"
                 [liquidaciones]="cuenta.liquidaciones ?? []"
-                (registrado)="ingresoDeFinanciadorRegistrado()"
+                (cobroRegistrado)="ingresoDeFinanciadorRegistrado()"
               />
             }
           }
@@ -541,7 +541,25 @@
 
       <!-- ------------------------------ Paciente ------------------------------ -->
       @case ('PACIENTE') {
-        @if (puedeBuscarPacientes()) {
+        @if (pacienteACobrar(); as paciente) {
+          <!-- El cobro del paciente en este mismo panel: con lo que debe a la vista. -->
+          <div class="acciones">
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="pacienteACobrar.set(null)"
+            >
+              Elegir otro paciente
+            </button>
+          </div>
+          <h3 class="registrar__paciente">{{ nombreDe(paciente) }}</h3>
+          <app-registro-de-cobro-page
+            [personaId]="'' + paciente.id"
+            [enPanel]="true"
+            (cobroRegistrado)="cobroDePacienteRegistrado()"
+            (cerrar)="cerrarPanel()"
+          />
+        } @else if (puedeBuscarPacientes()) {
           <form class="campo campo--ancho" (submit)="buscarPaciente($event)">
             <label for="registrar-paciente">Paciente</label>
             <div class="campo-busqueda campo-busqueda-paciente">
@@ -579,12 +597,12 @@
               <ul class="resultados-de-paciente" aria-label="Pacientes encontrados">
                 @for (p of lista; track p.id) {
                   <li>
-                    <a [routerLink]="['/pacientes', p.id, 'cuenta-corriente', 'cobrar']">
+                    <button type="button" (click)="pacienteACobrar.set(p)">
                       <span class="celda-principal">{{ nombreDe(p) }}</span>
                       @if (p.numeroDocumento) {
                         <span class="celda-secundaria">{{ p.numeroDocumento }}</span>
                       }
-                    </a>
+                    </button>
                   </li>
                 }
               </ul>

@@ -1,4 +1,6 @@
-@if (modoPrepago()) {
+@if (enPanel()) {
+  <!-- En un panel lateral la cabecera es la de la pantalla anfitriona. -->
+} @else if (modoPrepago()) {
   <app-cabecera-de-ficha [modelo]="cabecera()" titulo="Registrar un prepago">
     <app-ayuda titulo="Sobre esta pantalla">
       <p>
@@ -44,7 +46,11 @@
     titulo="Esta persona no tiene ninguna deuda con saldo pendiente, así que no hay nada que cobrar"
     texto="Las deudas se generan al cerrar una atención: no se cargan a mano. Los anticipos —cobrar sin deuda— necesitan la Caja y todavía no existen."
   >
-    <a class="boton boton--secundario" [routerLink]="rutaCuenta()">Ver Pagos y saldos</a>
+    @if (enPanel()) {
+      <button type="button" class="boton boton--secundario" (click)="cerrar.emit()">Cerrar</button>
+    } @else {
+      <a class="boton boton--secundario" [routerLink]="rutaCuenta()">Ver Pagos y saldos</a>
+    }
   </app-estado-vacio>
 }
 
@@ -89,7 +95,11 @@
       </div>
     } @else {
       <div class="acciones">
-        <a class="boton" [routerLink]="rutaCuenta()">Ver Pagos y saldos</a>
+        @if (enPanel()) {
+          <button type="button" class="boton" (click)="cerrar.emit()">Listo</button>
+        } @else {
+          <a class="boton" [routerLink]="rutaCuenta()">Ver Pagos y saldos</a>
+        }
         <a class="boton boton--secundario" [routerLink]="rutaCobros()">
           Ver los cobros y comprobantes
         </a>

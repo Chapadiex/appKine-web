@@ -1089,8 +1089,8 @@ describe('RecepcionDelDiaPage', () => {
     const enlaceCobrar = (
       fixture: ComponentFixture<RecepcionDelDiaPage>,
       nombre: string,
-    ): HTMLAnchorElement | undefined =>
-      Array.from(fila(fixture, nombre).querySelectorAll('a')).find((a) =>
+    ): HTMLButtonElement | undefined =>
+      Array.from(fila(fixture, nombre).querySelectorAll('button')).find((a) =>
         (a.textContent ?? '').trim().startsWith('Cobrar'),
       );
 
@@ -1100,7 +1100,7 @@ describe('RecepcionDelDiaPage', () => {
         turnos: [PENDIENTE],
       });
 
-      const principal = fila(fixture, 'Ibarra, Dario').querySelector('a[principal]');
+      const principal = fila(fixture, 'Ibarra, Dario').querySelector('button[principal]');
       expect(principal?.textContent).toContain('Cobrar');
       expect(principal?.closest('.acciones-de-fila__panel')).toBeNull();
       // "Ver el turno" queda en el menú.
@@ -1123,10 +1123,12 @@ describe('RecepcionDelDiaPage', () => {
 
       const enlace = enlaceCobrar(fixture, 'Ibarra, Dario');
       expect(enlace?.hasAttribute('principal')).toBe(true);
-      expect(enlace?.getAttribute('href')).toBe(
-        `/pacientes/501/cuenta-corriente/cobrar?turnoId=304&fecha=${FECHA}` +
-          '&importeSugerido=15000&monedaSugerida=ARS',
-      );
+      // Cobrar abre el cobro del turno en el panel lateral, sin salir de la recepción.
+      enlace?.click();
+      await asentar(fixture);
+      const panel = fixture.nativeElement.querySelector('app-panel-lateral') as HTMLElement;
+      expect(panel.textContent).toContain('Cobrar a Ibarra, Dario');
+      expect(panel.querySelector('app-cobro-del-turno')).not.toBeNull();
     });
 
     it('un coseguro obligatorio se marca con texto, y sin importe dice "Falta cobrar"', async () => {
@@ -1180,10 +1182,10 @@ describe('RecepcionDelDiaPage', () => {
         'Pedile a quien administra la sede que autorice el paso sin cobro.',
       );
       expect(panel.querySelector('textarea')).toBeNull();
-      const cobrar = Array.from(panel.querySelectorAll('a')).find((a) =>
+      const cobrar = Array.from(panel.querySelectorAll('button')).find((a) =>
         (a.textContent ?? '').includes('Cobrar ahora'),
       );
-      expect(cobrar?.getAttribute('href')).toContain('/pacientes/501/cuenta-corriente/cobrar');
+      expect(cobrar).toBeDefined();
       // No es un error genérico: no se publica ningún aviso.
       expect(avisos()).toEqual([]);
     });
@@ -1254,10 +1256,7 @@ describe('RecepcionDelDiaPage', () => {
       expect(texto).toContain('Sin recepción');
       expect(texto).toContain('si se atiende como particular');
       expect(botonesDeLaFila(fixture, 'Ramirez, Ana')).toContain('Registrar la llegada');
-      expect(enlaceCobrar(fixture, 'Ramirez, Ana')?.getAttribute('href')).toBe(
-        `/pacientes/500/cuenta-corriente/cobrar?turnoId=301&fecha=${FECHA}` +
-          '&importeSugerido=15000&monedaSugerida=ARS',
-      );
+      expect(enlaceCobrar(fixture, 'Ramirez, Ana')).toBeDefined();
     });
 
     it('un turno cancelado con un cobro lo muestra a favor del paciente, sin ofrecer cobrar', async () => {

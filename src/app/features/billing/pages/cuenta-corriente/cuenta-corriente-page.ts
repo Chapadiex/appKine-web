@@ -55,6 +55,7 @@ import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { Importe } from '../../../../shared/directives/importe.directive';
+import { RegistroDeCobroPage } from '../registro-de-cobro/registro-de-cobro-page';
 
 /** En cual de los tres estados esta el listado. No es paginado: el backend devuelve un array. */
 type EstadoCuenta =
@@ -123,6 +124,7 @@ type EstadoCuenta =
     RouterLink,
     ConfirmacionConMotivo,
     PermisoDirective,
+    RegistroDeCobroPage,
   ],
   templateUrl: './cuenta-corriente-page.html',
   styleUrls: ['../../billing.css', './cuenta-corriente.css'],
@@ -139,15 +141,12 @@ export class CuentaCorrientePage {
   protected readonly PERMISO_COBRO_REGISTER = PERMISO_COBRO_REGISTER;
   protected readonly PERMISO_PACIENTE_READ = PERMISO_PACIENTE_READ;
 
+  /** Panel de "Registrar un cobro" abierto. */
+  protected readonly cobrando = signal(false);
   /**
-   * Las dos rutas hermanas de esta pantalla, absolutas.
-   *
-   * <p>Absolutas y no `..`: el enlace relativo depende de la ruta activa y se rompe en silencio el
-   * dia que esta pantalla se monte en otro lado.
+   * La ruta hermana de los cobros, absoluta: el enlace relativo depende de la ruta activa y se
+   * rompe en silencio el dia que esta pantalla se monte en otro lado.
    */
-  protected readonly rutaCobrar = computed(
-    () => `/pacientes/${this.personaId()}/cuenta-corriente/cobrar`,
-  );
   protected readonly rutaCobros = computed(
     () => `/pacientes/${this.personaId()}/cuenta-corriente/cobros`,
   );

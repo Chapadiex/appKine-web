@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
@@ -121,6 +130,16 @@ export class RegistroDeCobroPage {
   readonly monedaSugerida = input<string | undefined>(undefined);
   readonly fecha = input<string | undefined>(undefined);
 
+  /**
+   * Dentro de un panel lateral (Pagos y saldos, Movimientos): sin cabecera de ficha ni migas
+   * propias, que son de la pantalla anfitriona, y "Listo" en vez de volver a Pagos y saldos.
+   */
+  readonly enPanel = input(false);
+  /** Se registro un cobro: la anfitriona relee lo suyo. */
+  readonly cobroRegistrado = output<Cobro>();
+  /** "Listo" del panel. */
+  readonly cerrar = output<void>();
+
   /** El turno del prepago, o `null` fuera del modo prepago. */
   protected readonly turnoDelPrepago = computed(() => {
     const id = Number(this.turnoId() ?? '');
@@ -139,12 +158,15 @@ export class RegistroDeCobroPage {
   protected readonly estado = signal<EstadoDeuda>({ tipo: 'cargando' });
   protected readonly persona = signal<PersonaResponse | null>(null);
 
-  protected readonly cabecera = cabeceraDePersona(() => ({
-    personaId: this.personaId(),
-    persona: this.persona(),
-    actual: 'cuenta-corriente',
-    masMigas: [{ etiqueta: 'Pagos y saldos', ruta: this.rutaCuenta() }],
-  }));
+  protected readonly cabecera = cabeceraDePersona(
+    () => ({
+      personaId: this.personaId(),
+      persona: this.persona(),
+      actual: 'cuenta-corriente',
+      masMigas: [{ etiqueta: 'Pagos y saldos', ruta: this.rutaCuenta() }],
+    }),
+    () => !this.enPanel(),
+  );
 
   /** Importe tipeado por obligacion elegida. Estar en el mapa ES estar elegida. */
   protected readonly imputaciones = signal<ReadonlyMap<number, string>>(new Map());
@@ -618,6 +640,7 @@ export class RegistroDeCobroPage {
         next: (cobro) => {
           this.enviando.set(false);
           this.cobro.set(cobro);
+          this.cobroRegistrado.emit(cobro);
         },
         error: (error: unknown) => {
           this.enviando.set(false);

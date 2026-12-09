@@ -75,6 +75,7 @@ import { traducirErrorPresentacion } from '../../models/presentacion-errors';
 import { BillingApi } from '../../services/billing-api';
 import { CajaApi } from '../../services/caja-api';
 import { PresentacionesApi } from '../../services/presentaciones-api';
+import { RegistroDeCobroPage } from '../../pages/registro-de-cobro/registro-de-cobro-page';
 
 type Carga = { tipo: 'cargando' } | { tipo: 'listo' } | { tipo: 'error'; mensaje: string };
 
@@ -147,6 +148,7 @@ function sinTildes(texto: string): string {
     EgresosPorPagar,
     EgresoDetallePage,
     PestanasInternas,
+    RegistroDeCobroPage,
   ],
   templateUrl: './movimientos-de-la-sede.html',
   styleUrls: ['../../billing.css', '../../economia.css', './movimientos-de-la-sede.css'],
@@ -356,6 +358,8 @@ export class MovimientosDeLaSede {
   );
   protected readonly textoPaciente = signal('');
   protected readonly pacientes = signal<readonly PersonaResponse[] | null>(null);
+  /** El paciente elegido: su cobro se registra en este mismo panel. */
+  protected readonly pacienteACobrar = signal<PersonaResponse | null>(null);
   protected readonly buscandoPaciente = signal(false);
   protected readonly errorPaciente = signal('');
 
@@ -702,6 +706,7 @@ export class MovimientosDeLaSede {
     this.cargaDeFinanciador.set(null);
     this.textoPaciente.set('');
     this.pacientes.set(null);
+    this.pacienteACobrar.set(null);
     this.errorPaciente.set('');
     this.importeManual.set('');
     this.conceptoManual.set('');
@@ -771,6 +776,12 @@ export class MovimientosDeLaSede {
             mensaje: traducirErrorPresentacion(error).mensaje,
           }),
       });
+  }
+
+  /** El cobro del paciente quedo registrado: el panel sigue con el comprobante y la lista se relee. */
+  protected cobroDePacienteRegistrado(): void {
+    this.cargar();
+    this.cambio.emit();
   }
 
   protected ingresoDeFinanciadorRegistrado(): void {

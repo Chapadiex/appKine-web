@@ -37,6 +37,7 @@ import { DocumentosDePrestacion } from '../../../../shared/components/documentos
 import { TurnoDelDia, TurnoDelDiaEstadoEnum } from '../../../../api/generated/model/turno-del-dia';
 import { SchedulingApi } from '../../services/scheduling-api';
 import { CambioDePractica } from '../../flujo/cambio-de-practica';
+import { CobroDelTurno } from '../../flujo/cobro-del-turno';
 import { OperativoDeTurnoEstadoOperativoEnum } from '../../../../api/generated/model/operativo-de-turno';
 import { Turno } from '../../../../api/generated/model/turno';
 import { CausaAgenda, ErrorAgenda, traducirErrorRecepcion } from '../../models/agenda-errors';
@@ -112,7 +113,8 @@ interface AccionDeFila {
 }
 
 /** Las dos transiciones que piden un motivo antes de mandarse. */
-type TipoDePanel = 'particular' | 'anular' | 'retiro' | 'cobro' | 'documentos' | 'practica';
+type TipoDePanel =
+  'particular' | 'anular' | 'retiro' | 'cobro' | 'cobrar' | 'documentos' | 'practica';
 
 /**
  * Como se anuncia una transicion que salio bien (UX-12): aviso global con un titulo concreto y,
@@ -233,6 +235,7 @@ const CAUSAS_QUE_RELEEN: ReadonlySet<CausaAgenda> = new Set<CausaAgenda>([
     PanelLateral,
     DocumentosDePrestacion,
     CambioDePractica,
+    CobroDelTurno,
   ],
   templateUrl: './recepcion-del-dia-page.html',
   styleUrls: ['../../agenda.css', '../../estados-de-turno.css'],
@@ -583,7 +586,14 @@ export class RecepcionDelDiaPage {
         if (dia !== this.dia()) {
           return;
         }
-        this.tabla.conservandoPagina(() => this.turnos.set(agenda.turnos ?? []));
+        const filas = agenda.turnos ?? [];
+        this.tabla.conservandoPagina(() => this.turnos.set(filas));
+        // El panel abierto muestra la fila releida (el cobro recalcula con la cobertura validada).
+        const abierto = this.panel();
+        const fresca = abierto && filas.find((t) => t.id === abierto.turno.id);
+        if (abierto && fresca) {
+          this.panel.set({ ...abierto, turno: fresca });
+        }
         this.timezone.set(agenda.timezone ?? '');
         this.actualizadaA.set(horaEnZona(new Date().toISOString(), agenda.timezone ?? ''));
       },
@@ -892,6 +902,24 @@ export class RecepcionDelDiaPage {
     this.releerEnElLugar();
   }
 
+  /** La sesion ya se cerro: la deuda existe y el cobro del panel manda a Pagos y saldos. */
+  protected atendido(turno: TurnoDelDia): boolean {
+    return turno.operativo?.estadoOperativo === OperativoDeTurnoEstadoOperativoEnum.ATENDIDO;
+  }
+
+  /**
+   * El cobro del panel registro el anticipo o valido la cobertura. Con un mensaje (cobrado, ya
+   * cobrado, cobertura observada) el panel se cierra y se avisa; sin mensaje (la cobertura se
+   * valido y el coseguro se recalculo) el panel sigue abierto con la fila releida.
+   */
+  protected trasCobro(mensaje: string | null): void {
+    if (mensaje !== null) {
+      this.cerrarPanel();
+      this.avisos.exito(mensaje);
+    }
+    this.releerEnElLugar();
+  }
+
   protected retirado(turno: TurnoDelDia): boolean {
     return recepcionRetirada(turno.recepcion);
   }
@@ -983,6 +1011,8 @@ export class RecepcionDelDiaPage {
     switch (abierto.tipo) {
       case 'cobro':
         return 'Falta cobrar antes de pasar a la sala de espera';
+      case 'cobrar':
+        return `Cobrar a ${quien ?? 'el paciente'}`;
       case 'documentos':
         return `Documentos de ${quien ?? 'el paciente'}`;
       case 'practica':
@@ -1056,27 +1086,6 @@ export class RecepcionDelDiaPage {
         turno.estado === TurnoDelDiaEstadoEnum.CANCELADO ||
         turno.estado === TurnoDelDiaEstadoEnum.AUSENTE,
     });
-  }
-
-  /**
-   * Enlace al registro de cobro en modo prepago. Es una URL y no un import: `billing` es otro
-   * feature (AGENT.md 4.4). Lleva el turno, el importe sugerido, la moneda y el dia para volver;
-   * al volver, esta pantalla relee el dia entero y la fila ya dice REGISTRADO.
-   */
-  protected rutaDePrepago(turno: TurnoDelDia): readonly (string | number)[] {
-    return ['/pacientes', turno.personaId ?? 0, 'cuenta-corriente', 'cobrar'];
-  }
-
-  protected queryDePrepago(turno: TurnoDelDia): Record<string, string | number> {
-    const prepago = turno.prepago;
-    return {
-      turnoId: turno.id ?? 0,
-      fecha: this.dia(),
-      ...(prepago?.importeSugerido === undefined
-        ? {}
-        : { importeSugerido: prepago.importeSugerido }),
-      ...(prepago?.moneda ? { monedaSugerida: prepago.moneda } : {}),
-    };
   }
 
   // -------------------------------------------------------------------------------------

@@ -53,13 +53,16 @@ export class MigasStore {
  * o el constructor); se republica sola cuando cambian los signals que lee (el nombre que llega
  * del backend) y se retira cuando la pantalla se destruye. Devuelve las migas publicadas.
  */
-export function publicarMigas(migas: () => readonly Miga[]): Signal<readonly Miga[]> {
+export function publicarMigas(migas: () => readonly Miga[] | null): Signal<readonly Miga[] | null> {
   const store = inject(MigasStore);
   const dueno = {};
   const actuales = computed(migas);
   effect(() => {
+    // `null`: la pantalla va embebida (un panel lateral) y la ruta es la de su anfitriona.
     const publicadas = actuales();
-    untracked(() => store.publicar(dueno, publicadas));
+    if (publicadas !== null) {
+      untracked(() => store.publicar(dueno, publicadas));
+    }
   });
   inject(DestroyRef).onDestroy(() => store.retirar(dueno));
   return actuales;
