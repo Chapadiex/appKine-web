@@ -29,7 +29,7 @@
           id="catalogo-busqueda"
           type="search"
           autocomplete="off"
-          placeholder="Buscar por nombre, código, CUIT, tipo o estado"
+          placeholder="Buscar por nombre, código, CUIT, tipo, estado o plan"
           [value]="busqueda()"
           (input)="busqueda.set($any($event.target).value)"
         />
