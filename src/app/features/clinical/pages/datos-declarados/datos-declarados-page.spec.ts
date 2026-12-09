@@ -12,7 +12,9 @@ import { AkineHttpError } from '../../../../core/interceptors/error.interceptor'
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { FichaDictada } from '../../models/dictado-de-ficha';
 import {
+  CambioDeFicha,
   DatosDeclaradosPage,
+  MOTIVO_BORRADO_POR_VOZ,
   MOTIVO_DESTILDADO,
   MOTIVO_DICTADO_DESHECHO,
   MOTIVO_QUITADO,
@@ -35,6 +37,14 @@ function ficha(datos: Record<string, unknown>): FichaDeIngresoResponse {
   return { origen: 'DECLARADO', version: 1, ...datos } as FichaDeIngresoResponse;
 }
 
+/** El cambio de ficha de un dictado que dijo estos campos. */
+function cambio(datos: Partial<FichaDictada>): CambioDeFicha {
+  const campos = (['ocupacion', 'pesoKg', 'alturaCm', 'actividad', 'detalle'] as const).filter(
+    (campo) => datos[campo] !== undefined,
+  );
+  return { campos, despues: datos };
+}
+
 function dictado(datos: Partial<FichaDictada>): FichaDictada {
   return { condiciones: [], antecedentes: [], ...datos };
 }
@@ -53,7 +63,7 @@ describe('fichaSinElDictado', () => {
 
     const restaurada = fichaSinElDictado(
       {
-        dictado: dictado({
+        ficha: cambio({
           pesoKg: 80,
           alturaCm: 175,
           actividad: FichaDeIngresoRequestActividadEnum.DEPORTISTA,
@@ -78,7 +88,7 @@ describe('fichaSinElDictado', () => {
     const actual = ficha({ pesoKg: 82, alturaCm: 175, version: 4 });
 
     const restaurada = fichaSinElDictado(
-      { dictado: dictado({ pesoKg: 80, alturaCm: 175 }), fichaAntes: null },
+      { ficha: cambio({ pesoKg: 80, alturaCm: 175 }), fichaAntes: null },
       actual,
     );
 
@@ -92,19 +102,31 @@ describe('fichaSinElDictado', () => {
     const actual = ficha({ detalle: 'Fútbol · 2 veces por semana' });
 
     const restaurada = fichaSinElDictado(
-      { dictado: dictado({ detalle: 'fútbol' }), fichaAntes: antes },
+      { ficha: cambio({ detalle: 'fútbol' }), fichaAntes: antes },
       actual,
     );
 
     expect(restaurada?.detalle).toBe('Camina · 2 veces por semana');
   });
 
+  it('un campo vaciado por voz vuelve solo si sigue vacío', () => {
+    const antes = ficha({ pesoKg: 70, alturaCm: 170 });
+    const vaciado = { campos: ['pesoKg', 'alturaCm'] as const, despues: {} };
+
+    const restaurada = fichaSinElDictado(
+      { ficha: vaciado, fichaAntes: antes },
+      ficha({ alturaCm: 172, version: 5 }),
+    );
+
+    expect(restaurada).toMatchObject({ pesoKg: 70, alturaCm: 172, version: 5 });
+  });
+
   it('sin nada que cambiar no pide guardar', () => {
     const actual = ficha({ pesoKg: 70 });
     expect(
-      fichaSinElDictado({ dictado: dictado({ pesoKg: 70 }), fichaAntes: actual }, actual),
+      fichaSinElDictado({ ficha: cambio({ pesoKg: 70 }), fichaAntes: actual }, actual),
     ).toBeNull();
-    expect(fichaSinElDictado({ dictado: dictado({}), fichaAntes: null }, null)).toBeNull();
+    expect(fichaSinElDictado({ ficha: cambio({}), fichaAntes: null }, null)).toBeNull();
   });
 });
 
@@ -303,6 +325,122 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(servidor.antecedentes).toHaveLength(1);
     expect(error).toHaveBeenCalledWith('El dictado no se deshizo del todo', expect.anything());
     expect(botonDeshacer()).toBeNull();
+  });
+
+  function panel(): HTMLElement | null {
+    return (fixture.nativeElement as HTMLElement).querySelector('.declarados__orden');
+  }
+
+  function boton(texto: string): HTMLButtonElement {
+    const encontrado = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.trim() === texto);
+    if (!encontrado) {
+      throw new Error(`No está el botón ${texto}`);
+    }
+    return encontrado;
+  }
+
+  async function ordenar(texto: string): Promise<void> {
+    page['recibirOrden'](texto);
+    await estabilizar();
+  }
+
+  it('borrar por voz muestra lo encontrado, quita lo confirmado y se puede deshacer', async () => {
+    servidor.ficha = ficha({ pesoKg: 80, version: 1 });
+    servidor.antecedentes.push({
+      id: 1,
+      tipo: 'MEDICO',
+      descripcion: 'Diabetes',
+      codigo: 'DIABETES',
+    } as never);
+    page['refrescar']();
+    await estabilizar();
+
+    await ordenar('Borrá la diabetes y el peso');
+    expect(panel()?.textContent).toContain('Condición: Diabetes');
+    expect(panel()?.textContent).toContain('Peso: 80 kg');
+    expect(servidor.bajas).toEqual([]);
+
+    boton('Quitar lo marcado').click();
+    await estabilizar();
+
+    expect(panel()).toBeNull();
+    expect(servidor.bajas).toEqual([{ id: 1, motivo: MOTIVO_BORRADO_POR_VOZ }]);
+    expect(servidor.ficha?.pesoKg).toBeUndefined();
+
+    await deshacer();
+
+    expect(servidor.antecedentes).toEqual([
+      expect.objectContaining({ tipo: 'MEDICO', descripcion: 'Diabetes', codigo: 'DIABETES' }),
+    ]);
+    expect(servidor.ficha?.pesoKg).toBe(80);
+    expect(botonDeshacer()).toBeNull();
+  });
+
+  it('con dos parecidos no quita nada hasta elegir cuál', async () => {
+    servidor.antecedentes.push(
+      { id: 1, tipo: 'ALERGIA', descripcion: 'Penicilina' } as never,
+      { id: 2, tipo: 'ALERGIA', descripcion: 'Polen' } as never,
+    );
+    page['refrescar']();
+    await estabilizar();
+
+    await ordenar('Sacá la alergia');
+    expect(panel()?.textContent).toContain('marcá cuál quitar');
+    expect(boton('Quitar lo marcado').disabled).toBe(true);
+
+    const casillas = panel()?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [];
+    casillas[1].click();
+    await estabilizar();
+    boton('Quitar lo marcado').click();
+    await estabilizar();
+
+    expect(servidor.antecedentes.map((a) => a.descripcion)).toEqual(['Penicilina']);
+  });
+
+  it('cancelar no quita nada', async () => {
+    servidor.antecedentes.push({ id: 1, tipo: 'MEDICO', descripcion: 'Artrosis' } as never);
+    page['refrescar']();
+    await estabilizar();
+
+    await ordenar('Quitá la artrosis');
+    boton('Cancelar').click();
+    await estabilizar();
+
+    expect(panel()).toBeNull();
+    expect(servidor.bajas).toEqual([]);
+  });
+
+  it('borrar las observaciones por voz y deshacerlo', async () => {
+    servidor.antecedentes.push({ id: 1, tipo: 'OTRO', descripcion: 'Derivado.' } as never);
+    page['refrescar']();
+    await estabilizar();
+
+    await ordenar('Borrá las observaciones');
+    boton('Quitar lo marcado').click();
+    await estabilizar();
+    expect(page['observacionActual']()).toBe('');
+
+    await deshacer();
+    expect(page['observacionActual']()).toBe('Derivado.');
+  });
+
+  it('"borrá lo último" deshace el último dictado, y sin dictados lo dice', async () => {
+    const info = vi.spyOn(TestBed.inject(AvisosStore), 'info');
+    await ordenar('Borrá lo último');
+    expect(info).toHaveBeenCalledWith('No hay dictados para deshacer', expect.anything());
+
+    await dictar(dictado({ condiciones: ['DIABETES'] }));
+    await ordenar('Borrá lo último');
+    expect(servidor.antecedentes).toHaveLength(0);
+  });
+
+  it('si no encuentra nada lo dice y no abre el panel', async () => {
+    const error = vi.spyOn(TestBed.inject(AvisosStore), 'error');
+    await ordenar('Sacá la hipertensión');
+    expect(panel()).toBeNull();
+    expect(error).toHaveBeenCalledWith('No encontré qué quitar', expect.anything());
   });
 });
 

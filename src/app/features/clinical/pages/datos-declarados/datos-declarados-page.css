@@ -373,3 +373,44 @@
     zoom: 0.92;
   }
 }
+
+/* Borrar por voz: lo encontrado, para confirmar antes de quitar. */
+.declarados__orden {
+  display: grid;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-4);
+  border-inline-start: var(--borde-medio, 2px) solid var(--color-peligro);
+}
+
+.declarados__orden h2,
+.declarados__orden p {
+  margin: 0;
+}
+
+.declarados__orden-escuchado,
+.declarados__orden-pista {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.declarados__orden-filas {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.declarados__orden-filas label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  min-block-size: var(--alto-tocable);
+}
+
+.declarados__orden-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}

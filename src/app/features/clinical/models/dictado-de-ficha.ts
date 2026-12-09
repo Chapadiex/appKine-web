@@ -26,7 +26,7 @@ export interface FichaDictada {
  * Palabras con las que se nombra cada condición de la ficha, ya sin tildes y en minúscula. Son
  * raíces: "diabet" cubre diabetes y diabético.
  */
-const SINONIMOS_DE_CONDICION: Readonly<Record<string, readonly string[]>> = {
+export const SINONIMOS_DE_CONDICION: Readonly<Record<string, readonly string[]>> = {
   DIABETES: ['diabet'],
   HIPERTENSION: ['hipertens', 'presion alta'],
   CARDIOPATIA: ['cardiopat', 'cardiac', 'problemas del corazon', 'problema del corazon'],
@@ -43,7 +43,7 @@ const SINONIMOS_DE_CONDICION: Readonly<Record<string, readonly string[]>> = {
  * Las condiciones tipicas de la ficha (sin codigo en el backend): dichas con cualquiera de estas
  * raices, se cargan con el nombre exacto de la ficha para que aparezcan tildadas.
  */
-const TIPICAS_POR_PALABRA: readonly (readonly [string, readonly string[]])[] = [
+export const TIPICAS_POR_PALABRA: readonly (readonly [string, readonly string[]])[] = [
   ['Artrosis', ['artrosis']],
   ['Artritis', ['artritis']],
   ['Hernia de disco', ['hernia']],
@@ -66,7 +66,7 @@ const NIVELES_DE_ACTIVIDAD: readonly (readonly [FichaDeIngresoRequestActividadEn
 ];
 
 /** Tipo de antecedente por palabras de la frase; sin ninguna, el último que se nombró o Médico. */
-const TIPOS_POR_PALABRA: readonly (readonly [AntecedenteResponseTipoEnum, RegExp])[] = [
+export const TIPOS_POR_PALABRA: readonly (readonly [AntecedenteResponseTipoEnum, RegExp])[] = [
   [
     AntecedenteResponseTipoEnum.QUIRURGICO,
     /quirurgic|\bopero\b|\boperad|\boperaci|cirugi|\bintervenid/,

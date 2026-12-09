@@ -16,6 +16,7 @@ import {
   interpretarDictadoDeFicha,
   nadaReconocido,
 } from '../../models/dictado-de-ficha';
+import { esOrdenDeBorrado } from '../../models/orden-de-borrado';
 
 type Paso = 'reposo' | 'grabando' | 'procesando';
 
@@ -35,6 +36,11 @@ type Paso = 'reposo' | 'grabando' | 'procesando';
 export class DictadoDeFicha {
   /** Lo entendido, para que la pantalla lo guarde. */
   readonly cargar = output<FichaDictada>();
+  /**
+   * Un dictado que empieza con "borrá", "sacá", "quitá" o "deshacé": no se carga, la pantalla lo
+   * busca en lo que ya hay y pide confirmar.
+   */
+  readonly ordenar = output<string>();
   /** Un error para mostrar. */
   readonly problema = output<string>();
 
@@ -94,6 +100,10 @@ export class DictadoDeFicha {
         this.problema.emit(
           'No se entendió el dictado. Probá de nuevo hablando más cerca del micrófono.',
         );
+        return;
+      }
+      if (esOrdenDeBorrado(texto)) {
+        this.ordenar.emit(texto);
         return;
       }
       const entendido = interpretarDictadoDeFicha(texto);
