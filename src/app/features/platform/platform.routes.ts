@@ -98,6 +98,14 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    // IA de un centro en pantalla propia (09/12/2026): antes era una pestaña del panel Gestionar.
+    path: 'centros/:orgId/inteligencia-artificial',
+    loadComponent: () =>
+      import('./pages/ia-de-centro/ia-de-centro-page').then((m) => m.IaDeCentroPage),
+    title: 'AKINE - Inteligencia artificial del centro',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     // Precios de la suscripcion y descuentos por meses (27/11/2026, pago con Mercado Pago).
     path: 'precios',
     loadComponent: () => import('./pages/precios/precios-page').then((m) => m.PreciosPage),
