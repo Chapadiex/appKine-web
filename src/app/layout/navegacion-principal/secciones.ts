@@ -308,6 +308,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         etiqueta: 'Colaboradores',
         ruta: '/organizacion/colaboradores',
         permisos: [PERMISO_COLABORADOR_READ],
+        contador: 'colaboradores',
       },
       { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
       { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
