@@ -101,6 +101,7 @@ export class ResumenSuscripcion {
             centro,
             debito,
             ultimoCobro,
+            sinCobros: cobros !== null && ultimoCobro === null,
             cargosPendientes: ajustes
               ? (ajustes.cargos ?? []).filter((c) => c.estado === 'PENDIENTE').length
               : null,

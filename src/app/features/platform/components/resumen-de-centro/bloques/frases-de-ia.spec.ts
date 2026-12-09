@@ -189,4 +189,13 @@ describe('atajoDeIa, necesitaLecturaDeIa y porcentajeDeLaBarra', () => {
     expect(porcentajeDeLaBarra(ficha({ estado: 'FALTA_CLAVE' as never }))).toBeNull();
     expect(porcentajeDeLaBarra(ficha({ nivelIa: 'PROPIA' as never }))).toBeNull();
   });
+
+  it('sin consumo en el mes no hay barra', () => {
+    const base = ficha().consumo!;
+    expect(
+      porcentajeDeLaBarra(
+        ficha({ consumo: { ...base, consultas: 0, costoEstimadoUsd: 0, porcentajeDelCupo: 0 } }),
+      ),
+    ).toBeNull();
+  });
 });

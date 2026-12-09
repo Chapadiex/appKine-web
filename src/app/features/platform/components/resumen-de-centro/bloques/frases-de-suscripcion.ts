@@ -22,6 +22,8 @@ export interface DatosDeSuscripcion {
   readonly debito: DebitoAutomaticoResponse | null;
   /** El último cobro no anulado. */
   readonly ultimoCobro: CobroDeSuscripcionResponse | null;
+  /** `true` si se leyó el historial y no tiene ningún cobro vigente. */
+  readonly sinCobros?: boolean;
   /** Cantidad de cargos en estado PENDIENTE; `null` si no se pudo leer. */
   readonly cargosPendientes: number | null;
   readonly ahora?: number;
@@ -160,7 +162,11 @@ function frasesDelDebito(
   }
 }
 
-function fraseDelUltimoCobro(cobro: CobroDeSuscripcionResponse | null): FraseDelResumen[] {
+function fraseDelUltimoCobro(
+  cobro: CobroDeSuscripcionResponse | null,
+  sinCobros: boolean,
+): FraseDelResumen[] {
+  if (sinCobros) return [{ texto: 'Todavía no tiene cobros registrados.' }];
   const fecha = corta(cobro?.registradoEn);
   if (!cobro || !fecha) return [];
   const monto = formatearImporte(cobro.total);
@@ -184,12 +190,12 @@ function fraseDeCargos(pendientes: number | null): FraseDelResumen[] {
  * recorta, acá se ordena por importancia). Lo que no se pudo leer no genera frase.
  */
 export function contenidoDeSuscripcion(datos: DatosDeSuscripcion): ContenidoDelBloque {
-  const { centro, debito, ultimoCobro, cargosPendientes, ahora } = datos;
+  const { centro, debito, ultimoCobro, sinCobros, cargosPendientes, ahora } = datos;
   const { frases: avisos, ...resto } = cabecera(centro, ahora);
   const frases = [
     ...avisos,
     ...frasesDelDebito(centro, debito),
-    ...fraseDelUltimoCobro(ultimoCobro),
+    ...fraseDelUltimoCobro(ultimoCobro, sinCobros === true),
     ...fraseDeCargos(cargosPendientes),
   ];
   return {

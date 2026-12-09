@@ -206,4 +206,13 @@ describe('contenidoDeSuscripcion', () => {
     const todo = [c.titular, c.bajada ?? '', ...textos(c)].join(' ');
     expect(todo).not.toMatch(/—|undefined|NaN|null/);
   });
+
+  it('sin cobros registrados lo dice; si no se pudo leer el historial, no', () => {
+    expect(textos(armar({ status: 'ACTIVA' }, { sinCobros: true }))).toContain(
+      'Todavía no tiene cobros registrados.',
+    );
+    expect(textos(armar({ status: 'ACTIVA' }))).not.toContain(
+      'Todavía no tiene cobros registrados.',
+    );
+  });
 });

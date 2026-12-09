@@ -41,6 +41,12 @@ import { SeccionDelPanel } from './resumen-de-centro.model';
     </div>
   `,
   styles: `
+    /* Los bloques son elementos propios (inline por defecto): en bloque, para que la grilla los
+       estire y queden todos de la misma altura. */
+    .resumen-de-centro > * {
+      display: block;
+      min-width: 0;
+    }
     .resumen-de-centro {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));

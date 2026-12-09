@@ -44,6 +44,8 @@ export function porcentajeDeLaBarra(ia: IaDePlataforma | null): number | null {
   const c = ia?.consumo;
   if (ia?.nivelIa !== 'INTEGRADA' || ia.estado === 'FALTA_CLAVE' || !c) return null;
   if (c.cupoUsd === undefined || c.porcentajeDelCupo === undefined) return null;
+  // Sin consumo el titular ya lo dice: una barra vacía no suma.
+  if (c.consultas === 0 && !c.costoEstimadoUsd) return null;
   return c.porcentajeDelCupo;
 }
 
