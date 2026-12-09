@@ -97,4 +97,34 @@ describe('FichaDeIngreso', () => {
   ])('partirDetalle(«%s») → «%s» y %s', (detalle, queHace, veces) => {
     expect(partirDetalle(detalle)).toEqual({ queHace, veces });
   });
+  it('lo por confirmar lleva una marca junto al rótulo y el valor no se carga', async () => {
+    const fixture = TestBed.createComponent(FichaDeIngreso);
+    fixture.componentRef.setInput('ficha', FICHA);
+    fixture.componentRef.setInput('conOtraCondicion', true);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelectorAll('.ficha__marca')).toHaveLength(0);
+
+    fixture.componentRef.setInput(
+      'porConfirmar',
+      new Set(['actividad', 'peso', 'cond:HIPERTENSION', 'tip:artrosis']),
+    );
+    fixture.detectChanges();
+
+    const marcadas = Array.from(raiz.querySelectorAll('.ficha__marca')).map((m) =>
+      m.parentElement?.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(marcadas).toEqual([
+      'Peso (kg) Por confirmar',
+      'Actividad físicaPor confirmar',
+      'Hipertensión Por confirmar',
+      'Artrosis Por confirmar',
+    ]);
+    // El campo sigue como estaba: la marca no escribe nada.
+    expect(raiz.querySelector<HTMLInputElement>('app-segmentado input:checked')).toBeNull();
+    const hipertension = Array.from(raiz.querySelectorAll('.ficha__tilde')).find((t) =>
+      t.textContent?.includes('Hipertensión'),
+    );
+    expect(hipertension?.querySelector<HTMLInputElement>('input')?.checked).toBe(false);
+  });
 });

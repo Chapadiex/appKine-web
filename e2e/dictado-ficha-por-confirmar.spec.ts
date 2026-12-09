@@ -1,0 +1,119 @@
+import { Page, expect, test } from '@playwright/test';
+
+import { ApiDeLaFicha, PERSONA_ID, instalarApiDeLaFicha } from './support/dictado-ficha-simulada';
+
+/**
+ * E2E del dictado de la ficha con datos «por confirmar» (F3 del plan, 09/12/2026), sin backend.
+ *
+ * <p>Se dicta con el micrófono falso de Chromium; lo que «transcribe» el servidor y lo que contesta el
+ * modelo lo fija cada test. Se recorre la pantalla de verdad: grabar, entender con las dos vías,
+ * ver el chip y el panel «Por confirmar», resolver y mirar la ficha.
+ */
+test.use({
+  permissions: ['microphone'],
+  launchOptions: {
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  },
+});
+
+async function dictar(page: Page, api: ApiDeLaFicha, texto: string): Promise<void> {
+  api.texto = texto;
+  await page.getByRole('button', { name: 'Dictar la ficha' }).click();
+  // El dictado más corto que un segundo no se manda: se graba un poco más.
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'Terminar el dictado y cargar' }).click();
+}
+
+async function abrir(page: Page): Promise<ApiDeLaFicha> {
+  const api = await instalarApiDeLaFicha(page);
+  await page.goto(`/pacientes/${PERSONA_ID}/datos-declarados`);
+  await expect(page.getByRole('button', { name: 'Dictar la ficha' })).toBeVisible();
+  return api;
+}
+
+test.describe('Dictado de la ficha: datos por confirmar', () => {
+  test('lo que solo ven las reglas queda por confirmar, no se carga y se acepta con un toque', async ({
+    page,
+  }) => {
+    const api = await abrir(page);
+    // El modelo entiende el peso y no ve la hipertensión; las reglas sí.
+    api.items = [{ campo: 'PESO', valor: '70', cita: 'peso 70' }];
+    await dictar(page, api, 'Peso 70, tiene hipertensión');
+
+    await expect(page.locator('.barra__titulo')).toHaveText('Se cargó 1 dato');
+    await expect(page.locator('.barra__chip--pendiente')).toHaveText(/1 por confirmar/);
+    const panel = page.getByRole('group', { name: /Por confirmar/ });
+    await expect(panel).toContainText('Condición');
+    await expect(panel).toContainText('Hipertensión');
+    expect(api.pedidosDeFicha).toEqual(['Peso 70, tiene hipertensión']);
+
+    // El peso ya está; la condición espera y su campo lleva la marca.
+    await expect(page.locator('#ficha-peso')).toHaveValue('70');
+    const hipertension = page.getByRole('checkbox', { name: /Hipertensión/ });
+    await expect(hipertension).not.toBeChecked();
+    await expect(page.locator('.ficha__marca')).toHaveText(/Por confirmar/);
+    expect(api.antecedentes).toEqual([]);
+
+    await page.getByRole('button', { name: /Aceptar Condición: Hipertensión/ }).click();
+
+    await expect(hipertension).toBeChecked();
+    await expect(page.locator('.ficha__marca')).toHaveCount(0);
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: /Por confirmar/ })).toHaveCount(0);
+    expect(api.antecedentes.map((a) => a.codigo)).toEqual(['HIPERTENSION']);
+  });
+
+  test('con dos lecturas del mismo campo se elige una y «Deshacer» revierte todo el dictado', async ({
+    page,
+  }) => {
+    const api = await abrir(page);
+    // Las reglas leen «sedentario»; el modelo, otra cosa.
+    api.items = [
+      { campo: 'PESO', valor: '70', cita: 'peso 70' },
+      { campo: 'ACTIVIDAD', valor: 'REGULAR', cita: 'sedentario' },
+    ];
+    await dictar(page, api, 'Peso 70, sedentario');
+
+    const panel = page.getByRole('group', { name: /Por confirmar/ });
+    await expect(panel).toContainText('Actividad física');
+    await expect(page.getByRole('radio', { name: 'Regular' })).not.toBeChecked();
+    await page.getByRole('button', { name: 'Elegir Sedentario para Actividad física' }).click();
+
+    await expect(page.getByRole('radio', { name: 'Sedentario' })).toBeChecked();
+    await expect(page.locator('.barra__chip', { hasText: 'Sedentario' })).toBeVisible();
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+
+    await page.getByRole('button', { name: /Deshacer/ }).click();
+    await expect(page.locator('#ficha-peso')).toHaveValue('');
+    await expect(page.getByRole('radio', { name: 'Sedentario' })).not.toBeChecked();
+  });
+
+  test('«Listo» con datos sin resolver los descarta y avisa', async ({ page }) => {
+    const api = await abrir(page);
+    api.items = [{ campo: 'PESO', valor: '70', cita: 'peso 70' }];
+    await dictar(page, api, 'Peso 70, tiene hipertensión');
+    await expect(page.locator('.barra__chip--pendiente')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Listo' }).click();
+
+    await expect(page.getByText('Quedó 1 dato sin cargar')).toBeVisible();
+    await expect(page.getByRole('group', { name: /Por confirmar/ })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: /Hipertensión/ })).not.toBeChecked();
+    expect(api.antecedentes).toEqual([]);
+  });
+
+  test('si el modelo no responde se carga con las reglas y la barra lo dice sin alarmar', async ({
+    page,
+  }) => {
+    const api = await abrir(page);
+    api.items = null;
+    await dictar(page, api, 'Peso 70, tiene hipertensión');
+
+    await expect(page.locator('#ficha-peso')).toHaveValue('70');
+    await expect(page.getByRole('checkbox', { name: /Hipertensión/ })).toBeChecked();
+    await expect(page.locator('.barra__aviso')).toHaveText(
+      'Esta vez se leyó sin la IA, solo con las reglas. Revisá que no falte nada.',
+    );
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+  });
+});

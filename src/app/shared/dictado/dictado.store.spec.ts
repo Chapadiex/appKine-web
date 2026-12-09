@@ -1,8 +1,11 @@
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { catchError, of, throwError } from 'rxjs';
 
 import { DictadoService } from '../../api/generated/api/dictado.service';
+import { BASE_PATH } from '../../api/generated/variables';
 import { AkineHttpError } from '../../core/interceptors/error.interceptor';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
@@ -42,6 +45,19 @@ describe('DictadoStore', () => {
   function crear(): DictadoStore {
     TestBed.configureTestingModule({
       providers: [
+        provideHttpClient(
+          withInterceptors([
+            // Como el interceptor de errores de la app: un rechazo HTTP llega como `AkineHttpError`.
+            (req, next) =>
+              next(req).pipe(
+                catchError((e: HttpErrorResponse) =>
+                  throwError(() => new AkineHttpError(e.status, e.error, false)),
+                ),
+              ),
+          ]),
+        ),
+        provideHttpClientTesting(),
+        { provide: BASE_PATH, useValue: 'http://api.test/' },
         { provide: DictadoService, useValue: api },
         { provide: PermissionsStore, useValue: { tiene: () => true } },
         { provide: TenantContextStore, useValue: { consultorioId } },
@@ -106,5 +122,54 @@ describe('DictadoStore', () => {
 
     await expect(store.proponerEvaluacion('x')).rejects.toMatchObject({ causa: 'deshabilitado' });
     expect(store.disponible()).toBe(false);
+  });
+  describe('proponerFicha (provisorio con HttpClient hasta regenerar el cliente)', () => {
+    const URL = 'http://api.test/api/v1/consultorios/1/dictado/fichas';
+
+    it('manda el texto a /dictado/fichas con la base del cliente generado y devuelve los ítems', async () => {
+      const store = crear();
+      const http = TestBed.inject(HttpTestingController);
+
+      const promesa = store.proponerFicha('Peso 80');
+      const pedido = http.expectOne(URL);
+      expect(pedido.request.method).toBe('POST');
+      expect(pedido.request.body).toEqual({ texto: 'Peso 80' });
+      pedido.flush({ items: [{ campo: 'PESO', valor: '80', origen: 'MODELO' }] });
+
+      await expect(promesa).resolves.toEqual([{ campo: 'PESO', valor: '80', origen: 'MODELO' }]);
+      http.verify();
+    });
+
+    it('sin sede elegida no llama a nada', async () => {
+      const store = crear();
+      consultorioId.set(null);
+      await expect(store.proponerFicha('Peso 80')).resolves.toEqual([]);
+      TestBed.inject(HttpTestingController).verify();
+    });
+
+    it('un 503 llega traducido y un 409 dictado-deshabilitado no apaga el micrófono', async () => {
+      const store = crear();
+      const http = TestBed.inject(HttpTestingController);
+
+      const caido = store.proponerFicha('x');
+      http
+        .expectOne(URL)
+        .flush(
+          { type: 'https://akine.app/problems/dictado-no-disponible' },
+          { status: 503, statusText: 'No disponible' },
+        );
+      await expect(caido).rejects.toMatchObject({ causa: 'no-disponible' });
+
+      const apagado = store.proponerFicha('x');
+      http
+        .expectOne(URL)
+        .flush(
+          { type: 'https://akine.app/problems/dictado-deshabilitado' },
+          { status: 409, statusText: 'Conflicto' },
+        );
+      await expect(apagado).rejects.toMatchObject({ causa: 'deshabilitado' });
+      // Ni el 409 de la propuesta de la ficha cambió la disponibilidad: ya transcribió bien.
+      expect(store['apagado']()).toBe(false);
+    });
   });
 });

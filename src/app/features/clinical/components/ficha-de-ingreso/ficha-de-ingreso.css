@@ -369,3 +369,56 @@ app-segmentado.recien-dictado {
     animation: none;
   }
 }
+
+/*
+ * Un dato dictado «por confirmar» (maqueta aprobada, 09/12/2026): el campo queda como estaba y junto a
+ * su rótulo va una pastilla. Es el único color de aviso: la decisión se toma en la barra.
+ */
+.ficha__rotulo-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-block-size: 1.5rem;
+}
+
+.ficha__campo > label,
+.ficha__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.ficha__marca,
+:host ::ng-deep app-texto-opcional.por-confirmar .texto-opcional__etiqueta::after {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  font-size: var(--tipo-2xs);
+  font-weight: var(--peso-medio);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ficha__marca app-icono {
+  inline-size: 0.85em;
+  block-size: 0.85em;
+}
+
+/* «¿Qué hace?» vive en otro componente: su pastilla va como texto generado junto al rótulo. */
+:host ::ng-deep app-texto-opcional.por-confirmar .texto-opcional__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+:host ::ng-deep app-texto-opcional.por-confirmar .texto-opcional__etiqueta::after {
+  content: 'Por confirmar';
+}
+
+.ficha__tilde .ficha__marca {
+  margin-inline-start: auto;
+}

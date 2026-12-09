@@ -325,6 +325,91 @@
   color: var(--color-texto-suave);
 }
 
+/* Un solo chip con la cuenta: el único color de la barra es el de lo que pide una decisión. */
+.barra__chip--pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  border-color: transparent;
+  background: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+  font-weight: var(--peso-medio);
+}
+
+.barra__chip--pendiente app-icono {
+  inline-size: 0.85em;
+  block-size: 0.85em;
+}
+
+/* Caída a solo reglas: neutra, en el lugar del texto auxiliar. */
+.barra__aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--tipo-xs);
+  color: var(--color-texto-suave);
+}
+
+/* Por confirmar: debajo de la fila, como la lista de «Ver cambios». */
+.barra__pendientes {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.barra__pendientes-cab {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto-suave);
+}
+
+.barra__pendiente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-6);
+  padding-block: var(--esp-3);
+}
+
+.barra__pendiente + .barra__pendiente {
+  border-block-start: var(--borde-fino) solid var(--color-borde-sutil);
+}
+
+.barra__pendiente-dato {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.barra__pendiente-dato strong {
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-fuerte);
+  overflow-wrap: anywhere;
+}
+
+.barra__pendiente-dato strong span {
+  font-weight: var(--peso-normal);
+  color: var(--color-texto-suave);
+}
+
+/* Dos botones del mismo ancho, siempre en el mismo lugar. */
+.barra__pendiente-botones {
+  display: grid;
+  grid-template-columns: repeat(2, 8.5rem);
+  gap: var(--esp-3);
+  margin-inline-start: auto;
+}
+
+@media (max-width: 40rem) {
+  .barra__pendiente-botones {
+    grid-template-columns: 1fr 1fr;
+    inline-size: 100%;
+  }
+}
+
 .barra__lista {
   display: grid;
   gap: var(--esp-1);

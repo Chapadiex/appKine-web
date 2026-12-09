@@ -17,6 +17,7 @@ import { FichaDeIngresoResponse } from '../../../../api/generated/model/ficha-de
 import { OcupacionResponse } from '../../../../api/generated/model/ocupacion-response';
 import { BuscadorConAlta } from '../../../../shared/components/buscador-con-alta/buscador-con-alta';
 import { OpcionChip } from '../../../../shared/components/chips/chips';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { NumeroConPasos } from '../../../../shared/components/numero-con-pasos/numero-con-pasos';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
@@ -86,7 +87,7 @@ export interface TildeDeEnfermedad {
 @Component({
   selector: 'app-ficha-de-ingreso',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, BuscadorConAlta, NumeroConPasos, Segmentado, TextoOpcional],
+  imports: [ReactiveFormsModule, BuscadorConAlta, Icono, NumeroConPasos, Segmentado, TextoOpcional],
   templateUrl: './ficha-de-ingreso.html',
   styleUrl: './ficha-de-ingreso.css',
 })
@@ -115,10 +116,25 @@ export class FichaDeIngreso {
    * cada campo se ilumina un poco después del anterior y queda con un punto mientras se lo muestra.
    */
   readonly resaltados = input<readonly string[]>([]);
+  /**
+   * Los campos con un dato dictado «por confirmar» (`ocupacion`, `peso`, `altura`, `actividad`,
+   * `detalle`, `cond:DIABETES`, `tip:<texto normalizado>`): llevan una marca y no tienen el valor
+   * hasta que se resuelve.
+   */
+  readonly porConfirmar = input<ReadonlySet<string>>(new Set());
   /** Una condición que no está en la lista: la página la carga como antecedente médico. */
   readonly otraCondicion = output<string>();
   /** Tildar o destildar una condicion tipica o una "Otra". */
   readonly tildarSuelta = output<TildeSuelto>();
+
+  protected dudoso(clave: string): boolean {
+    return this.porConfirmar().has(clave);
+  }
+
+  /** La clave de una condición típica o «Otra» por confirmar. */
+  protected dudosa(etiqueta: string): boolean {
+    return this.porConfirmar().has('tip:' + normalizar(etiqueta));
+  }
 
   /** El lugar de un campo entre los dictados, o -1 si el último dictado no lo tocó. */
   protected orden(clave: string): number {
@@ -463,7 +479,7 @@ const IMC_CUENTA_MS = 900;
 /** Pausa al escribir «¿Qué hace?» después de la cual se guarda sin salir del campo. */
 const GUARDAR_TEXTO_MS = 1000;
 
-function normalizar(texto: string): string {
+export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 

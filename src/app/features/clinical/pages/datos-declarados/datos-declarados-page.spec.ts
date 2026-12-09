@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, delay, of, throwError } from 'rxjs';
 
 import { AntecedenteResponseTipoEnum } from '../../../../api/generated/model/antecedente-response';
 import { FichaDeIngresoRequestActividadEnum } from '../../../../api/generated/model/ficha-de-ingreso-request';
@@ -11,7 +11,9 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DictadoStore } from '../../../../shared/dictado/dictado.store';
+import { DictadoEntendido } from '../../components/dictado-de-ficha/dictado-de-ficha';
 import { FichaDictada } from '../../models/dictado-de-ficha';
+import { DudaDeDictado } from '../../models/union-de-dictados';
 import {
   CambioDeFicha,
   DatosDeclaradosPage,
@@ -258,7 +260,13 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
   }
 
   async function dictar(lo: FichaDictada): Promise<void> {
-    await page['cargarDictado'](lo);
+    await page['cargarDictado']({
+      directo: lo,
+      porConfirmar: [],
+      observaciones: [],
+      via: 'reglas',
+      sinIa: false,
+    });
     await estabilizar();
   }
 
@@ -836,6 +844,218 @@ describe('DatosDeclaradosPage', () => {
     const error = vi.spyOn(TestBed.inject(AvisosStore), 'error');
     page['problemaDeDictado']('No se entendió');
     expect(error).toHaveBeenCalledWith('Dictado', { descripcion: 'No se entendió' });
+  });
+});
+
+/**
+ * Lo que el modelo y las reglas no dijeron igual (09/12/2026): no se escribe en la ficha hasta que
+ * la persona lo resuelve en la barra, y resolverlo es parte del mismo dictado, así «Deshacer» lo revierte.
+ */
+describe('DatosDeclaradosPage: datos por confirmar', () => {
+  let servidor: ServidorFalso;
+  let fixture: ComponentFixture<DatosDeclaradosPage>;
+  let page: DatosDeclaradosPage;
+
+  const ACTIVIDAD: DudaDeDictado = {
+    clave: 'actividad',
+    campo: 'actividad',
+    tipo: 'elegir',
+    texto: 'Actividad física: Regular o Ocasional',
+    opciones: [
+      { valor: FichaDeIngresoRequestActividadEnum.REGULAR, origen: 'ia', texto: 'Regular' },
+      { valor: FichaDeIngresoRequestActividadEnum.OCASIONAL, origen: 'reglas', texto: 'Ocasional' },
+    ],
+  };
+  const HIPERTENSION: DudaDeDictado = {
+    clave: 'condicion:HIPERTENSION',
+    campo: 'condicion',
+    tipo: 'aceptar',
+    texto: 'Condición: Hipertensión',
+    valor: 'HIPERTENSION',
+    origen: 'reglas',
+  };
+
+  function entendido(parte: Partial<DictadoEntendido>): DictadoEntendido {
+    return {
+      directo: dictado({}),
+      porConfirmar: [],
+      observaciones: [],
+      via: 'ia',
+      sinIa: false,
+      ...parte,
+    };
+  }
+
+  beforeEach(async () => {
+    servidor = new ServidorFalso();
+    await TestBed.configureTestingModule({
+      imports: [DatosDeclaradosPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideApi(''),
+        { provide: DatosDeclaradosApi, useValue: servidor.api },
+        { provide: PersonasService, useValue: { verPersona: () => of(null) } },
+        { provide: DictadoStore, useValue: dictadoDisponible() },
+      ],
+    }).compileComponents();
+    // El guardado de la ficha tarda un poco, como el de verdad: la ficha ve «guardando» y después «listo».
+    const guardar = servidor.api.declararFicha!;
+    servidor.api.declararFicha = (...args: Parameters<typeof guardar>) =>
+      guardar(...args).pipe(delay(1));
+    fixture = TestBed.createComponent(DatosDeclaradosPage);
+    fixture.componentRef.setInput('personaId', String(PERSONA));
+    page = fixture.componentInstance;
+    await estabilizar();
+  });
+
+  async function estabilizar(): Promise<void> {
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise((listo) => setTimeout(listo, 5));
+    }
+  }
+
+  function raiz(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function dictar(parte: Partial<DictadoEntendido>): Promise<void> {
+    await page['cargarDictado'](entendido(parte));
+    await estabilizar();
+  }
+
+  async function resolver(clave: string, eleccion: 0 | 1 | 'aceptar' | 'descartar') {
+    await page['resolverDuda']({ clave, eleccion });
+    await estabilizar();
+  }
+
+  const chips = () =>
+    Array.from(raiz().querySelectorAll('.barra__chip')).map((c) => c.textContent?.trim());
+  const marcas = () => raiz().querySelectorAll('.ficha__marca').length;
+  const ultimaFicha = () => servidor.fichasGuardadas.at(-1);
+
+  it('carga directo lo que coincide y suma las observaciones del modelo al cuadro', async () => {
+    await dictar({
+      directo: dictado({ pesoKg: 70, condiciones: ['DIABETES'] }),
+      observaciones: ['Le duele la rodilla al subir escaleras'],
+    });
+
+    expect(ultimaFicha()?.pesoKg).toBe(70);
+    expect(servidor.antecedentes.map((a) => [a.tipo, a.descripcion, a.codigo])).toEqual([
+      ['MEDICO', 'Diabetes', 'DIABETES'],
+      ['OTRO', 'Le duele la rodilla al subir escaleras', undefined],
+    ]);
+    expect(chips()).toContain('70 kg');
+    expect(raiz().querySelector('.barra__pendientes')).toBeNull();
+  });
+
+  it('lo por confirmar no se escribe: queda un chip, un panel y una marca en cada campo', async () => {
+    await dictar({
+      directo: dictado({ pesoKg: 70 }),
+      porConfirmar: [ACTIVIDAD, HIPERTENSION],
+    });
+
+    expect(ultimaFicha()?.actividad).toBeUndefined();
+    expect(servidor.antecedentes).toEqual([]);
+    expect(chips()).toEqual(['70 kg', '2 por confirmar']);
+    expect(raiz().querySelectorAll('.barra__pendiente')).toHaveLength(2);
+    expect(marcas()).toBe(2);
+    expect(raiz().querySelector('.barra__deshacer')).not.toBeNull();
+  });
+
+  it('elegir una de las dos opciones la carga como parte del dictado y actualiza chips y marcas', async () => {
+    await dictar({ directo: dictado({ pesoKg: 70 }), porConfirmar: [ACTIVIDAD, HIPERTENSION] });
+
+    await resolver('actividad', 1);
+
+    expect(ultimaFicha()?.actividad).toBe('OCASIONAL');
+    expect(ultimaFicha()?.pesoKg).toBe(70);
+    expect(chips()).toEqual(['70 kg', 'Ocasional', '1 por confirmar']);
+    expect(marcas()).toBe(1);
+    expect(page['dictadosDeshacibles']()).toBe(1);
+  });
+
+  it('aceptar carga la condición con su código y descartar no carga nada', async () => {
+    await dictar({ porConfirmar: [HIPERTENSION] });
+    await resolver('condicion:HIPERTENSION', 'aceptar');
+    expect(servidor.antecedentes.map((a) => [a.descripcion, a.codigo])).toEqual([
+      ['Hipertensión', 'HIPERTENSION'],
+    ]);
+    expect(raiz().querySelector('.barra__pendientes')).toBeNull();
+
+    await dictar({ porConfirmar: [ACTIVIDAD] });
+    await resolver('actividad', 'descartar');
+    expect(ultimaFicha()?.actividad).toBeUndefined();
+    expect(servidor.antecedentes).toHaveLength(1);
+  });
+
+  it('si todo lo dudoso se descarta y no había nada más, la barra vuelve a reposo sin nada que deshacer', async () => {
+    await dictar({ porConfirmar: [HIPERTENSION] });
+    expect(raiz().querySelector('.barra')?.getAttribute('data-paso')).toBe('resultado');
+    expect(page['dictadosDeshacibles']()).toBe(1);
+
+    await resolver('condicion:HIPERTENSION', 'descartar');
+
+    expect(raiz().querySelector('.barra')?.getAttribute('data-paso')).toBe('reposo');
+    expect(page['dictadosDeshacibles']()).toBe(0);
+    expect(raiz().querySelector('.barra__deshacer')).toBeNull();
+  });
+
+  it('«Listo» con pendientes los descarta y lo avisa en una línea', async () => {
+    const aviso = vi.spyOn(TestBed.inject(AvisosStore), 'info');
+    await dictar({ directo: dictado({ pesoKg: 70 }), porConfirmar: [ACTIVIDAD, HIPERTENSION] });
+
+    page['cerrarResultado']();
+    await estabilizar();
+
+    expect(aviso).toHaveBeenCalledWith('Quedaron 2 datos sin cargar', expect.anything());
+    expect(raiz().querySelector('.barra__pendientes')).toBeNull();
+    expect(marcas()).toBe(0);
+    expect(ultimaFicha()?.actividad).toBeUndefined();
+    expect(servidor.antecedentes).toEqual([]);
+  });
+
+  it('«Listo» sin pendientes no avisa nada', async () => {
+    const aviso = vi.spyOn(TestBed.inject(AvisosStore), 'info');
+    await dictar({ directo: dictado({ pesoKg: 70 }) });
+    page['cerrarResultado']();
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it('«Deshacer» deshace todo el dictado, lo ya resuelto y lo pendiente', async () => {
+    await dictar({ directo: dictado({ pesoKg: 70 }), porConfirmar: [ACTIVIDAD, HIPERTENSION] });
+    await resolver('condicion:HIPERTENSION', 'aceptar');
+    const creado = servidor.antecedentes[0].id;
+
+    await page['deshacerDictado']();
+    await estabilizar();
+
+    expect(servidor.bajas.map((b) => b.id)).toEqual([creado]);
+    expect(ultimaFicha()?.pesoKg).toBeUndefined();
+    expect(page['pendientes']()).toEqual([]);
+    expect(raiz().querySelector('.barra__pendientes')).toBeNull();
+    expect(page['dictadosDeshacibles']()).toBe(0);
+  });
+
+  it('un dictado nuevo deja atrás las dudas del anterior sin cargarlas', async () => {
+    await dictar({ porConfirmar: [HIPERTENSION] });
+    await dictar({ directo: dictado({ pesoKg: 80 }) });
+
+    expect(servidor.antecedentes).toEqual([]);
+    expect(chips()).toEqual(['80 kg']);
+    // El paso vacío del primero no queda en la pila.
+    expect(page['dictadosDeshacibles']()).toBe(1);
+  });
+
+  it('la caída a solo reglas se avisa en una línea neutra, y nada más', async () => {
+    await dictar({ directo: dictado({ pesoKg: 70 }), via: 'reglas', sinIa: true });
+    expect(raiz().querySelector('.barra__aviso')?.textContent).toContain('sin la IA');
+
+    await dictar({ directo: dictado({ pesoKg: 71 }), via: 'reglas', sinIa: false });
+    expect(raiz().querySelector('.barra__aviso')).toBeNull();
   });
 });
 
