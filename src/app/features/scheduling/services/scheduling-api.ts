@@ -31,6 +31,7 @@ import { CreateExcepcionRequest } from '../../../api/generated/model/create-exce
 import { DisponibilidadDeTurnos } from '../../../api/generated/model/disponibilidad-de-turnos';
 import { DisponibilidadService } from '../../../api/generated/api/disponibilidad.service';
 import { EntradaDeListaDeEspera } from '../../../api/generated/model/entrada-de-lista-de-espera';
+import { HuecoLiberado } from '../../../api/generated/model/hueco-liberado';
 import { ExcepcionResponse } from '../../../api/generated/model/excepcion-response';
 import { ExcepcionesDeDisponibilidadService } from '../../../api/generated/api/excepciones-de-disponibilidad.service';
 import { ImpactoDisponibilidadResponse } from '../../../api/generated/model/impacto-disponibilidad-response';
@@ -278,6 +279,11 @@ export class SchedulingApi {
     },
   ): Observable<EntradaDeListaDeEspera[]> {
     return this.espera.coincidenciasEnListaDeEspera({ consultorioId, ...criterio });
+  }
+
+  /** Horarios cancelados que siguen libres y le sirven a alguien de la lista de espera. */
+  huecosLiberados(consultorioId: number): Observable<HuecoLiberado[]> {
+    return this.espera.huecosLiberadosDeListaDeEspera({ consultorioId });
   }
 
   asignarDesdeEspera(

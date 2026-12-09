@@ -512,6 +512,7 @@ model/honorario-por-clase.ts
 model/horario-disponible.ts
 model/horario-general-franja-request.ts
 model/horario-general-franja-response.ts
+model/hueco-liberado.ts
 model/ia-de-plataforma.ts
 model/impacto-disponibilidad-response.ts
 model/imputacion-aplicada.ts
