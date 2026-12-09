@@ -1,0 +1,8 @@
+/* El saldo de quien debe se lee primero: mismo tamano, mas peso. El color lo da la marca de estado. */
+.saldo-deudor {
+  font-weight: var(--peso-fuerte);
+}
+
+.celda-secundaria {
+  display: block;
+}
