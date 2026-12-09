@@ -301,17 +301,13 @@ describe('DictadoDeFicha: la barra de dictado', () => {
         {
           clave: 'actividad',
           campo: 'actividad',
-          tipo: 'elegir',
-          texto: 'Actividad física: Regular o Ocasional',
-          opciones: [
-            { valor: 'REGULAR', origen: 'ia', texto: 'Regular' },
-            { valor: 'OCASIONAL', origen: 'reglas', texto: 'Ocasional' },
-          ],
+          texto: 'Actividad física: Regular',
+          valor: 'REGULAR',
+          origen: 'reglas',
         },
         {
           clave: 'condicion:HIPERTENSION',
           campo: 'condicion',
-          tipo: 'aceptar',
           texto: 'Condición: Hipertensión',
           valor: 'HIPERTENSION',
           origen: 'reglas',
@@ -346,35 +342,36 @@ describe('DictadoDeFicha: la barra de dictado', () => {
       // El panel está fuera de la fila de la barra.
       expect(raiz().querySelector('.barra__fila .barra__pendientes')).toBeNull();
       expect(raiz().querySelector('[role="status"]')?.textContent).toContain(
-        'Faltan 2 por confirmar: Actividad física: Regular o Ocasional; Condición: Hipertensión.',
+        'Faltan 2 por confirmar: Actividad física: Regular; Condición: Hipertensión.',
       );
     });
 
-    it('cada fila tiene dos botones: las dos opciones, o Aceptar y Descartar', () => {
+    it('cada fila tiene dos botones: Aceptar y Descartar', () => {
       const filas = Array.from(raiz().querySelectorAll('.barra__pendiente'));
       const botones = filas.map((f) =>
         Array.from(f.querySelectorAll('button')).map((b) => b.textContent?.trim()),
       );
       expect(botones).toEqual([
-        ['Regular', 'Ocasional'],
+        ['Aceptar', 'Descartar'],
         ['Aceptar', 'Descartar'],
       ]);
       expect(filas[0].querySelector('button')?.getAttribute('aria-label')).toBe(
-        'Elegir Regular para Actividad física',
+        'Aceptar Actividad física: Regular',
       );
     });
 
-    it('elegir, aceptar y descartar avisan a la pantalla qué se decidió', () => {
-      const botonDe = (etiqueta: string) =>
-        Array.from(raiz().querySelectorAll<HTMLButtonElement>('.barra__pendiente button')).find(
+    it('aceptar y descartar avisan a la pantalla qué se decidió', () => {
+      const fila = (i: number) => raiz().querySelectorAll('.barra__pendiente')[i];
+      const botonDe = (i: number, etiqueta: string) =>
+        Array.from(fila(i).querySelectorAll<HTMLButtonElement>('button')).find(
           (b) => b.textContent?.trim() === etiqueta,
         )!;
-      botonDe('Ocasional').click();
-      botonDe('Aceptar').click();
-      botonDe('Descartar').click();
+      botonDe(0, 'Aceptar').click();
+      botonDe(1, 'Aceptar').click();
+      botonDe(1, 'Descartar').click();
 
       expect(resoluciones).toEqual([
-        { clave: 'actividad', eleccion: 1 },
+        { clave: 'actividad', eleccion: 'aceptar' },
         { clave: 'condicion:HIPERTENSION', eleccion: 'aceptar' },
         { clave: 'condicion:HIPERTENSION', eleccion: 'descartar' },
       ]);

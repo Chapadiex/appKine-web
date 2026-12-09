@@ -63,29 +63,36 @@ test.describe('Dictado de la ficha: datos por confirmar', () => {
     expect(api.antecedentes.map((a) => a.codigo)).toEqual(['HIPERTENSION']);
   });
 
-  test('con dos lecturas del mismo campo se elige una y «Deshacer» revierte todo el dictado', async ({
+  test('se acepta una duda y «Deshacer» revierte todo el dictado, lo cargado, lo resuelto y lo pendiente', async ({
     page,
   }) => {
     const api = await abrir(page);
-    // Las reglas leen «sedentario»; el modelo, otra cosa.
+    // El modelo entiende el peso y la medicación; las reglas suman «Anticoagulado» por el sintrom.
     api.items = [
       { campo: 'PESO', valor: '70', cita: 'peso 70' },
-      { campo: 'ACTIVIDAD', valor: 'REGULAR', cita: 'sedentario' },
+      { campo: 'ANTECEDENTE', tipo: 'MEDICACION', valor: 'sintrom', cita: 'toma sintrom' },
     ];
-    await dictar(page, api, 'Peso 70, sedentario');
+    await dictar(page, api, 'Peso 70, toma sintrom, tiene hipertensión');
 
     const panel = page.getByRole('group', { name: /Por confirmar/ });
-    await expect(panel).toContainText('Actividad física');
-    await expect(page.getByRole('radio', { name: 'Regular' })).not.toBeChecked();
-    await page.getByRole('button', { name: 'Elegir Sedentario para Actividad física' }).click();
+    await expect(panel).toContainText('Anticoagulado');
+    await expect(page.locator('#ficha-peso')).toHaveValue('70');
+    await expect(page.getByRole('checkbox', { name: /Anticoagulado/ })).not.toBeChecked();
+    expect(api.antecedentes.map((a) => a.descripcion)).toEqual(['sintrom']);
 
-    await expect(page.getByRole('radio', { name: 'Sedentario' })).toBeChecked();
-    await expect(page.locator('.barra__chip', { hasText: 'Sedentario' })).toBeVisible();
-    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+    await page.getByRole('button', { name: /Aceptar Condición: Anticoagulado/ }).click();
+
+    await expect(page.getByRole('checkbox', { name: /Anticoagulado/ })).toBeChecked();
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(1);
+    await expect(page.getByRole('group', { name: /Por confirmar/ })).toContainText('Hipertensión');
 
     await page.getByRole('button', { name: /Deshacer/ }).click();
+
     await expect(page.locator('#ficha-peso')).toHaveValue('');
-    await expect(page.getByRole('radio', { name: 'Sedentario' })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /Anticoagulado/ })).not.toBeChecked();
+    await expect(page.getByRole('group', { name: /Por confirmar/ })).toHaveCount(0);
+    await expect(page.locator('.ficha__marca')).toHaveCount(0);
+    expect(api.antecedentes).toEqual([]);
   });
 
   test('«Listo» con datos sin resolver los descarta y avisa', async ({ page }) => {

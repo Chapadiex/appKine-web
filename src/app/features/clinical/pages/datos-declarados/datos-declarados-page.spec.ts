@@ -859,17 +859,13 @@ describe('DatosDeclaradosPage: datos por confirmar', () => {
   const ACTIVIDAD: DudaDeDictado = {
     clave: 'actividad',
     campo: 'actividad',
-    tipo: 'elegir',
-    texto: 'Actividad física: Regular o Ocasional',
-    opciones: [
-      { valor: FichaDeIngresoRequestActividadEnum.REGULAR, origen: 'ia', texto: 'Regular' },
-      { valor: FichaDeIngresoRequestActividadEnum.OCASIONAL, origen: 'reglas', texto: 'Ocasional' },
-    ],
+    texto: 'Actividad física: Regular',
+    valor: FichaDeIngresoRequestActividadEnum.REGULAR,
+    origen: 'reglas',
   };
   const HIPERTENSION: DudaDeDictado = {
     clave: 'condicion:HIPERTENSION',
     campo: 'condicion',
-    tipo: 'aceptar',
     texto: 'Condición: Hipertensión',
     valor: 'HIPERTENSION',
     origen: 'reglas',
@@ -927,7 +923,7 @@ describe('DatosDeclaradosPage: datos por confirmar', () => {
     await estabilizar();
   }
 
-  async function resolver(clave: string, eleccion: 0 | 1 | 'aceptar' | 'descartar') {
+  async function resolver(clave: string, eleccion: 'aceptar' | 'descartar') {
     await page['resolverDuda']({ clave, eleccion });
     await estabilizar();
   }
@@ -966,14 +962,14 @@ describe('DatosDeclaradosPage: datos por confirmar', () => {
     expect(raiz().querySelector('.barra__deshacer')).not.toBeNull();
   });
 
-  it('elegir una de las dos opciones la carga como parte del dictado y actualiza chips y marcas', async () => {
+  it('aceptar una duda la carga como parte del dictado y actualiza chips y marcas', async () => {
     await dictar({ directo: dictado({ pesoKg: 70 }), porConfirmar: [ACTIVIDAD, HIPERTENSION] });
 
-    await resolver('actividad', 1);
+    await resolver('actividad', 'aceptar');
 
-    expect(ultimaFicha()?.actividad).toBe('OCASIONAL');
+    expect(ultimaFicha()?.actividad).toBe('REGULAR');
     expect(ultimaFicha()?.pesoKg).toBe(70);
-    expect(chips()).toEqual(['70 kg', 'Ocasional', '1 por confirmar']);
+    expect(chips()).toEqual(['70 kg', 'Regular', '1 por confirmar']);
     expect(marcas()).toBe(1);
     expect(page['dictadosDeshacibles']()).toBe(1);
   });

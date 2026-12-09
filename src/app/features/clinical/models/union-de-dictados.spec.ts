@@ -191,7 +191,6 @@ describe('unirDictados: campos únicos', () => {
       {
         clave: 'ocupacion',
         campo: 'ocupacion',
-        tipo: 'aceptar',
         texto: 'Ocupación: Chofer',
         valor: 'Chofer',
         origen: 'reglas',
@@ -199,7 +198,6 @@ describe('unirDictados: campos únicos', () => {
       {
         clave: 'altura',
         campo: 'altura',
-        tipo: 'aceptar',
         texto: 'Altura: 184 cm',
         valor: 184,
         origen: 'reglas',
@@ -242,7 +240,6 @@ describe('unirDictados: listas', () => {
       {
         clave: 'condicion:EPILEPSIA',
         campo: 'condicion',
-        tipo: 'aceptar',
         texto: 'Condición: Epilepsia',
         valor: 'EPILEPSIA',
         origen: 'reglas',

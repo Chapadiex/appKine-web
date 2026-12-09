@@ -50,10 +50,10 @@ export interface DictadoEntendido extends ResultadoDeUnion {
   readonly sinIa: boolean;
 }
 
-/** Cómo se resolvió una duda: una de las dos opciones (0 la del modelo, 1 la de las reglas), o aceptar / descartar. */
+/** Cómo se resolvió una duda: se acepta lo que leyeron las reglas o se descarta. */
 export interface ResolucionDeDuda {
   readonly clave: string;
-  readonly eleccion: 0 | 1 | 'aceptar' | 'descartar';
+  readonly eleccion: 'aceptar' | 'descartar';
 }
 
 /**

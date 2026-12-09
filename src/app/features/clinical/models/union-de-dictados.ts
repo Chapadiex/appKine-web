@@ -39,31 +39,18 @@ export type CampoEnDuda =
 
 export type ValorEnDuda = string | number | AntecedenteDictado;
 
-/** Una de las dos lecturas de un campo en conflicto. */
-export interface OpcionDeDuda {
-  readonly valor: string | number;
-  readonly origen: 'ia' | 'reglas';
-  /** El valor legible, para el botón: «82 kg». */
-  readonly texto: string;
-}
-
 /**
- * Algo que el modelo y las reglas no dicen igual y que no se escribe en la ficha hasta que se resuelve.
- * `elegir`: los dos dijeron algo distinto en el mismo campo (`opciones`, la del modelo primero).
- * `aceptar`: solo lo encontraron las reglas (`valor`).
+ * Algo que solo encontraron las reglas (`valor`) y que no se escribe en la ficha hasta que se acepta. Cuando
+ * el modelo y las reglas dicen distinto en un campo, gana el modelo y no hay duda.
  */
 export interface DudaDeDictado {
   /** Estable: la de los chips y resaltados (`ocupacion`, `peso`, `altura`, `actividad`, `detalle`) o un id derivado. */
   readonly clave: string;
   readonly campo: CampoEnDuda;
-  readonly tipo: 'elegir' | 'aceptar';
   /** Frase legible con mayúscula inicial: «Peso: 82 kg». */
   readonly texto: string;
-  /** Solo en `aceptar`. */
   readonly valor?: ValorEnDuda;
   readonly origen?: 'reglas';
-  /** Solo en `elegir`. */
-  readonly opciones?: readonly [OpcionDeDuda, OpcionDeDuda];
 }
 
 export interface ResultadoDeUnion {
@@ -398,7 +385,6 @@ export function unirDictados(
       dudas.push({
         clave,
         campo: clave,
-        tipo: 'aceptar',
         texto: `${rotulo}: ${mostrar(deLasReglas)}`,
         valor: deLasReglas,
         origen: 'reglas',
@@ -460,7 +446,6 @@ export function unirDictados(
       dudas.push({
         clave: `condicion:${codigo}`,
         campo: 'condicion',
-        tipo: 'aceptar',
         texto: `Condición: ${NOMBRE_DE_CONDICION[codigo] ?? codigo}`,
         valor: codigo,
         origen: 'reglas',

@@ -1537,7 +1537,7 @@ export function fichaDeDuda(
   if (eleccion === 'descartar') {
     return null;
   }
-  const valor = typeof eleccion === 'number' ? duda.opciones?.[eleccion]?.valor : duda.valor;
+  const valor = duda.valor;
   if (valor === undefined) {
     return null;
   }

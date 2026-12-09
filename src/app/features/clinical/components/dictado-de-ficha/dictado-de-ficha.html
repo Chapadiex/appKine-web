@@ -209,38 +209,24 @@
               </strong>
             </div>
             <div class="barra__pendiente-botones">
-              @if (duda.tipo === 'elegir' && duda.opciones; as opciones) {
-                @for (opcion of opciones; track $index; let i = $index) {
-                  <button
-                    type="button"
-                    class="boton boton--secundario boton--chico"
-                    [disabled]="resolviendo()"
-                    [attr.aria-label]="'Elegir ' + opcion.texto + ' para ' + partes(duda).rotulo"
-                    (click)="decidir(duda, i === 0 ? 0 : 1)"
-                  >
-                    {{ opcion.texto }}
-                  </button>
-                }
-              } @else {
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--chico"
-                  [disabled]="resolviendo()"
-                  [attr.aria-label]="'Aceptar ' + duda.texto"
-                  (click)="decidir(duda, 'aceptar')"
-                >
-                  Aceptar
-                </button>
-                <button
-                  type="button"
-                  class="boton boton--secundario boton--chico"
-                  [disabled]="resolviendo()"
-                  [attr.aria-label]="'Descartar ' + duda.texto"
-                  (click)="decidir(duda, 'descartar')"
-                >
-                  Descartar
-                </button>
-              }
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="resolviendo()"
+                [attr.aria-label]="'Aceptar ' + duda.texto"
+                (click)="decidir(duda, 'aceptar')"
+              >
+                Aceptar
+              </button>
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="resolviendo()"
+                [attr.aria-label]="'Descartar ' + duda.texto"
+                (click)="decidir(duda, 'descartar')"
+              >
+                Descartar
+              </button>
             </div>
           </div>
         }

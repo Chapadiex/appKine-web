@@ -106,6 +106,14 @@ export async function instalarApiDeLaFicha(page: Page): Promise<ApiDeLaFicha> {
     if (camino.endsWith('/datos-declarados/antecedentes') && metodo === 'POST') {
       return responder(201, api.agregarAntecedente(cuerpo()));
     }
+    const baja = /\/datos-declarados\/antecedentes\/(\d+)\/baja$/.exec(camino);
+    if (baja && metodo === 'POST') {
+      const i = api.antecedentes.findIndex((a) => a.id === Number(baja[1]));
+      if (i >= 0) {
+        api.antecedentes.splice(i, 1);
+      }
+      return ruta.fulfill({ status: 204 });
+    }
     if (camino === '/api/v1/ocupaciones' && metodo === 'GET') {
       return responder(200, [{ id: 1, nombre: 'Docente' }]);
     }
