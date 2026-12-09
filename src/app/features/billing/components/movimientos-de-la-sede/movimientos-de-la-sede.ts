@@ -10,11 +10,13 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
 
+import { Egreso } from '../../../../api/generated/model/egreso';
 import { EstadoDeCuentaDeFinanciador } from '../../../../api/generated/model/estado-de-cuenta-de-financiador';
 import { FinanciadorResponse } from '../../../../api/generated/model/financiador-response';
 import {
@@ -41,10 +43,16 @@ import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-v
 import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
+import {
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
+import { AltaDeEgreso } from '../alta-de-egreso/alta-de-egreso';
+import { EgresosPorPagar } from '../egresos-por-pagar/egresos-por-pagar';
 import { RepartoDeIngreso } from '../reparto-de-ingreso/reparto-de-ingreso';
 import { traducirErrorCaja } from '../../models/caja-errors';
 import { centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
@@ -70,6 +78,9 @@ import { PresentacionesApi } from '../../services/presentaciones-api';
 type Carga = { tipo: 'cargando' } | { tipo: 'listo' } | { tipo: 'error'; mensaje: string };
 
 type Sentido = 'INGRESO' | 'EGRESO';
+
+/** Las dos pestañas de la tarjeta: lo que movió plata y lo que falta pagar. */
+type Vista = 'movimientos' | 'por-pagar';
 
 /** Lo que se puede registrar; cada clase arma su propio formulario. */
 type ClaseDeRegistro = 'OBRA_SOCIAL' | 'PACIENTE' | 'OTRO_INGRESO' | 'FACTURA' | 'GASTO_EN_EL_ACTO';
@@ -107,6 +118,10 @@ function sinTildes(texto: string): string {
  * pagos de egresos, registros manuales, reintegros y reversiones—, con o sin cajón; al hacer clic
  * en una fila se abre el detalle del movimiento, y desde ahí se revierte uno manual.
  *
+ * <p>Desde el 08/12/2026 también vive acá lo que era Egresos por pagar: la pestaña «Por pagar»
+ * lista los egresos de la sede, y Registrar → Egreso → Factura o deuda carga el borrador en el
+ * mismo panel, sin ir a otra pantalla. `/egresos` redirige a `/caja?vista=por-pagar`.
+ *
  * <p>Registrar (ingreso o egreso) lo abre la cabecera de la caja con {@link abrirPanel}. Lo que
  * cambia la caja se avisa con {@link cambio} para que la banda del cajón se relea.
  *
@@ -127,6 +142,9 @@ function sinTildes(texto: string): string {
     RouterLink,
     NgTemplateOutlet,
     RepartoDeIngreso,
+    AltaDeEgreso,
+    EgresosPorPagar,
+    PestanasInternas,
   ],
   templateUrl: './movimientos-de-la-sede.html',
   styleUrls: ['../../billing.css', '../../economia.css', './movimientos-de-la-sede.css'],
@@ -145,6 +163,18 @@ export class MovimientosDeLaSede {
   private reabrir = this.regresos.tomar<MovimientoAReabrir>(REGRESO_A_LA_CAJA);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly altaDeEgreso = viewChild(AltaDeEgreso);
+  private readonly egresosPorPagar = viewChild(EgresosPorPagar);
+
+  protected readonly vistas: readonly PestanaInterna[] = [
+    { id: 'movimientos', etiqueta: 'Movimientos' },
+    { id: 'por-pagar', etiqueta: 'Egresos por pagar' },
+  ];
+  /** `?vista=por-pagar` abre la segunda pestaña: a eso redirige el viejo `/egresos`. */
+  protected readonly vista = signal<Vista>(
+    this.ruta.snapshot.queryParamMap.get('vista') === 'por-pagar' ? 'por-pagar' : 'movimientos',
+  );
 
   /** Día de negocio de la jornada abierta: el período arranca ahí para mostrarla entera. */
   readonly fechaDeLaJornada = input<string | null>(null);
@@ -615,8 +645,27 @@ export class MovimientosDeLaSede {
     this.panelAbierto.set(true);
   }
 
+  /** Registrar con Egreso → Factura ya elegidos: lo pide la pestaña «Por pagar». */
+  protected abrirAltaDeEgreso(): void {
+    this.abrirPanel();
+    this.sentido.set('EGRESO');
+    this.clase.set('FACTURA');
+  }
+
+  /** El borrador quedó cargado: se confirma y se paga en su detalle. */
+  protected egresoCreado(egreso: Egreso): void {
+    this.panelAbierto.set(false);
+    this.clase.set(null);
+    this.egresosPorPagar()?.recargar();
+    // El aviso vive en el shell: sobrevive a la navegación al detalle del egreso.
+    this.avisos.exito('Egreso cargado en borrador', {
+      descripcion: 'Se corrige hasta confirmarlo con su comprobante.',
+    });
+    this.router.navigate(['/egresos', egreso.id]).catch(() => undefined);
+  }
+
   protected cerrarPanel(): void {
-    if (this.enviandoManual()) {
+    if (this.enviandoManual() || this.altaDeEgreso()?.ocupado()) {
       return;
     }
     this.cancelarPedidosDelPanel();

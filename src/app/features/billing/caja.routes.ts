@@ -22,7 +22,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [contextGuard, permissionGuard(PERMISO_CAJA_OPERATE)],
     loadComponent: () => import('./pages/caja/caja-page').then((m) => m.CajaPage),
-    title: 'AKINE - Caja diaria',
+    title: 'AKINE - Caja y movimientos',
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
 ];

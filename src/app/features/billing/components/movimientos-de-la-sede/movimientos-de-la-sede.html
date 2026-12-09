@@ -1,212 +1,237 @@
 <!-- ================================== Listado ================================== -->
 
 <section class="tarjeta movimientos" aria-labelledby="titulo-movimientos">
-  <app-filtros
-    [activos]="filtrosActivos()"
-    [resultados]="carga().tipo === 'listo' ? filas().length : null"
-    [unidad]="['movimiento', 'movimientos']"
-    limpiable
-    (limpiar)="limpiarFiltros()"
-  >
-    <div class="campo" filtro-principal>
-      <!-- El título ocupa la línea de los rótulos de Desde y Hasta, encima del buscador (08/12/2026). -->
-      <div class="titulo-con-ayuda movimientos__titulo">
-        <h2 id="titulo-movimientos">Movimientos</h2>
-        <app-ayuda titulo="Movimientos">
-          <p>
-            Todo lo que movió plata en la sede: cobros a pacientes, pagos de obras sociales, pagos
-            de egresos, registros manuales, reintegros y reversiones. Estén o no en el cajón: una
-            transferencia también figura.
-          </p>
-          <p>
-            Hacé clic en una fila para ver el detalle del movimiento. Un movimiento manual se
-            revierte desde ahí; un cobro se anula desde Pagos y saldos del paciente.
-          </p>
-        </app-ayuda>
-      </div>
-      <label class="visualmente-oculto" for="movimientos-q">Concepto o quién pagó o cobró</label>
-      <div class="campo-busqueda">
-        <app-icono class="campo-busqueda__icono" nombre="buscar" />
-        <input
-          id="movimientos-q"
-          type="search"
-          autocomplete="off"
-          maxlength="100"
-          placeholder="Buscar por concepto, paciente, obra social o egreso"
-          [value]="busqueda()"
-          (input)="busqueda.set($any($event.target).value)"
-        />
-      </div>
-    </div>
-    <div class="campo" filtro-frecuente>
-      <label for="movimientos-desde">Desde</label>
-      <input
-        id="movimientos-desde"
-        type="date"
-        [value]="desde()"
-        (change)="cambiarDesde($any($event.target).value)"
-      />
-    </div>
-    <div class="campo" filtro-frecuente>
-      <label for="movimientos-hasta">Hasta</label>
-      <input
-        id="movimientos-hasta"
-        type="date"
-        [value]="hasta()"
-        (change)="cambiarHasta($any($event.target).value)"
-      />
-    </div>
+  <!--
+    Caja diaria y Egresos por pagar son una sola pantalla desde el 08/12/2026: dos pestañas en la
+    misma tarjeta. Las pestañas hacen de título.
+  -->
+  <div class="movimientos__vistas">
+    <h2 id="titulo-movimientos" class="visualmente-oculto">Movimientos y egresos por pagar</h2>
+    <app-pestanas-internas
+      [pestanas]="vistas"
+      etiqueta="Movimientos o egresos por pagar"
+      [activa]="vista()"
+      (activaChange)="vista.set($any($event))"
+    />
+    <app-ayuda titulo="Movimientos y egresos por pagar">
+      <p>
+        <b>Movimientos</b> es todo lo que movió plata en la sede: cobros a pacientes, pagos de obras
+        sociales, pagos de egresos, registros manuales, reintegros y reversiones. Estén o no en el
+        cajón: una transferencia también figura. Hacé clic en una fila para ver su detalle; un
+        movimiento manual se revierte desde ahí y un cobro se anula desde Pagos y saldos del
+        paciente.
+      </p>
+      <p>
+        <b>Egresos por pagar</b> es lo que la sede le debe a otros: honorarios, alquiler, servicios.
+        Un egreso nace en borrador, se confirma con su comprobante y se salda con uno o más pagos.
+        Un borrador no mueve plata; sólo el pago en efectivo sale del cajón.
+      </p>
+    </app-ayuda>
+  </div>
 
-    <div class="campo">
-      <label for="movimientos-tipo">Tipo</label>
-      <select id="movimientos-tipo" (change)="filtroTipo.set($any($event.target).value)">
-        <option value="" [selected]="filtroTipo() === ''">Todos</option>
-        @for (t of tipos; track t) {
-          <option [value]="t" [selected]="filtroTipo() === t">{{ tipoEnPalabras(t) }}</option>
-        }
-      </select>
+  @if (vista() === 'por-pagar') {
+    <div role="tabpanel" id="panel-por-pagar" aria-labelledby="pestana-por-pagar">
+      <app-egresos-por-pagar (registrar)="abrirAltaDeEgreso()" />
     </div>
-    <div class="campo">
-      <label for="movimientos-origen">Origen</label>
-      <select id="movimientos-origen" (change)="filtroOrigen.set($any($event.target).value)">
-        <option value="" [selected]="filtroOrigen() === ''">Todos</option>
-        @for (o of origenes; track o) {
-          <option [value]="o" [selected]="filtroOrigen() === o">{{ origenEnPalabras(o) }}</option>
-        }
-      </select>
-    </div>
-    <div class="campo">
-      <label for="movimientos-medio">Medio</label>
-      <select id="movimientos-medio" (change)="filtroMedio.set($any($event.target).value)">
-        <option value="" [selected]="filtroMedio() === ''">Todos</option>
-        @for (m of medios; track m) {
-          <option [value]="m" [selected]="filtroMedio() === m">{{ medioEnPalabras(m) }}</option>
-        }
-      </select>
-    </div>
-  </app-filtros>
+  } @else {
+    <div role="tabpanel" id="panel-movimientos" aria-labelledby="pestana-movimientos">
+      <app-filtros
+        [activos]="filtrosActivos()"
+        [resultados]="carga().tipo === 'listo' ? filas().length : null"
+        [unidad]="['movimiento', 'movimientos']"
+        limpiable
+        (limpiar)="limpiarFiltros()"
+      >
+        <div class="campo" filtro-principal>
+          <label class="visualmente-oculto" for="movimientos-q"
+            >Concepto o quién pagó o cobró</label
+          >
+          <div class="campo-busqueda">
+            <app-icono class="campo-busqueda__icono" nombre="buscar" />
+            <input
+              id="movimientos-q"
+              type="search"
+              autocomplete="off"
+              maxlength="100"
+              placeholder="Buscar por concepto, paciente, obra social o egreso"
+              [value]="busqueda()"
+              (input)="busqueda.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+        <div class="campo" filtro-frecuente>
+          <label for="movimientos-desde">Desde</label>
+          <input
+            id="movimientos-desde"
+            type="date"
+            [value]="desde()"
+            (change)="cambiarDesde($any($event.target).value)"
+          />
+        </div>
+        <div class="campo" filtro-frecuente>
+          <label for="movimientos-hasta">Hasta</label>
+          <input
+            id="movimientos-hasta"
+            type="date"
+            [value]="hasta()"
+            (change)="cambiarHasta($any($event.target).value)"
+          />
+        </div>
 
-  @if (carga(); as estado) {
-    @if (estado.tipo === 'cargando') {
-      <p class="estado estado--cargando" role="status">Cargando los movimientos…</p>
-    } @else if (estado.tipo === 'error') {
-      <app-alerta tipo="error" titulo="No se pudieron cargar los movimientos">
-        <p>{{ estado.mensaje }}</p>
-        <p class="alerta__acciones">
-          <button type="button" class="boton boton--secundario" (click)="cargar()">
-            Reintentar
-          </button>
-        </p>
-      </app-alerta>
-    } @else if (filas().length === 0) {
-      @if (filtrosActivos() > 0 || busqueda() !== '') {
-        <app-estado-vacio
-          titulo="No hay movimientos con esos filtros"
-          texto="Probá con otra búsqueda o limpiá los filtros."
-        >
-          <button type="button" class="boton boton--secundario" (click)="limpiarFiltros()">
-            Limpiar filtros
-          </button>
-        </app-estado-vacio>
-      } @else {
-        <app-estado-vacio
-          titulo="En estas fechas no se movió plata"
-          texto="Probá con otro período o registrá un ingreso o un egreso."
-        >
-          <button type="button" class="boton boton--secundario" (click)="abrirPanel()">
-            Registrar
-          </button>
-        </app-estado-vacio>
-      }
-    } @else {
-      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de movimientos">
-        <table class="tabla tabla--densa tabla--apilable">
-          <thead>
-            <tr>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="fecha">Fecha y hora</th>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="quien">Quién y concepto</th>
-              <th
-                scope="col"
-                class="tabla__col--secundaria"
-                appOrdenable
-                [tabla]="tabla"
-                columna="medio"
-              >
-                Medio
-              </th>
-              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="importe">
-                Importe
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (fila of tabla.visibles(); track fila.movimiento?.id) {
-              <!-- La fila entera abre el detalle con el mouse; el botón del concepto, con teclado. -->
-              <tr
-                class="fila--con-detalle"
-                [class.fila--seleccionada]="esDetalle(fila)"
-                (click)="verDetalle(fila)"
-              >
-                <td class="celda-fecha" data-rotulo="Fecha y hora">
-                  {{ instante(fila.movimiento?.registradoEn) }}
-                </td>
-                <td data-rotulo="Tipo">
-                  {{ tipoEnPalabras(fila.movimiento?.tipo) }}
-                  <span class="celda-secundaria">{{
-                    origenEnPalabras(fila.movimiento?.tipoOrigen)
-                  }}</span>
-                </td>
-                <td class="tabla__celda--ancha" data-rotulo="Quién y concepto">
-                  <button
-                    type="button"
-                    class="ver-movimiento celda-principal"
-                    [id]="'ver-movimiento-' + fila.movimiento?.id"
-                    [attr.aria-pressed]="esDetalle(fila)"
-                  >
-                    {{ fila.contraparte?.nombre ?? fila.movimiento?.concepto }}
-                  </button>
-                  @if (fila.contraparte?.nombre) {
-                    <span class="celda-secundaria">{{ fila.movimiento?.concepto }}</span>
-                  }
-                </td>
-                <td class="tabla__col--secundaria" data-rotulo="Medio">
-                  @if (fila.movimiento?.medio) {
-                    <span class="medio">
-                      <app-icono [trazo]="iconoDelMedio(fila.movimiento?.medio)" />
-                      {{ medioEnPalabras(fila.movimiento?.medio) }}
-                    </span>
-                  }
-                </td>
-                <td
-                  class="importe"
-                  data-rotulo="Importe"
-                  [class.importe--suma]="!restaDelSaldo(fila.movimiento?.tipo)"
-                  [class.importe--resta]="restaDelSaldo(fila.movimiento?.tipo)"
-                >
-                  {{ importeConSigno(fila.movimiento) }}
-                </td>
-              </tr>
+        <div class="campo">
+          <label for="movimientos-tipo">Tipo</label>
+          <select id="movimientos-tipo" (change)="filtroTipo.set($any($event.target).value)">
+            <option value="" [selected]="filtroTipo() === ''">Todos</option>
+            @for (t of tipos; track t) {
+              <option [value]="t" [selected]="filtroTipo() === t">{{ tipoEnPalabras(t) }}</option>
             }
-          </tbody>
-        </table>
-      </div>
-      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de movimientos" />
-      @if (resumen(); as r) {
-        <p class="resumen-del-periodo">
-          Del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}: entró
-          <b class="importe--suma">{{ importe(r.ingresos) }}</b> · salió
-          <b class="importe--resta">{{ importe(r.egresos) }}</b> · neto
-          <b>{{ importe(r.neto) }}</b>
-        </p>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="movimientos-origen">Origen</label>
+          <select id="movimientos-origen" (change)="filtroOrigen.set($any($event.target).value)">
+            <option value="" [selected]="filtroOrigen() === ''">Todos</option>
+            @for (o of origenes; track o) {
+              <option [value]="o" [selected]="filtroOrigen() === o">
+                {{ origenEnPalabras(o) }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="movimientos-medio">Medio</label>
+          <select id="movimientos-medio" (change)="filtroMedio.set($any($event.target).value)">
+            <option value="" [selected]="filtroMedio() === ''">Todos</option>
+            @for (m of medios; track m) {
+              <option [value]="m" [selected]="filtroMedio() === m">{{ medioEnPalabras(m) }}</option>
+            }
+          </select>
+        </div>
+      </app-filtros>
+
+      @if (carga(); as estado) {
+        @if (estado.tipo === 'cargando') {
+          <p class="estado estado--cargando" role="status">Cargando los movimientos…</p>
+        } @else if (estado.tipo === 'error') {
+          <app-alerta tipo="error" titulo="No se pudieron cargar los movimientos">
+            <p>{{ estado.mensaje }}</p>
+            <p class="alerta__acciones">
+              <button type="button" class="boton boton--secundario" (click)="cargar()">
+                Reintentar
+              </button>
+            </p>
+          </app-alerta>
+        } @else if (filas().length === 0) {
+          @if (filtrosActivos() > 0 || busqueda() !== '') {
+            <app-estado-vacio
+              titulo="No hay movimientos con esos filtros"
+              texto="Probá con otra búsqueda o limpiá los filtros."
+            >
+              <button type="button" class="boton boton--secundario" (click)="limpiarFiltros()">
+                Limpiar filtros
+              </button>
+            </app-estado-vacio>
+          } @else {
+            <app-estado-vacio
+              titulo="En estas fechas no se movió plata"
+              texto="Probá con otro período o registrá un ingreso o un egreso."
+            >
+              <button type="button" class="boton boton--secundario" (click)="abrirPanel()">
+                Registrar
+              </button>
+            </app-estado-vacio>
+          }
+        } @else {
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Listado de movimientos">
+            <table class="tabla tabla--densa tabla--apilable">
+              <thead>
+                <tr>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="fecha">Fecha y hora</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="quien">Quién y concepto</th>
+                  <th
+                    scope="col"
+                    class="tabla__col--secundaria"
+                    appOrdenable
+                    [tabla]="tabla"
+                    columna="medio"
+                  >
+                    Medio
+                  </th>
+                  <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="importe">
+                    Importe
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of tabla.visibles(); track fila.movimiento?.id) {
+                  <!-- La fila entera abre el detalle con el mouse; el botón del concepto, con teclado. -->
+                  <tr
+                    class="fila--con-detalle"
+                    [class.fila--seleccionada]="esDetalle(fila)"
+                    (click)="verDetalle(fila)"
+                  >
+                    <td class="celda-fecha" data-rotulo="Fecha y hora">
+                      {{ instante(fila.movimiento?.registradoEn) }}
+                    </td>
+                    <td data-rotulo="Tipo">
+                      {{ tipoEnPalabras(fila.movimiento?.tipo) }}
+                      <span class="celda-secundaria">{{
+                        origenEnPalabras(fila.movimiento?.tipoOrigen)
+                      }}</span>
+                    </td>
+                    <td class="tabla__celda--ancha" data-rotulo="Quién y concepto">
+                      <button
+                        type="button"
+                        class="ver-movimiento celda-principal"
+                        [id]="'ver-movimiento-' + fila.movimiento?.id"
+                        [attr.aria-pressed]="esDetalle(fila)"
+                      >
+                        {{ fila.contraparte?.nombre ?? fila.movimiento?.concepto }}
+                      </button>
+                      @if (fila.contraparte?.nombre) {
+                        <span class="celda-secundaria">{{ fila.movimiento?.concepto }}</span>
+                      }
+                    </td>
+                    <td class="tabla__col--secundaria" data-rotulo="Medio">
+                      @if (fila.movimiento?.medio) {
+                        <span class="medio">
+                          <app-icono [trazo]="iconoDelMedio(fila.movimiento?.medio)" />
+                          {{ medioEnPalabras(fila.movimiento?.medio) }}
+                        </span>
+                      }
+                    </td>
+                    <td
+                      class="importe"
+                      data-rotulo="Importe"
+                      [class.importe--suma]="!restaDelSaldo(fila.movimiento?.tipo)"
+                      [class.importe--resta]="restaDelSaldo(fila.movimiento?.tipo)"
+                    >
+                      {{ importeConSigno(fila.movimiento) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de movimientos" />
+          @if (resumen(); as r) {
+            <p class="resumen-del-periodo">
+              Del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}: entró
+              <b class="importe--suma">{{ importe(r.ingresos) }}</b> · salió
+              <b class="importe--resta">{{ importe(r.egresos) }}</b> · neto
+              <b>{{ importe(r.neto) }}</b>
+            </p>
+          }
+          @if (recortado()) {
+            <p class="ayuda ayuda--fija">
+              Se muestran los 200 movimientos más recientes del período. Acortá las fechas para ver
+              el resto.
+            </p>
+          }
+        }
       }
-      @if (recortado()) {
-        <p class="ayuda ayuda--fija">
-          Se muestran los 200 movimientos más recientes del período. Acortá las fechas para ver el
-          resto.
-        </p>
-      }
-    }
+    </div>
   }
 </section>
 
@@ -391,7 +416,13 @@
   <app-panel-lateral
     titulo="Registrar un movimiento"
     subtitulo="Elegí si entra o sale plata y qué es."
-    [ancho]="clase() === 'OBRA_SOCIAL' && cuentaDeFinanciador() !== null ? 'grande' : 'normal'"
+    [ancho]="
+      clase() === 'FACTURA'
+        ? 'amplio'
+        : clase() === 'OBRA_SOCIAL' && cuentaDeFinanciador() !== null
+          ? 'grande'
+          : 'normal'
+    "
     (cerrar)="cerrarPanel()"
   >
     <div class="campo campo--ancho">
@@ -547,15 +578,10 @@
       <!-- ------------------------------ Factura ------------------------------ -->
       @case ('FACTURA') {
         <p class="ayuda ayuda--fija">
-          Una factura o deuda se carga como egreso: queda en borrador hasta confirmarla con su
-          comprobante, y después se paga una o más veces. Sólo el pago en efectivo sale del cajón.
+          Queda en borrador hasta confirmarla con su comprobante; después se paga una o más veces.
+          Sólo el pago en efectivo sale del cajón.
         </p>
-        <div class="acciones">
-          <a class="boton" routerLink="/egresos" [queryParams]="{ registrar: 1 }">
-            <app-icono nombre="agregar" />
-            Cargar la factura
-          </a>
-        </div>
+        <app-alta-de-egreso (creado)="egresoCreado($event)" (cancelar)="cerrarPanel()" />
       }
 
       <!-- ------------------------- Otro ingreso o gasto ------------------------- -->
