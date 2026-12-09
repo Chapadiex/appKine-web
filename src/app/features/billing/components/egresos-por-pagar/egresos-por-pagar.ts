@@ -77,6 +77,8 @@ type EstadoResumen =
 export class EgresosPorPagar {
   /** Pide abrir el alta: el panel de registro es de la Caja. */
   readonly registrar = output<void>();
+  /** Abrir un egreso: la Caja lo muestra en su panel lateral. */
+  readonly abrir = output<number>();
 
   private readonly api = inject(EgresosApi);
   private readonly tenantContext = inject(TenantContextStore);
@@ -92,7 +94,6 @@ export class EgresosPorPagar {
     fechaEnPalabras(valor, this.diaDeLaSede.zona());
   /** Un dia de la sede (`YYYY-MM-DD`), sin zona que aplicar. */
   protected readonly dia = fechaIsoEnPalabras;
-  protected readonly importeEn = importeEnPalabras;
 
   private readonly desdePorDefecto = primeroDelMes(this.diaDeLaSede.hoy());
   protected readonly filtro = this.fb.group({

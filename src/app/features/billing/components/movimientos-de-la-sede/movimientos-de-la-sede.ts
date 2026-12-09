@@ -53,6 +53,7 @@ import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
 import { AltaDeEgreso } from '../alta-de-egreso/alta-de-egreso';
 import { EgresosPorPagar } from '../egresos-por-pagar/egresos-por-pagar';
+import { EgresoDetallePage } from '../../pages/egreso-detalle/egreso-detalle-page';
 import { RepartoDeIngreso } from '../reparto-de-ingreso/reparto-de-ingreso';
 import { traducirErrorCaja } from '../../models/caja-errors';
 import { centavosDeTexto, deCentavos, importeConDecimales } from '../../models/dinero';
@@ -144,6 +145,7 @@ function sinTildes(texto: string): string {
     RepartoDeIngreso,
     AltaDeEgreso,
     EgresosPorPagar,
+    EgresoDetallePage,
     PestanasInternas,
   ],
   templateUrl: './movimientos-de-la-sede.html',
@@ -172,6 +174,7 @@ export class MovimientosDeLaSede {
     { id: 'por-pagar', etiqueta: 'Egresos por pagar' },
   ];
   /** `?vista=por-pagar` abre la segunda pestaña: a eso redirige el viejo `/egresos`. */
+  protected readonly egresoAbierto = signal<number | null>(null);
   protected readonly vista = signal<Vista>(
     this.ruta.snapshot.queryParamMap.get('vista') === 'por-pagar' ? 'por-pagar' : 'movimientos',
   );
@@ -657,11 +660,21 @@ export class MovimientosDeLaSede {
     this.panelAbierto.set(false);
     this.clase.set(null);
     this.egresosPorPagar()?.recargar();
-    // El aviso vive en el shell: sobrevive a la navegación al detalle del egreso.
     this.avisos.exito('Egreso cargado en borrador', {
       descripcion: 'Se corrige hasta confirmarlo con su comprobante.',
     });
-    this.router.navigate(['/egresos', egreso.id]).catch(() => undefined);
+    this.egresoAbierto.set(egreso.id ?? null);
+  }
+
+  /** Detalle de un egreso en el panel lateral, sin salir de la Caja (08/12/2026). */
+  protected abrirEgreso(id: number): void {
+    this.egresoAbierto.set(id);
+  }
+
+  protected cerrarEgreso(): void {
+    this.egresoAbierto.set(null);
+    // Confirmar, pagar o anular cambia la fila: se relee al volver.
+    this.egresosPorPagar()?.recargar();
   }
 
   protected cerrarPanel(): void {

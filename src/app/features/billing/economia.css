@@ -312,3 +312,26 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Período de Egresos por pagar: a la derecha, en la fila de las pestañas de la Caja (08/12/2026). */
+.egresos-por-pagar__periodo {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+  gap: var(--esp-2);
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: var(--esp-3);
+}
+
+.egresos-por-pagar__periodo h2 {
+  margin: 0;
+  font-size: var(--tipo-base);
+}
+
+@media (min-width: 48rem) {
+  .egresos-por-pagar__periodo {
+    margin-top: calc(-1 * var(--esp-9) - var(--esp-4));
+    margin-bottom: var(--esp-5);
+  }
+}

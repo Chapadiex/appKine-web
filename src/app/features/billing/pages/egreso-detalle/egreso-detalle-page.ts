@@ -130,9 +130,10 @@ type FalloDeEgreso = ErrorEgreso & { readonly en: Operacion };
 })
 export class EgresoDetallePage {
   /** Ruta de navegacion de la barra superior (UX-13). */
-  private readonly migasDeLaBarra = publicarMigas(() => [
-    { etiqueta: 'Egresos por pagar', ruta: '/egresos' },
-  ]);
+  // Dentro del panel de la Caja no hay migas propias: la barra sigue en la Caja.
+  private readonly migasDeLaBarra = publicarMigas(() =>
+    this.enPanel() ? [] : [{ etiqueta: 'Caja y movimientos', ruta: '/caja' }],
+  );
 
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly api = inject(EgresosApi);
@@ -145,6 +146,8 @@ export class EgresoDetallePage {
 
   /** De la ruta. `withComponentInputBinding` lo liga solo. */
   readonly egresoId = input.required<string>();
+  /** Se abre en el panel lateral de la Caja (08/12/2026): sin cabecera de página. */
+  readonly enPanel = input(false);
 
   protected readonly estadoEnPalabras = estadoDeEgresoEnPalabras;
   protected readonly claseDeEstado = claseDeEstadoDeEgreso;

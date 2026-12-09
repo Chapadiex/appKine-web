@@ -270,7 +270,7 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     expect(creado.status()).toBe(201);
     expect(creado.request().postDataJSON()).toMatchObject({ ofertaId: oferta.id });
     egresoCreado = ((await creado.json()) as { id: number }).id;
-    await expect(page).toHaveURL(new RegExp(`/egresos/${egresoCreado}$`));
+    await expect(page.getByRole('heading', { name: 'Detalle del egreso' })).toBeVisible();
     await expect(dato(page, 'Servicio u oferta')).toContainText(oferta.nombre);
 
     // La correccion reemplaza: tiene que volver a mandar la oferta, o el egreso queda sin imputar.

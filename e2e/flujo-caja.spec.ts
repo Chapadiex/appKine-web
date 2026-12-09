@@ -310,8 +310,9 @@ test.describe('Egreso pagado en efectivo contra el backend real', () => {
     const creado = await alta;
     expect(creado.status()).toBe(201);
     const egresoId = ((await creado.json()) as { id: number }).id;
-    await expect(page).toHaveURL(new RegExp(`/egresos/${egresoId}$`));
-    await expect(page.getByRole('heading', { name: concepto })).toBeVisible();
+    // El borrador se abre en el panel lateral de la Caja, sin salir de ella (08/12/2026).
+    await expect(page).toHaveURL(/\/caja/);
+    await expect(page.getByRole('heading', { name: 'Detalle del egreso' })).toBeVisible();
     await expect(dato(page, 'Estado')).toContainText('Borrador');
 
     // Confirmar no mueve plata: habilita los pagos.

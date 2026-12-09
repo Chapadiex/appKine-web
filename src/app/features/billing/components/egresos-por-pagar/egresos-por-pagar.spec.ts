@@ -88,22 +88,26 @@ describe('EgresosPorPagar', () => {
     expect(campo<HTMLInputElement>(fixture, '#filtro-desde').value).toBe('2026-10-01');
   });
 
-  it('la tira del mes muestra lo registrado, pagado, pendiente y en borrador del servidor', async () => {
+  it('arriba sólo dice el período del mes, sin totales, y abrir un egreso lo avisa a la Caja', async () => {
     const fixture = await montar([EGRESO]);
 
     const texto = contenido(fixture).replace(/\s+/g, ' ');
     expect(texto).toContain('Este mes (01/10/2026 al 31/10/2026)');
-    expect(texto).toContain('420.000,00');
-    expect(texto).toContain('310.000,00');
-    expect(texto).toContain('110.000,00');
-    expect(texto).toContain('75.000,00');
-    expect(texto).toContain('2 sin confirmar · 1 anulados');
+    expect(texto).not.toContain('420.000,00');
+    expect(texto).not.toContain('sin confirmar');
+
+    const abiertos: number[] = [];
+    fixture.componentInstance.abrir.subscribe((id) => abiertos.push(id));
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Abrir el egreso'))!
+      .click();
+    expect(abiertos).toEqual([EGRESO.id]);
   });
 
-  it('sin totales del mes el listado sigue y lo dice', async () => {
+  it('sin el resumen del mes el listado sigue, sin período', async () => {
     const fixture = await montar([EGRESO], null);
 
-    expect(contenido(fixture)).toContain('No pudimos leer los totales del mes');
+    expect(contenido(fixture)).not.toContain('Este mes (');
     expect(contenido(fixture)).toContain('Lic. Sintetica');
   });
 
