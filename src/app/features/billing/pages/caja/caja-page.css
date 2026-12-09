@@ -102,9 +102,19 @@
 }
 
 .cifras__heroe dd {
-  color: var(--color-texto-fuerte);
+  color: var(--color-acento);
   font-size: var(--tipo-2xl);
   line-height: 1.2;
+}
+
+/* Color por cifra (08/12/2026): el cajón en el color de la marca, lo que entró en verde y lo que
+   salió en rojo. El rótulo de arriba sigue diciendo qué es: el color no es el único indicio. */
+.cifras__ingresos dd {
+  color: var(--color-exito);
+}
+
+.cifras__egresos dd {
+  color: var(--color-peligro);
 }
 
 .cifras__heroe .cifras__nota {
