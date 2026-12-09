@@ -28,7 +28,6 @@ import { AltaEnListaDeEspera } from '../../../api/generated/model/alta-en-lista-
 import { BuscarDisponibilidadDeTurnos } from '../../../api/generated/model/buscar-disponibilidad-de-turnos';
 import { ContextoDeAgenda } from '../../../api/generated/model/contexto-de-agenda';
 import { CreateExcepcionRequest } from '../../../api/generated/model/create-excepcion-request';
-import { CreatePersonaRequest } from '../../../api/generated/model/create-persona-request';
 import { DisponibilidadDeTurnos } from '../../../api/generated/model/disponibilidad-de-turnos';
 import { DisponibilidadService } from '../../../api/generated/api/disponibilidad.service';
 import { EntradaDeListaDeEspera } from '../../../api/generated/model/entrada-de-lista-de-espera';
@@ -236,11 +235,6 @@ export class SchedulingApi {
 
   verPersona(personaId: number): Observable<PersonaResponse> {
     return this.personas.verPersona({ personaId });
-  }
-
-  /** El alta del paciente nuevo son dos pasos en el contrato: la persona y su perfil de paciente. */
-  crearPersona(datos: CreatePersonaRequest): Observable<PersonaResponse> {
-    return this.personas.crearPersona({ createPersonaRequest: datos });
   }
 
   activarPerfilDePaciente(personaId: number): Observable<PersonaResponse> {

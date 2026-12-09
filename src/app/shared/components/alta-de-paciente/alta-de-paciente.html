@@ -1,0 +1,291 @@
+<form class="formulario-persona" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+  @if (topeDePacientes(); as limite) {
+    <app-alerta tipo="error" titulo="El plan llegó al tope de pacientes">
+      <p>
+        Tiene {{ limite.uso }} pacientes activos y el plan admite {{ limite.tope }}. Para dar de
+        alta a otra persona hay que cambiar a un plan mayor, en Suscripción.
+      </p>
+    </app-alerta>
+  }
+  @if (causaAccion() === 'otro') {
+    <app-alerta tipo="error" titulo="No pudimos dar de alta a la persona">
+      <p>{{ errorAccion() }}</p>
+    </app-alerta>
+  }
+
+  <div class="campo campo--3">
+    <label for="alta-persona-apellido"><app-icono nombre="perfil" />Apellido</label>
+    <input
+      id="alta-persona-apellido"
+      type="text"
+      formControlName="apellido"
+      autocomplete="off"
+      [attr.aria-invalid]="mostrarError('apellido') ? 'true' : null"
+    />
+    @if (mostrarError('apellido')) {
+      <p class="campo__error">El apellido es obligatorio.</p>
+    }
+  </div>
+
+  <div class="campo campo--3">
+    <label for="alta-persona-nombre"><app-icono nombre="perfil" />Nombre</label>
+    <input
+      id="alta-persona-nombre"
+      type="text"
+      formControlName="nombre"
+      autocomplete="off"
+      [attr.aria-invalid]="mostrarError('nombre') ? 'true' : null"
+    />
+    @if (mostrarError('nombre')) {
+      <p class="campo__error">El nombre es obligatorio.</p>
+    }
+  </div>
+
+  <div class="campo campo--2">
+    <label for="alta-persona-tipo-documento"
+      ><app-icono nombre="documento" />Tipo de documento
+      <span class="campo__opcional">(opcional)</span></label
+    >
+    <select
+      id="alta-persona-tipo-documento"
+      formControlName="tipoDocumento"
+      [attr.aria-invalid]="faltaTipoDeDocumento() ? 'true' : null"
+    >
+      <option value="">Sin documento</option>
+      @for (tipo of tiposDeDocumento; track tipo) {
+        <option [value]="tipo">{{ etiquetaDeTipoDocumento(tipo) }}</option>
+      }
+    </select>
+    @if (faltaTipoDeDocumento()) {
+      <p class="campo__error">Elegí el tipo del documento que cargaste.</p>
+    }
+  </div>
+
+  <div class="campo campo--2">
+    <label for="alta-persona-numero-documento"
+      ><app-icono nombre="documento" />Número de documento</label
+    >
+    <input
+      id="alta-persona-numero-documento"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      formControlName="numeroDocumento"
+      [attr.aria-invalid]="causaAccion() === 'documento-en-uso' ? 'true' : null"
+      [attr.aria-describedby]="
+        causaAccion() === 'documento-en-uso' ? 'alta-persona-documento-en-uso' : null
+      "
+    />
+  </div>
+
+  <!-- Documento repetido: invariante duro, no hay nada que confirmar. -->
+  @if (causaAccion() === 'documento-en-uso') {
+    <app-alerta
+      class="campo--ancho"
+      tipo="advertencia"
+      titulo="Este documento ya está registrado"
+      id="alta-persona-documento-en-uso"
+    >
+      @if (duenioDelDocumento(); as duenio) {
+        <p>
+          <b>{{ nombreCompleto(duenio) }}</b> · {{ documentoEnUnaLinea(duenio) }}
+        </p>
+        <p class="alerta__acciones">
+          @if (elegirExistente()) {
+            <button type="button" class="boton boton--secundario" (click)="existente.emit(duenio)">
+              Usar esta persona
+            </button>
+          } @else {
+            <a class="boton boton--secundario" [routerLink]="['/pacientes', duenio.id]"
+              >Ver persona</a
+            >
+          }
+        </p>
+      } @else {
+        <p>{{ errorAccion() }}</p>
+      }
+    </app-alerta>
+  }
+
+  <div class="campo">
+    <label for="alta-persona-fecha-nacimiento"
+      ><app-icono nombre="calendario" />Fecha de nacimiento
+      <span class="campo__opcional">(opcional)</span></label
+    >
+    <input
+      id="alta-persona-fecha-nacimiento"
+      type="date"
+      min="1900-01-01"
+      formControlName="fechaNacimiento"
+      [attr.aria-invalid]="mostrarError('fechaNacimiento') ? 'true' : null"
+    />
+    @if (mostrarError('fechaNacimiento')) {
+      <p class="campo__error">Revisá la fecha: tiene que ser desde 1900 y anterior a hoy.</p>
+    }
+  </div>
+
+  <!-- Posibles duplicados (RN-M07-001): no se creó nada; las dos salidas reales a la vista. -->
+  @if (causaAccion() === 'posible-duplicado') {
+    <app-alerta
+      class="campo--ancho"
+      tipo="advertencia"
+      titulo="Ya hay personas parecidas registradas"
+    >
+      <p>{{ errorAccion() }}</p>
+      <ul class="lista-candidatos">
+        @for (candidato of candidatos(); track candidato.id) {
+          <li>
+            <b>{{ nombreCompleto(candidato) }}</b>
+            — {{ documentoEnUnaLinea(candidato) }}
+            @if (candidato.telefono) {
+              — {{ candidato.telefono }}
+            }
+            <span class="etiqueta">{{ etiquetaDePerfil(candidato) }}</span>
+            @if (elegirExistente()) {
+              <button type="button" class="enlace" (click)="existente.emit(candidato)">
+                Usar esta persona
+              </button>
+            } @else {
+              <a class="enlace" [routerLink]="['/pacientes', candidato.id]">Ver persona</a>
+            }
+          </li>
+        }
+      </ul>
+      <p class="alerta__acciones">
+        <button
+          type="button"
+          class="boton boton--secundario"
+          [disabled]="enviando()"
+          (click)="enviar(true)"
+        >
+          Es otra persona: darla de alta igual
+        </button>
+        <button type="button" class="boton boton--secundario" (click)="descartarCandidatos()">
+          Volver a revisar los datos
+        </button>
+      </p>
+    </app-alerta>
+  }
+
+  <h3 class="formulario__seccion">Contacto <span class="campo__opcional">(opcional)</span></h3>
+
+  <div class="campo campo--3">
+    <label for="alta-persona-telefono"><app-icono nombre="telefono" />Teléfono</label>
+    <input id="alta-persona-telefono" type="tel" autocomplete="off" formControlName="telefono" />
+  </div>
+
+  <div class="campo">
+    <label for="alta-persona-email"><app-icono nombre="correo" />Correo de contacto</label>
+    <input
+      id="alta-persona-email"
+      type="email"
+      autocomplete="off"
+      formControlName="email"
+      [attr.aria-invalid]="mostrarError('email') ? 'true' : null"
+    />
+    @if (mostrarError('email')) {
+      <p class="campo__error">El correo no tiene un formato válido.</p>
+    }
+  </div>
+
+  <details class="mas-opciones campo--ancho" open [formGroup]="cobertura">
+    <summary><app-icono nombre="contratacion" />Obra social o prepaga (opcional)</summary>
+    @if (financiadores(); as lista) {
+      @if (lista.length === 0) {
+        <p class="ayuda ayuda--fija">
+          No hay obras sociales para elegir. Se cargan en Coberturas, o después desde la ficha.
+        </p>
+      } @else {
+        <div class="alta-cobertura">
+          <div class="campo">
+            <label for="alta-persona-financiador">Obra social o prepaga</label>
+            <select
+              id="alta-persona-financiador"
+              formControlName="financiadorId"
+              (change)="alElegirFinanciador($any($event.target).value)"
+            >
+              <option value="">Sin obra social (particular)</option>
+              @for (f of lista; track f.id) {
+                <option [value]="f.id">{{ f.nombre }}</option>
+              }
+            </select>
+          </div>
+          @if (cobertura.controls.financiadorId.value !== '') {
+            <div class="campo">
+              <label for="alta-persona-plan">Plan</label>
+              <select
+                id="alta-persona-plan"
+                formControlName="planId"
+                [attr.aria-invalid]="faltaPlan() ? 'true' : null"
+                [attr.aria-describedby]="faltaPlan() ? 'alta-persona-plan-error' : null"
+              >
+                <option value="">Elegí el plan</option>
+                @for (p of planes(); track p.id) {
+                  <option [value]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+              @if (faltaPlan()) {
+                <p class="campo__error" id="alta-persona-plan-error">Elegí el plan.</p>
+              }
+            </div>
+            <div class="campo">
+              <label for="alta-persona-afiliado">Número de afiliado (opcional)</label>
+              <input
+                id="alta-persona-afiliado"
+                formControlName="numeroAfiliado"
+                autocomplete="off"
+              />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-desde">Vigente desde</label>
+              <input id="alta-persona-desde" type="date" formControlName="vigenciaDesde" />
+            </div>
+            <div class="campo">
+              <label for="alta-persona-hasta">Vigente hasta (opcional)</label>
+              <input
+                id="alta-persona-hasta"
+                type="date"
+                formControlName="vigenciaHasta"
+                [attr.aria-invalid]="fechasInvertidas() ? 'true' : null"
+              />
+              @if (fechasInvertidas()) {
+                <p class="campo__error">No puede ser anterior a "Vigente desde".</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <p class="estado estado--cargando">Leyendo las obras sociales…</p>
+    }
+  </details>
+
+  <details class="mas-opciones campo--ancho">
+    <summary>
+      <app-icono nombre="contratacion" />Observaciones: cómo llega, quién la acompaña, preferencias
+    </summary>
+    <div class="campo">
+      <label for="alta-persona-notas"
+        ><app-icono nombre="contratacion" />Observaciones administrativas</label
+      >
+      <textarea
+        id="alta-persona-notas"
+        formControlName="notas"
+        rows="3"
+        aria-describedby="alta-persona-notas-ayuda"
+      ></textarea>
+      <p class="ayuda ayuda--fija" id="alta-persona-notas-ayuda">
+        <b>Nada clínico</b>: eso va en la historia clínica, no acá.
+      </p>
+    </div>
+  </details>
+
+  <div class="acciones">
+    <button type="button" class="boton boton--secundario" (click)="cancelar.emit()">
+      Cancelar
+    </button>
+    <button type="submit" class="boton" [disabled]="enviando() || topeDePacientes() !== null">
+      {{ enviando() ? 'Guardando…' : 'Dar de alta' }}
+    </button>
+  </div>
+</form>
