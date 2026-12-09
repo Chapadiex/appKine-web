@@ -13,7 +13,9 @@ import { Observable }                                        from 'rxjs';
 
 import { ProblemDetail } from '../model/models';
 import { ProponerEvaluacionDictada } from '../model/models';
+import { ProponerFichaDictada } from '../model/models';
 import { PropuestaDeEvaluacionDictada } from '../model/models';
+import { PropuestaDeFichaDictada } from '../model/models';
 import { TranscripcionDeDictado } from '../model/models';
 
 
@@ -25,9 +27,15 @@ export interface ProponerEvaluacionDictadaRequestParams {
     proponerEvaluacionDictada: ProponerEvaluacionDictada;
 }
 
+export interface ProponerFichaDictadaRequestParams {
+    consultorioId: number;
+    proponerFichaDictada: ProponerFichaDictada;
+}
+
 export interface TranscribirDictadoRequestParams {
     consultorioId: number;
     audio: Blob;
+    contexto?: string;
 }
 
 
@@ -42,6 +50,14 @@ export interface DictadoServiceInterface {
 * @param requestParameters
      */
     proponerEvaluacionDictada(requestParameters: ProponerEvaluacionDictadaRequestParams, extraHttpRequestParams?: any): Observable<PropuestaDeEvaluacionDictada>;
+
+    /**
+     * Repartir un texto dictado entre los campos de la ficha de ingreso
+     * Propone ocupacion, peso, altura, actividad, condiciones, antecedentes y observaciones a partir de un texto dictado. Cada dato vuelve con la &#x60;cita&#x60; del dictado de donde sale. Lo decide el servicio de IA del plan del centro (Claude con su credencial; sin IA o sin credencial, 503 &#x60;asistente-sin-servicio&#x60;), y el servidor descarta lo que la cita no respalda: una cita que no esta en el dictado, un valor que la cita no dice, un numero fuera de rango. Lo negado (\&quot;sin alergias conocidas\&quot;) vuelve como observacion con &#x60;origen &#x3D; NEGADO&#x60;, y lo dicho que ningun dato cubre, como observacion con &#x60;origen &#x3D; SIN_UBICAR&#x60;: nada se pierde. **No escribe en la ficha**: la pantalla muestra la propuesta y aplica lo que corresponde.  Requiere &#x60;dictado:use&#x60; y el interruptor &#x60;akine.dictado.enabled&#x60;. No guarda nada: el texto se guarda cuando el profesional guarda la pantalla.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/dictado/fichas
+* @param requestParameters
+     */
+    proponerFichaDictada(requestParameters: ProponerFichaDictadaRequestParams, extraHttpRequestParams?: any): Observable<PropuestaDeFichaDictada>;
 
     /**
      * Pasar a texto un audio dictado

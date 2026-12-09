@@ -1,31 +1,23 @@
 import { AntecedenteResponseTipoEnum as Tipo } from '../../../api/generated/model/antecedente-response';
 import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/generated/model/ficha-de-ingreso-request';
+import {
+  ItemDeFichaDictada,
+  ItemDeFichaDictadaCampoEnum,
+  ItemDeFichaDictadaOrigenEnum,
+  ItemDeFichaDictadaTipoEnum,
+} from '../../../api/generated/model/item-de-ficha-dictada';
 import { AntecedenteDictado, FichaDictada } from './dictado-de-ficha';
 
 /**
- * Un ítem de la respuesta de `POST .../dictado/fichas`, idéntico al contrato de la API.
- * TODO: reemplazar por el tipo del cliente generado cuando se regenere el contrato.
+ * Un ítem de la respuesta de `POST .../dictado/fichas` (el del cliente generado). Los campos con
+ * enumeración se aceptan también como texto literal, para que las pruebas escriban `'PESO'`.
  */
-export interface ItemDeFichaIa {
-  readonly campo:
-    | 'OCUPACION'
-    | 'PESO'
-    | 'ALTURA'
-    | 'ACTIVIDAD'
-    | 'DETALLE_ACTIVIDAD'
-    | 'CONDICION'
-    | 'OTRA_CONDICION'
-    | 'ANTECEDENTE'
-    | 'OBSERVACION';
+export type ItemDeFichaIa = Omit<ItemDeFichaDictada, 'campo' | 'origen' | 'tipo'> & {
+  readonly campo: `${ItemDeFichaDictadaCampoEnum}`;
+  readonly origen: `${ItemDeFichaDictadaOrigenEnum}`;
   /** Solo en `ANTECEDENTE`. */
-  readonly tipo?: Tipo;
-  /** `CONDICION`: código de `ENFERMEDADES_DE_INGRESO` o nombre exacto de una típica. */
-  readonly valor: string;
-  readonly anio?: number;
-  readonly zona?: string;
-  readonly cita?: string;
-  readonly origen: 'MODELO' | 'SIN_UBICAR' | 'NEGADO';
-}
+  readonly tipo?: `${ItemDeFichaDictadaTipoEnum}`;
+};
 
 /** Lo que entendió el modelo, ya con la forma de lo que entienden las reglas. */
 export interface FichaDeIa {
@@ -302,7 +294,7 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
           break;
         }
         antecedentes.push({
-          tipo: item.tipo,
+          tipo: item.tipo as Tipo,
           descripcion,
           ...(item.anio !== undefined ? { anio: item.anio } : {}),
           ...(item.zona ? { zona: item.zona } : {}),

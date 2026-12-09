@@ -1,14 +1,12 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { DictadoService } from '../../api/generated/api/dictado.service';
 import { PropuestaDeEvaluacionDictada } from '../../api/generated/model/propuesta-de-evaluacion-dictada';
-import { BASE_PATH } from '../../api/generated/variables';
 import { PERMISO_DICTADO_USE } from '../../core/models/permisos';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
-import { ItemDeFichaIa } from '../../features/clinical/models/union-de-dictados';
+import type { ItemDeFichaIa } from '../../features/clinical/models/union-de-dictados';
 import { traducirErrorDictado } from './dictado-errors';
 import { Grabadora } from './grabadora';
 
@@ -32,8 +30,6 @@ const MINIMO_DE_BYTES = 1024;
 @Injectable({ providedIn: 'root' })
 export class DictadoStore {
   private readonly api = inject(DictadoService);
-  private readonly http = inject(HttpClient);
-  private readonly basePath = inject(BASE_PATH, { optional: true });
   private readonly permisos = inject(PermissionsStore);
   private readonly tenant = inject(TenantContextStore);
   private readonly grabadora = new Grabadora();
@@ -80,10 +76,7 @@ export class DictadoStore {
   /**
    * Termina la grabación de `dueno` y devuelve el texto dictado (vacío si no se entendió nada).
    * `contexto` `FICHA` le pide al transcriptor el vocabulario de la ficha (F4 del plan).
-   * TODO: mandarlo como parte `contexto` del multipart cuando se regenere el cliente con el contrato
-   * nuevo; el generado actual todavía no lo acepta y por ahora no viaja.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- todavía no viaja (ver el TODO)
   async transcribir(dueno: object, contexto?: 'FICHA'): Promise<string> {
     if (this.dueno() !== dueno) {
       return '';
@@ -96,7 +89,9 @@ export class DictadoStore {
       return '';
     }
     try {
-      const respuesta = await firstValueFrom(this.api.transcribirDictado({ consultorioId, audio }));
+      const respuesta = await firstValueFrom(
+        this.api.transcribirDictado({ consultorioId, audio, ...(contexto ? { contexto } : {}) }),
+      );
       return respuesta.texto.trim();
     } catch (error) {
       throw this.traducir(error);
@@ -122,11 +117,8 @@ export class DictadoStore {
   }
 
   /**
-   * Propone los datos de la ficha de ingreso que hay en un texto dictado (`ItemDeFichaIa`, uno por
-   * dato, con su cita). No escribe nada: la pantalla une esto con lo que entienden las reglas.
-   *
-   * TODO: provisorio con `HttpClient` y la misma base que el cliente generado; reemplazar por la
-   * operación generada cuando se regenere el cliente con el contrato de `/dictado/fichas`.
+   * Propone los datos de la ficha de ingreso que hay en un texto dictado (uno por dato, con su cita).
+   * No escribe nada: la pantalla une esto con lo que entienden las reglas.
    *
    * Un 409 `dictado-deshabilitado` acá no apaga el micrófono (a diferencia de la transcripción): si
    * la transcripción anduvo, el dictado está habilitado y lo único que falta es la IA, así que la
@@ -137,15 +129,11 @@ export class DictadoStore {
     if (consultorioId === null) {
       return [];
     }
-    const base = (Array.isArray(this.basePath) ? this.basePath[0] : this.basePath) ?? '';
     try {
-      const respuesta = await firstValueFrom(
-        this.http.post<{ readonly items?: readonly ItemDeFichaIa[] }>(
-          `${base.replace(/\/+$/, '')}/api/v1/consultorios/${consultorioId}/dictado/fichas`,
-          { texto },
-        ),
+      const propuesta = await firstValueFrom(
+        this.api.proponerFichaDictada({ consultorioId, proponerFichaDictada: { texto } }),
       );
-      return respuesta.items ?? [];
+      return propuesta.items;
     } catch (error) {
       throw this.traducir(error, false);
     }
