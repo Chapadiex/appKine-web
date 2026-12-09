@@ -20,7 +20,9 @@ describe('recargarTrasDespliegue', () => {
       location: { assign },
       sessionStorage: {
         getItem: (k: string) => almacen.get(k) ?? null,
-        setItem: (k: string, v: string) => void almacen.set(k, v),
+        setItem: (k: string, v: string) => {
+          almacen.set(k, v);
+        },
       },
     };
     TestBed.configureTestingModule({

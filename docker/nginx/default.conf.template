@@ -17,6 +17,16 @@ map $request_filename $akine_content_encoding {
     "~\.br$" "br";
 }
 
+# Cache de los archivos con hash segun el resultado (09/12/2026): un ano e inmutable solo si se
+# sirvio; un 404 sale con no-store. Sin cabecera, Cloudflare le pondria su propio cache de navegador
+# (4 h) y el error de un chunk de otra version, o pedido durante un despliegue, quedaria guardado.
+map $status $akine_cache_con_hash {
+    200     "public, max-age=31536000, immutable";
+    206     "public, max-age=31536000, immutable";
+    304     "public, max-age=31536000, immutable";
+    default "no-store";
+}
+
 server {
     listen 8080;
     server_name _;
@@ -145,7 +155,7 @@ server {
 
     location ~* "-[A-Za-z0-9_-]{8}\.[a-z0-9]+$" {
         include /etc/nginx/snippets/security-headers.conf;
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Cache-Control $akine_cache_con_hash always;
         try_files $uri =404;
     }
 
