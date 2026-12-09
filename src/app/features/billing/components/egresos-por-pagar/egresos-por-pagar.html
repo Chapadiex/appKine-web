@@ -1,63 +1,17 @@
 <!-- Pestaña "Por pagar" de la Caja: los egresos de la sede (antes la página /egresos). -->
+<!-- Sólo el período del mes, a la altura de las pestañas: los totales se sacaron (08/12/2026). -->
 @if (resumen(); as r) {
-  <section aria-labelledby="titulo-resumen-egresos">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-resumen-egresos">
-        Este mes <span class="titulo-periodo">({{ dia(r.desde) }} al {{ dia(r.hasta) }})</span>
-      </h2>
-      <app-ayuda titulo="Totales del mes">
-        <p>
-          Registrado es lo comprometido: los egresos confirmados y los pagados del mes. Pagado es lo
-          que ya se saldó hoy, por cualquier medio, y falta pagar es el resto. Los borradores no son
-          compromiso todavía y se cuentan aparte. No son movimientos de caja: un pago por
-          transferencia nunca pasó por el cajón.
-        </p>
-      </app-ayuda>
-    </div>
-    @for (t of r.porMoneda ?? []; track t.moneda) {
-      @if ((r.porMoneda?.length ?? 0) > 1) {
-        <p class="ayuda ayuda--fija">En {{ t.moneda }}</p>
-      }
-      <dl class="cifras">
-        <div>
-          <dt>Registrado</dt>
-          <dd class="importe">
-            {{ importeEn(t.registrado, t.moneda) }}
-            <span class="cifras__nota">{{ t.cantidad ?? 0 }} confirmados o pagados</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Pagado</dt>
-          <dd class="importe">{{ importeEn(t.pagado, t.moneda) }}</dd>
-        </div>
-        <div>
-          <dt>Falta pagar</dt>
-          <dd class="importe">{{ importeEn(t.pendiente, t.moneda) }}</dd>
-        </div>
-        <div>
-          <dt>En borrador</dt>
-          <dd class="importe">
-            {{ importeEn(t.importeBorrador, t.moneda) }}
-            <span class="cifras__nota"
-              >{{ t.cantidadBorrador ?? 0 }} sin confirmar ·
-              {{ t.cantidadAnulados ?? 0 }} anulados</span
-            >
-          </dd>
-        </div>
-      </dl>
-    } @empty {
-      <p class="estado estado--vacio">Este mes todavía no hay egresos.</p>
-    }
-  </section>
-} @else if (estadoResumen().tipo === 'error') {
-  <app-alerta tipo="error" titulo="No pudimos leer los totales del mes">
-    <p>El listado de abajo no depende de ellos.</p>
-    <p class="alerta__acciones">
-      <button type="button" class="boton boton--secundario" (click)="cargarResumen()">
-        Reintentar
-      </button>
-    </p>
-  </app-alerta>
+  <div class="egresos-por-pagar__periodo">
+    <h2 id="titulo-resumen-egresos">
+      Este mes <span class="titulo-periodo">({{ dia(r.desde) }} al {{ dia(r.hasta) }})</span>
+    </h2>
+    <app-ayuda titulo="Egresos del mes">
+      <p>
+        La lista arranca en el primer día del mes de la sede. Cambiá el período en Filtros. Un
+        egreso confirmado se paga una o más veces; sólo el pago en efectivo sale del cajón.
+      </p>
+    </app-ayuda>
+  </div>
 }
 
 <!-- ============================ Listado (UX-14 §1) ============================ -->
@@ -203,12 +157,13 @@
               </td>
               <td class="importe">{{ importe(egreso, egreso.saldoPendiente) }}</td>
               <td class="tabla__acciones">
-                <a
+                <button
+                  type="button"
                   class="boton boton--secundario boton--chico"
-                  [routerLink]="['/egresos', egreso.id]"
+                  (click)="abrir.emit(egreso.id!)"
                 >
                   Abrir el egreso<span class="visualmente-oculto"> {{ egreso.concepto }}</span>
-                </a>
+                </button>
               </td>
             </tr>
           }

@@ -31,7 +31,7 @@
 
   @if (vista() === 'por-pagar') {
     <div role="tabpanel" id="panel-por-pagar" aria-labelledby="pestana-por-pagar">
-      <app-egresos-por-pagar (registrar)="abrirAltaDeEgreso()" />
+      <app-egresos-por-pagar (registrar)="abrirAltaDeEgreso()" (abrir)="abrirEgreso($event)" />
     </div>
   } @else {
     <div role="tabpanel" id="panel-movimientos" aria-labelledby="pestana-movimientos">
@@ -412,17 +412,17 @@
 
 <!-- ================================== Registrar ================================== -->
 
+@if (egresoAbierto(); as id) {
+  <app-panel-lateral titulo="Detalle del egreso" ancho="amplio" (cerrar)="cerrarEgreso()">
+    <app-egreso-detalle-page [egresoId]="id.toString()" [enPanel]="true" />
+  </app-panel-lateral>
+}
+
 @if (panelAbierto()) {
   <app-panel-lateral
     titulo="Registrar un movimiento"
     subtitulo="Elegí si entra o sale plata y qué es."
-    [ancho]="
-      clase() === 'FACTURA'
-        ? 'amplio'
-        : clase() === 'OBRA_SOCIAL' && cuentaDeFinanciador() !== null
-          ? 'grande'
-          : 'normal'
-    "
+    ancho="amplio"
     (cerrar)="cerrarPanel()"
   >
     <div class="campo campo--ancho">
