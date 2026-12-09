@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -177,6 +179,15 @@ export class FichaDeIngreso {
     return { valor: valor.toFixed(1).replace('.', ','), categoria, tono };
   });
 
+  /**
+   * Cuando el dictado trae peso o altura, el IMC cuenta desde cero hasta su valor en el turno de la
+   * cascada (variante B, 09/12/2026). Fuera de eso, o con movimiento reducido, se ve directo.
+   */
+  private readonly imcContando = signal<string | null>(null);
+  protected readonly imcVisible = computed(() => this.imcContando() ?? this.imc()?.valor ?? '—');
+  private cuadro = 0;
+  private espera: ReturnType<typeof setTimeout> | undefined;
+
   /** Peso o altura escritos de una forma que no es un numero: no se guarda hasta corregirlo. */
   private readonly pesoInvalido = signal(false);
   private readonly alturaInvalida = signal(false);
@@ -187,6 +198,11 @@ export class FichaDeIngreso {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.dejarDeContar());
+    effect(() => {
+      const claves = this.resaltados();
+      untracked(() => this.contarImc(claves));
+    });
     effect(() => {
       if (this.soloLectura()) {
         this.ocupacion.disable({ emitEvent: false });
@@ -269,6 +285,41 @@ export class FichaDeIngreso {
       this.ocupacion.setValue(dictado.ocupacion, { emitEvent: false });
       this.elegirOcupacion(dictado.ocupacion);
     }
+  }
+
+  private contarImc(claves: readonly string[]): void {
+    this.dejarDeContar();
+    const turno = Math.max(claves.indexOf('peso'), claves.indexOf('altura'));
+    const final = this.imc()?.valor;
+    const reducido =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (turno < 0 || !final || reducido || typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    const hasta = Number(final.replace(',', '.'));
+    this.imcContando.set('0,0');
+    this.espera = setTimeout(() => {
+      const inicio = performance.now();
+      const tic = (): void => {
+        const avance = Math.min(1, (performance.now() - inicio) / IMC_CUENTA_MS);
+        const suave = 1 - Math.pow(1 - avance, 3);
+        this.imcContando.set((hasta * suave).toFixed(1).replace('.', ','));
+        if (avance < 1) {
+          this.cuadro = requestAnimationFrame(tic);
+        } else {
+          this.imcContando.set(null);
+        }
+      };
+      this.cuadro = requestAnimationFrame(tic);
+    }, turno * DICTADO_PASO_MS);
+  }
+
+  private dejarDeContar(): void {
+    clearTimeout(this.espera);
+    if (typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.cuadro);
+    }
+    this.imcContando.set(null);
   }
 
   /** Lo llama la pagina despues de crear la ocupacion. */
@@ -390,6 +441,10 @@ export class FichaDeIngreso {
     this.enviando = true;
   }
 }
+
+/** Lo mismo que `--dictado-paso` en design-system.css: el IMC cuenta en el turno de la altura. */
+const DICTADO_PASO_MS = 110;
+const IMC_CUENTA_MS = 600;
 
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');

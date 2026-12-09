@@ -286,16 +286,9 @@ app-texto-opcional.ficha__campo {
 }
 
 /*
- * Lo que cargó el dictado (09/12/2026): cada campo se ilumina en su turno (--orden) y queda un punto
- * junto a su rótulo mientras la barra muestra el resultado. La animación no fija el final: el campo
- * vuelve a su estilo de siempre (una condición tildada conserva su fondo).
+ * Lo que cargó el dictado (09/12/2026): la animación de cada campo (aura, destello, valor) es global,
+ * en design-system.css. Acá, el punto que queda junto al rótulo mientras la barra muestra el resultado.
  */
-.recien-dictado {
-  border-radius: var(--radio-md);
-  animation: ficha-dictado 1600ms ease-out backwards;
-  animation-delay: calc(var(--orden, 0) * 120ms);
-}
-
 app-segmentado.recien-dictado {
   inline-size: fit-content;
 }
@@ -313,8 +306,9 @@ app-texto-opcional.recien-dictado::after,
   background: var(--color-acento);
   vertical-align: 0.1em;
   pointer-events: none;
-  animation: ficha-punto 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards;
-  animation-delay: calc(var(--orden, 0) * 120ms);
+  /* El punto aparece cuando el aura se apaga (la animación del campo está en design-system.css). */
+  animation: ficha-punto 420ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso, 110ms) + 550ms);
 }
 
 /* Donde el rótulo vive dentro de otro componente, el punto va en el margen izquierdo. */
@@ -338,19 +332,6 @@ app-texto-opcional.recien-dictado::after {
   inset-block-start: calc(50% - 0.225rem);
 }
 
-@keyframes ficha-dictado {
-  0% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  20% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-acento) 55%, transparent);
-    background-color: color-mix(in srgb, var(--color-acento) 14%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
 @keyframes ficha-punto {
   from {
     opacity: 0;
@@ -363,7 +344,6 @@ app-texto-opcional.recien-dictado::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recien-dictado,
   .recien-dictado > label::after,
   .con-punto::after,
   app-texto-opcional.recien-dictado::after,

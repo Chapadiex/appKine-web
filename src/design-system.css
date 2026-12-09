@@ -1965,3 +1965,161 @@ input[type='checkbox']:disabled {
     transition: none;
   }
 }
+
+/*
+ * Lo que llega por dictado (09/12/2026, variante B elegida por el usuario). Global porque el campo
+ * visible vive dentro de componentes de `shared/` (buscador, número con pasos, texto opcional,
+ * segmentado) y la encapsulación no deja llegar desde la pantalla.
+ *
+ * La pantalla pone `.recien-dictado` y `--orden` (lugar en la cascada) en el envoltorio de cada
+ * campo. Cada uno, en su turno: el valor pasa de borroso a nítido, un aura del color de acción lo
+ * envuelve ~1 s y un destello de luz lo cruza una vez. Sólo sombra, color y transformaciones: nada
+ * se corre de lugar. Ninguna animación fija su final, así cada campo vuelve a su estilo de siempre.
+ */
+:root {
+  --dictado-paso: 110ms;
+  --dictado-aura: 1000ms;
+}
+
+/* El aura: sobre la caja con borde de cada campo. */
+.recien-dictado .buscador-con-alta__campo > input,
+.recien-dictado app-numero-con-pasos,
+.recien-dictado .texto-opcional__campo,
+app-segmentado.recien-dictado .segmentado-tactil,
+.ficha__tilde.recien-dictado,
+.declarados__item.recien-dictado,
+.recien-dictado > textarea {
+  animation: dictado-aura var(--dictado-aura) cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso));
+}
+
+/* El valor: de borroso a nítido (texto transparente con sombra difusa que se enfoca). */
+.recien-dictado input:not([type='checkbox'], [type='radio']),
+.recien-dictado textarea,
+.ficha__tilde.recien-dictado,
+.declarados__item.recien-dictado .declarados__texto,
+app-segmentado.recien-dictado .segmentado-tactil__opcion:has(input:checked) {
+  animation-name: dictado-aura, dictado-valor;
+  animation-duration: var(--dictado-aura), 460ms;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1), cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso));
+}
+
+/* Los que no llevan aura propia (el input del número, el texto de un antecedente): sólo el valor. */
+.recien-dictado app-numero-con-pasos input.numero-con-pasos__campo,
+.declarados__item.recien-dictado .declarados__texto,
+app-segmentado.recien-dictado .segmentado-tactil__opcion:has(input:checked) {
+  animation-name: dictado-valor;
+  animation-duration: 460ms;
+}
+
+/* El tilde de una condición: un rebote corto. */
+.ficha__tilde.recien-dictado input[type='checkbox'] {
+  animation: dictado-rebote 420ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso));
+}
+
+/* El destello: una luz que cruza el campo una vez, sobre una capa que no se puede tocar. */
+.recien-dictado .buscador-con-alta__campo,
+.recien-dictado app-numero-con-pasos,
+app-texto-opcional.recien-dictado .dictado,
+app-segmentado.recien-dictado .segmentado-tactil,
+.ficha__tilde.recien-dictado,
+.declarados__item.recien-dictado,
+.declarados__obs.recien-dictado {
+  position: relative;
+}
+
+.recien-dictado .buscador-con-alta__campo::after,
+.recien-dictado app-numero-con-pasos::after,
+app-texto-opcional.recien-dictado .dictado::before,
+app-segmentado.recien-dictado .segmentado-tactil::after,
+.ficha__tilde.recien-dictado::before,
+.declarados__item.recien-dictado::after,
+.declarados__obs.recien-dictado::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radio-md);
+  background: linear-gradient(
+      105deg,
+      transparent 32%,
+      color-mix(in srgb, var(--color-accion-fondo) 18%, transparent) 46%,
+      color-mix(in srgb, var(--color-superficie) 85%, white) 50%,
+      color-mix(in srgb, var(--color-accion-fondo) 18%, transparent) 54%,
+      transparent 68%
+    )
+    130% 0 / 250% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  animation: dictado-destello 720ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso) + 60ms);
+}
+
+@keyframes dictado-aura {
+  0% {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 0 0 transparent;
+  }
+  22% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-accion-fondo) 45%, transparent),
+      0 0 22px 6px color-mix(in srgb, var(--color-accion-fondo) 28%, transparent);
+    background-color: color-mix(in srgb, var(--color-accion-fondo) 10%, var(--color-superficie));
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 0 0 transparent;
+  }
+}
+
+@keyframes dictado-valor {
+  from {
+    color: transparent;
+    text-shadow: 0 0 6px var(--color-texto);
+  }
+  to {
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+@keyframes dictado-rebote {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dictado-destello {
+  from {
+    background-position: 130% 0;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    background-position: -30% 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recien-dictado,
+  .recien-dictado *,
+  .recien-dictado::before,
+  .recien-dictado::after,
+  .recien-dictado *::before,
+  .recien-dictado *::after {
+    animation: none !important;
+  }
+}

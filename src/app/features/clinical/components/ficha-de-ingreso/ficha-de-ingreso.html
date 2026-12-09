@@ -63,7 +63,7 @@
         </div>
         <div class="ficha__imc" aria-live="polite">
           <span class="ficha__imc-rotulo">IMC</span>
-          <output class="ficha__imc-valor">{{ imc()?.valor ?? '—' }}</output>
+          <output class="ficha__imc-valor">{{ imcVisible() }}</output>
           @if (imc(); as calculado) {
             <span class="ficha__imc-categoria" [attr.data-tono]="calculado.tono">
               {{ calculado.categoria }}

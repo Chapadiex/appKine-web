@@ -420,25 +420,6 @@
   gap: var(--esp-3);
 }
 
-/* Lo que cargó el último dictado se ilumina en su turno, como los campos de la ficha. */
-.recien-dictado {
-  animation: declarados-dictado 1600ms ease-out backwards;
-  animation-delay: calc(var(--orden, 0) * 120ms);
-}
-
-@keyframes declarados-dictado {
-  0% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  20% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-acento) 55%, transparent);
-    background-color: color-mix(in srgb, var(--color-acento) 14%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
 @keyframes declarados-entrar {
   from {
     opacity: 0;
@@ -451,8 +432,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recien-dictado,
   .declarados__orden {
     animation: none;
   }
+}
+
+/* El cuadro de observaciones, envuelto para que el destello del dictado tenga dónde apoyarse. */
+.declarados__obs {
+  display: grid;
+  border-radius: var(--radio-md);
 }

@@ -400,16 +400,20 @@
             <span class="declarados__pista-titulo" role="status">· Guardando…</span>
           }
         </h2>
-        <textarea
-          id="declarados-observaciones"
+        <div
+          class="declarados__obs"
           [class.recien-dictado]="resaltados().indexOf('obs') >= 0"
           [style.--orden]="resaltados().indexOf('obs')"
-          rows="2"
-          maxlength="1000"
-          placeholder="Ej.: derivado por traumatólogo por dolor de rodilla. Indicación: 10 sesiones."
-          [value]="observacionActual()"
-          (blur)="guardarObservaciones($any($event.target).value)"
-        ></textarea>
+        >
+          <textarea
+            id="declarados-observaciones"
+            rows="2"
+            maxlength="1000"
+            placeholder="Ej.: derivado por traumatólogo por dolor de rodilla. Indicación: 10 sesiones."
+            [value]="observacionActual()"
+            (blur)="guardarObservaciones($any($event.target).value)"
+          ></textarea>
+        </div>
       </section>
     }
   }

@@ -35,4 +35,29 @@ describe('FichaDeIngreso', () => {
     expect(emitidos[1].version).toBe(3);
     expect(emitidos[1].actividad).toBe('OCASIONAL');
   });
+
+  it('lo dictado se marca en su turno y el IMC cuenta hasta su valor', async () => {
+    const fixture = TestBed.createComponent(FichaDeIngreso);
+    fixture.componentRef.setInput('ficha', FICHA);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const imc = () => raiz.querySelector('.ficha__imc-valor')?.textContent?.trim();
+    expect(imc()).toBe('24,0');
+
+    fixture.componentRef.setInput('resaltados', ['ocupacion', 'peso', 'altura']);
+    fixture.detectChanges();
+
+    const campos = Array.from(raiz.querySelectorAll<HTMLElement>('.recien-dictado'));
+    expect(campos.map((c) => c.style.getPropertyValue('--orden'))).toEqual(['0', '1', '2']);
+    expect(imc()).toBe('0,0');
+
+    await new Promise((listo) => setTimeout(listo, 1100));
+    fixture.detectChanges();
+    expect(imc()).toBe('24,0');
+
+    // Sin dictado, nada queda marcado.
+    fixture.componentRef.setInput('resaltados', []);
+    fixture.detectChanges();
+    expect(raiz.querySelectorAll('.recien-dictado')).toHaveLength(0);
+  });
 });

@@ -300,7 +300,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(chips).toEqual(['Docente', '72 kg', '175 cm', 'Regular', 'Juega al tenis', '+4']);
     // Cada chip entra después del anterior.
     expect(raizDe().querySelectorAll<HTMLElement>('.barra__chip')[2].style.animationDelay).toBe(
-      '180ms',
+      '220ms',
     );
 
     const verCambios = Array.from(raizDe().querySelectorAll('button')).find((b) =>
@@ -328,7 +328,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     // Los campos se iluminan, cada uno en su turno; el aviso flotante ya no hace falta.
     const iluminados = raizDe().querySelectorAll<HTMLElement>('.recien-dictado');
     expect(iluminados.length).toBeGreaterThanOrEqual(8);
-    expect(raizDe().querySelector<HTMLElement>('#declarados-observaciones')?.classList).toContain(
+    expect(raizDe().querySelector<HTMLElement>('.declarados__obs')?.classList).toContain(
       'recien-dictado',
     );
     expect(aviso).not.toHaveBeenCalled();
