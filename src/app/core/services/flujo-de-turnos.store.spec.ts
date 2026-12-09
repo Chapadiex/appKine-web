@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
 
-import { FlujoDeTurnosStore } from './flujo-de-turnos.store';
+import { FlujoDeTurnosStore, REGRESO_AL_TURNO } from './flujo-de-turnos.store';
+import { RegresoStore } from './regreso.store';
 
 const navigateByUrl = vi.fn(() => Promise.resolve(true));
 function crear(): FlujoDeTurnosStore {
@@ -51,20 +52,26 @@ describe('FlujoDeTurnosStore', () => {
     expect(flujo.solicitud()).toEqual({ tipo: 'detalle', turnoId: 7 });
   });
 
-  it('recuerda el turno al salir y Volver al turno vuelve a la pantalla y lo reabre', async () => {
+  it('recuerda el turno al salir: vuelve a la pantalla y deja el turno para reabrir', async () => {
     const flujo = crear();
+    const regresos = TestBed.inject(RegresoStore);
     flujo.recordarRegreso(42, '/agenda?fecha=2026-12-09');
-    expect(flujo.turnoDeRegreso()).toEqual({ turnoId: 42, url: '/agenda?fecha=2026-12-09' });
+    expect(regresos.regreso()?.etiqueta).toBe('Volver al turno');
 
-    flujo.volverAlTurno();
+    let reabierto: number | null = null;
+    regresos.volver(() => (reabierto = regresos.tomar<number>(REGRESO_AL_TURNO)));
     await Promise.resolve();
     await Promise.resolve();
     expect(navigateByUrl).toHaveBeenCalledWith('/agenda?fecha=2026-12-09');
-    expect(flujo.solicitud()).toEqual({ tipo: 'detalle', turnoId: 42, vista: undefined });
-    expect(flujo.turnoDeRegreso()).toBeNull();
+    expect(reabierto).toBe(42);
+    expect(regresos.regreso()).toBeNull();
+    expect(regresos.tomar(REGRESO_AL_TURNO)).toBeNull();
+  });
 
+  it('abrir otro turno descarta el regreso pendiente', () => {
+    const flujo = crear();
     flujo.recordarRegreso(7, '/agenda');
-    flujo.olvidarRegreso();
-    expect(flujo.turnoDeRegreso()).toBeNull();
+    flujo.verTurno(8);
+    expect(TestBed.inject(RegresoStore).regreso()).toBeNull();
   });
 });
