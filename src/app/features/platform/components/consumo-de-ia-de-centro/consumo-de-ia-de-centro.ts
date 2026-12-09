@@ -1,114 +1,104 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 
-import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { IAIntegradaPlataformaService } from '../../../../api/generated/api/ia-integrada-plataforma.service';
+import { IaDePlataforma } from '../../../../api/generated/model/ia-de-plataforma';
+import {
+  BarraDeUso,
+  porcentajeEntero,
+} from '../../../../shared/components/barra-de-uso/barra-de-uso';
+import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
+import { marcaDeIa } from '../../models/marca-de-ia';
+import { MODELOS_DE_IA } from '../../models/modelos-de-ia';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
+
+type Estado =
+  | { readonly tipo: 'cargando' }
+  | { readonly tipo: 'listo'; readonly ia: IaDePlataforma }
+  | { readonly tipo: 'error'; readonly mensaje: string };
 
 /**
- * Consumo de IA de un centro (06/12/2026), en la pestaña "Consumo de IA" del panel de Gestionar.
- *
- * DATOS DE EJEMPLO: el backend todavía no mide las llamadas al modelo (modelo, consultas,
- * costo, cupo). El usuario sube esos cambios aparte; mientras tanto la pantalla muestra una fila
- * de ejemplo derivada del id del centro, marcada como tal, para revisar el diseño. Cuando exista
- * la operación del contrato, `consumo` pasa a venir del cliente generado y este mock se borra.
+ * Consumo de IA del mes de un centro, desplegado debajo de su fila en el listado de Suscripciones.
+ * Es solo lectura: la clave, el modelo y el cupo se operan en la pestaña "Inteligencia artificial"
+ * del panel. Con la key del centro o sin IA la plataforma no ve consumo.
  */
-interface ConsumoDeEjemplo {
-  readonly modelo: string;
-  readonly consultas: number;
-  readonly estimadoAkine: number;
-  readonly oficialAnthropic: number;
-  readonly cupo: number;
-  readonly pidioMasCupo: boolean;
-}
-
-const MODELOS = ['Sonnet 5.5', 'Haiku 5.5', 'Opus 5.5'] as const;
-
-function consumoDeEjemplo(orgId: number): ConsumoDeEjemplo {
-  const semilla = Math.abs(orgId * 2654435761) % 1000;
-  const modelo = MODELOS[semilla % MODELOS.length];
-  const cupo = [10, 20, 50][semilla % 3];
-  const uso = ((semilla * 7) % 95) / 100 + 0.05;
-  const estimadoAkine = Math.round(cupo * uso * 100) / 100;
-  return {
-    modelo,
-    consultas: 120 + ((semilla * 13) % 1400),
-    estimadoAkine,
-    oficialAnthropic: Math.round(estimadoAkine * 0.9 * 100) / 100,
-    cupo,
-    pidioMasCupo: semilla % 4 === 0,
-  };
-}
-
-const MONEDA = new Intl.NumberFormat('es-AR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const ENTERO = new Intl.NumberFormat('es-AR');
-
 @Component({
   selector: 'app-consumo-de-ia-de-centro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alerta],
+  imports: [BarraDeUso],
   template: `
-    <section class="consumo" aria-labelledby="consumo-titulo" data-testid="consumo-de-ia">
-      <h3 id="consumo-titulo">Consumo de IA del mes</h3>
-      <app-alerta tipo="info" titulo="Datos de ejemplo">
-        <p>
-          AKINE todavía no mide el uso de la IA por centro. Estos números son de muestra para
-          revisar la pantalla.
-        </p>
-      </app-alerta>
-      @let c = consumo();
-      <div class="tabla-scroll">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Modelo</th>
-              <th scope="col" class="tabla__num">Consultas</th>
-              <th scope="col" class="tabla__num">Estimado AKINE</th>
-              <th scope="col" class="tabla__num">Oficial Anthropic</th>
-              <th scope="col" class="tabla__num">Cupo</th>
-              <th scope="col">Uso</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{{ c.modelo }}</td>
-              <td class="tabla__num">{{ entero(c.consultas) }}</td>
-              <td class="tabla__num">US$ {{ moneda(c.estimadoAkine) }}</td>
-              <td class="tabla__num">US$ {{ moneda(c.oficialAnthropic) }}</td>
-              <td class="tabla__num">US$ {{ entero(c.cupo) }}</td>
-              <td>
-                <span class="uso">
-                  <span class="uso__numero">{{ porcentaje() }} %</span>
-                  <span
-                    class="uso__barra"
-                    role="meter"
-                    aria-label="Uso del cupo"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    [attr.aria-valuenow]="porcentaje()"
-                  >
-                    <span
-                      class="uso__relleno"
-                      [class.uso__relleno--alto]="porcentaje() >= 80"
-                      [style.width.%]="porcentaje()"
-                    ></span>
-                  </span>
-                </span>
-              </td>
-              <td>
-                @if (c.pidioMasCupo) {
-                  <span class="marca-estado marca-estado--suspendida">Pidió más cupo</span>
-                } @else if (porcentaje() >= 80) {
-                  <span class="marca-estado marca-estado--suspendida">Cerca del tope</span>
-                } @else {
-                  <span class="marca-estado marca-estado--activa">Activo</span>
-                }
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <section class="consumo" aria-label="Consumo de IA del mes" data-testid="consumo-de-ia">
+      <h3>Consumo de IA del mes</h3>
+      @let e = estado();
+      @if (e.tipo === 'cargando') {
+        <p class="estado estado--cargando" role="status">Leyendo el consumo…</p>
+      } @else if (e.tipo === 'error') {
+        <p role="alert">No pudimos leer el consumo: {{ e.mensaje }}</p>
+      } @else if (e.tipo === 'listo') {
+        @if (e.ia.nivelIa === 'PROPIA') {
+          <p>Usa IA con su key. Por privacidad, AKINE no ve su consumo.</p>
+        } @else if (e.ia.nivelIa === 'NINGUNA') {
+          <p>No contrató IA.</p>
+        } @else if (e.ia.estado === 'FALTA_CLAVE') {
+          @let m = marca('FALTA_LA_CLAVE');
+          <p>
+            <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
+            La IA de este centro no funciona todavía.
+          </p>
+        } @else if (e.ia.consumo; as c) {
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Detalle del consumo">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Modelo</th>
+                  <th scope="col" class="tabla__num">Consultas</th>
+                  <th scope="col" class="tabla__num">Estimado AKINE</th>
+                  <th scope="col" class="tabla__num">Oficial Anthropic</th>
+                  <th scope="col" class="tabla__num">Cupo</th>
+                  <th scope="col">Uso</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{{ modelo(e.ia.modelo) }}</td>
+                  <td class="tabla__num">{{ c.consultas }}</td>
+                  <td class="tabla__num">{{ dolares(c.costoEstimadoUsd) }}</td>
+                  <td class="tabla__num">{{ dolares(c.costoOficialUsd) || '—' }}</td>
+                  <td class="tabla__num">{{ cupo(c.cupoUsd) }}</td>
+                  <td class="uso">
+                    <span>{{ porcentaje(c.porcentajeDelCupo) }} %</span>
+                    <app-barra-de-uso
+                      [porcentaje]="c.porcentajeDelCupo ?? 0"
+                      etiqueta="Cupo usado"
+                    />
+                  </td>
+                  <td>
+                    @let m =
+                      marca(
+                        e.ia.estado === 'NO_FUNCIONA'
+                          ? 'NO_FUNCIONA'
+                          : c.agotado
+                            ? 'CUPO_AGOTADO'
+                            : c.superoAviso
+                              ? 'CERCA_DEL_CUPO'
+                              : 'ACTIVO'
+                      );
+                    <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        } @else if (e.ia.estado === 'NO_FUNCIONA') {
+          @let m = marca('NO_FUNCIONA');
+          <p>
+            <span class="marca-estado marca-estado--{{ m.clase }}">{{ m.texto }}</span>
+            La IA de este centro no está funcionando.
+          </p>
+        } @else {
+          <p>Todavía no hay consumo registrado.</p>
+        }
+      }
     </section>
   `,
   styles: `
@@ -121,52 +111,48 @@ const ENTERO = new Intl.NumberFormat('es-AR');
       margin: 0;
       font-size: 1.0625rem;
     }
+    p {
+      margin: 0;
+    }
     .tabla__num {
       text-align: end;
       font-variant-numeric: tabular-nums;
     }
     .uso {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--esp-2);
       min-inline-size: 8rem;
-    }
-    .uso__numero {
       font-variant-numeric: tabular-nums;
-      min-inline-size: 3ch;
-    }
-    .uso__barra {
-      flex: 1;
-      block-size: 0.5rem;
-      border-radius: 999px;
-      background: var(--color-borde-sutil);
-      overflow: hidden;
-    }
-    .uso__relleno {
-      display: block;
-      block-size: 100%;
-      border-radius: inherit;
-      background: var(--color-marca-fondo);
-    }
-    .uso__relleno--alto {
-      background: var(--color-aviso-vivo);
     }
   `,
 })
 export class ConsumoDeIaDeCentro {
+  private readonly api = inject(IAIntegradaPlataformaService);
+
   readonly orgId = input.required<number | undefined>();
 
-  protected readonly consumo = computed(() => consumoDeEjemplo(this.orgId() ?? 0));
-  protected readonly porcentaje = computed(() => {
-    const c = this.consumo();
-    return Math.min(100, Math.round((c.estimadoAkine / c.cupo) * 100));
-  });
+  protected readonly estado = signal<Estado>({ tipo: 'cargando' });
+  protected readonly dolares = formatearDolares;
+  protected readonly cupo = formatearCupo;
+  protected readonly marca = marcaDeIa;
+  protected readonly porcentaje = porcentajeEntero;
 
-  protected moneda(valor: number): string {
-    return MONEDA.format(valor);
+  constructor() {
+    effect((alLimpiar) => {
+      const orgId = this.orgId();
+      if (orgId === undefined) return;
+      this.estado.set({ tipo: 'cargando' });
+      const pedido = this.api.getIaDePlataforma({ orgId }).subscribe({
+        next: (ia) => this.estado.set({ tipo: 'listo', ia }),
+        error: (error: unknown) =>
+          this.estado.set({
+            tipo: 'error',
+            mensaje: mensajeDeError(error),
+          }),
+      });
+      alLimpiar(() => pedido.unsubscribe());
+    });
   }
 
-  protected entero(valor: number): string {
-    return ENTERO.format(valor);
+  protected modelo(id: string | undefined): string {
+    return id ? (MODELOS_DE_IA[id]?.nombre ?? id) : '—';
   }
 }

@@ -183,6 +183,8 @@ export interface MensajeDelAsistente {
   readonly rol: 'usuario' | 'asistente';
   readonly texto: string;
   readonly estado: 'esperando' | 'listo' | 'error';
+  /** El error es falta de servicio o de cupo: se avisa como advertencia, no como falla. */
+  readonly esAdvertencia?: boolean;
   /** La pregunta que originó la respuesta: una opción elegida la reenvía con el `personaId`. */
   readonly pregunta?: string;
   readonly respuesta?: RespuestaAsistenteResponse;
@@ -544,8 +546,9 @@ export class CharlaDelAsistente {
       this.mensajes.set([]);
       return;
     }
-    this.cambiarUltimo((m) => ({ ...m, estado: 'error', texto: traducido.mensaje }));
-    this.anuncio.set('Error en la respuesta');
+    const esAdvertencia = traducido.causa === 'sin-servicio';
+    this.cambiarUltimo((m) => ({ ...m, estado: 'error', esAdvertencia, texto: traducido.mensaje }));
+    this.anuncio.set(esAdvertencia ? 'El asistente no puede responder' : 'Error en la respuesta');
   }
 }
 

@@ -290,4 +290,13 @@ describe('ConsultaPage', () => {
     // Los libros de la respuesta sobre el manguito no viajan: el último par es la repregunta.
     expect(pedidos.at(-1)?.librosPreferidos).toBeUndefined();
   });
+
+  it.each([
+    ['ia-cupo-agotado', 'llegó al cupo'],
+    ['asistente-sin-servicio', 'La función de IA no está disponible'],
+  ])('el evento de error %s dice su motivo', async (tipo, texto) => {
+    secuencia = () => eventos({ tipo: 'error', type: `x/${tipo}` });
+    await preguntar('¿qué?');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(texto);
+  });
 });

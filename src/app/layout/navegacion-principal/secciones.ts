@@ -3,6 +3,7 @@ import {
   RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_INICIO_DE_PLATAFORMA,
+  RUTA_CONSUMO_DE_IA_DE_PLATAFORMA,
   RUTA_PAGOS_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
@@ -410,6 +411,7 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
         icono: 'economia',
       },
       { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA, icono: 'contratacion' },
+      { etiqueta: 'Consumo de IA', ruta: RUTA_CONSUMO_DE_IA_DE_PLATAFORMA, icono: 'chispa' },
     ],
   },
   {

@@ -4,7 +4,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { provideApi } from '../../../../api/generated/provide-api';
-import { EstadoDelMotorResponse } from '../../../../api/generated/model/estado-del-motor-response';
 import { FuncionesIaResponse } from '../../../../api/generated/model/funciones-ia-response';
 import {
   FuncionIaResponse,
@@ -21,7 +20,6 @@ import {
 } from './inteligencia-artificial-page';
 
 const FUNCIONES = '/api/v1/organizations/1/ia';
-const MOTOR = '/api/v1/organizations/1/ia/motor';
 
 const f = (
   funcion: F,
@@ -62,22 +60,6 @@ const TEXTO = {
   texto: 'El centro es responsable.\n\n- Autoriza a AKINE.\n- Cuenta con el consentimiento.',
 };
 
-const MOTOR_EN_GPU: EstadoDelMotorResponse = {
-  alcanzable: true,
-  url: 'http://ollama:11434',
-  modelos: [
-    {
-      nombre: 'qwen3:4b-instruct',
-      funciones: ['ASISTENTE'],
-      descargado: true,
-      cargado: true,
-      ejecucion: 'GPU',
-      memoriaMb: 4096,
-      memoriaGpuMb: 4096,
-    },
-  ],
-};
-
 describe('InteligenciaArtificialPage', () => {
   let fixture: ComponentFixture<InteligenciaArtificialPage>;
   let httpMock: HttpTestingController;
@@ -88,6 +70,7 @@ describe('InteligenciaArtificialPage', () => {
     raiz().querySelector<HTMLInputElement>(`#ia-${funcion}`)!;
   const estadoDe = (funcion: string): string =>
     interruptor(funcion).closest('.ia__funcion')!.querySelector('.ia__estado')!.textContent!.trim();
+
   const boton = (texto: string): HTMLButtonElement =>
     Array.from(raiz().querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => b.textContent?.trim() === texto,
@@ -111,15 +94,18 @@ describe('InteligenciaArtificialPage', () => {
     fixture = TestBed.createComponent(InteligenciaArtificialPage);
     await fixture.whenStable();
     httpMock.expectOne(FUNCIONES).flush(LEIDAS);
-    httpMock.expectOne(MOTOR).flush(MOTOR_EN_GPU);
     await fixture.whenStable();
   });
 
   afterEach(() => {
-    // La tarjeta de Telegram pide su estado aparte; aca no se prueba.
+    // Las tarjetas de Telegram y del servicio de IA piden su estado aparte; aca no se prueban.
     httpMock
       .match((r) => r.url.endsWith('/telegram'))
       .forEach((r) => r.flush({ conectado: false }));
+    httpMock
+      .match((r) => r.url.endsWith('/ia/servicio'))
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ nivelIa: 'INTEGRADA' }));
     httpMock.verify();
   });
 
@@ -197,24 +183,13 @@ describe('InteligenciaArtificialPage', () => {
     expect(interruptor('ASISTENTE').checked).toBe(true);
   });
 
-  it('el motor muestra donde corre y "Probar" muestra los segundos', async () => {
-    expect(raiz().textContent).toContain('En GPU');
-    expect(raiz().querySelector('tbody')!.textContent).toContain('GPU');
-
-    boton('Probar').click();
-    await fixture.whenStable();
-    httpMock
-      .expectOne({ method: 'POST', url: `${MOTOR}/prueba` })
-      .flush({ ok: true, milisegundos: 2350, modelo: 'qwen3:4b-instruct' });
-    httpMock.expectOne(MOTOR).flush({
-      ...MOTOR_EN_GPU,
-      modelos: [{ ...MOTOR_EN_GPU.modelos[0], ejecucion: 'CPU' }],
-    });
-    await fixture.whenStable();
-
-    expect(raiz().textContent).toContain('Tardó 2,4 s.');
-    expect(raiz().textContent).toContain('CPU (lento)');
-    expect(raiz().textContent).not.toContain('En GPU');
+  it('las pestañas son Funciones, Servicio de IA y Telegram: ya no hay motor de modelos', () => {
+    const etiquetas = Array.from(raiz().querySelectorAll('[role="tab"]')).map((e) =>
+      e.textContent!.trim(),
+    );
+    expect(etiquetas).toEqual(['Funciones', 'Servicio de IA', 'Telegram']);
+    expect(raiz().textContent).not.toContain('Motor de modelos');
+    expect(raiz().textContent).not.toContain('Ollama');
   });
 
   describe('consentimiento de IA', () => {
@@ -267,5 +242,17 @@ describe('InteligenciaArtificialPage', () => {
         { tipo: 'lista', items: ['Autoriza a AKINE.', 'Cuenta con el consentimiento.'] },
       ]);
     });
+  });
+
+  it('la pestaña Servicio de IA no se destruye ni se vacía al recargar o fallar las funciones', async () => {
+    const servicio = (): Element | null => raiz().querySelector('app-servicio-de-ia');
+    const antes = servicio();
+    (fixture.componentInstance as unknown as { cargar(): void }).cargar();
+    await fixture.whenStable();
+    expect(servicio()).toBe(antes);
+    httpMock.expectOne(FUNCIONES).flush({ status: 500 }, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect(antes).not.toBeNull();
+    expect(servicio()).toBe(antes);
   });
 });

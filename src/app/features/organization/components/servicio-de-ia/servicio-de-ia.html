@@ -1,0 +1,367 @@
+@if (estado() !== 'oculto') {
+  <section class="tarjeta servicio" aria-labelledby="titulo-servicio-de-ia">
+    <div class="tarjeta__cabecera">
+      <h2 id="titulo-servicio-de-ia"><app-icono nombre="chispa" /> Servicio de IA</h2>
+      @if (estado() === 'listo') {
+        @switch (nivel()) {
+          @case ('INTEGRADA') {
+            <span class="marca-estado marca-estado--activa">Incluida en tu plan</span>
+          }
+          @case ('PROPIA') {
+            <span
+              class="marca-estado"
+              [class.marca-estado--activa]="marca().tono === 'activa'"
+              [class.marca-estado--suspendida]="marca().tono === 'suspendida'"
+              >{{ marca().texto }}</span
+            >
+          }
+          @default {
+            <span class="marca-estado marca-estado--neutra">Sin IA</span>
+          }
+        }
+      }
+    </div>
+
+    @if (error(); as mensaje) {
+      <app-alerta tipo="error" titulo="No pudimos completar la operación">
+        <p>{{ mensaje }}</p>
+      </app-alerta>
+    }
+
+    @switch (estado()) {
+      @case ('cargando') {
+        <p class="estado estado--cargando">Consultando el servicio de IA&hellip;</p>
+      }
+      @case ('error') {
+        <p class="acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            <app-icono nombre="repetir" /> Reintentar
+          </button>
+        </p>
+      }
+      @case ('listo') {
+        @switch (nivel()) {
+          @case ('INTEGRADA') {
+            <div class="servicio__estado">
+              <div>
+                <h3>Asistente incluido en tu plan</h3>
+                <p>
+                  No tenés que configurar nada: AKINE se ocupa del servicio. Las consultas se
+                  procesan en un proveedor externo de inteligencia artificial, según el
+                  consentimiento que aceptó el centro.
+                </p>
+              </div>
+            </div>
+            @if (consumo(); as c) {
+              <div class="servicio__cupo" data-testid="cupo-del-centro">
+                <div class="servicio__cupo-cab">
+                  <h3>Cupo de {{ mesDelConsumo() }}</h3>
+                  <span class="ayuda ayuda--fija">Se renueva el 1 de {{ mesDeRenovacion() }}</span>
+                </div>
+                @if (c.cupoUsd !== undefined) {
+                  <p class="servicio__cupo-numero">
+                    <span data-testid="cupo-porcentaje">{{ porcentajeTexto() }} % usado</span>
+                    <small>{{ dolares(c.costoEstimadoUsd) }} de {{ cupo(c.cupoUsd) }}</small>
+                  </p>
+                  <app-barra-de-uso [porcentaje]="c.porcentajeDelCupo ?? 0" etiqueta="Cupo usado" />
+                  <p class="servicio__cupo-pie">
+                    @if (c.agotado) {
+                      <span>Sin consultas disponibles este mes</span>
+                    } @else if (c.consultasRestantesEstimadas !== undefined) {
+                      <span data-testid="cupo-restantes"
+                        >Te quedan ≈ {{ c.consultasRestantesEstimadas }} consultas</span
+                      >
+                    } @else {
+                      <span>Todavía no hay consultas este mes</span>
+                    }
+                    <span>Aviso al 80 % · el asistente se detiene al 100 %</span>
+                  </p>
+                  @if (!c.agotado && alcanzaHasta(); as hasta) {
+                    <p class="servicio__cupo-ritmo" data-testid="cupo-ritmo">
+                      Al ritmo actual el cupo alcanza hasta el {{ hasta }}.
+                    </p>
+                  }
+                }
+                @if (c.agotado) {
+                  <app-alerta
+                    tipo="error"
+                    [titulo]="'El asistente se detuvo: llegaste al cupo de ' + mesDelConsumo()"
+                  >
+                    <p>
+                      Nadie del centro puede usarlo hasta el 1 de {{ mesDeRenovacion() }}. Para
+                      ampliar el cupo, comunicate con AKINE.
+                    </p>
+                  </app-alerta>
+                } @else if (c.superoAviso) {
+                  <app-alerta tipo="advertencia" titulo="Usaste más del 80 % del cupo">
+                    <p>
+                      @if (alcanzaHasta(); as hasta) {
+                        Al ritmo actual se termina el {{ hasta }}.
+                      }
+                      Cuando llegue al 100 % el asistente se detiene hasta que se renueve el cupo.
+                      Para ampliarlo, comunicate con AKINE.
+                    </p>
+                  </app-alerta>
+                } @else {
+                  <p class="ayuda ayuda--fija">Para ampliar el cupo, comunicate con AKINE.</p>
+                }
+              </div>
+            }
+          }
+          @case ('PROPIA') {
+            <div class="servicio__estado">
+              <div>
+                <h3>Asistente con tu key</h3>
+                <p>
+                  Tu plan usa la IA con la key de Anthropic del centro. Lo que consulta el asistente
+                  se cobra en esa cuenta.
+                </p>
+              </div>
+            </div>
+
+            @if (clave() === null) {
+              <app-alerta tipo="advertencia" titulo="El asistente todavía no funciona">
+                <p>Conectá la cuenta del centro para empezar a usarlo.</p>
+              </app-alerta>
+            }
+
+            @if (consumo(); as c) {
+              <div class="servicio__cupo" data-testid="consumo-cuenta-propia">
+                <div class="servicio__cupo-cab">
+                  <h3>Consumo de {{ mesDelConsumo() }}</h3>
+                  <a
+                    href="https://platform.claude.com/usage"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Ver la factura real en Claude Console</a
+                  >
+                </div>
+                <p class="servicio__cupo-numero">
+                  <span data-testid="consumo-estimado">≈ {{ dolares(c.costoEstimadoUsd) }}</span>
+                  <small>{{ c.consultas }} consultas este mes</small>
+                </p>
+                <p class="ayuda ayuda--fija">
+                  Es una estimación de AKINE con los precios de lista. Lo que se cobra de verdad
+                  figura en tu cuenta de Anthropic.
+                  @if (c.modelosSinPrecio) {
+                    Hay consultas de un modelo sin precio cargado: el estimado puede quedar corto.
+                  }
+                </p>
+              </div>
+            }
+
+            <h3 class="servicio__subtitulo" id="servicio-proveedor">Proveedor</h3>
+            <div class="servicio__proveedores" role="group" aria-labelledby="servicio-proveedor">
+              <button type="button" class="servicio__proveedor" aria-pressed="true">
+                Claude <small>Anthropic</small>
+              </button>
+              <button type="button" class="servicio__proveedor" aria-pressed="false" disabled>
+                OpenAI <small>próximamente</small>
+              </button>
+            </div>
+
+            <div class="servicio__clave">
+              @if (clave(); as c) {
+                @if (!reemplazando()) {
+                  <dl class="servicio__datos" aria-label="Clave cargada">
+                    <dt>Clave</dt>
+                    <dd>
+                      <code>sk-ant-…{{ c.ultimos4 }}</code>
+                    </dd>
+                    @if (c.cargadaPor) {
+                      <dt>Cargada por</dt>
+                      <dd>{{ c.cargadaPor }}</dd>
+                    }
+                    @if (c.cargadaEn) {
+                      <dt>Cargada el</dt>
+                      <dd>{{ fechaYHora(c.cargadaEn) }}</dd>
+                    }
+                  </dl>
+                  @if (!c.utilizable) {
+                    <app-alerta tipo="advertencia" titulo="Hay que volver a cargarla">
+                      <p>
+                        La instalación cambió su clave de cifrado y esta clave ya no se puede leer.
+                        El asistente no funciona hasta que cargues la clave de nuevo con «Cambiar
+                        clave».
+                      </p>
+                    </app-alerta>
+                  }
+                  @if (prueba(); as p) {
+                    @if (p.resultado === 'VALIDA') {
+                      <app-alerta tipo="exito" titulo="La clave funciona">
+                        <p>{{ p.detalle }}</p>
+                      </app-alerta>
+                    } @else if (falla(); as f) {
+                      <app-alerta tipo="error" [titulo]="f.titulo">
+                        <p>{{ p.detalle }}</p>
+                        <p>{{ f.paso }}</p>
+                      </app-alerta>
+                    }
+                  }
+                  @if (confirmandoBorrado()) {
+                    <div
+                      class="servicio__confirmacion"
+                      role="group"
+                      aria-label="Confirmar desconexión"
+                    >
+                      <p>
+                        ¿Desconectar la cuenta? Se borra la clave y
+                        <b>el asistente deja de funcionar</b> hasta que cargues otra.
+                      </p>
+                      <p class="acciones">
+                        <button
+                          type="button"
+                          class="boton boton--secundario"
+                          [disabled]="ocupado() !== null"
+                          (click)="confirmandoBorrado.set(false)"
+                        >
+                          <app-icono nombre="cerrar" /> Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          class="boton boton--peligro"
+                          [disabled]="ocupado() !== null"
+                          (click)="desconectar()"
+                        >
+                          <app-icono nombre="papelera" />
+                          {{
+                            ocupado() === 'borrando'
+                              ? 'Desconectando…'
+                              : 'Desconectar y borrar la clave'
+                          }}
+                        </button>
+                      </p>
+                    </div>
+                  } @else {
+                    <p class="acciones">
+                      @if (c.utilizable) {
+                        <button
+                          type="button"
+                          class="boton boton--secundario"
+                          [disabled]="ocupado() !== null"
+                          (click)="probar()"
+                        >
+                          <app-icono nombre="tilde" />
+                          {{ ocupado() === 'probando' ? 'Probando…' : 'Probar' }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="boton boton--secundario"
+                        [disabled]="ocupado() !== null"
+                        (click)="reemplazando.set(true)"
+                      >
+                        <app-icono nombre="repetir" /> Cambiar clave
+                      </button>
+                      <button
+                        type="button"
+                        class="boton boton--secundario"
+                        [disabled]="ocupado() !== null"
+                        (click)="confirmandoBorrado.set(true)"
+                      >
+                        <app-icono nombre="papelera" /> Desconectar
+                      </button>
+                    </p>
+                  }
+                }
+              }
+
+              @if (mostrarFormulario()) {
+                <form class="servicio__form" novalidate (submit)="guardarClave($event)">
+                  <ol class="servicio__pasos">
+                    <li>
+                      Entrá a
+                      <a
+                        href="https://platform.claude.com/settings/keys"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Claude Console → API keys</a
+                      >
+                      con la cuenta del centro y creá una clave.
+                    </li>
+                    <li>Pegala acá abajo. La verificamos con Anthropic antes de guardarla.</li>
+                  </ol>
+                  <div class="campo campo--ancho">
+                    <label for="servicio-clave-anthropic">Clave de API</label>
+                    <input
+                      id="servicio-clave-anthropic"
+                      type="password"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      placeholder="sk-ant-api03-…"
+                      [formControl]="campoClave"
+                      [attr.aria-invalid]="campoClave.invalid && campoClave.touched"
+                      aria-describedby="servicio-clave-ayuda"
+                    />
+                    <span id="servicio-clave-ayuda" class="ayuda ayuda--fija">
+                      Se guarda cifrada y no se vuelve a mostrar. No sirve el token de una
+                      suscripción de Claude ni una clave de administración. Lo que use el asistente
+                      se cobra en la cuenta de Anthropic del centro: conviene poner un tope de gasto
+                      en
+                      <a
+                        href="https://platform.claude.com/settings/limits"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Claude Console → Settings → Limits</a
+                      >.
+                    </span>
+                    @if (campoClave.invalid && campoClave.touched) {
+                      <span class="campo__error" role="alert"
+                        >Pegá la clave que te dio Claude Console.</span
+                      >
+                    }
+                  </div>
+                  <p class="acciones">
+                    @if (reemplazando()) {
+                      <button
+                        type="button"
+                        class="boton boton--secundario"
+                        [disabled]="ocupado() !== null"
+                        (click)="cancelarReemplazo()"
+                      >
+                        <app-icono nombre="cerrar" /> Cancelar
+                      </button>
+                    }
+                    <button type="submit" class="boton" [disabled]="ocupado() !== null">
+                      <app-icono nombre="candado" />
+                      {{ ocupado() === 'guardando' ? 'Verificando…' : 'Verificar y guardar' }}
+                    </button>
+                  </p>
+                </form>
+              }
+            </div>
+          }
+          @default {
+            <div class="servicio__estado">
+              <div>
+                <h3>Tu plan no incluye inteligencia artificial</h3>
+                <p>
+                  Con IA, el asistente responde preguntas sobre turnos, pacientes, cobros y
+                  reportes, y ayuda a cargar atenciones. Hay dos formas de sumarla:
+                </p>
+              </div>
+            </div>
+            <div class="servicio__opciones">
+              <div class="servicio__opcion">
+                <b>IA integrada</b>
+                <span class="ayuda ayuda--fija"
+                  >AKINE provee el servicio con un cupo mensual. No configurás nada.</span
+                >
+              </div>
+              <div class="servicio__opcion">
+                <b>IA con tu key</b>
+                <span class="ayuda ayuda--fija"
+                  >Usás una cuenta de Anthropic del centro y pagás el consumo directo.</span
+                >
+              </div>
+            </div>
+            <p class="acciones">
+              <a class="boton" routerLink="/organizacion/suscripcion">Ver planes y cambiar</a>
+            </p>
+          }
+        }
+      }
+    }
+  </section>
+}

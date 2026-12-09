@@ -18,6 +18,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { VinculoDeTelegram } from '../../../../shared/telegram/vinculo-de-telegram';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 /**
  * Organizacion → Inteligencia artificial → Telegram (contrato 0.197.0): toda la configuracion en un
@@ -87,7 +88,7 @@ export class TelegramDelCentro {
         } else if (error instanceof AkineHttpError && error.status === 403) {
           this.estado.set('oculto');
         } else {
-          this.error.set(mensajeDe(error));
+          this.error.set(mensajeDeError(error));
           this.estado.set('error');
         }
       },
@@ -121,7 +122,7 @@ export class TelegramDelCentro {
       },
       error: (error: unknown) => {
         this.guardando.set(false);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -141,7 +142,7 @@ export class TelegramDelCentro {
       },
       error: (error: unknown) => {
         this.guardando.set(false);
-        this.error.set(mensajeDe(error));
+        this.error.set(mensajeDeError(error));
       },
     });
   }
@@ -169,8 +170,4 @@ export class TelegramDelCentro {
       }),
     );
   }
-}
-
-function mensajeDe(error: unknown): string {
-  return error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.';
 }

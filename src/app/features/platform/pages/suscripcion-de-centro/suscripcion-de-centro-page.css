@@ -320,6 +320,12 @@
   font-weight: var(--peso-normal);
 }
 
+/* "Falta la clave" bajo el slug (F3, 07/12/2026). */
+.centro__ia {
+  display: flex;
+  margin-top: var(--esp-1);
+}
+
 /* Filtros como combos en la fila del buscador (01/12/2026). */
 .barra-centros__filtro {
   flex: 0 1 10rem;
@@ -475,6 +481,7 @@
 /* Pestañas del panel: Suscripción y Cobros. */
 .pestanas-del-panel {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--esp-5);
   margin-block-end: var(--esp-5);
   border-bottom: var(--borde-fino) solid var(--color-borde);

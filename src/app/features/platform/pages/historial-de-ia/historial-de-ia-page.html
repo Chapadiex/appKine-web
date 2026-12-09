@@ -1,0 +1,106 @@
+<app-cabecera-de-pagina
+  [titulo]="nombre() ? 'Consumo de IA · ' + nombre() : 'Consumo de IA del centro'"
+>
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Un renglón por mes con consumo. El estimado lo calcula AKINE en cada consulta; el costo
+      oficial lo informa Anthropic con hasta 24 horas de demora. El cupo es el que regía al terminar
+      el mes. Se guarda todo el historial.
+    </p>
+  </app-ayuda>
+  <a
+    class="boton boton--secundario"
+    [routerLink]="rutaDeFicha"
+    [queryParams]="{ org: orgId(), nombre: nombre() }"
+    >Volver a la ficha del centro</a
+  >
+</app-cabecera-de-pagina>
+
+<section class="tarjeta" aria-label="Historial de consumo de IA">
+  @switch (estado()) {
+    @case ('cargando') {
+      <p class="estado estado--cargando" role="status">Leyendo el historial&hellip;</p>
+    }
+    @case ('invalido') {
+      <app-alerta tipo="error" titulo="Ese centro no existe">
+        <p>La dirección no identifica a ningún centro. Volvé a la ficha y abrí su historial.</p>
+      </app-alerta>
+    }
+    @case ('error') {
+      <app-alerta tipo="error" titulo="No pudimos leer el historial de IA">
+        <p>{{ mensajeError() }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+        </p>
+      </app-alerta>
+    }
+    @case ('listo') {
+      @if (historial(); as h) {
+        @if (h.totalElements === 0) {
+          <app-estado-vacio
+            titulo="Todavía no hay consumo registrado."
+            texto="Cuando el asistente del centro responda su primera consulta, el mes aparece acá."
+          />
+        } @else {
+          <div class="tabla-scroll" tabindex="0" role="region" aria-label="Consumo por mes">
+            <table class="tabla">
+              <caption class="visualmente-oculto">
+                Consumo de IA del centro mes por mes, con el detalle por modelo.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  <th scope="col">Modelos</th>
+                  <th scope="col" class="num">Consultas</th>
+                  <th scope="col" class="num">Estimado</th>
+                  <th scope="col" class="num">Costo oficial</th>
+                  <th scope="col" class="num">Cupo</th>
+                  <th scope="col">Uso</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of h.content; track m.mes) {
+                  <tr>
+                    <th scope="row">{{ nombreDelMes(m.mes) }}</th>
+                    <td>
+                      @for (modelo of m.modelos; track modelo.modelo) {
+                        <span class="historial__modelo"
+                          >{{ modelo.modelo }}: {{ modelo.consultas }} consultas ·
+                          {{ dolares(modelo.costoEstimadoUsd) }}</span
+                        >
+                      }
+                    </td>
+                    <td class="num">{{ m.consultas }}</td>
+                    <td class="num">{{ dolares(m.costoEstimadoUsd) }}</td>
+                    <td class="num">{{ dolares(m.costoOficialUsd) || '—' }}</td>
+                    <td class="num">{{ cupo(m.cupoUsd) }}</td>
+                    <td>
+                      <span class="historial__uso">
+                        <app-barra-de-uso
+                          class="historial__barra"
+                          [porcentaje]="m.porcentajeDelCupo"
+                          [etiqueta]="'Cupo usado en ' + nombreDelMes(m.mes)"
+                          [compacta]="true"
+                        />
+                        <span>{{ porcentaje(m.porcentajeDelCupo) }} %</span>
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-paginacion
+            etiqueta="Páginas del historial de IA"
+            [paginaActual]="pagina()"
+            [totalPaginas]="totalPaginas()"
+            [total]="h.totalElements"
+            [porPagina]="porPagina()"
+            (cambioDePagina)="irA($event)"
+            (cambioDePorPagina)="cambiarPorPagina($event)"
+          />
+        }
+      }
+    }
+  }
+</section>

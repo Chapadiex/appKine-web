@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.barra {
+  position: relative;
+  height: var(--esp-4);
+  overflow: hidden;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+}
+
+.barra--compacta {
+  height: var(--esp-3);
+  min-width: 4rem;
+}
+
+.barra__relleno {
+  display: block;
+  height: 100%;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-acento);
+  transition: width 0.4s;
+}
+
+.barra--aviso .barra__relleno {
+  background: var(--color-aviso);
+}
+
+.barra--tope .barra__relleno {
+  background: var(--color-peligro);
+}
+
+.barra__marca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-texto);
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra__relleno {
+    transition: none;
+  }
+}

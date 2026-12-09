@@ -393,6 +393,9 @@ function rechazo(error: unknown): Rechazo {
     if (tipo !== null && RECHAZOS_DEL_MODELO.has(tipo)) {
       return { mensaje: error.mensaje, reintentable: true };
     }
+    if (tipo === 'ia-cupo-agotado') {
+      return { mensaje: error.mensaje, reintentable: false };
+    }
     if (tipo === 'sugerencia-ya-respondida') {
       return { mensaje: error.mensaje, reintentable: false };
     }

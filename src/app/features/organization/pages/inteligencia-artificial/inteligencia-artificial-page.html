@@ -5,9 +5,9 @@
       desaparece del menú para todas las personas del centro; al prenderla, vuelve.
     </p>
     <p>
-      Según cómo esté instalado, el modelo corre en el servidor o en un proveedor externo. En los
-      dos casos, antes de usar cualquier función el centro tiene que aceptar el consentimiento para
-      que se procesen los datos de sus pacientes.
+      Antes de usar cualquier función el centro tiene que aceptar el consentimiento para que se
+      procesen los datos de sus pacientes. Quién presta el servicio de IA (tu plan o tu propia
+      cuenta de Anthropic) se ve en la pestaña Servicio de IA.
     </p>
     <p>
       Si una función dice "No disponible en el servidor", la prende quien administra la instalación,
@@ -22,7 +22,8 @@
   />
 </app-cabecera-de-pagina>
 
-<div aria-live="polite">
+<!-- La pestaña Servicio de IA lee lo suyo: no depende de la lectura de las funciones. -->
+<div aria-live="polite" [hidden]="pestana() === 'servicio'">
   @switch (estado()) {
     @case ('cargando') {
       <p class="estado estado--cargando">
@@ -153,171 +154,14 @@
   }
 </div>
 
-<section
-  id="panel-motor"
-  class="tarjeta ia"
+<div
+  id="panel-servicio"
   role="tabpanel"
-  aria-labelledby="pestana-motor"
-  [hidden]="pestana() !== 'motor'"
+  aria-labelledby="pestana-servicio"
+  [hidden]="pestana() !== 'servicio'"
 >
-  <div class="ia__encabezado">
-    <h2 class="ia__titulo">Motor de modelos</h2>
-    <app-ayuda titulo="Qué es el motor">
-      <p>
-        Es el programa (Ollama) que corre el modelo de lenguaje en el servidor. "Cargar en memoria"
-        lo deja listo para que la primera pregunta no espere; "Probar" le hace una pregunta corta y
-        mide cuánto tarda.
-      </p>
-    </app-ayuda>
-  </div>
-
-  <div aria-live="polite">
-    @if (motor(); as m) {
-      @if (m.alcanzable) {
-        <p class="ia__linea">
-          <span class="marca-estado marca-estado--activa">Responde</span>
-          @if (enGpu()) {
-            <span class="marca-estado marca-estado--activa">En GPU</span>
-          }
-        </p>
-      } @else {
-        <app-alerta tipo="advertencia" titulo="El motor no responde">
-          <p>{{ m.error }}</p>
-          <p>Sin el motor, las funciones prendidas responden con error hasta que vuelva.</p>
-        </app-alerta>
-      }
-
-      <!-- El asistente es un agente con su propio proveedor (contrato 0.193.0); la key nunca viaja. -->
-      @if (m.proveedorAsistente; as pa) {
-        <p class="ia__linea ia__proveedor">
-          <span>Asistente:</span>
-          <strong>{{ nombreDeProveedor(pa.nombre) }}</strong>
-          @if (pa.modelo) {
-            <span class="ia__modelo">{{ pa.modelo }}</span>
-          }
-          @if (pa.nombre === 'claude' && !pa.tieneKey) {
-            <span class="marca-estado marca-estado--suspendida">Sin key</span>
-          }
-          @if (pa.alternativo; as alt) {
-            <span>· si no responde, {{ nombreDeProveedor(alt.nombre) }}</span>
-            @if (alt.modelo) {
-              <span class="ia__modelo">{{ alt.modelo }}</span>
-            }
-          }
-        </p>
-      }
-
-      @if (m.modelos.length > 0) {
-        <div class="tabla-scroll">
-          <table class="tabla">
-            <caption class="visualmente-oculto">
-              Modelos que usa el centro
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" appOrdenable [tabla]="tablaDeModelos" columna="modelo">Modelo</th>
-                <th scope="col">Lo usa</th>
-                <th scope="col" appOrdenable [tabla]="tablaDeModelos" columna="descargado">
-                  Descargado
-                </th>
-                <th scope="col" appOrdenable [tabla]="tablaDeModelos" columna="memoria">
-                  En memoria
-                </th>
-                <th scope="col" appOrdenable [tabla]="tablaDeModelos" columna="ejecucion">
-                  Corre en
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (modelo of tablaDeModelos.visibles(); track modelo.nombre) {
-                <tr>
-                  <td class="ia__modelo">{{ modelo.nombre }}</td>
-                  <td>
-                    @for (f of modelo.funciones; track f; let ultimo = $last) {
-                      {{ nombreDeFuncion(f) }}{{ ultimo ? '' : ', ' }}
-                    }
-                  </td>
-                  <td>
-                    @if (modelo.descargado) {
-                      <span class="marca-estado marca-estado--activa">Sí</span>
-                    } @else {
-                      <span class="marca-estado marca-estado--suspendida">No</span>
-                    }
-                  </td>
-                  <td>
-                    @if (modelo.cargado) {
-                      {{ (modelo.memoriaMb / 1024).toFixed(1) }} GB
-                    } @else {
-                      <span class="marca-estado marca-estado--neutra">No</span>
-                    }
-                  </td>
-                  <td>
-                    @switch (modelo.ejecucion) {
-                      @case ('GPU') {
-                        <span class="marca-estado marca-estado--activa">GPU</span>
-                      }
-                      @case ('MIXTO') {
-                        <span class="marca-estado marca-estado--suspendida">GPU y CPU</span>
-                      }
-                      @case ('CPU') {
-                        <span class="marca-estado marca-estado--suspendida">CPU (lento)</span>
-                      }
-                      @default {
-                        <span class="marca-estado marca-estado--neutra">—</span>
-                      }
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <app-pie-de-tabla [tabla]="tablaDeModelos" etiqueta="Páginas de modelos" />
-      }
-    } @else if (motorOcupado() === 'consultando') {
-      <p class="estado estado--cargando">Consultando el motor&hellip;</p>
-    }
-
-    @if (prueba(); as p) {
-      @if (p.ok) {
-        <app-alerta tipo="exito" titulo="El modelo respondió">
-          <p>Tardó {{ segundos(p.milisegundos) }} s.</p>
-        </app-alerta>
-      } @else {
-        <app-alerta tipo="error" titulo="El modelo no respondió">
-          <p>{{ p.error }}</p>
-        </app-alerta>
-      }
-    }
-  </div>
-
-  <p class="ia__acciones">
-    <button
-      type="button"
-      class="boton boton--secundario"
-      [disabled]="motorOcupado() !== null"
-      (click)="consultarMotor()"
-    >
-      <app-icono nombre="repetir" /> Actualizar
-    </button>
-    <button
-      type="button"
-      class="boton boton--secundario"
-      [disabled]="motorOcupado() !== null || motor()?.alcanzable !== true"
-      (click)="precargar()"
-    >
-      {{ motorOcupado() === 'cargando' ? 'Cargando…' : 'Cargar en memoria' }}
-    </button>
-    <button
-      type="button"
-      class="boton boton--secundario"
-      [disabled]="motorOcupado() !== null || motor()?.alcanzable !== true"
-      (click)="probar()"
-    >
-      {{ motorOcupado() === 'probando' ? 'Probando…' : 'Probar' }}
-    </button>
-  </p>
-</section>
+  <app-servicio-de-ia />
+</div>
 
 <div
   id="panel-telegram"
