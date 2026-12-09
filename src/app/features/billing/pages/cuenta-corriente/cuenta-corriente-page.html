@@ -20,10 +20,15 @@
       detras del permiso: ofrecerlo a quien no lo tiene seria mandarlo a llenar un formulario
       entero para recibir un 403 al confirmar.
     -->
-    <a class="boton" [routerLink]="rutaCobrar()" *akinePermiso="PERMISO_COBRO_REGISTER">
+    <button
+      type="button"
+      class="boton"
+      *akinePermiso="PERMISO_COBRO_REGISTER"
+      (click)="cobrando.set(true)"
+    >
       <app-icono nombre="agregar" />
       Registrar un cobro
-    </a>
+    </button>
   </div>
 </app-cabecera-de-ficha>
 
@@ -488,5 +493,17 @@
         </button>
       </div>
     </form>
+  </app-panel-lateral>
+}
+
+<!-- Registrar un cobro en un panel lateral, como el resto de las acciones de la ficha. -->
+@if (cobrando()) {
+  <app-panel-lateral titulo="Registrar un cobro" ancho="grande" (cerrar)="cobrando.set(false)">
+    <app-registro-de-cobro-page
+      [personaId]="personaId()"
+      [enPanel]="true"
+      (cobroRegistrado)="cargar()"
+      (cerrar)="cobrando.set(false)"
+    />
   </app-panel-lateral>
 }

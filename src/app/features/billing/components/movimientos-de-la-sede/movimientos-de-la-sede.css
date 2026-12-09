@@ -87,7 +87,12 @@
   gap: var(--esp-2);
 }
 
-.resultados-de-paciente a {
+.resultados-de-paciente button {
+  inline-size: 100%;
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  cursor: pointer;
   display: flex;
   justify-content: space-between;
   gap: var(--esp-4);
@@ -98,8 +103,12 @@
   text-decoration: none;
 }
 
-.resultados-de-paciente a:hover {
+.resultados-de-paciente button:hover {
   background: var(--color-seleccion);
+}
+
+.registrar__paciente {
+  margin: var(--esp-4) 0 var(--esp-3);
 }
 
 .clases-de-registro {

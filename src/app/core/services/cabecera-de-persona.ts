@@ -21,6 +21,7 @@ import { publicarMigas } from './migas.store';
  */
 export function cabeceraDePersona(
   datos: () => DatosDeCabeceraDePersona,
+  publicar: () => boolean = () => true,
 ): Signal<ModeloDeCabeceraDeFicha> {
   const permisos = inject(PermissionsStore);
   effect(() => {
@@ -29,6 +30,9 @@ export function cabeceraDePersona(
     }
   });
   publicarMigas(() => {
+    if (!publicar()) {
+      return null;
+    }
     permisos.permisos();
     return migasDePersona(datos(), (permiso) => permisos.tiene(permiso));
   });

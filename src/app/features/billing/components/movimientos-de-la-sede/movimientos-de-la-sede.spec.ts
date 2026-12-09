@@ -274,9 +274,8 @@ describe('MovimientosDeLaSede', () => {
     busqueda.flush({ content: [{ id: 40, apellido: 'Pérez', nombre: 'Ana' }] });
     await estabilizar(fixture);
 
-    const enlace = raiz.querySelector<HTMLAnchorElement>('.resultados-de-paciente a')!;
-    expect(enlace.getAttribute('href')).toBe('/pacientes/40/cuenta-corriente/cobrar');
-    expect(enlace.textContent).toContain('Pérez, Ana');
+    const elegir = raiz.querySelector<HTMLButtonElement>('.resultados-de-paciente button')!;
+    expect(elegir.textContent).toContain('Pérez, Ana');
   });
 
   it('la pestaña Egresos por pagar lista los egresos de la sede', async () => {

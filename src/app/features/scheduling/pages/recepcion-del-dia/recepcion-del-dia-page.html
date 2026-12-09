@@ -348,22 +348,22 @@
                   IDEMPOTENTE: el `disabled` evita mandar dos veces el mismo pedido, no castiga.
                 -->
                   <!--
-                  Se cobra en el registro de cobro (billing), atado al turno, tambien antes de la
-                  llegada. Al volver, esta pantalla relee el dia y la fila dice "Cobrado". Cada
+                  Se cobra en el panel lateral, atado al turno, tambien antes de la llegada. Al
+                  cobrar, esta pantalla relee el dia y la fila dice "Cobrado". Cada
                   rama del `@if` de la accion principal tiene un solo elemento: asi se proyecta en
                   el `[principal]` del menu.
                 -->
                   @if (acciones.length > 0 || conCobro || conDocumentos) {
                     <app-acciones-de-fila [de]="turno.personaNombre ?? 'el turno'">
                       @if (cobroPrimero) {
-                        <a
+                        <button
                           principal
+                          type="button"
                           class="boton boton--chico"
-                          [routerLink]="rutaDePrepago(turno)"
-                          [queryParams]="queryDePrepago(turno)"
+                          (click)="abrirPanel(turno, 'cobrar')"
                         >
                           Cobrar<span class="visualmente-oculto"> a {{ turno.personaNombre }}</span>
-                        </a>
+                        </button>
                       } @else if (acciones.length > 0) {
                         <button
                           principal
@@ -400,12 +400,12 @@
                         </button>
                       }
                       @if (conCobro && !cobroPrimero) {
-                        <a
-                          [routerLink]="rutaDePrepago(turno)"
-                          [queryParams]="queryDePrepago(turno)"
+                        <button
+                          type="button"
+                          (click)="abrirPanel(turno, 'cobrar'); enfocarMenu($event)"
                         >
                           Cobrar<span class="visualmente-oculto"> a {{ turno.personaNombre }}</span>
-                        </a>
+                        </button>
                       }
                       @if (conDocumentos) {
                         <button
@@ -484,13 +484,9 @@
       </p>
       @if (puedeCobrar()) {
         <p class="acciones">
-          <a
-            class="boton"
-            [routerLink]="rutaDePrepago(abierto.turno)"
-            [queryParams]="queryDePrepago(abierto.turno)"
-          >
+          <button type="button" class="boton" (click)="abrirPanel(abierto.turno, 'cobrar')">
             Cobrar ahora
-          </a>
+          </button>
         </p>
       }
       @if (puedeAutorizarSinCobro()) {
@@ -541,6 +537,18 @@
         [turnoId]="abierto.turno.id"
         [conCobertura]="conCobertura(abierto.turno)"
         [puedeEditar]="puedeOperar()"
+      />
+    } @else if (abierto.tipo === 'cobrar') {
+      <!--
+        El cobro del turno en el panel, el mismo del detalle del turno: la cuenta (costo - cobertura),
+        el medio y la confirmacion, sin salir de la recepcion. Queda como anticipo del turno.
+      -->
+      <app-cobro-del-turno
+        [turno]="abierto.turno"
+        [atendido]="atendido(abierto.turno)"
+        [puedeValidar]="puedeOperar()"
+        (cambio)="trasCobro($event)"
+        (volver)="cerrarPanel()"
       />
     } @else if (abierto.tipo === 'practica') {
       <!-- 0.222.0: el turno es de una práctica y es la que se cobra; se cambia antes del cierre. -->
