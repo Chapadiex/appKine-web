@@ -55,6 +55,7 @@ import {
 } from '../../models/etiquetas-de-caja';
 import {
   MEDIOS_DE_COBRO,
+  iconoDelMedio,
   instanteEnPalabras,
   medioEnPalabras,
 } from '../../models/etiquetas-de-cobro';
@@ -147,6 +148,7 @@ export class MovimientosDeLaSede {
   protected readonly importeConDecimales = importeConDecimales;
   protected readonly origenes = ORIGENES_DE_MOVIMIENTO;
   protected readonly medios = MEDIOS_DE_COBRO;
+  protected readonly iconoDelMedio = iconoDelMedio;
   protected readonly tipos = Object.values(MovimientoDeCajaTipoEnum);
   protected readonly instante = (valor: string | undefined): string =>
     instanteEnPalabras(valor, this.dia.zona());

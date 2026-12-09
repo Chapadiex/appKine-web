@@ -212,3 +212,14 @@ fieldset.clases-de-registro {
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
 }
+
+/* Medio de pago con su ícono; el ícono es decorativo, el nombre lo dice el texto. */
+.medio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.medio app-icono {
+  color: var(--color-texto-suave);
+}

@@ -172,7 +172,12 @@
                   }
                 </td>
                 <td class="tabla__col--secundaria" data-rotulo="Medio">
-                  {{ medioEnPalabras(fila.movimiento?.medio) }}
+                  @if (fila.movimiento?.medio) {
+                    <span class="medio">
+                      <app-icono [trazo]="iconoDelMedio(fila.movimiento?.medio)" />
+                      {{ medioEnPalabras(fila.movimiento?.medio) }}
+                    </span>
+                  }
                 </td>
                 <td
                   class="importe"
@@ -259,7 +264,12 @@
         }
         <div>
           <dt>Medio</dt>
-          <dd>{{ medioEnPalabras(m.medio) }}</dd>
+          <dd class="medio">
+            @if (m.medio) {
+              <app-icono [trazo]="iconoDelMedio(m.medio)" />
+            }
+            {{ medioEnPalabras(m.medio) }}
+          </dd>
         </div>
         <div>
           <dt>Cuenta en el arqueo</dt>
