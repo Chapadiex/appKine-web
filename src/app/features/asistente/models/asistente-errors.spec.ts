@@ -17,6 +17,8 @@ describe('traducirErrorAsistente', () => {
   it.each([
     ['asistente-deshabilitado', 'deshabilitado'],
     ['asistente-no-disponible', 'no-disponible'],
+    ['asistente-sin-servicio', 'sin-servicio'],
+    ['ia-cupo-agotado', 'sin-servicio'],
     ['accion-no-vigente', 'no-vigente'],
     ['not-found', 'no-vigente'],
     ['acciones-deshabilitadas', 'deshabilitado'],
@@ -31,5 +33,16 @@ describe('traducirErrorAsistente', () => {
       traducirErrorAsistente(problema('validation-error', 'La pregunta es obligatoria')).mensaje,
     ).toBe('La pregunta es obligatoria');
     expect(traducirErrorAsistente(problema('validation-error')).mensaje).toContain('no es válida');
+  });
+
+  it('cupoAgotadoMuestraElMensajeDelBackendTalCual', () => {
+    const texto = 'El asistente llegó al cupo de este mes y no puede responder.';
+    expect(traducirErrorAsistente(problema('ia-cupo-agotado', texto)).mensaje).toBe(texto);
+  });
+
+  it('sinServicioMuestraElMensajeDelBackendTalCual', () => {
+    const texto =
+      'El asistente llegó al cupo de este mes y no puede responder. Avisale a quien administra el centro.';
+    expect(traducirErrorAsistente(problema('asistente-sin-servicio', texto)).mensaje).toBe(texto);
   });
 });

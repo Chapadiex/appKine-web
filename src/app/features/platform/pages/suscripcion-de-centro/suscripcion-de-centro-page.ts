@@ -30,6 +30,7 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Contratado } from '../../components/contratado/contratado';
+import { IaDelCentro } from '../../components/ia-del-centro/ia-del-centro';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import {
@@ -149,6 +150,7 @@ interface OpcionDeFiltro {
     RouterLink,
     DatosDeCentro,
     ConsumoDeIaDeCentro,
+    IaDelCentro,
     ConfiguracionArcaComponent,
   ],
   templateUrl: './suscripcion-de-centro-page.html',
@@ -601,7 +603,7 @@ export class SuscripcionDeCentroPage implements OnInit {
   /** El filtro de la ultima busqueda enviada: paginar no toma lo que se esta escribiendo. */
   private filtroAplicado: Pick<
     ListPlatformOrganizationsRequestParams,
-    'q' | 'status' | 'plan' | 'servicio' | 'ia'
+    'q' | 'status' | 'plan' | 'servicio' | 'ia' | 'nivelIa'
   > = {};
 
   /** Filtros (01/12/2026): plan, servicio, IA y estado, como combos en la fila del buscador. */
@@ -620,6 +622,8 @@ export class SuscripcionDeCentroPage implements OnInit {
   protected readonly opcionesDeIa: readonly OpcionDeFiltro[] = [
     { valor: '', etiqueta: 'Todos' },
     { valor: 'si', etiqueta: 'Con IA' },
+    { valor: 'INTEGRADA', etiqueta: 'IA integrada' },
+    { valor: 'PROPIA', etiqueta: 'IA con su key' },
     { valor: 'no', etiqueta: 'Sin IA' },
   ];
   protected readonly opcionesDeEstado: readonly OpcionDeFiltro[] = [
@@ -636,6 +640,10 @@ export class SuscripcionDeCentroPage implements OnInit {
     const listado = this.listado();
     return listado.tipo === 'listo' ? listado : null;
   });
+  /** Centros de la página con IA integrada y sin clave cargada (`iaFaltaClave`). */
+  protected readonly centrosQueRequierenAtencion = computed(
+    () => this.paginaDeCentros()?.centros.filter((c) => c.iaFaltaClave === true).length ?? 0,
+  );
   protected readonly errorDeListado = computed(() => {
     const listado = this.listado();
     return listado.tipo === 'error' ? listado.error : null;
@@ -742,7 +750,9 @@ export class SuscripcionDeCentroPage implements OnInit {
       ...(status === '' ? {} : { status }),
       ...(plan === '' ? {} : { plan }),
       ...(servicio === 'KINESIOLOGIA' || servicio === 'ACTIVIDADES' ? { servicio } : {}),
-      ...(ia === '' ? {} : { ia: ia === 'si' }),
+      ...(ia === 'si' || ia === 'no' ? { ia: ia === 'si' } : {}),
+      // El nivel lo filtra el servidor, para que paginado y total sean los reales.
+      ...(ia === 'INTEGRADA' || ia === 'PROPIA' ? { nivelIa: ia } : {}),
     };
     this.hayFiltros.set(q !== '' || status !== '' || plan !== '' || servicio !== '' || ia !== '');
     this.listar(0);

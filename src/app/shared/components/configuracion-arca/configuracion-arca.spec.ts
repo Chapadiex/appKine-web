@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { provideApi } from '../../../api/generated/provide-api';
 import { ConfiguracionArca } from '../../../api/generated/model/configuracion-arca';
@@ -10,6 +11,17 @@ import { ConfiguracionArcaComponent } from './configuracion-arca';
 
 const CENTRO = '/api/v1/organizations/1/arca';
 const PLATAFORMA = '/api/v1/platform/organizations/1/arca';
+const ORG_CENTRO = '/api/v1/organizations/1';
+const ORG_PLATAFORMA = '/api/v1/platform/organizations/1/datos';
+
+/** Los datos del centro: la factura los imprime como emisor. */
+const ORGANIZACION = {
+  id: 1,
+  name: 'Centro Demo',
+  legalName: 'Kinesio Demo SRL',
+  taxId: '20123456786',
+  fiscalAddressLine: 'Av. Colón 1234, Córdoba',
+};
 
 const SIN_CONFIGURAR: ConfiguracionArca = {
   organizationId: 1,
@@ -47,11 +59,18 @@ describe('ConfiguracionArcaComponent', () => {
     [...raiz().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent?.includes(texto),
     )!;
-  const montar = async (alcance: 'centro' | 'plataforma', inicial: ConfiguracionArca) => {
+  const montar = async (
+    alcance: 'centro' | 'plataforma',
+    inicial: ConfiguracionArca,
+    organizacion: object = ORGANIZACION,
+  ) => {
     fixture = TestBed.createComponent(ConfiguracionArcaComponent);
     fixture.componentRef.setInput('orgId', 1);
     fixture.componentRef.setInput('alcance', alcance);
     await fixture.whenStable();
+    httpMock
+      .expectOne({ method: 'GET', url: alcance === 'centro' ? ORG_CENTRO : ORG_PLATAFORMA })
+      .flush(organizacion);
     httpMock
       .expectOne({ method: 'GET', url: alcance === 'centro' ? CENTRO : PLATAFORMA })
       .flush(inicial);
@@ -65,6 +84,7 @@ describe('ConfiguracionArcaComponent', () => {
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         provideApi(''),
+        provideRouter([]),
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -86,6 +106,29 @@ describe('ConfiguracionArcaComponent', () => {
     },
     TIMEOUT_AXE,
   );
+
+  it('muestra el emisor de los datos del centro y no deja editar su CUIT', async () => {
+    await montar('centro', { ...LISTA, cuit: '27999999990' });
+
+    const emisor = raiz().querySelector('.arca-emisor')!.textContent!;
+    expect(emisor).toContain('Kinesio Demo SRL');
+    expect(emisor).toContain('20123456786');
+    expect(emisor).toContain('Av. Colón 1234, Córdoba');
+    const cuit = raiz().querySelector<HTMLInputElement>('#arca-cuit')!;
+    expect(cuit.disabled).toBe(true);
+    expect(cuit.value).toBe('20123456786');
+    // ARCA tenía otro CUIT: guardar ya lo corrige, sin tocar nada.
+    expect(raiz().textContent).toContain('ARCA tenía cargado 27999999990');
+    expect(boton('Guardar').disabled).toBe(false);
+  });
+
+  it('sin CUIT en el centro el campo se carga a mano', async () => {
+    await montar('plataforma', { ...SIN_CONFIGURAR, cuitSugerido: null }, { name: 'Centro Demo' });
+
+    expect(raiz().querySelector('.arca-emisor')!.textContent).toContain('Sin cargar');
+    expect(raiz().querySelector<HTMLInputElement>('#arca-cuit')!.disabled).toBe(false);
+    expect(raiz().textContent).toContain('Se cambia en la pestaña Datos de la organización');
+  });
 
   it('guarda los datos con la versión leída', async () => {
     await montar('centro', SIN_CONFIGURAR);
@@ -218,6 +261,10 @@ describe('ConfiguracionArcaComponent', () => {
     fixture = TestBed.createComponent(ConfiguracionArcaComponent);
     fixture.componentRef.setInput('orgId', 1);
     await fixture.whenStable();
+    // Sin los datos del centro se configura igual: sólo falta el bloque del emisor.
+    httpMock
+      .expectOne({ method: 'GET', url: ORG_CENTRO })
+      .flush({ title: 'Error', status: 500 }, { status: 500, statusText: 'Error' });
     httpMock
       .expectOne({ method: 'GET', url: CENTRO })
       .flush({ title: 'Error', status: 500 }, { status: 500, statusText: 'Error' });
@@ -225,6 +272,7 @@ describe('ConfiguracionArcaComponent', () => {
 
     expect(raiz().textContent).toContain('No pudimos leer los datos de ARCA');
     boton('Reintentar').click();
+    httpMock.expectOne({ method: 'GET', url: ORG_CENTRO }).flush(ORGANIZACION);
     httpMock.expectOne({ method: 'GET', url: CENTRO }).flush(LISTA);
     await fixture.whenStable();
     expect(raiz().textContent).toContain('Lista');

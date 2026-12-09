@@ -10,10 +10,8 @@ import {
 import { Observable } from 'rxjs';
 
 import { InteligenciaArtificialDelCentroService } from '../../../../api/generated/api/inteligencia-artificial-del-centro.service';
-import { EstadoDelMotorResponse } from '../../../../api/generated/model/estado-del-motor-response';
 import { FuncionIaResponse } from '../../../../api/generated/model/funcion-ia-response';
 import { FuncionesIaResponse } from '../../../../api/generated/model/funciones-ia-response';
-import { PruebaDelMotorResponse } from '../../../../api/generated/model/prueba-del-motor-response';
 import { TextoConsentimientoIaResponse } from '../../../../api/generated/model/texto-consentimiento-ia-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -23,14 +21,13 @@ import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Icono } from '../../../../shared/components/icono/icono';
-import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
-import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import {
   PestanaInterna,
   PestanasInternas,
 } from '../../../../shared/components/pestanas-internas/pestanas-internas';
-import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import { ServicioDeIaDelCentro } from '../../components/servicio-de-ia/servicio-de-ia';
 import { TelegramDelCentro } from '../../components/telegram-del-centro/telegram-del-centro';
+import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 /** Lo que la pantalla dice de cada funcion: nombre, para que sirve y que pantallas prende. */
 interface DescripcionDeFuncion {
@@ -38,13 +35,6 @@ interface DescripcionDeFuncion {
   readonly uso: string;
   readonly pantallas: string;
 }
-
-/** Los proveedores del asistente (contrato 0.193.0). El compatible sin key es lo normal. */
-const PROVEEDORES: Readonly<Record<string, string>> = {
-  claude: 'Claude (Anthropic)',
-  compatible: 'Motor compatible (Ollama u otro)',
-  prueba: 'Proveedor de prueba',
-};
 
 const DESCRIPCIONES: Readonly<Record<FuncionIa, DescripcionDeFuncion>> = {
   ASISTENTE: {
@@ -103,8 +93,8 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
 }
 
 /**
- * Organizacion → Inteligencia artificial: que funciones de IA usa el centro y en que estado esta el
- * servidor de modelos (Ollama).
+ * Organizacion → Inteligencia artificial: que funciones de IA usa el centro y el servicio que las presta
+ * (pestaña Servicio de IA).
  *
  * <p><b>Cada interruptor guarda al tocarlo</b>, con la version leida: es una sola decision por vez y
  * un boton "Guardar" aparte seria una segunda accion primaria. Al guardar, el menu y las pantallas
@@ -120,9 +110,8 @@ interface FilaDeFuncion extends DescripcionDeFuncion {
     Ayuda,
     Alerta,
     Icono,
-    ColumnaOrdenable,
-    PieDeTabla,
     TelegramDelCentro,
+    ServicioDeIaDelCentro,
     PestanasInternas,
   ],
   templateUrl: './inteligencia-artificial-page.html',
@@ -137,7 +126,7 @@ export class InteligenciaArtificialPage {
 
   protected readonly pestanas: readonly PestanaInterna[] = [
     { id: 'funciones', etiqueta: 'Funciones' },
-    { id: 'motor', etiqueta: 'Motor de modelos' },
+    { id: 'servicio', etiqueta: 'Servicio de IA' },
     { id: 'telegram', etiqueta: 'Telegram' },
   ];
   protected readonly pestana = signal('funciones');
@@ -164,10 +153,6 @@ export class InteligenciaArtificialPage {
   protected readonly aceptando = signal(false);
   protected readonly errorDelConsentimiento = signal<string | null>(null);
 
-  protected readonly motor = signal<EstadoDelMotorResponse | null>(null);
-  protected readonly motorOcupado = signal<'consultando' | 'cargando' | 'probando' | null>(null);
-  protected readonly prueba = signal<PruebaDelMotorResponse | null>(null);
-
   protected readonly filas = computed<readonly FilaDeFuncion[]>(() => {
     const leidas = this.funciones();
     if (leidas === null) {
@@ -180,35 +165,15 @@ export class InteligenciaArtificialPage {
     }).filter((f): f is FilaDeFuncion => f !== null);
   });
 
-  /** Modelos del motor: la lista llega entera, asi que se ordena y pagina en el navegador. */
-  protected readonly tablaDeModelos = tablaLocal(
-    computed(() => this.motor()?.modelos ?? []),
-    {
-      columnas: {
-        modelo: (m) => m.nombre,
-        descargado: (m) => m.descargado,
-        memoria: (m) => (m.cargado ? m.memoriaMb : null),
-        ejecucion: (m) => m.ejecucion,
-      },
-    },
-  );
-
-  /** El modelo cargado corre entero en la placa de video: es lo que hace que responda rapido. */
-  protected readonly enGpu = computed(() =>
-    (this.motor()?.modelos ?? []).some((m) => m.ejecucion === 'GPU'),
-  );
-
   constructor() {
     effect(() => {
       this.tenant.contextEpoch();
       untracked(() => {
         this.guardando.set(null);
-        this.prueba.set(null);
         this.textoDelConsentimiento.set(null);
         this.errorDelConsentimiento.set(null);
         this.aceptando.set(false);
         this.cargar();
-        this.consultarMotor();
       });
     });
   }
@@ -228,7 +193,7 @@ export class InteligenciaArtificialPage {
         }
       },
       error: (error: unknown) => {
-        this.mensajeDeCarga.set(mensajeDe(error));
+        this.mensajeDeCarga.set(mensajeDeError(error));
         this.estado.set('error');
       },
     });
@@ -265,7 +230,7 @@ export class InteligenciaArtificialPage {
         this.errorDelConsentimiento.set(
           cambio
             ? 'El texto del consentimiento cambió mientras lo leías. Te mostramos el nuevo: leelo y aceptalo de nuevo.'
-            : mensajeDe(error),
+            : mensajeDeError(error),
         );
         if (cambio) {
           this.textoDelConsentimiento.set(null);
@@ -289,7 +254,7 @@ export class InteligenciaArtificialPage {
   private cargarTextoDelConsentimiento(orgId: number): void {
     this.delContextoActual(this.api.getConsentimientoIa({ orgId })).subscribe({
       next: (texto) => this.textoDelConsentimiento.set(texto),
-      error: (error: unknown) => this.errorDelConsentimiento.set(mensajeDe(error)),
+      error: (error: unknown) => this.errorDelConsentimiento.set(mensajeDeError(error)),
     });
   }
 
@@ -331,7 +296,7 @@ export class InteligenciaArtificialPage {
         this.errorAlGuardar.set(
           conflicto
             ? 'Otra persona cambió esta configuración recién. Recargamos lo último: revisalo y volvé a intentar.'
-            : mensajeDe(error),
+            : mensajeDeError(error),
         );
         // Angular no repinta [checked] si el valor ligado no cambio: el interruptor vuelve a mano.
         interruptor.checked = !prendida;
@@ -340,66 +305,8 @@ export class InteligenciaArtificialPage {
     });
   }
 
-  protected consultarMotor(): void {
-    this.ejercitarMotor('consultando', (orgId) => this.api.getEstadoDelMotorDeIa({ orgId }));
-  }
-
-  protected precargar(): void {
-    this.ejercitarMotor('cargando', (orgId) => this.api.precargarMotorDeIa({ orgId }));
-  }
-
-  protected probar(): void {
-    const orgId = this.tenant.organizationId();
-    if (orgId === null || this.motorOcupado() !== null) {
-      return;
-    }
-    this.motorOcupado.set('probando');
-    this.prueba.set(null);
-    this.delContextoActual(this.api.probarMotorDeIa({ orgId })).subscribe({
-      next: (prueba) => {
-        this.prueba.set(prueba);
-        this.motorOcupado.set(null);
-        this.consultarMotor();
-      },
-      error: (error: unknown) => {
-        this.prueba.set({ ok: false, milisegundos: 0, error: mensajeDe(error) });
-        this.motorOcupado.set(null);
-      },
-    });
-  }
-
   protected nombreDeFuncion(codigo: string): string {
     return DESCRIPCIONES[codigo as FuncionIa]?.titulo ?? codigo;
-  }
-
-  /** El proveedor del asistente en palabras: `claude`, `compatible` o `prueba`. */
-  protected nombreDeProveedor(nombre: string): string {
-    return PROVEEDORES[nombre] ?? nombre;
-  }
-
-  protected segundos(milisegundos: number): string {
-    return (milisegundos / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 });
-  }
-
-  private ejercitarMotor(
-    ocupado: 'consultando' | 'cargando',
-    pedido: (orgId: number) => Observable<EstadoDelMotorResponse>,
-  ): void {
-    const orgId = this.tenant.organizationId();
-    if (orgId === null || this.motorOcupado() !== null) {
-      return;
-    }
-    this.motorOcupado.set(ocupado);
-    this.delContextoActual(pedido(orgId)).subscribe({
-      next: (estado) => {
-        this.motor.set(estado);
-        this.motorOcupado.set(null);
-      },
-      error: (error: unknown) => {
-        this.motor.set({ alcanzable: false, error: mensajeDe(error), modelos: [] });
-        this.motorOcupado.set(null);
-      },
-    });
   }
 
   private fila(
@@ -450,8 +357,4 @@ export class InteligenciaArtificialPage {
       }),
     );
   }
-}
-
-function mensajeDe(error: unknown): string {
-  return error instanceof AkineHttpError ? error.mensaje : 'Volvé a intentar en un momento.';
 }

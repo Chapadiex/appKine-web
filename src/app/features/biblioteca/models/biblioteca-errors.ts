@@ -1,3 +1,7 @@
+import {
+  mensajeDeCupoAgotado,
+  mensajeDeSinServicio,
+} from '../../../core/models/cupo-de-ia-agotado';
 import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 
 /**
@@ -86,6 +90,19 @@ export function traducirErrorBiblioteca(error: unknown): ErrorBiblioteca {
     case 'asistente-no-disponible':
       return {
         mensaje: 'El asistente no está disponible en este momento.',
+        causa: 'asistente-no-disponible',
+        recargar: false,
+      };
+    case 'asistente-sin-servicio':
+      return {
+        mensaje: mensajeDeSinServicio(error.detalle),
+        causa: 'asistente-no-disponible',
+        recargar: false,
+      };
+    case 'ia-cupo-agotado':
+      // El backend redacta el aviso del cupo: se muestra tal cual.
+      return {
+        mensaje: mensajeDeCupoAgotado(error.detalle),
         causa: 'asistente-no-disponible',
         recargar: false,
       };

@@ -3,6 +3,7 @@ import {
   RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_INICIO_DE_PLATAFORMA,
+  RUTA_CONSUMO_DE_IA_DE_PLATAFORMA,
   RUTA_PAGOS_DE_PLATAFORMA,
   RUTA_SOLICITUDES_DE_CENTROS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
@@ -226,8 +227,14 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
     etiqueta: 'Economía',
     icono: 'economia',
     secciones: [
-      { etiqueta: 'Caja diaria', ruta: '/caja', permisos: [PERMISO_CAJA_OPERATE] },
-      { etiqueta: 'Egresos por pagar', ruta: '/egresos', permisos: [PERMISO_CAJA_OPERATE] },
+      // Caja diaria y Egresos por pagar son una sola pantalla desde el 08/12/2026.
+      // El detalle de un egreso (/egresos/:id) cuelga de la Caja: ahí está su pestaña.
+      {
+        etiqueta: 'Caja y movimientos',
+        ruta: '/caja',
+        permisos: [PERMISO_CAJA_OPERATE],
+        tambien: ['/egresos'],
+      },
       { etiqueta: 'Honorarios', ruta: '/egresos/honorarios', permisos: [PERMISO_CAJA_OPERATE] },
       {
         etiqueta: 'Presentaciones',
@@ -308,6 +315,7 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         etiqueta: 'Colaboradores',
         ruta: '/organizacion/colaboradores',
         permisos: [PERMISO_COLABORADOR_READ],
+        contador: 'colaboradores',
       },
       { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
       { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
@@ -403,6 +411,7 @@ export const GRUPOS_DE_PLATAFORMA: readonly GrupoDeSecciones[] = [
         icono: 'economia',
       },
       { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA, icono: 'contratacion' },
+      { etiqueta: 'Consumo de IA', ruta: RUTA_CONSUMO_DE_IA_DE_PLATAFORMA, icono: 'chispa' },
     ],
   },
   {

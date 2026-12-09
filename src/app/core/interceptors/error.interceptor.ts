@@ -247,19 +247,21 @@ export function esSinPermiso(error: unknown): boolean {
 }
 
 /**
- * Los 503 de un modelo local ocupado o caido (sugerencias de evolucion, transcriptor del dictado).
- * No publican el aviso global: el backend anda, y la pantalla que pidio ya muestra el texto del
- * problema.
+ * Los 503 que una pantalla de IA espera y muestra ella: modelo ocupado o sin respuesta, dictado
+ * caído, centro sin servicio de IA o con el cupo del mes agotado. No publican el aviso global: el
+ * backend anda.
  */
-const PROBLEMAS_DE_MODELO_LOCAL: ReadonlySet<string> = new Set([
+const PROBLEMAS_DE_IA_ESPERADOS: ReadonlySet<string> = new Set([
   'modelo-ocupado',
   'modelo-no-disponible',
   'dictado-no-disponible',
+  'asistente-sin-servicio',
+  'ia-cupo-agotado',
 ]);
 
-function esDeUnModeloLocal(cuerpo: unknown): boolean {
+function esProblemaDeIaEsperado(cuerpo: unknown): boolean {
   return (
-    esProblemDetail(cuerpo) && PROBLEMAS_DE_MODELO_LOCAL.has(ultimoSegmento(cuerpo.type ?? ''))
+    esProblemDetail(cuerpo) && PROBLEMAS_DE_IA_ESPERADOS.has(ultimoSegmento(cuerpo.type ?? ''))
   );
 }
 
@@ -305,11 +307,10 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 
       // 503: aviso global y NO destructivo. Aca no se toca el token ni se navega -eso es del
       // `authInterceptor`, y solo ante 401-; la pantalla recibe igual su error y decide.
-      // Salvo los 503 de un modelo local ocupado o caido (sugerencias de evolucion): el backend
-      // anda, y la pantalla que pidio ya muestra el texto del problema con su "Reintentar".
+      // Salvo los 503 de IA esperados: la pantalla que pidio ya muestra el texto del problema.
       if (
         error.status === 503 &&
-        !esDeUnModeloLocal(error.error) &&
+        !esProblemaDeIaEsperado(error.error) &&
         !request.context.get(SIN_AVISO_DE_SERVICIO)
       ) {
         servicio.avisar(espera);

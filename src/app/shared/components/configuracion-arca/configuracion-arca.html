@@ -93,6 +93,33 @@
 
   <section class="tarjeta" aria-labelledby="arca-datos-titulo">
     <h2 id="arca-datos-titulo" class="arca__titulo">Datos fiscales</h2>
+
+    <!-- El emisor sale de los datos del centro (08/12/2026): no se carga dos veces. -->
+    @if (emisor(); as e) {
+      <dl class="arca-emisor" aria-label="Emisor de las facturas">
+        <div>
+          <dt>Razón social</dt>
+          <dd>{{ e.razonSocial }}</dd>
+        </div>
+        <div>
+          <dt>CUIT</dt>
+          <dd>{{ e.cuit ?? 'Sin cargar' }}</dd>
+        </div>
+        <div>
+          <dt>Domicilio fiscal</dt>
+          <dd>{{ e.domicilio ?? 'Sin cargar' }}</dd>
+        </div>
+      </dl>
+      <p class="arca__nota">
+        Es lo que la factura imprime como emisor y sale de los datos del centro.
+        @if (alcance() === 'centro') {
+          Para cambiarlo, andá a <a routerLink="/organizacion">Datos del centro</a>.
+        } @else {
+          Se cambia en la pestaña Datos de la organización.
+        }
+      </p>
+    }
+
     <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
       <div class="arca-grilla">
         <div class="campo">
@@ -109,10 +136,17 @@
           @if (errorDeCampo()['cuit']; as e) {
             <p id="arca-cuit-error" class="campo__error">{{ e }}</p>
           }
-          @if (c.cuitSugerido && formulario.controls.cuit.value !== c.cuitSugerido) {
-            <button type="button" class="boton-texto" (click)="usarCuitSugerido()">
-              Usar el CUIT de los datos del centro ({{ c.cuitSugerido }})
-            </button>
+          @if (cuitDelCentro()) {
+            <p class="arca__nota">
+              Tomado de los datos del centro.
+              @if (cuitDistinto()) {
+                ARCA tenía cargado {{ c.cuit }}: al guardar queda el del centro.
+              }
+            </p>
+          } @else {
+            <p class="arca__nota">
+              Cargalo también en los datos del centro y la próxima vez se completa solo.
+            </p>
           }
         </div>
 

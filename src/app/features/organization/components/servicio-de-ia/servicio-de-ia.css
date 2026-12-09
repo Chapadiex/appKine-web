@@ -1,0 +1,170 @@
+.servicio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-6);
+}
+
+.servicio__clave {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.servicio__subtitulo {
+  margin: 0;
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-semi);
+}
+
+.servicio__datos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--esp-1) var(--esp-4);
+  margin: 0;
+}
+
+.servicio__datos dt {
+  color: var(--color-texto-suave);
+}
+
+.servicio__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.servicio__datos code {
+  font-family: var(--fuente-mono);
+}
+
+.servicio__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  max-width: 36rem;
+}
+
+.servicio__confirmacion > p {
+  margin: 0 0 var(--esp-2);
+}
+
+.servicio__estado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+}
+
+.servicio__estado h3 {
+  margin: 0;
+}
+
+.servicio__estado p {
+  margin: var(--esp-1) 0 0;
+  max-width: 70ch;
+}
+
+.servicio__proveedores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+.servicio__proveedor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.servicio__proveedor[aria-pressed='true'] {
+  border-color: var(--color-acento);
+  box-shadow: inset 0 0 0 var(--borde-fino) var(--color-acento);
+  font-weight: var(--peso-semi);
+}
+
+.servicio__proveedor:disabled {
+  cursor: not-allowed;
+  background: var(--color-fondo-deshabilitado, transparent);
+  color: var(--color-deshabilitado);
+}
+
+.servicio__proveedor small {
+  color: inherit;
+}
+
+.servicio__pasos {
+  margin: 0;
+  padding-inline-start: var(--esp-5);
+  max-width: 70ch;
+}
+
+.servicio__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--esp-3);
+  max-width: 48rem;
+}
+
+.servicio__opcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+}
+
+/* Cupo y consumo del mes (F4). */
+.servicio__cupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.servicio__cupo-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.servicio__cupo-cab h3 {
+  margin: 0;
+}
+
+.servicio__cupo-numero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-3);
+  margin: 0;
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.1;
+}
+
+.servicio__cupo-numero small {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-base);
+  font-weight: var(--peso-normal);
+}
+
+.servicio__cupo-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.servicio__cupo-ritmo {
+  margin: 0;
+}

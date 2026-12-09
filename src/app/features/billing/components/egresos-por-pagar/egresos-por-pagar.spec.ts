@@ -1,9 +1,9 @@
 import { HttpRequest, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 
-import { EgresosPage } from './egresos-page';
+import { EgresosPorPagar } from './egresos-por-pagar';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { fijarReloj, soltarReloj } from '../../../../core/testing/reloj';
@@ -47,19 +47,17 @@ const RESUMEN = {
   ],
   porCategoria: [],
 };
-
 /**
- * Listado y alta de egresos (M22). Cubre lo que decide comportamiento: el periodo por defecto sale
- * del dia de la SEDE, los filtros viajan al servidor, el alta manda el cuerpo del contrato con su
- * clave y lleva al detalle, y el beneficiario que falta frena el alta.
+ * Pestaña "Egresos por pagar" de la Caja (M22). Cubre lo que decide comportamiento: el periodo por
+ * defecto sale del dia de la SEDE, los filtros viajan al servidor y la tira del mes es del servidor.
  */
-describe('EgresosPage', () => {
+describe('EgresosPorPagar', () => {
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EgresosPage],
+      imports: [EgresosPorPagar],
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
@@ -90,22 +88,26 @@ describe('EgresosPage', () => {
     expect(campo<HTMLInputElement>(fixture, '#filtro-desde').value).toBe('2026-10-01');
   });
 
-  it('la tira del mes muestra lo registrado, pagado, pendiente y en borrador del servidor', async () => {
+  it('arriba sólo dice el período del mes, sin totales, y abrir un egreso lo avisa a la Caja', async () => {
     const fixture = await montar([EGRESO]);
 
     const texto = contenido(fixture).replace(/\s+/g, ' ');
     expect(texto).toContain('Este mes (01/10/2026 al 31/10/2026)');
-    expect(texto).toContain('420.000,00');
-    expect(texto).toContain('310.000,00');
-    expect(texto).toContain('110.000,00');
-    expect(texto).toContain('75.000,00');
-    expect(texto).toContain('2 sin confirmar · 1 anulados');
+    expect(texto).not.toContain('420.000,00');
+    expect(texto).not.toContain('sin confirmar');
+
+    const abiertos: number[] = [];
+    fixture.componentInstance.abrir.subscribe((id) => abiertos.push(id));
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Abrir el egreso'))!
+      .click();
+    expect(abiertos).toEqual([EGRESO.id]);
   });
 
-  it('sin totales del mes el listado sigue y lo dice', async () => {
+  it('sin el resumen del mes el listado sigue, sin período', async () => {
     const fixture = await montar([EGRESO], null);
 
-    expect(contenido(fixture)).toContain('No pudimos leer los totales del mes');
+    expect(contenido(fixture)).not.toContain('Este mes (');
     expect(contenido(fixture)).toContain('Lic. Sintetica');
   });
 
@@ -161,9 +163,8 @@ describe('EgresosPage', () => {
 
     const vacio = campo<HTMLElement>(fixture, 'app-estado-vacio');
     expect(vacio.textContent).toContain('Este mes todavía no hay egresos');
-    // La accion del vacio no repite el nombre del boton de la cabecera (un solo "Registrar egreso").
     expect(vacio.textContent).toContain('Cargar el primer egreso');
-    expect(vacio.closest('section.tarjeta')?.querySelector('app-filtros')).not.toBeNull();
+    expect(vacio.closest('section')?.querySelector('app-filtros')).not.toBeNull();
     expect(resultados(fixture)).toBe('0 egresos');
   });
 
@@ -206,99 +207,8 @@ describe('EgresosPage', () => {
     limpia.flush([]);
   });
 
-  it('cargar un egreso de un colaborador manda el contrato con clave y lleva al detalle', async () => {
-    const fixture = await montar([]);
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
-    abrirAlta(fixture);
-    elegir(fixture, '#alta-colaborador', '7');
-    escribir(fixture, '#alta-concepto', 'Honorarios septiembre');
-    escribir(fixture, '#alta-importe', '150000,50');
-    elegir(fixture, '#alta-comprobante-tipo', 'Factura C');
-    escribir(fixture, '#alta-comprobante-numero', '0001-00000042');
-    enviar(fixture, 1);
-
-    const alta = httpMock.expectOne((p) => p.method === 'POST' && p.url === `${BASE}/egresos`);
-    const cuerpo = alta.request.body as Record<string, unknown>;
-    expect(cuerpo).toMatchObject({
-      tipoBeneficiario: 'COLABORADOR',
-      beneficiarioMembershipId: 7,
-      categoria: 'HONORARIOS_PROFESIONALES',
-      concepto: 'Honorarios septiembre',
-      importeTotal: 150000.5,
-      moneda: 'ARS',
-      comprobanteTipo: 'Factura C',
-      comprobanteNumero: '0001-00000042',
-      comprobanteFecha: HOY_DE_LA_SEDE,
-    });
-    expect(cuerpo['beneficiarioNombre']).toBeUndefined();
-    // Sin elegir servicio el egreso va sin imputar (DP-39).
-    expect(cuerpo['ofertaId']).toBeUndefined();
-    expect(typeof cuerpo['idempotencyKey']).toBe('string');
-    alta.flush({ ...EGRESO, id: 90, estado: 'BORRADOR' });
-    await estabilizar(fixture);
-
-    expect(navegar).toHaveBeenCalledWith(['/egresos', 90]);
-  });
-
-  it('un externo sin nombre no se envia, y el rechazo del servidor se muestra traducido', async () => {
-    const fixture = await montar([]);
-
-    abrirAlta(fixture);
-    (fixture.nativeElement as HTMLElement)
-      .querySelectorAll<HTMLInputElement>('input[type=radio]')[1]
-      .click();
-    fixture.detectChanges();
-    escribir(fixture, '#alta-concepto', 'Alquiler octubre');
-    escribir(fixture, '#alta-importe', '300000');
-    escribir(fixture, '#alta-periodo-desde', '2026-10-31');
-    escribir(fixture, '#alta-periodo-hasta', '2026-10-01');
-    enviar(fixture, 1);
-    await estabilizar(fixture);
-
-    httpMock.expectNone((p) => p.method === 'POST');
-    expect(contenido(fixture)).toContain('Escribí a quién se le paga.');
-    expect(contenido(fixture)).toContain('no puede terminar antes de empezar');
-
-    escribir(fixture, '#alta-nombre', 'Inmobiliaria Sintetica');
-    escribir(fixture, '#alta-periodo-desde', '2026-10-01');
-    escribir(fixture, '#alta-periodo-hasta', '2026-10-31');
-    enviar(fixture, 1);
-    httpMock
-      .expectOne((p) => p.method === 'POST')
-      .flush(
-        {
-          type: 'https://akine.app/problems/egreso-comprobante-duplicado',
-          status: 409,
-          detail: 'x',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
-    await estabilizar(fixture);
-
-    expect(contenido(fixture)).toContain('ya esta cargado en otro egreso');
-  });
-
-  it('el servicio elegido viaja como ofertaId y solo se ofrecen las ofertas activas', async () => {
-    const fixture = await montar([]);
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    abrirAlta(fixture);
-    expect(contenido(fixture)).toContain('Pilates grupal');
-    expect(contenido(fixture)).not.toContain('Oferta de baja');
-
-    elegir(fixture, '#alta-colaborador', '7');
-    elegir(fixture, '#alta-oferta', '31');
-    escribir(fixture, '#alta-concepto', 'Insumos de Pilates');
-    escribir(fixture, '#alta-importe', '5000');
-    enviar(fixture, 1);
-    const alta = httpMock.expectOne((p) => p.method === 'POST');
-    expect((alta.request.body as Record<string, unknown>)['ofertaId']).toBe(31);
-    alta.flush({ ...EGRESO, id: 91, ofertaId: 31 });
-    await estabilizar(fixture);
-  });
-
   it('sin sede en el contexto no pide egresos y manda al selector', async () => {
-    const fixture = TestBed.createComponent(EgresosPage);
+    const fixture = TestBed.createComponent(EgresosPorPagar);
     fixture.detectChanges();
     await estabilizar(fixture);
 
@@ -320,29 +230,15 @@ describe('EgresosPage', () => {
   async function montar(
     egresos: object[],
     resumen: object | null = RESUMEN,
-  ): Promise<ComponentFixture<EgresosPage>> {
+  ): Promise<ComponentFixture<EgresosPorPagar>> {
     tenantContext.select({
       organizationId: 1,
       organizationName: 'Centro Belgrano',
       consultorioId: CONSULTORIO,
       consultorioName: 'Sede Centro',
     });
-    const fixture = TestBed.createComponent(EgresosPage);
+    const fixture = TestBed.createComponent(EgresosPorPagar);
     fixture.detectChanges();
-    httpMock
-      .expectOne((p) => p.url === '/api/v1/organizations/1/memberships')
-      .flush({
-        content: [
-          { id: 7, accountName: 'Lic. Sintetica', estado: 'ACTIVA' },
-          { id: 8, accountName: 'Revocada Sintetica', estado: 'REVOCADA' },
-        ],
-      });
-    httpMock
-      .expectOne((p) => p.url === `${BASE}/ofertas`)
-      .flush([
-        { id: 31, nombreComercial: 'Pilates grupal', estado: 'ACTIVO' },
-        { id: 32, nombreComercial: 'Oferta de baja', estado: 'INACTIVO' },
-      ]);
     const pedidoDeResumen = httpMock.expectOne(`${BASE}/egresos/resumen`);
     if (resumen === null) {
       pedidoDeResumen.flush(
@@ -359,41 +255,44 @@ describe('EgresosPage', () => {
     return fixture;
   }
 
-  async function estabilizar(fixture: ComponentFixture<EgresosPage>): Promise<void> {
+  async function estabilizar(fixture: ComponentFixture<EgresosPorPagar>): Promise<void> {
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  function contenido(fixture: ComponentFixture<EgresosPage>): string {
+  function contenido(fixture: ComponentFixture<EgresosPorPagar>): string {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  function campo<T extends HTMLElement>(fixture: ComponentFixture<EgresosPage>, selector: string) {
+  function campo<T extends HTMLElement>(
+    fixture: ComponentFixture<EgresosPorPagar>,
+    selector: string,
+  ) {
     return (fixture.nativeElement as HTMLElement).querySelector<T>(selector)!;
   }
 
-  function elegir(fixture: ComponentFixture<EgresosPage>, selector: string, valor: string) {
+  function elegir(fixture: ComponentFixture<EgresosPorPagar>, selector: string, valor: string) {
     const select = campo<HTMLSelectElement>(fixture, selector);
     select.value = valor;
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
-  function escribir(fixture: ComponentFixture<EgresosPage>, selector: string, valor: string) {
+  function escribir(fixture: ComponentFixture<EgresosPorPagar>, selector: string, valor: string) {
     const input = campo<HTMLInputElement>(fixture, selector);
     input.value = valor;
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
   }
 
-  function boton(fixture: ComponentFixture<EgresosPage>, texto: string) {
+  function boton(fixture: ComponentFixture<EgresosPorPagar>, texto: string) {
     return Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
     ).find((b) => b.textContent?.trim() === texto)!;
   }
 
   /** Un paso del paginador por su nombre accesible ("Página siguiente", "Página 2"). */
-  function paso(fixture: ComponentFixture<EgresosPage>, nombre: string) {
+  function paso(fixture: ComponentFixture<EgresosPorPagar>, nombre: string) {
     return Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
         '.paginacion button',
@@ -401,7 +300,7 @@ describe('EgresosPage', () => {
     ).find((b) => b.textContent?.replace(/[‹›\s]+/g, ' ').trim() === nombre)!;
   }
 
-  function resultados(fixture: ComponentFixture<EgresosPage>): string | null {
+  function resultados(fixture: ComponentFixture<EgresosPorPagar>): string | null {
     return (
       (fixture.nativeElement as HTMLElement)
         .querySelector('.filtros-barra__resultados')
@@ -409,13 +308,7 @@ describe('EgresosPage', () => {
     );
   }
 
-  /** El alta vive en un panel lateral que se abre desde el encabezado (refactor UX/UI). */
-  function abrirAlta(fixture: ComponentFixture<EgresosPage>) {
-    boton(fixture, 'Registrar egreso').click();
-    fixture.detectChanges();
-  }
-
-  function enviar(fixture: ComponentFixture<EgresosPage>, indice: number) {
+  function enviar(fixture: ComponentFixture<EgresosPorPagar>, indice: number) {
     const forms = (fixture.nativeElement as HTMLElement).querySelectorAll('form');
     forms[indice].dispatchEvent(new Event('submit'));
     fixture.detectChanges();

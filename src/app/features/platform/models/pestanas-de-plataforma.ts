@@ -1,6 +1,7 @@
 import { Pestana } from '../../../shared/components/pestanas/pestanas';
 import {
   RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
+  RUTA_CONSUMO_DE_IA_DE_PLATAFORMA,
   RUTA_CATALOGO_FINANCIADORES_DE_PLATAFORMA,
   RUTA_PAGOS_DE_PLATAFORMA,
   RUTA_PRECIOS_DE_PLATAFORMA,
@@ -36,6 +37,7 @@ export const PESTANAS_DE_PENDIENTES: readonly Pestana[] = [
 export const PESTANAS_DE_COBROS: readonly Pestana[] = [
   { etiqueta: 'Pagos', ruta: RUTA_PAGOS_DE_PLATAFORMA },
   { etiqueta: 'Precios', ruta: RUTA_PRECIOS_DE_PLATAFORMA },
+  { etiqueta: 'Consumo de IA', ruta: RUTA_CONSUMO_DE_IA_DE_PLATAFORMA },
 ];
 
 /** Los catálogos globales (01/12/2026). */

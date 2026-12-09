@@ -122,8 +122,8 @@ describe('BarraSuperior', () => {
         const html = await abrir('/egresos/7');
 
         const ubicacion = html.querySelector('nav[aria-label="Ubicación"]')!;
-        expect(pasos(ubicacion)).toEqual(['Egresos por pagar', 'Detalle del egreso']);
-        expect(enlace(html, 'Egresos por pagar')?.getAttribute('href')).toBe('/egresos');
+        expect(pasos(ubicacion)).toEqual(['Caja y movimientos', 'Detalle del egreso']);
+        expect(enlace(html, 'Caja y movimientos')?.getAttribute('href')).toBe('/caja');
         const actual = ubicacion.querySelector('[aria-current="page"]');
         expect(actual?.textContent?.trim()).toBe('Detalle del egreso');
         expect(actual?.tagName).not.toBe('A');
@@ -165,7 +165,7 @@ describe('BarraSuperior', () => {
       await TestBed.inject(Router).navigateByUrl('/egresos/7');
       await TestBed.inject(ApplicationRef).whenStable();
       expect(pasos(html.querySelector('nav[aria-label="Ubicación"]')!)).toEqual([
-        'Egresos por pagar',
+        'Caja y movimientos',
         'Detalle del egreso',
       ]);
     });

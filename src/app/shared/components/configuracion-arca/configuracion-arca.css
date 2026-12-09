@@ -102,3 +102,29 @@
   max-width: 100%;
   margin-top: var(--esp-2);
 }
+
+/* Emisor de las facturas, tomado de los datos del centro: se lee, no se edita (08/12/2026). */
+.arca-emisor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--esp-3) var(--esp-6);
+  margin: 0;
+  padding: var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.arca-emisor dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.arca-emisor dd {
+  margin: var(--esp-1) 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.arca-emisor + .arca__nota {
+  margin-bottom: var(--esp-5);
+}

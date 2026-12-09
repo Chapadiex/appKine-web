@@ -37,3 +37,11 @@ export const RUTA_PAGOS_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/pagos`;
 /** Alta de un centro desde la plataforma; con `?solicitud=<id>` aprueba un pedido de prueba. */
 export const RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/centros/nuevo`;
 export const RUTA_INICIO_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/inicio`;
+
+/** Consumo de IA de los centros con IA integrada, mes por mes (F4). */
+export const RUTA_CONSUMO_DE_IA_DE_PLATAFORMA = `/${SEGMENTO_PLATAFORMA}/consumo-de-ia`;
+
+/** Historial completo de IA de un centro, paginado (F4). */
+export function rutaHistorialDeIa(orgId: number): string {
+  return `/${SEGMENTO_PLATAFORMA}/centros/${orgId}/consumo-de-ia`;
+}

@@ -1,3 +1,4 @@
+import { mensajeDeCupoAgotado, mensajeDeSinServicio } from '../../core/models/cupo-de-ia-agotado';
 import { AkineHttpError } from '../../core/interceptors/error.interceptor';
 
 /**
@@ -48,6 +49,16 @@ export function traducirErrorDictado(error: unknown): ErrorDictado {
     case 'dictado-no-disponible':
       return {
         mensaje: 'El dictado no está disponible en este momento. Probá de nuevo en unos segundos.',
+        causa: 'no-disponible',
+      };
+    case 'asistente-sin-servicio':
+      return {
+        mensaje: mensajeDeSinServicio(error.detalle),
+        causa: 'no-disponible',
+      };
+    case 'ia-cupo-agotado':
+      return {
+        mensaje: mensajeDeCupoAgotado(error.detalle),
         causa: 'no-disponible',
       };
     case 'forbidden':
