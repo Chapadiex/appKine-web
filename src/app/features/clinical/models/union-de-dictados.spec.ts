@@ -1,7 +1,7 @@
 import { AntecedenteResponseTipoEnum as Tipo } from '../../../api/generated/model/antecedente-response';
 import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/generated/model/ficha-de-ingreso-request';
 import { FichaDictada, interpretarDictadoDeFicha } from './dictado-de-ficha';
-import { ItemDeFichaIa, fichaDesdeIa, unirDictados } from './union-de-dictados';
+import { ItemDeFichaIa, fichaDesdeIa, mismoDato, unirDictados } from './union-de-dictados';
 
 const VACIA: FichaDictada = { condiciones: [], antecedentes: [] };
 
@@ -365,5 +365,115 @@ describe('unirDictados: casos reales', () => {
 
     expect(r.directo.pesoKg).toBe(82);
     expect(r.porConfirmar).toEqual([]);
+  });
+});
+
+describe('mismoDato', () => {
+  it('textos que se cubren son lo mismo', () => {
+    expect(mismoDato('penicilina', 'Alérgico a la penicilina')).toBe(true);
+    expect(mismoDato('programador', 'Programador de software')).toBe(true);
+    expect(mismoDato('camina dos veces por semana', 'caminatas 2 o 3 veces por semana')).toBe(true);
+    expect(mismoDato('Hernia de disco', 'hernia  de DISCO')).toBe(true);
+  });
+
+  it('textos con otra cosa no lo son', () => {
+    expect(mismoDato('fractura de muñeca', 'fractura de tobillo')).toBe(false);
+    expect(mismoDato('', 'penicilina')).toBe(false);
+    expect(mismoDato('toma enalapril', 'toma losartán')).toBe(false);
+  });
+});
+
+describe('unirDictados: equivalencia tolerante', () => {
+  it('antecedente copiado distinto: uno solo, el del modelo, y ninguna duda', () => {
+    const r = unirDictados(
+      { ...VACIA, antecedentes: [{ tipo: Tipo.ALERGIA, descripcion: 'Alérgico a la penicilina' }] },
+      ia(item('ANTECEDENTE', 'penicilina', { tipo: Tipo.ALERGIA })),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes).toEqual([{ tipo: Tipo.ALERGIA, descripcion: 'penicilina' }]);
+  });
+
+  it('conserva el año y la zona de las reglas si el modelo no los trae', () => {
+    const r = unirDictados(
+      {
+        ...VACIA,
+        antecedentes: [
+          {
+            tipo: Tipo.QUIRURGICO,
+            descripcion: 'Se operó la rodilla',
+            anio: 2020,
+            zona: 'Rodilla',
+          },
+        ],
+      },
+      ia(item('ANTECEDENTE', 'rodilla', { tipo: Tipo.QUIRURGICO })),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes).toEqual([
+      { tipo: Tipo.QUIRURGICO, descripcion: 'rodilla', anio: 2020, zona: 'Rodilla' },
+    ]);
+  });
+
+  it('el detalle de actividad lo manda el modelo, parecido o no, sin dudas', () => {
+    const parecido = unirDictados(
+      { ...VACIA, detalle: 'Caminatas 2 o 3 veces por semana' },
+      ia(item('DETALLE_ACTIVIDAD', 'camina dos veces por semana')),
+    );
+    const distinto = unirDictados(
+      { ...VACIA, detalle: 'Juega al fútbol' },
+      ia(item('DETALLE_ACTIVIDAD', 'camina dos veces por semana')),
+    );
+
+    expect(parecido.porConfirmar).toEqual([]);
+    expect(parecido.directo.detalle).toBe('camina dos veces por semana');
+    expect(distinto.porConfirmar).toEqual([]);
+    expect(distinto.directo.detalle).toBe('camina dos veces por semana');
+  });
+
+  it('el detalle que solo vieron las reglas se sigue ofreciendo', () => {
+    const r = unirDictados({ ...VACIA, detalle: 'Juega al fútbol' }, ia());
+
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['detalle']);
+  });
+
+  it('ocupación equivalente: directo la del modelo; distinta: elegir', () => {
+    const igual = unirDictados(
+      { ...VACIA, ocupacion: 'Programador' },
+      ia(item('OCUPACION', 'Programador de software')),
+    );
+    const otra = unirDictados({ ...VACIA, ocupacion: 'Chofer' }, ia(item('OCUPACION', 'Docente')));
+
+    expect(igual.porConfirmar).toEqual([]);
+    expect(igual.directo.ocupacion).toBe('Programador de software');
+    expect(otra.porConfirmar[0].tipo).toBe('elegir');
+  });
+
+  it('fractura de muñeca y fractura de tobillo no son lo mismo: el de las reglas queda para aceptar', () => {
+    const r = unirDictados(
+      { ...VACIA, antecedentes: [{ tipo: Tipo.MEDICO, descripcion: 'Fractura de tobillo' }] },
+      ia(item('ANTECEDENTE', 'Fractura de muñeca', { tipo: Tipo.MEDICO })),
+    );
+
+    expect(r.directo.antecedentes).toEqual([
+      { tipo: Tipo.MEDICO, descripcion: 'Fractura de muñeca' },
+    ]);
+    expect(r.porConfirmar).toEqual([
+      expect.objectContaining({
+        clave: 'antecedente:MEDICO:fractura de tobillo',
+        tipo: 'aceptar',
+        origen: 'reglas',
+      }),
+    ]);
+  });
+
+  it('el mismo tipo es condición: «penicilina» como medicación no cubre una alergia', () => {
+    const r = unirDictados(
+      { ...VACIA, antecedentes: [{ tipo: Tipo.MEDICACION, descripcion: 'Toma penicilina' }] },
+      ia(item('ANTECEDENTE', 'penicilina', { tipo: Tipo.ALERGIA })),
+    );
+
+    expect(r.porConfirmar.length).toBe(1);
   });
 });

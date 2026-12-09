@@ -116,6 +116,76 @@ function normalizar(texto: string | undefined): string {
     .trim();
 }
 
+/** Palabras que no dicen nada del dato: se ignoran al comparar dos textos. */
+const VACIAS = new Set([
+  'para',
+  'tiene',
+  'toma',
+  'alergico',
+  'alergica',
+  'operado',
+  'operada',
+  'antecedente',
+  'antecedentes',
+]);
+
+const NUMEROS_EN_LETRAS: Readonly<Record<string, string>> = {
+  un: '1',
+  uno: '1',
+  una: '1',
+  dos: '2',
+  tres: '3',
+  cuatro: '4',
+  cinco: '5',
+  seis: '6',
+  siete: '7',
+  ocho: '8',
+  nueve: '9',
+  diez: '10',
+};
+
+/**
+ * Las raíces de 5 letras de las palabras con contenido de un texto (como `ControlDelDictado` de la API):
+ * las de 4 letras o más que no son vacías, más los números, que se llevan a cifras («dos» ↔ «2»).
+ */
+function raices(texto: string): Set<string> {
+  const resultado = new Set<string>();
+  for (const palabra of normalizar(texto).split(/[^a-z0-9]+/)) {
+    const numero = NUMEROS_EN_LETRAS[palabra] ?? (/^\d+$/.test(palabra) ? palabra : undefined);
+    if (numero) {
+      resultado.add(numero);
+    } else if (palabra.length >= 4 && !VACIAS.has(palabra)) {
+      resultado.add(palabra.slice(0, 5));
+    }
+  }
+  return resultado;
+}
+
+/**
+ * Si dos textos dicen lo mismo aunque el modelo y las reglas los copien distinto («penicilina» y «alérgico a
+ * la penicilina»): uno contiene al otro, o las raíces del más corto están cubiertas por el otro en más de la
+ * mitad. «Más de» y no «al menos»: «fractura de muñeca» y «fractura de tobillo» comparten una de dos y no
+ * son el mismo dato.
+ */
+export function mismoDato(a: string, b: string): boolean {
+  const na = normalizar(a);
+  const nb = normalizar(b);
+  if (na === '' || nb === '') {
+    return false;
+  }
+  if (na === nb || na.includes(nb) || nb.includes(na)) {
+    return true;
+  }
+  const ra = raices(a);
+  const rb = raices(b);
+  const [corto, largo] = ra.size <= rb.size ? [ra, rb] : [rb, ra];
+  if (corto.size === 0) {
+    return false;
+  }
+  const cubiertas = [...corto].filter((r) => largo.has(r)).length;
+  return cubiertas / corto.size > 0.5;
+}
+
 function numero(texto: string): number | undefined {
   const n = Number(texto.trim().replace(',', '.'));
   return Number.isFinite(n) ? n : undefined;
@@ -255,9 +325,12 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
     deLasReglas: T | undefined,
     mostrar: (valor: T) => string,
     asignar: (valor: T) => void,
+    equivalentes: (a: T, b: T) => boolean = (a, b) =>
+      normalizar(String(a)) === normalizar(String(b)),
+    modeloManda = false,
   ): void => {
     if (delModelo !== undefined && deLasReglas !== undefined) {
-      if (normalizar(String(delModelo)) === normalizar(String(deLasReglas))) {
+      if (modeloManda || equivalentes(delModelo, deLasReglas)) {
         asignar(delModelo);
       } else {
         dudas.push({
@@ -286,9 +359,18 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
   };
 
   const crudo = (v: string | number): string => String(v);
-  unico('ocupacion', 'Ocupación', ia.ficha.ocupacion, reglas.ocupacion, crudo, (v) => {
-    directo.ocupacion = v;
-  });
+  // La ocupación es texto libre copiado de la frase: «programador» y «programador de software» son lo mismo.
+  unico(
+    'ocupacion',
+    'Ocupación',
+    ia.ficha.ocupacion,
+    reglas.ocupacion,
+    crudo,
+    (v) => {
+      directo.ocupacion = v;
+    },
+    (a, b) => mismoDato(String(a), String(b)),
+  );
   unico(
     'peso',
     'Peso',
@@ -319,9 +401,20 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
       directo.actividad = v;
     },
   );
-  unico('detalle', 'Qué actividad hace', ia.ficha.detalle, reglas.detalle, crudo, (v) => {
-    directo.detalle = v;
-  });
+  // El detalle es texto libre: si el modelo lo trae, manda, se parezca o no al de las reglas (no se ofrece
+  // elegir entre dos frases sueltas). El arnés de F2 mide si conviene otra cosa. Solo las reglas: se ofrece.
+  unico(
+    'detalle',
+    'Qué actividad hace',
+    ia.ficha.detalle,
+    reglas.detalle,
+    crudo,
+    (v) => {
+      directo.detalle = v;
+    },
+    undefined,
+    true,
+  );
 
   // Condiciones con código: por código.
   const delModelo = new Set(ia.ficha.condiciones);
@@ -340,26 +433,36 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
     }
   }
 
-  // Antecedentes: por tipo + texto normalizado, sin repetir dentro de cada lado.
+  // Antecedentes: del mismo tipo y que dicen lo mismo (`mismoDato`) son uno solo, el del modelo, con el año y
+  // la zona de cualquiera de los dos. Lo que solo vieron las reglas se ofrece. Dentro del modelo se repite
+  // solo lo idéntico.
   const claveDe = (a: AntecedenteDictado) => `antecedente:${a.tipo}:${normalizar(a.descripcion)}`;
-  const vistos = new Set<string>();
+  const delModeloAntecedentes: AntecedenteDictado[] = [];
   for (const a of ia.ficha.antecedentes) {
-    if (!vistos.has(claveDe(a))) {
-      vistos.add(claveDe(a));
-      directo.antecedentes = [...directo.antecedentes, a];
+    if (!delModeloAntecedentes.some((v) => claveDe(v) === claveDe(a))) {
+      delModeloAntecedentes.push(a);
     }
   }
-  const ofrecidos = new Set<string>();
+  const ofrecidos: AntecedenteDictado[] = [];
   for (const a of reglas.antecedentes) {
     // Las observaciones de las reglas («Otro») no cuentan cuando respondió el modelo.
     if (a.tipo === Tipo.OTRO) {
       continue;
     }
-    const clave = claveDe(a);
-    if (!vistos.has(clave) && !ofrecidos.has(clave)) {
-      ofrecidos.add(clave);
+    const parecido = (v: AntecedenteDictado) =>
+      v.tipo === a.tipo && mismoDato(v.descripcion, a.descripcion);
+    const i = delModeloAntecedentes.findIndex(parecido);
+    if (i >= 0) {
+      const m = delModeloAntecedentes[i];
+      delModeloAntecedentes[i] = {
+        ...m,
+        ...(m.anio === undefined && a.anio !== undefined ? { anio: a.anio } : {}),
+        ...(m.zona === undefined && a.zona !== undefined ? { zona: a.zona } : {}),
+      };
+    } else if (!ofrecidos.some(parecido)) {
+      ofrecidos.push(a);
       dudas.push({
-        clave,
+        clave: claveDe(a),
         campo: 'antecedente',
         tipo: 'aceptar',
         texto: `${NOMBRE_DE_TIPO[a.tipo]}: ${a.descripcion}`,
@@ -368,6 +471,7 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
       });
     }
   }
+  directo.antecedentes = delModeloAntecedentes;
 
   return { directo, porConfirmar: dudas, observaciones: [...ia.observaciones], via: 'ia' };
 }
