@@ -111,7 +111,8 @@ export function interpretarOrdenDeBorrado(
       sinUbicar.push(frase);
       continue;
     }
-    const sinDudas = candidatos.length === 1 || TODOS.test(frase);
+    // Entre los parecidos, lo revisado no cuenta: no se puede quitar desde aca.
+    const sinDudas = candidatos.filter((d) => !d.revisado).length === 1 || TODOS.test(frase);
     for (const dato of candidatos) {
       agregar({ tipo: 'dato', dato, marcado: sinDudas && !dato.revisado });
     }

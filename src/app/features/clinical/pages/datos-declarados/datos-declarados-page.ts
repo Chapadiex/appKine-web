@@ -793,7 +793,7 @@ export class DatosDeclaradosPage {
           continue;
         }
         try {
-          await firstValueFrom(
+          const repuesto = await firstValueFrom(
             this.api.declararAntecedente(
               this.id(),
               quitado.tipo ?? 'MEDICO',
@@ -807,6 +807,16 @@ export class DatosDeclaradosPage {
               },
             ),
           );
+          // Vuelve con otro id: los dictados anteriores que lo crearon lo siguen por el nuevo.
+          const anterior = quitado.id;
+          if (repuesto?.id !== undefined && anterior !== undefined) {
+            this.dictados.update((pila) =>
+              pila.map((otro) => ({
+                ...otro,
+                creados: otro.creados.map((id) => (id === anterior ? (repuesto.id ?? id) : id)),
+              })),
+            );
+          }
         } catch {
           fallas++;
         }

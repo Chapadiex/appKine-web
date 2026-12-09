@@ -378,6 +378,25 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
     expect(botonDeshacer()).toBeNull();
   });
 
+  it('dictar, borrar por voz y deshacer las dos cosas vuelve al estado inicial', async () => {
+    await dictar(
+      dictado({
+        antecedentes: [{ tipo: AntecedenteResponseTipoEnum.ALERGIA, descripcion: 'Penicilina' }],
+      }),
+    );
+    await ordenar('Sacá la alergia a la penicilina');
+    boton('Quitar lo marcado').click();
+    await estabilizar();
+    expect(servidor.antecedentes).toHaveLength(0);
+
+    await deshacer();
+    expect(servidor.antecedentes.map((a) => a.descripcion)).toEqual(['Penicilina']);
+
+    await deshacer();
+    expect(servidor.antecedentes).toHaveLength(0);
+    expect(botonDeshacer()).toBeNull();
+  });
+
   it('con dos parecidos no quita nada hasta elegir cuál', async () => {
     servidor.antecedentes.push(
       { id: 1, tipo: 'ALERGIA', descripcion: 'Penicilina' } as never,

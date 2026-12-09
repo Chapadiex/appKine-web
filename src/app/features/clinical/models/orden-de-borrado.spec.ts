@@ -97,6 +97,15 @@ describe('interpretarOrdenDeBorrado', () => {
     ]);
   });
 
+  it('si entre los parecidos uno solo se puede quitar, lo marca', () => {
+    const orden = interpretarOrdenDeBorrado(
+      'Sacá la alergia',
+      [{ ...POLEN, revisado: true }, PENICILINA],
+      CON_VALOR,
+    );
+    expect(resumen(orden.filas)).toEqual(['Polen', 'Alérgico a la penicilina ✓']);
+  });
+
   it('"todas" las marca a todas', () => {
     expect(resumen(interpretar('Borrá todas las alergias').filas)).toEqual([
       'Alérgico a la penicilina ✓',
