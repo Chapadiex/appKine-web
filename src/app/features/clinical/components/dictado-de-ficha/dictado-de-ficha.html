@@ -1,33 +1,193 @@
 @if (dictado.disponible()) {
-  @switch (paso()) {
-    @case ('reposo') {
-      <button
-        type="button"
-        class="dictado-ficha"
-        aria-label="Dictar la ficha"
-        title="Dictar la ficha: decí ocupación, peso, altura, actividad, condiciones, antecedentes y observaciones"
-        (click)="grabar()"
-      >
-        <app-icono nombre="microfono" />
-      </button>
+  <!--
+    Dos zonas fijas en todos los estados (09/12/2026, pedido del usuario): a la izquierda lo que pasa
+    (estado, chips, lo que se va a quitar); a la derecha todos los botones, con el micrófono siempre
+    último y en el mismo lugar. Es un solo botón que cambia de aspecto, no uno distinto por estado.
+  -->
+  <div class="barra" [attr.data-paso]="paso()" [class.barra--orden]="conOrden()">
+    <div class="barra__fila">
+      <div class="barra__info">
+        <!-- La confirmación de un borrado por voz: lo encontrado, para marcar (lo arma la pantalla). -->
+        <ng-content select="[ordenInfo]" />
+        @switch (paso()) {
+          @case ('reposo') {
+            @if (!conOrden()) {
+              <strong>Dictar ficha</strong>
+              <span>
+                Decí los datos en el orden de la pantalla: «ocupación…, peso…, tiene…». Para quitar
+                algo, empezá con «sacá».
+              </span>
+            }
+          }
+
+          @case ('grabando') {
+            <strong class="barra__escuchando">
+              <span class="barra__ondas" aria-hidden="true"
+                ><i></i><i></i><i></i><i></i><i></i
+              ></span>
+              Escuchando · {{ tiempo() }}
+            </strong>
+            <span>
+              Ejemplo: «ocupación docente, peso 70, altura 1,75, deportista, tiene diabetes». Tocá
+              el micrófono para terminar y cargar.
+            </span>
+          }
+
+          @case ('procesando') {
+            <!-- Las tres etapas a lo largo, en una sola línea: hechas, la actual y las que faltan. -->
+            <div class="barra__progreso" aria-hidden="true">
+              <ol class="barra__etapas">
+                @for (nombre of etapas; track nombre; let i = $index) {
+                  <li
+                    class="barra__etapa"
+                    [class.barra__etapa--hecha]="i < etapaActual()"
+                    [class.barra__etapa--actual]="i === etapaActual()"
+                    [class.barra__etapa--pendiente]="i > etapaActual()"
+                  >
+                    @if (i < etapaActual()) {
+                      <app-icono class="barra__tilde" nombre="tilde" />
+                      <span>{{ nombre }}</span>
+                    } @else if (i === etapaActual()) {
+                      <span class="barra__puntos"><i></i><i></i><i></i></span>
+                      <span class="barra__brillo">{{ nombre }}…</span>
+                    } @else {
+                      <span class="barra__hueco"></span>
+                      <span>{{ nombre }}</span>
+                    }
+                  </li>
+                }
+              </ol>
+              @for (texto of [frase()]; track texto) {
+                @if (texto) {
+                  <span class="barra__compania">{{ texto }}</span>
+                }
+              }
+            </div>
+          }
+
+          @case ('resultado') {
+            @if (resultado(); as hecho) {
+              @for (vez of [hecho.vez]; track vez) {
+                <strong class="barra__titulo">
+                  <app-icono class="barra__tilde" nombre="tilde" />
+                  {{ titulo() }}
+                </strong>
+                <ul class="barra__chips" aria-hidden="true">
+                  @for (cambio of chips(); track cambio.clave; let i = $index) {
+                    <li
+                      class="barra__chip"
+                      [class.barra__chip--quitado]="cambio.quitado"
+                      [style.animation-delay]="retraso(i)"
+                    >
+                      {{ cambio.valor }}
+                    </li>
+                  }
+                  @if (ocultos() > 0) {
+                    <li
+                      class="barra__chip barra__chip--mas"
+                      [style.animation-delay]="retraso(chips().length)"
+                    >
+                      +{{ ocultos() }}
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        }
+      </div>
+
+      <div class="barra__acciones">
+        <!-- Cancelar y Quitar lo marcado de una orden de borrado (lo arma la pantalla). -->
+        <ng-content select="[ordenAcciones]" />
+        @switch (paso()) {
+          @case ('grabando') {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="descartar()"
+            >
+              Cancelar
+            </button>
+          }
+          @case ('resultado') {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              [attr.aria-expanded]="verCambios()"
+              aria-controls="dictado-cambios"
+              (click)="alternarCambios()"
+            >
+              {{ verCambios() ? 'Ocultar cambios' : 'Ver cambios' }}
+            </button>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="cerrar.emit()"
+            >
+              Listo
+            </button>
+          }
+        }
+        @if (deshacibles() > 0 && !conOrden() && (paso() === 'reposo' || paso() === 'resultado')) {
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico barra__deshacer"
+            [attr.aria-label]="
+              deshacibles() > 1
+                ? 'Deshacer el último dictado (quedan ' + deshacibles() + ')'
+                : 'Deshacer el dictado'
+            "
+            (click)="deshacer.emit()"
+          >
+            <app-icono nombre="deshacer" />
+            Deshacer
+            @if (deshacibles() > 1) {
+              <span class="barra__cuenta">{{ deshacibles() }}</span>
+            }
+          </button>
+        }
+        <button
+          type="button"
+          class="barra__mic"
+          [class.barra__mic--grabando]="paso() === 'grabando'"
+          [class.barra__mic--ocupado]="paso() === 'procesando'"
+          [disabled]="paso() === 'procesando' || conOrden()"
+          [attr.aria-label]="etiquetaDelMic()"
+          [title]="etiquetaDelMic()"
+          (click)="tocarMic()"
+          (keydown.escape)="descartar()"
+        >
+          @switch (paso()) {
+            @case ('grabando') {
+              <app-icono nombre="detener" />
+            }
+            @case ('procesando') {
+              <span class="barra__giro" aria-hidden="true"></span>
+            }
+            @default {
+              <app-icono nombre="microfono" />
+            }
+          }
+        </button>
+      </div>
+    </div>
+
+    @if (paso() === 'resultado' && verCambios()) {
+      <ul id="dictado-cambios" class="barra__lista">
+        @for (cambio of resultado()?.cambios ?? []; track cambio.clave; let i = $index) {
+          <li
+            class="barra__cambio"
+            [class.barra__cambio--quitado]="cambio.quitado"
+            [style.animation-delay]="retraso(i)"
+          >
+            <span class="barra__signo" aria-hidden="true">{{ cambio.quitado ? '−' : '+' }}</span>
+            <span class="barra__rotulo">{{ cambio.rotulo }}:</span>
+            <span class="barra__valor">{{ cambio.valor }}</span>
+          </li>
+        }
+      </ul>
     }
-    @case ('grabando') {
-      <button
-        type="button"
-        class="dictado-ficha dictado-ficha--grabando"
-        aria-label="Terminar el dictado y cargar"
-        title="Terminar y cargar"
-        (click)="terminar()"
-        (keydown.escape)="descartar()"
-      >
-        <app-icono nombre="detener" />
-      </button>
-    }
-    @case ('procesando') {
-      <button type="button" class="dictado-ficha" aria-label="Cargando lo dictado" disabled>
-        <span class="dictado-ficha__giro" aria-hidden="true"></span>
-      </button>
-    }
-  }
+  </div>
   <span class="visualmente-oculto" role="status">{{ anuncio() }}</span>
 }

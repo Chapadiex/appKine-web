@@ -19,6 +19,7 @@
   margin: 0;
 }
 
+/* Deshacer dictado: en la cabecera de la ficha, junto al micrófono. */
 /* La cuenta va dentro del `h2` de la tarjeta, como en el resto de las secciones. */
 .declarados__cuenta {
   display: inline-block;
@@ -363,4 +364,81 @@
   :host > :not(app-cabecera-de-ficha) {
     zoom: 0.92;
   }
+}
+
+/* Borrar por voz: lo encontrado, para confirmar antes de quitar. */
+/* La confirmación de un borrado por voz: el contenido va en la zona izquierda de la barra. */
+.declarados__orden {
+  display: grid;
+  gap: var(--esp-3);
+  animation: declarados-entrar 220ms ease-out both;
+}
+
+.declarados__orden h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-3);
+  margin: 0;
+  font-size: var(--tipo-sm);
+  color: var(--color-texto-fuerte);
+}
+
+.declarados__orden h3 .declarados__orden-escuchado {
+  font-weight: normal;
+}
+
+.declarados__orden p {
+  margin: 0;
+}
+
+.declarados__orden-escuchado,
+.declarados__orden-pista {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.declarados__orden-filas {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.declarados__orden-filas label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  min-block-size: var(--alto-tocable);
+}
+
+.declarados__orden-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+@keyframes declarados-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .declarados__orden {
+    animation: none;
+  }
+}
+
+/* El cuadro de observaciones, envuelto para que el destello del dictado tenga dónde apoyarse. */
+.declarados__obs {
+  display: grid;
+  border-radius: var(--radio-md);
 }

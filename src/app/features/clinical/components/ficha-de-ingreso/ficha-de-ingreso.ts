@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -108,10 +110,20 @@ export class FichaDeIngreso {
   readonly conOtraCondicion = input(false);
   /** Antecedentes medicos sin codigo vigentes: tipicas tildadas y las "Otra". */
   readonly condicionesSueltas = input<readonly CondicionSuelta[]>([]);
+  /**
+   * Lo que cambió el último dictado, en orden (`ocupacion`, `peso`, `cond:DIABETES`, `ant:12`…):
+   * cada campo se ilumina un poco después del anterior y queda con un punto mientras se lo muestra.
+   */
+  readonly resaltados = input<readonly string[]>([]);
   /** Una condición que no está en la lista: la página la carga como antecedente médico. */
   readonly otraCondicion = output<string>();
   /** Tildar o destildar una condicion tipica o una "Otra". */
   readonly tildarSuelta = output<TildeSuelto>();
+
+  /** El lugar de un campo entre los dictados, o -1 si el último dictado no lo tocó. */
+  protected orden(clave: string): number {
+    return this.resaltados().indexOf(clave);
+  }
 
   /** Las tipicas, con su tilde segun lo declarado. */
   protected readonly condicionesTipicas = computed(() =>
@@ -167,6 +179,16 @@ export class FichaDeIngreso {
     return { valor: valor.toFixed(1).replace('.', ','), categoria, tono };
   });
 
+  /**
+   * Cuando el dictado trae peso o altura, el IMC cuenta desde cero hasta su valor en el turno de la
+   * cascada (variante B, 09/12/2026). Fuera de eso, o con movimiento reducido, se ve directo.
+   */
+  private readonly imcContando = signal<string | null>(null);
+  protected readonly imcVisible = computed(() => this.imcContando() ?? this.imc()?.valor ?? '—');
+  private cuadro = 0;
+  private espera: ReturnType<typeof setTimeout> | undefined;
+  private esperaDeTexto: ReturnType<typeof setTimeout> | undefined;
+
   /** Peso o altura escritos de una forma que no es un numero: no se guarda hasta corregirlo. */
   private readonly pesoInvalido = signal(false);
   private readonly alturaInvalida = signal(false);
@@ -177,6 +199,14 @@ export class FichaDeIngreso {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.dejarDeContar();
+      clearTimeout(this.esperaDeTexto);
+    });
+    effect(() => {
+      const claves = this.resaltados();
+      untracked(() => this.contarImc(claves));
+    });
     effect(() => {
       if (this.soloLectura()) {
         this.ocupacion.disable({ emitEvent: false });
@@ -261,6 +291,41 @@ export class FichaDeIngreso {
     }
   }
 
+  private contarImc(claves: readonly string[]): void {
+    this.dejarDeContar();
+    const turno = Math.max(claves.indexOf('peso'), claves.indexOf('altura'));
+    const final = this.imc()?.valor;
+    const reducido =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (turno < 0 || !final || reducido || typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    const hasta = Number(final.replace(',', '.'));
+    this.imcContando.set('0,0');
+    this.espera = setTimeout(() => {
+      const inicio = performance.now();
+      const tic = (): void => {
+        const avance = Math.min(1, (performance.now() - inicio) / IMC_CUENTA_MS);
+        const suave = 1 - Math.pow(1 - avance, 3);
+        this.imcContando.set((hasta * suave).toFixed(1).replace('.', ','));
+        if (avance < 1) {
+          this.cuadro = requestAnimationFrame(tic);
+        } else {
+          this.imcContando.set(null);
+        }
+      };
+      this.cuadro = requestAnimationFrame(tic);
+    }, turno * DICTADO_PASO_MS);
+  }
+
+  private dejarDeContar(): void {
+    clearTimeout(this.espera);
+    if (typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.cuadro);
+    }
+    this.imcContando.set(null);
+  }
+
   /** Lo llama la pagina despues de crear la ocupacion. */
   guardarOcupacion(ocupacionId: number): void {
     this.emitir({ ocupacionId });
@@ -288,7 +353,18 @@ export class FichaDeIngreso {
     this.salirDeCampo();
   }
 
+  /**
+   * «¿Qué hace?» se guarda solo un momento después de dejar de escribir: si se sale de la pantalla
+   * sin tocar afuera, lo escrito no se pierde (09/12/2026).
+   */
+  protected escribirQueHace(texto: string): void {
+    this.queHace.set(texto);
+    clearTimeout(this.esperaDeTexto);
+    this.esperaDeTexto = setTimeout(() => this.salirDeCampo(), GUARDAR_TEXTO_MS);
+  }
+
   protected salirDeCampo(): void {
+    clearTimeout(this.esperaDeTexto);
     if (this.numeroInvalido() !== null) {
       return;
     }
@@ -381,12 +457,18 @@ export class FichaDeIngreso {
   }
 }
 
+/** Lo mismo que `--dictado-paso` en design-system.css: el IMC cuenta en el turno de la altura. */
+const DICTADO_PASO_MS = 165;
+const IMC_CUENTA_MS = 900;
+/** Pausa al escribir «¿Qué hace?» después de la cual se guarda sin salir del campo. */
+const GUARDAR_TEXTO_MS = 1000;
+
 function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
 const VECES_POR_SEMANA =
-  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:por|a la|x)\s*semana\s*/i;
+  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*/i;
 
 /** "Fútbol · 2 veces por semana" a partir de los dos campos. */
 export function componerDetalle(queHace: string, veces: number | null): string {
@@ -405,8 +487,10 @@ export function partirDetalle(detalle: string): { queHace: string; veces: number
     ' ' +
     detalle.slice(hallado.index + hallado[0].length)
   )
-    .replace(/\s*·\s*$/, '')
     .replace(/\s+/g, ' ')
+    // Sin la frecuencia quedan separadores sueltos: "Juega al tenis , camina" o "Fútbol ·".
+    .replace(/\s+([,.;])/g, '$1')
+    .replace(/^[\s,.;·]+|[\s,.;·]+$/g, '')
     .trim();
   const queHace = resto.replace(/^(realiza|hace|practica)\s+/i, '');
   return {

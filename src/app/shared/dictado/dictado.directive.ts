@@ -1,5 +1,6 @@
 import {
   ApplicationRef,
+  booleanAttribute,
   ComponentRef,
   DestroyRef,
   Directive,
@@ -9,6 +10,7 @@ import {
   createComponent,
   effect,
   inject,
+  input,
 } from '@angular/core';
 
 import { BotonDeDictado } from './boton-de-dictado';
@@ -38,11 +40,16 @@ export class Dictado {
   private readonly entorno = inject(EnvironmentInjector);
   private readonly injector = inject(Injector);
 
+  /** `[appDictado]="false"` deja el campo sin micrófono: donde la pantalla ya dicta de otra forma. */
+  readonly appDictado = input(true, { transform: booleanAttribute });
+
   private envoltura: HTMLSpanElement | null = null;
   private boton: ComponentRef<BotonDeDictado> | null = null;
 
   constructor() {
-    effect(() => (this.dictado.disponible() ? this.montar() : this.desmontar()));
+    effect(() =>
+      this.dictado.disponible() && this.appDictado() ? this.montar() : this.desmontar(),
+    );
     inject(DestroyRef).onDestroy(() => this.desmontar());
   }
 

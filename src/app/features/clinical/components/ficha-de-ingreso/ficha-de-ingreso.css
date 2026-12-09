@@ -144,6 +144,30 @@
 
 app-texto-opcional.ficha__campo {
   display: flex;
+  gap: var(--esp-1);
+}
+
+/* «¿Qué hace?» vive en otro componente: mismo rótulo, alto y borde que el resto de la ficha. No
+   lleva micrófono propio: en la ficha se dicta con la barra. */
+:host ::ng-deep .ficha__que-hace .texto-opcional__etiqueta {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+:host ::ng-deep .ficha__que-hace .texto-opcional__campo {
+  min-height: var(--alto-control);
+  box-sizing: border-box;
+  padding: var(--esp-2) 0.625rem;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+:host ::ng-deep .ficha__que-hace .texto-opcional__campo:focus-visible {
+  outline: var(--foco-grosor) solid var(--color-foco);
+  outline-offset: 1px;
 }
 
 .ficha__veces input {
@@ -282,5 +306,66 @@ app-texto-opcional.ficha__campo {
 @media (max-width: 40rem) {
   .ficha__medidas .ficha__campo {
     flex: 1 1 8rem;
+  }
+}
+
+/*
+ * Lo que cargó el dictado (09/12/2026): la animación de cada campo (aura, destello, valor) es global,
+ * en design-system.css. Acá, el punto que queda junto al rótulo mientras la barra muestra el resultado.
+ */
+app-segmentado.recien-dictado {
+  inline-size: fit-content;
+}
+
+.recien-dictado > label::after,
+.con-punto::after,
+:host ::ng-deep app-texto-opcional.recien-dictado .texto-opcional__etiqueta::after,
+.ficha__tilde.recien-dictado::after {
+  content: '';
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  margin-inline-start: var(--esp-2);
+  border-radius: 50%;
+  background: var(--color-acento);
+  vertical-align: 0.1em;
+  pointer-events: none;
+  /* El punto aparece cuando el aura se apaga (la animación del campo está en design-system.css). */
+  animation: ficha-punto 630ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  animation-delay: calc(var(--orden, 0) * var(--dictado-paso, 165ms) + 825ms);
+}
+
+/* En una condición el punto va en el margen izquierdo, al lado de su tilde. */
+.ficha__tilde.recien-dictado {
+  position: relative;
+}
+
+.ficha__tilde.recien-dictado::after {
+  position: absolute;
+  inset-inline-start: -0.7rem;
+  margin: 0;
+}
+
+.ficha__tilde.recien-dictado::after {
+  inset-block-start: calc(50% - 0.225rem);
+}
+
+@keyframes ficha-punto {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recien-dictado > label::after,
+  .con-punto::after,
+  :host ::ng-deep app-texto-opcional.recien-dictado .texto-opcional__etiqueta::after,
+  .ficha__tilde.recien-dictado::after {
+    animation: none;
   }
 }

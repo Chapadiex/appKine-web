@@ -15,7 +15,8 @@ import { Dictado } from '../../dictado/dictado.directive';
 /**
  * Texto libre que nunca es obligatorio (modo táctil, 16/11/2026): en la tablet escribir cuesta, así
  * que el rótulo dice "(opcional)" y, sólo en modo táctil, una pista recuerda el micrófono del
- * teclado. Nunca lleva `required`. `confirmado` sale al dejar el campo.
+ * teclado. Nunca lleva `required`. `confirmado` sale al dejar el campo; en una línea, Enter también
+ * lo deja (09/12/2026: antes Enter no hacía nada y parecía que no se guardaba).
  */
 @Component({
   selector: 'app-texto-opcional',
@@ -31,7 +32,7 @@ import { Dictado } from '../../dictado/dictado.directive';
     </label>
     @if (multilinea()) {
       <textarea
-        appDictado
+        [appDictado]="conMicrofono()"
         class="texto-opcional__campo"
         autocapitalize="sentences"
         enterkeyhint="done"
@@ -47,7 +48,7 @@ import { Dictado } from '../../dictado/dictado.directive';
       ></textarea>
     } @else {
       <input
-        appDictado
+        [appDictado]="conMicrofono()"
         type="text"
         class="texto-opcional__campo"
         autocapitalize="sentences"
@@ -59,6 +60,7 @@ import { Dictado } from '../../dictado/dictado.directive';
         [disabled]="inactivo()"
         [value]="valor()"
         (input)="escribir($any($event.target).value)"
+        (keydown.enter)="$any($event.target).blur()"
         (blur)="alSalir()"
       />
     }
@@ -82,6 +84,8 @@ export class TextoOpcional implements ControlValueAccessor {
   readonly deshabilitado = input(false);
   /** Explicación corta debajo del campo, leída como descripción. */
   readonly descripcion = input('');
+  /** Sin micrófono propio donde la pantalla ya dicta de otra forma (la barra de la ficha). */
+  readonly conMicrofono = input(true);
   readonly valor = model('');
   readonly confirmado = output<string>();
 

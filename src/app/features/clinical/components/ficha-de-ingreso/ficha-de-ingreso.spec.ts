@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { FichaDeIngresoRequest } from '../../../../api/generated/model/ficha-de-ingreso-request';
 import { FichaDeIngresoResponse } from '../../../../api/generated/model/ficha-de-ingreso-response';
-import { FichaDeIngreso } from './ficha-de-ingreso';
+import { FichaDeIngreso, partirDetalle } from './ficha-de-ingreso';
 
 const FICHA = { version: 2, pesoKg: 73.5, alturaCm: 175 } as FichaDeIngresoResponse;
 
@@ -34,5 +34,67 @@ describe('FichaDeIngreso', () => {
     expect(emitidos.length).toBe(2);
     expect(emitidos[1].version).toBe(3);
     expect(emitidos[1].actividad).toBe('OCASIONAL');
+  });
+
+  it('lo dictado se marca en su turno y el IMC cuenta hasta su valor', async () => {
+    const fixture = TestBed.createComponent(FichaDeIngreso);
+    fixture.componentRef.setInput('ficha', FICHA);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const imc = () => raiz.querySelector('.ficha__imc-valor')?.textContent?.trim();
+    expect(imc()).toBe('24,0');
+
+    fixture.componentRef.setInput('resaltados', ['ocupacion', 'peso', 'altura']);
+    fixture.detectChanges();
+
+    const campos = Array.from(raiz.querySelectorAll<HTMLElement>('.recien-dictado'));
+    expect(campos.map((c) => c.style.getPropertyValue('--orden'))).toEqual(['0', '1', '2']);
+    expect(imc()).toBe('0,0');
+
+    await new Promise((listo) => setTimeout(listo, 1600));
+    fixture.detectChanges();
+    expect(imc()).toBe('24,0');
+
+    // Sin dictado, nada queda marcado.
+    fixture.componentRef.setInput('resaltados', []);
+    fixture.detectChanges();
+    expect(raiz.querySelectorAll('.recien-dictado')).toHaveLength(0);
+  });
+
+  it('«¿Qué hace?» se guarda solo al dejar de escribir, sin salir del campo', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(FichaDeIngreso);
+      fixture.componentRef.setInput('ficha', FICHA);
+      fixture.componentRef.setInput('guardando', false);
+      fixture.detectChanges();
+      const emitidos: FichaDeIngresoRequest[] = [];
+      fixture.componentInstance.guardar.subscribe((ficha) => emitidos.push(ficha));
+      const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        '#ficha-detalle',
+      )!;
+
+      campo.value = 'Natación';
+      campo.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(900);
+      expect(emitidos).toHaveLength(0);
+      campo.value = 'Natación y yoga';
+      campo.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(1000);
+
+      expect(emitidos).toHaveLength(1);
+      expect(emitidos[0].detalle).toBe('Natación y yoga');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['Juega al tenis 2 veces por semana', 'Juega al tenis', 2],
+    ['Juega al tenis 2 veces por semana, camina', 'Juega al tenis, camina', 2],
+    ['Fútbol · 3 veces por semana', 'Fútbol', 3],
+    ['Natación', 'Natación', null],
+  ])('partirDetalle(«%s») → «%s» y %s', (detalle, queHace, veces) => {
+    expect(partirDetalle(detalle)).toEqual({ queHace, veces });
   });
 });

@@ -58,17 +58,95 @@
         [guardando]="guardandoFicha()"
         [conOtraCondicion]="true"
         [condicionesSueltas]="condicionesSueltas()"
+        [resaltados]="resaltados()"
         (guardar)="guardarFicha($event)"
         (agregarOcupacion)="agregarOcupacion($event)"
         (tildar)="tildarEnfermedad($event)"
         (tildarSuelta)="tildarSuelta($event)"
         (otraCondicion)="agregarOtraCondicion($event)"
       >
+        <!--
+          Barra de dictado (opción A, 09/12/2026): grabar, esperar, ver lo cargado, deshacer y
+          confirmar un borrado por voz, todo al pie de la ficha.
+        -->
         <app-dictado-de-ficha
-          fichaAcciones
+          fichaBarra
+          [cargando]="barraOcupada()"
+          [resultado]="resultado()"
+          [deshacibles]="ocupadoConDictado() ? 0 : dictadosDeshacibles()"
+          [conOrden]="orden() !== null"
           (cargar)="cargarDictado($event)"
+          (ordenar)="recibirOrden($event)"
           (problema)="problemaDeDictado($event)"
-        />
+          (deshacer)="deshacerDictado()"
+          (cerrar)="cerrarResultado()"
+        >
+          <!--
+            Borrar por voz (09/12/2026): "sacá la diabetes" no quita nada solo. Se muestra lo que se
+            encontró en pantalla y se quita lo que la persona deja marcado.
+          -->
+          <!-- Una orden de borrado: lo encontrado va a la izquierda, sus botones con los demás. -->
+          @if (orden(); as pedido) {
+            <section
+              ordenInfo
+              class="declarados__orden"
+              role="group"
+              aria-labelledby="declarados-orden-titulo"
+            >
+              <h3 id="declarados-orden-titulo">
+                ¿Quitar esto de la historia clínica?
+                <span class="declarados__orden-escuchado">
+                  Escuché: <q>{{ ordenEscuchada() }}</q>
+                </span>
+              </h3>
+              @if (pedido.filas.length > 1 && filasMarcadas().size === 0) {
+                <p class="declarados__orden-pista">Hay más de uno parecido: marcá cuál quitar.</p>
+              }
+              <ul class="declarados__orden-filas">
+                @for (fila of pedido.filas; track claveDe(fila)) {
+                  <li>
+                    <label>
+                      <input
+                        type="checkbox"
+                        [checked]="filasMarcadas().has(claveDe(fila)) && !bloqueada(fila)"
+                        [disabled]="bloqueada(fila)"
+                        (change)="alternarFila(fila)"
+                      />
+                      {{ etiquetaDeFila(fila) }}
+                      @if (bloqueada(fila)) {
+                        <span class="declarados__revisado">Revisado: no se quita desde acá</span>
+                      }
+                    </label>
+                  </li>
+                }
+              </ul>
+              @if (pedido.sinUbicar.length) {
+                <p class="declarados__orden-pista">
+                  No encontré: {{ pedido.sinUbicar.join(', ') }}.
+                </p>
+              }
+            </section>
+          }
+          @if (orden()) {
+            <div ordenAcciones class="declarados__orden-acciones">
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                (click)="cancelarOrden()"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="boton boton--peligro boton--chico"
+                [disabled]="filasMarcadas().size === 0"
+                (click)="quitarMarcadas()"
+              >
+                Quitar lo marcado
+              </button>
+            </div>
+          }
+        </app-dictado-de-ficha>
       </app-ficha-de-ingreso>
 
       <div class="declarados">
@@ -156,7 +234,11 @@
           } @else {
             <ul class="declarados__lista" aria-label="Antecedentes declarados">
               @for (antecedente of antecedentesSueltos(); track antecedente.id) {
-                <li class="declarados__item">
+                <li
+                  class="declarados__item"
+                  [class.recien-dictado]="resaltados().indexOf('ant:' + antecedente.id) >= 0"
+                  [style.--orden]="resaltados().indexOf('ant:' + antecedente.id)"
+                >
                   <span class="declarados__tipo" [attr.data-tipo]="antecedente.tipo">
                     {{ etiquetaDeTipo(antecedente.tipo) }}
                   </span>
@@ -318,14 +400,20 @@
             <span class="declarados__pista-titulo" role="status">· Guardando…</span>
           }
         </h2>
-        <textarea
-          id="declarados-observaciones"
-          rows="2"
-          maxlength="1000"
-          placeholder="Ej.: derivado por traumatólogo por dolor de rodilla. Indicación: 10 sesiones."
-          [value]="observacionActual()"
-          (blur)="guardarObservaciones($any($event.target).value)"
-        ></textarea>
+        <div
+          class="declarados__obs"
+          [class.recien-dictado]="resaltados().indexOf('obs') >= 0"
+          [style.--orden]="resaltados().indexOf('obs')"
+        >
+          <textarea
+            id="declarados-observaciones"
+            rows="2"
+            maxlength="1000"
+            placeholder="Ej.: derivado por traumatólogo por dolor de rodilla. Indicación: 10 sesiones."
+            [value]="observacionActual()"
+            (blur)="guardarObservaciones($any($event.target).value)"
+          ></textarea>
+        </div>
       </section>
     }
   }
