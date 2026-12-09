@@ -309,7 +309,7 @@ export class DictadoDeFicha {
       // Las dos vías corren juntas: el modelo se pide antes de leer con las reglas.
       const delModelo = this.preguntarAlModelo(texto);
       const { ia, sinIa } = await delModelo;
-      const entendido: DictadoEntendido = { ...unirDictados(reglas, ia), sinIa };
+      const entendido: DictadoEntendido = { ...unirDictados(reglas, ia, texto), sinIa };
       if (
         entendido.via === 'reglas'
           ? nadaReconocido(reglas)

@@ -6,7 +6,13 @@ import {
   ItemDeFichaDictadaOrigenEnum,
   ItemDeFichaDictadaTipoEnum,
 } from '../../../api/generated/model/item-de-ficha-dictada';
-import { AntecedenteDictado, FichaDictada } from './dictado-de-ficha';
+import {
+  AntecedenteDictado,
+  FichaDictada,
+  SINONIMOS_DE_CONDICION,
+  frasesDeCondicion,
+  negadaOFamiliar,
+} from './dictado-de-ficha';
 
 /**
  * Un ítem de la respuesta de `POST .../dictado/fichas` (el del cliente generado). Los campos con
@@ -86,16 +92,6 @@ const NOMBRE_DE_ACTIVIDAD: Readonly<Record<Actividad, string>> = {
   [Actividad.OCASIONAL]: 'Ocasional',
   [Actividad.REGULAR]: 'Regular',
   [Actividad.DEPORTISTA]: 'Deportista',
-};
-
-const NOMBRE_DE_TIPO: Readonly<Record<Tipo, string>> = {
-  [Tipo.MEDICO]: 'Antecedente médico',
-  [Tipo.QUIRURGICO]: 'Antecedente quirúrgico',
-  [Tipo.ALERGIA]: 'Alergia',
-  [Tipo.MEDICACION]: 'Medicación',
-  [Tipo.FAMILIAR]: 'Antecedente familiar',
-  [Tipo.HABITO]: 'Hábito',
-  [Tipo.OTRO]: 'Otro',
 };
 
 /** Sin tildes, en minúscula y con espacios simples: la comparación de textos de todo el módulo. */
@@ -324,13 +320,45 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
 }
 
 /**
- * Une lo que entendieron las reglas con lo que devolvió el modelo (plan, «Doble vía en el front»):
- * lo que coincide, o solo vio el modelo, se carga directo; lo que solo vieron las reglas se ofrece
- * para aceptar; lo que dicen distinto en un mismo campo se ofrece para elegir. Con `ia` nulo (caída,
- * sin IA o sin consentimiento) manda lo de las reglas, con sus «Otro» dentro de los antecedentes
- * como hoy. Con `ia`, las observaciones salen solo del modelo.
+ * Si la condición que leyeron las reglas es del paciente: ninguna de las frases del dictado donde se la nombra
+ * niega o habla de un familiar. Sin el texto del dictado no se puede saber y se da por buena.
  */
-export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): ResultadoDeUnion {
+function esDelPaciente(codigo: string, dictado: string | undefined): boolean {
+  if (dictado === undefined) {
+    return true;
+  }
+  return !frasesDeCondicion(dictado, codigo).some(negadaOFamiliar);
+}
+
+/**
+ * Si algún antecedente del modelo (que no sea familiar) ya nombra la condición con sus palabras. «Anticoagulado»
+ * solo cuenta si el modelo dice «anticoagulado»: tomar sintrom lo sugiere y es una duda que vale.
+ */
+function yaNombrada(codigo: string, antecedentes: readonly string[]): boolean {
+  const raices =
+    codigo === 'ANTICOAGULADO' ? ['anticoagul'] : (SINONIMOS_DE_CONDICION[codigo] ?? []);
+  return antecedentes.some((texto) => raices.some((raiz) => texto.includes(raiz)));
+}
+
+/**
+ * Une lo que entendieron las reglas con lo que devolvió el modelo (plan, «Doble vía en el front»). Cuando el
+ * modelo respondió, lo suyo ya pasó el control de citas del backend y lo que no pudo ubicar llega como
+ * observación, así que las reglas solo sirven para señalar lo que el modelo NO dijo y es plausible:
+ * - Campos únicos (ocupación, peso, altura, actividad, detalle): si el modelo dio valor, gana, aunque las
+ *   reglas digan otro. Si solo lo dieron las reglas, se ofrece para aceptar.
+ * - Antecedentes: lo del modelo va directo; los de las reglas que el modelo no tiene no se ofrecen (el texto ya
+ *   está en un ítem del modelo o en una observación), salvo que completan el año o la zona de uno del modelo.
+ * - Condiciones con código: lo del modelo va directo; las que solo vieron las reglas se ofrecen si la frase
+ *   de la que salieron no niega ni habla de un familiar (hace falta el `dictado`; sin él se ofrecen todas) y
+ *   ningún antecedente del modelo ya las nombra.
+ * Con `ia` nulo (caída, sin IA o sin consentimiento) manda lo de las reglas, con sus «Otro» dentro de los
+ * antecedentes como hoy. Con `ia`, las observaciones salen solo del modelo.
+ */
+export function unirDictados(
+  reglas: FichaDictada,
+  ia: FichaDeIa | null,
+  dictado?: string,
+): ResultadoDeUnion {
   if (!ia) {
     return { directo: reglas, porConfirmar: [], observaciones: [], via: 'reglas' };
   }
@@ -346,26 +374,9 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
     deLasReglas: T | undefined,
     mostrar: (valor: T) => string,
     asignar: (valor: T) => void,
-    equivalentes: (a: T, b: T) => boolean = (a, b) =>
-      normalizar(String(a)) === normalizar(String(b)),
-    modeloManda = false,
   ): void => {
-    if (delModelo !== undefined && deLasReglas !== undefined) {
-      if (modeloManda || equivalentes(delModelo, deLasReglas)) {
-        asignar(delModelo);
-      } else {
-        dudas.push({
-          clave,
-          campo: clave,
-          tipo: 'elegir',
-          texto: `${rotulo}: ${mostrar(delModelo)} o ${mostrar(deLasReglas)}`,
-          opciones: [
-            { valor: delModelo, origen: 'ia', texto: mostrar(delModelo) },
-            { valor: deLasReglas, origen: 'reglas', texto: mostrar(deLasReglas) },
-          ],
-        });
-      }
-    } else if (delModelo !== undefined) {
+    // Si el modelo dio valor, gana: ya pasó el control de citas del backend. Las reglas solo cuentan si él no lo dio.
+    if (delModelo !== undefined) {
       asignar(delModelo);
     } else if (deLasReglas !== undefined) {
       dudas.push({
@@ -380,18 +391,9 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
   };
 
   const crudo = (v: string | number): string => String(v);
-  // La ocupación es texto libre copiado de la frase: «programador» y «programador de software» son lo mismo.
-  unico(
-    'ocupacion',
-    'Ocupación',
-    ia.ficha.ocupacion,
-    reglas.ocupacion,
-    crudo,
-    (v) => {
-      directo.ocupacion = v;
-    },
-    (a, b) => mismoDato(String(a), String(b)),
-  );
+  unico('ocupacion', 'Ocupación', ia.ficha.ocupacion, reglas.ocupacion, crudo, (v) => {
+    directo.ocupacion = v;
+  });
   unico(
     'peso',
     'Peso',
@@ -422,27 +424,23 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
       directo.actividad = v;
     },
   );
-  // El detalle es texto libre: si el modelo lo trae, manda, se parezca o no al de las reglas (no se ofrece
-  // elegir entre dos frases sueltas). El arnés de F2 mide si conviene otra cosa. Solo las reglas: se ofrece.
-  unico(
-    'detalle',
-    'Qué actividad hace',
-    ia.ficha.detalle,
-    reglas.detalle,
-    crudo,
-    (v) => {
-      directo.detalle = v;
-    },
-    undefined,
-    true,
-  );
+  unico('detalle', 'Qué actividad hace', ia.ficha.detalle, reglas.detalle, crudo, (v) => {
+    directo.detalle = v;
+  });
 
   // Condiciones con código: por código.
   const delModelo = new Set(ia.ficha.condiciones);
   const deLasReglas = new Set(reglas.condiciones);
   directo.condiciones = [...delModelo];
+  const delModeloAntecedentesPropios = ia.ficha.antecedentes
+    .filter((a) => a.tipo !== Tipo.FAMILIAR)
+    .map((a) => normalizar(a.descripcion));
   for (const codigo of deLasReglas) {
-    if (!delModelo.has(codigo)) {
+    if (
+      !delModelo.has(codigo) &&
+      esDelPaciente(codigo, dictado) &&
+      !yaNombrada(codigo, delModeloAntecedentesPropios)
+    ) {
       dudas.push({
         clave: `condicion:${codigo}`,
         campo: 'condicion',
@@ -455,8 +453,8 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
   }
 
   // Antecedentes: del mismo tipo y que dicen lo mismo (`mismoAntecedente`) son uno solo, el del modelo, con el año y
-  // la zona de cualquiera de los dos. Lo que solo vieron las reglas se ofrece. Dentro del modelo se repite
-  // solo lo idéntico.
+  // la zona de cualquiera de los dos. Lo que solo vieron las reglas no se ofrece (ver arriba). Dentro del
+  // modelo se repite solo lo idéntico.
   const claveDe = (a: AntecedenteDictado) => `antecedente:${a.tipo}:${normalizar(a.descripcion)}`;
   const delModeloAntecedentes: AntecedenteDictado[] = [];
   for (const a of ia.ficha.antecedentes) {
@@ -464,14 +462,8 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
       delModeloAntecedentes.push(a);
     }
   }
-  const ofrecidos: AntecedenteDictado[] = [];
   for (const a of reglas.antecedentes) {
-    // Las observaciones de las reglas («Otro») no cuentan cuando respondió el modelo.
-    if (a.tipo === Tipo.OTRO) {
-      continue;
-    }
-    const parecido = (v: AntecedenteDictado) => mismoAntecedente(v, a);
-    const i = delModeloAntecedentes.findIndex(parecido);
+    const i = delModeloAntecedentes.findIndex((v) => mismoAntecedente(v, a));
     if (i >= 0) {
       const m = delModeloAntecedentes[i];
       delModeloAntecedentes[i] = {
@@ -479,16 +471,6 @@ export function unirDictados(reglas: FichaDictada, ia: FichaDeIa | null): Result
         ...(m.anio === undefined && a.anio !== undefined ? { anio: a.anio } : {}),
         ...(m.zona === undefined && a.zona !== undefined ? { zona: a.zona } : {}),
       };
-    } else if (!ofrecidos.some(parecido)) {
-      ofrecidos.push(a);
-      dudas.push({
-        clave: claveDe(a),
-        campo: 'antecedente',
-        tipo: 'aceptar',
-        texto: `${NOMBRE_DE_TIPO[a.tipo]}: ${a.descripcion}`,
-        valor: a,
-        origen: 'reglas',
-      });
     }
   }
   directo.antecedentes = delModeloAntecedentes;

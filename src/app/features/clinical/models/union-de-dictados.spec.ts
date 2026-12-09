@@ -151,32 +151,36 @@ describe('unirDictados: campos únicos', () => {
     expect(r.porConfirmar).toEqual([]);
   });
 
-  it('distintos: elegir, con la del modelo primero, y nada en directo', () => {
-    const r = unirDictados({ ...VACIA, pesoKg: 80 }, ia(item('PESO', '82')));
-
-    expect(r.directo.pesoKg).toBeUndefined();
-    expect(r.porConfirmar).toEqual([
-      {
-        clave: 'peso',
-        campo: 'peso',
-        tipo: 'elegir',
-        texto: 'Peso: 82 kg o 80 kg',
-        opciones: [
-          { valor: 82, origen: 'ia', texto: '82 kg' },
-          { valor: 80, origen: 'reglas', texto: '80 kg' },
-        ],
-      },
-    ]);
+  it('distintos: gana el modelo y no hay duda (n-corr-01, n-corr-06, n-pa-02, n-largo-03)', () => {
+    // Peso: el modelo pasó el control de citas, las reglas se quedan con el primer número o truncan.
+    for (const [reglas, modelo, esperado] of [
+      [80, '82', 82], // «Pesa 80, no, perdón, 82 kilos»
+      [90, '82', 82], // «Peso 90 kilos. No, el peso son 82»
+      [72, '72.5', 72.5], // «setenta y dos kilos y medio»
+      [62, '62.5', 62.5], // «sesenta y dos kilos y medio»
+    ] as const) {
+      const r = unirDictados({ ...VACIA, pesoKg: reglas }, ia(item('PESO', modelo)));
+      expect(r.directo.pesoKg).toBe(esperado);
+      expect(r.porConfirmar).toEqual([]);
+    }
   });
 
-  it('elegir en actividad muestra los nombres legibles', () => {
+  it('altura distinta: gana el modelo (n-corr-02, «Mide 1,70, perdón, 1,75»)', () => {
+    const r = unirDictados({ ...VACIA, alturaCm: 170 }, ia(item('ALTURA', '175')));
+
+    expect(r.directo.alturaCm).toBe(175);
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('actividad y ocupación distintas: gana el modelo, sin dudas', () => {
     const r = unirDictados(
-      { ...VACIA, actividad: Actividad.OCASIONAL },
-      ia(item('ACTIVIDAD', 'SEDENTARIO')),
+      { ...VACIA, actividad: Actividad.OCASIONAL, ocupacion: 'Chofer' },
+      ia(item('ACTIVIDAD', 'SEDENTARIO'), item('OCUPACION', 'Docente')),
     );
 
-    expect(r.porConfirmar[0].clave).toBe('actividad');
-    expect(r.porConfirmar[0].texto).toBe('Actividad física: Sedentario o Ocasional');
+    expect(r.directo.actividad).toBe(Actividad.SEDENTARIO);
+    expect(r.directo.ocupacion).toBe('Docente');
+    expect(r.porConfirmar).toEqual([]);
   });
 
   it('solo las reglas: aceptar', () => {
@@ -246,14 +250,13 @@ describe('unirDictados: listas', () => {
     ]);
   });
 
-  it('antecedentes: por tipo y texto normalizado, sin duplicados', () => {
+  it('antecedentes: por tipo y texto normalizado, sin duplicados; los que solo vieron las reglas no se ofrecen', () => {
     const r = unirDictados(
       {
         ...VACIA,
         antecedentes: [
           { tipo: Tipo.ALERGIA, descripcion: 'Alérgico a la penicilina' },
           { tipo: Tipo.MEDICACION, descripcion: 'Toma enalapril' },
-          { tipo: Tipo.MEDICACION, descripcion: 'toma ENALAPRIL' },
           { tipo: Tipo.HABITO, descripcion: 'Fuma' },
         ],
       },
@@ -268,27 +271,17 @@ describe('unirDictados: listas', () => {
       { tipo: Tipo.ALERGIA, descripcion: 'alergico a la penicilina' },
       { tipo: Tipo.MEDICO, descripcion: 'Fractura de muñeca' },
     ]);
-    expect(r.porConfirmar.map((d) => d.clave)).toEqual([
-      'antecedente:MEDICACION:toma enalapril',
-      'antecedente:HABITO:fuma',
-    ]);
-    expect(r.porConfirmar[0]).toEqual(
-      expect.objectContaining({
-        tipo: 'aceptar',
-        texto: 'Medicación: Toma enalapril',
-        origen: 'reglas',
-      }),
-    );
+    expect(r.porConfirmar).toEqual([]);
   });
 
-  it('el mismo texto con otro tipo no es el mismo antecedente', () => {
+  it('el mismo texto con otro tipo no es el mismo antecedente, pero tampoco se ofrece', () => {
     const r = unirDictados(
       { ...VACIA, antecedentes: [{ tipo: Tipo.FAMILIAR, descripcion: 'Diabetes' }] },
       ia(item('ANTECEDENTE', 'Diabetes', { tipo: Tipo.MEDICO })),
     );
 
     expect(r.directo.antecedentes.length).toBe(1);
-    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['antecedente:FAMILIAR:diabetes']);
+    expect(r.porConfirmar).toEqual([]);
   });
 
   it('típicas y otra condición coinciden con las de las reglas como antecedente médico', () => {
@@ -444,7 +437,7 @@ describe('unirDictados: equivalencia tolerante', () => {
     expect(r.porConfirmar.map((d) => d.clave)).toEqual(['detalle']);
   });
 
-  it('ocupación equivalente: directo la del modelo; distinta: elegir', () => {
+  it('ocupación: manda siempre la del modelo, sea equivalente o distinta', () => {
     const igual = unirDictados(
       { ...VACIA, ocupacion: 'Programador' },
       ia(item('OCUPACION', 'Programador de software')),
@@ -453,10 +446,11 @@ describe('unirDictados: equivalencia tolerante', () => {
 
     expect(igual.porConfirmar).toEqual([]);
     expect(igual.directo.ocupacion).toBe('Programador de software');
-    expect(otra.porConfirmar[0].tipo).toBe('elegir');
+    expect(otra.porConfirmar).toEqual([]);
+    expect(otra.directo.ocupacion).toBe('Docente');
   });
 
-  it('fractura de muñeca y fractura de tobillo no son lo mismo: el de las reglas queda para aceptar', () => {
+  it('fractura de muñeca y fractura de tobillo son dos datos, pero el de las reglas no se ofrece', () => {
     const r = unirDictados(
       { ...VACIA, antecedentes: [{ tipo: Tipo.MEDICO, descripcion: 'Fractura de tobillo' }] },
       ia(item('ANTECEDENTE', 'Fractura de muñeca', { tipo: Tipo.MEDICO })),
@@ -465,22 +459,7 @@ describe('unirDictados: equivalencia tolerante', () => {
     expect(r.directo.antecedentes).toEqual([
       { tipo: Tipo.MEDICO, descripcion: 'Fractura de muñeca' },
     ]);
-    expect(r.porConfirmar).toEqual([
-      expect.objectContaining({
-        clave: 'antecedente:MEDICO:fractura de tobillo',
-        tipo: 'aceptar',
-        origen: 'reglas',
-      }),
-    ]);
-  });
-
-  it('el mismo tipo es condición: «penicilina» como medicación no cubre una alergia', () => {
-    const r = unirDictados(
-      { ...VACIA, antecedentes: [{ tipo: Tipo.MEDICACION, descripcion: 'Toma penicilina' }] },
-      ia(item('ANTECEDENTE', 'penicilina', { tipo: Tipo.ALERGIA })),
-    );
-
-    expect(r.porConfirmar.length).toBe(1);
+    expect(r.porConfirmar).toEqual([]);
   });
 });
 
@@ -564,11 +543,100 @@ describe('unirDictados: la operación de rodilla', () => {
     );
   });
 
-  it('con otra zona son dos datos', () => {
+  it('con otra zona son dos datos, y el de las reglas no se ofrece ni se mezcla', () => {
     const r = unirDictados(reglas({ zona: 'Rodilla' }), delModelo({ zona: 'Cadera' }));
 
-    expect(r.porConfirmar.map((d) => d.clave)).toEqual([
-      'antecedente:QUIRURGICO:se opero la rodilla',
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes).toEqual([
+      { tipo: Tipo.QUIRURGICO, descripcion: 'operación de rodilla', zona: 'Cadera' },
     ]);
+  });
+});
+
+describe('unirDictados: condiciones de las reglas que el modelo no tiene (casos reales)', () => {
+  const claves = (dictado: string, ...items: ItemDeFichaIa[]) =>
+    unirDictados(interpretarDictadoDeFicha(dictado), ia(...items), dictado).porConfirmar.map(
+      (d) => d.clave,
+    );
+
+  it('familiar: no se ofrece (n-fam-01, n-fam-02, n-fam-04)', () => {
+    expect(
+      claves(
+        'El padre es diabético.',
+        item('ANTECEDENTE', 'padre diabético', { tipo: Tipo.FAMILIAR }),
+      ),
+    ).toEqual([]);
+    expect(
+      claves(
+        'Su mamá tuvo cáncer de mama y su abuelo era hipertenso.',
+        item('ANTECEDENTE', 'mamá con cáncer de mama', { tipo: Tipo.FAMILIAR }),
+        item('ANTECEDENTE', 'abuelo hipertenso', { tipo: Tipo.FAMILIAR }),
+      ),
+    ).toEqual([]);
+    expect(
+      claves(
+        'Un hermano con epilepsia. Ella tiene marcapasos.',
+        item('ANTECEDENTE', 'hermano con epilepsia', { tipo: Tipo.FAMILIAR }),
+        item('CONDICION', 'MARCAPASOS'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('negada: no se ofrece (n-corr-04)', () => {
+    expect(
+      claves(
+        'Tiene diabetes, no, en realidad no tiene diabetes, tiene hipertensión.',
+        item('CONDICION', 'HIPERTENSION'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('del paciente y que el modelo no vio: se ofrece', () => {
+    expect(claves('Tiene presión alta y asma.', item('CONDICION', 'HIPERTENSION'))).toEqual([
+      'condicion:RESPIRATORIA',
+    ]);
+  });
+
+  it('sintrom no es «anticoagulado»: la duda queda (h1-025, n-med-03)', () => {
+    expect(
+      claves(
+        'Toma sintrom, cuatro miligramos por día.',
+        item('ANTECEDENTE', 'sintrom, cuatro miligramos por día', { tipo: Tipo.MEDICACION }),
+      ),
+    ).toEqual(['condicion:ANTICOAGULADO']);
+  });
+
+  it('ya nombrada por un antecedente propio del modelo: no se ofrece; si es familiar, no cuenta', () => {
+    const dictado = 'Tiene hipertensión.';
+    const reglas = interpretarDictadoDeFicha(dictado);
+    const propio = unirDictados(
+      reglas,
+      ia(item('ANTECEDENTE', 'hipertensión arterial', { tipo: Tipo.MEDICO })),
+      dictado,
+    );
+    const familiar = unirDictados(
+      reglas,
+      ia(item('ANTECEDENTE', 'padre hipertenso', { tipo: Tipo.FAMILIAR })),
+      dictado,
+    );
+
+    expect(propio.porConfirmar).toEqual([]);
+    expect(familiar.porConfirmar.map((d) => d.clave)).toEqual(['condicion:HIPERTENSION']);
+  });
+
+  it('sin el texto del dictado no se puede saber y se ofrece como antes', () => {
+    const r = unirDictados({ ...VACIA, condiciones: ['DIABETES'] }, ia());
+
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['condicion:DIABETES']);
+  });
+
+  it('sin respuesta del modelo todo sigue igual: manda lo de las reglas, sin dudas', () => {
+    const dictado = 'El padre es diabético. Se operó de la rodilla.';
+    const reglas = interpretarDictadoDeFicha(dictado);
+    const r = unirDictados(reglas, null, dictado);
+
+    expect(r.via).toBe('reglas');
+    expect(r.directo).toBe(reglas);
+    expect(r.porConfirmar).toEqual([]);
   });
 });

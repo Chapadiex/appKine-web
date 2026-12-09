@@ -460,6 +460,34 @@ function condicionesDe(plano: string): string[] {
   return halladas;
 }
 
+/**
+ * Las frases del dictado (sin tildes, en minúscula) donde aparece alguna de las palabras de una condición,
+ * con la negación o el familiar que haya dentro de cada una: para decidir si lo que leyeron las reglas
+ * es del paciente.
+ */
+export function frasesDeCondicion(dictado: string, codigo: string): string[] {
+  const plano = dictado
+    .normalize('NFC')
+    .replace(/\b(19|20)-(\d{2})\b/g, '$1$2')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+  const raices = SINONIMOS_DE_CONDICION[codigo] ?? [];
+  return frases({ original: plano, plano })
+    .map((f) => f.plano)
+    .filter((frase) => raices.some((raiz) => frase.includes(raiz)));
+}
+
+/** Si una frase (ya sin tildes) niega algo o habla de un familiar y no del paciente. */
+export function negadaOFamiliar(frase: string): boolean {
+  return (
+    /\b(no|nunca|niega|sin|ni|ningun|ninguna|nada)\b/.test(frase) ||
+    /\b(padre|madre|mama|papa|hermano|hermana|abuelo|abuela|hijo|hija|tio|tia|familiar|familiares)\b/.test(
+      frase,
+    )
+  );
+}
+
 function antecedentesDe(tramo: Tramo | undefined): AntecedenteDictado[] {
   if (!tramo) {
     return [];
