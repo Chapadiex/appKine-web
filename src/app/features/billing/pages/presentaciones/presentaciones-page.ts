@@ -39,6 +39,7 @@ import {
   ETIQUETA_PESTANAS_DE_ECONOMIA,
   pestanasDeEconomia,
 } from '../../models/pestanas-de-economia';
+import { PESTANAS_DE_PRESENTACIONES } from '../../models/pestanas-de-presentaciones';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 
 /** Tope de la bandeja de elegibles en el contrato: el aviso de pendientes lee hasta aca. */
@@ -81,6 +82,7 @@ type EstadoListado =
 export class PresentacionesPage {
   protected readonly pestanas = pestanasDeEconomia(inject(PermissionsStore));
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_ECONOMIA;
+  protected readonly subpestanas = PESTANAS_DE_PRESENTACIONES;
 
   private readonly api = inject(PresentacionesApi);
   private readonly avisos = inject(AvisosStore);

@@ -20,6 +20,8 @@
   <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
 </app-cabecera-de-pagina>
 
+<app-pestanas [pestanas]="subpestanas" etiqueta="Vistas de presentaciones" [chicas]="true" />
+
 @if (financiadoresSinPermiso()) {
   <p class="estado estado--error" role="status">
     No tenés permiso para consultar los financiadores (hace falta el permiso de convenios), así que

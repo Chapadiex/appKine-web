@@ -756,6 +756,7 @@ model/resultado-de-lote-de-asistencia.ts
 model/resultado-de-reasignacion-en-lote.ts
 model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
+model/resumen-de-financiador.ts
 model/resumen-de-honorarios.ts
 model/resumen-de-jornada-caja.ts
 model/resumen-de-movimientos.ts

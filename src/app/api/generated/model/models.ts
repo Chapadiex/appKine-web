@@ -570,6 +570,7 @@ export * from './resultado-de-lote-de-asistencia';
 export * from './resultado-de-reasignacion-en-lote';
 export * from './resultado-de-venta';
 export * from './resumen-de-egresos';
+export * from './resumen-de-financiador';
 export * from './resumen-de-honorarios';
 export * from './resumen-de-jornada-caja';
 export * from './resumen-de-movimientos';
