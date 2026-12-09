@@ -1,0 +1,369 @@
+import { AntecedenteResponseTipoEnum as Tipo } from '../../../api/generated/model/antecedente-response';
+import { FichaDeIngresoRequestActividadEnum as Actividad } from '../../../api/generated/model/ficha-de-ingreso-request';
+import { FichaDictada, interpretarDictadoDeFicha } from './dictado-de-ficha';
+import { ItemDeFichaIa, fichaDesdeIa, unirDictados } from './union-de-dictados';
+
+const VACIA: FichaDictada = { condiciones: [], antecedentes: [] };
+
+function item(
+  campo: ItemDeFichaIa['campo'],
+  valor: string,
+  resto: Partial<ItemDeFichaIa> = {},
+): ItemDeFichaIa {
+  return { campo, valor, origen: 'MODELO', ...resto };
+}
+
+function ia(...items: ItemDeFichaIa[]) {
+  return fichaDesdeIa(items);
+}
+
+describe('fichaDesdeIa', () => {
+  it('mapea cada campo', () => {
+    const { ficha, observaciones } = ia(
+      item('OCUPACION', 'Programador'),
+      item('PESO', '82'),
+      item('ALTURA', '184'),
+      item('ACTIVIDAD', 'SEDENTARIO'),
+      item('DETALLE_ACTIVIDAD', 'Camina dos veces por semana'),
+      item('CONDICION', 'DIABETES'),
+      item('ANTECEDENTE', 'Alérgico a la penicilina', { tipo: Tipo.ALERGIA }),
+      item('ANTECEDENTE', 'Se operó la rodilla', {
+        tipo: Tipo.QUIRURGICO,
+        anio: 2020,
+        zona: 'Rodilla',
+      }),
+      item('OBSERVACION', 'Trajo estudios', { origen: 'SIN_UBICAR' }),
+    );
+
+    expect(ficha).toEqual({
+      ocupacion: 'Programador',
+      pesoKg: 82,
+      alturaCm: 184,
+      actividad: Actividad.SEDENTARIO,
+      detalle: 'Camina dos veces por semana',
+      condiciones: ['DIABETES'],
+      antecedentes: [
+        { tipo: Tipo.ALERGIA, descripcion: 'Alérgico a la penicilina' },
+        { tipo: Tipo.QUIRURGICO, descripcion: 'Se operó la rodilla', anio: 2020, zona: 'Rodilla' },
+      ],
+    });
+    expect(observaciones).toEqual(['Trajo estudios']);
+  });
+
+  it('lee números con coma y altura en metros, y descarta lo fuera de rango o ilegible', () => {
+    expect(ia(item('PESO', '82,5')).ficha.pesoKg).toBe(82.5);
+    expect(ia(item('ALTURA', '1,84')).ficha.alturaCm).toBe(184);
+    expect(ia(item('PESO', '900')).ficha.pesoKg).toBeUndefined();
+    expect(ia(item('ALTURA', 'alto')).ficha.alturaCm).toBeUndefined();
+    expect(ia(item('ACTIVIDAD', 'MUCHA')).ficha.actividad).toBeUndefined();
+  });
+
+  it('una típica por nombre y otra condición van como antecedente médico sin código', () => {
+    const { ficha } = ia(
+      item('CONDICION', 'Hernia de disco'),
+      item('OTRA_CONDICION', 'TDAH'),
+      item('CONDICION', 'RESPIRATORIA'),
+    );
+
+    expect(ficha.condiciones).toEqual(['RESPIRATORIA']);
+    expect(ficha.antecedentes).toEqual([
+      { tipo: Tipo.MEDICO, descripcion: 'Hernia de disco' },
+      { tipo: Tipo.MEDICO, descripcion: 'TDAH' },
+    ]);
+  });
+
+  it('las observaciones de cualquier origen quedan tal cual, aparte de los antecedentes', () => {
+    const r = ia(
+      item('OBSERVACION', 'Sin alergias conocidas', { origen: 'NEGADO' }),
+      item('OBSERVACION', 'Trajo estudios', { origen: 'SIN_UBICAR' }),
+      item('OBSERVACION', 'Dato del modelo'),
+      item('ANTECEDENTE', 'Algo más', { tipo: Tipo.OTRO }),
+    );
+
+    expect(r.observaciones).toEqual([
+      'Sin alergias conocidas',
+      'Trajo estudios',
+      'Dato del modelo',
+      'Algo más',
+    ]);
+    expect(r.ficha.antecedentes).toEqual([]);
+  });
+
+  it('sin ítems no hay nada', () => {
+    expect(ia()).toEqual({ ficha: VACIA, observaciones: [] });
+  });
+});
+
+describe('unirDictados: campos únicos', () => {
+  it('iguales: se carga directo, sin dudas', () => {
+    const r = unirDictados(
+      {
+        ...VACIA,
+        ocupacion: 'Programador',
+        pesoKg: 82,
+        alturaCm: 184,
+        actividad: Actividad.REGULAR,
+        detalle: 'Corre',
+      },
+      ia(
+        item('OCUPACION', 'programador'),
+        item('PESO', '82'),
+        item('ALTURA', '1,84'),
+        item('ACTIVIDAD', 'REGULAR'),
+        item('DETALLE_ACTIVIDAD', ' CORRE '),
+      ),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.ocupacion).toBe('programador');
+    expect(r.directo.pesoKg).toBe(82);
+    expect(r.directo.alturaCm).toBe(184);
+    expect(r.directo.actividad).toBe(Actividad.REGULAR);
+    expect(r.directo.detalle).toBe(' CORRE '.trim());
+    expect(r.via).toBe('ia');
+  });
+
+  it('normaliza tildes, mayúsculas y espacios', () => {
+    const r = unirDictados(
+      { ...VACIA, ocupacion: 'Docente   de matemática' },
+      ia(item('OCUPACION', 'docente de MATEMATICA')),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.ocupacion).toBe('docente de MATEMATICA');
+  });
+
+  it('solo el modelo (con cita válida): se carga directo', () => {
+    const r = unirDictados(VACIA, ia(item('PESO', '82'), item('ACTIVIDAD', 'SEDENTARIO')));
+
+    expect(r.directo).toEqual({
+      pesoKg: 82,
+      actividad: Actividad.SEDENTARIO,
+      condiciones: [],
+      antecedentes: [],
+    });
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('distintos: elegir, con la del modelo primero, y nada en directo', () => {
+    const r = unirDictados({ ...VACIA, pesoKg: 80 }, ia(item('PESO', '82')));
+
+    expect(r.directo.pesoKg).toBeUndefined();
+    expect(r.porConfirmar).toEqual([
+      {
+        clave: 'peso',
+        campo: 'peso',
+        tipo: 'elegir',
+        texto: 'Peso: 82 kg o 80 kg',
+        opciones: [
+          { valor: 82, origen: 'ia', texto: '82 kg' },
+          { valor: 80, origen: 'reglas', texto: '80 kg' },
+        ],
+      },
+    ]);
+  });
+
+  it('elegir en actividad muestra los nombres legibles', () => {
+    const r = unirDictados(
+      { ...VACIA, actividad: Actividad.OCASIONAL },
+      ia(item('ACTIVIDAD', 'SEDENTARIO')),
+    );
+
+    expect(r.porConfirmar[0].clave).toBe('actividad');
+    expect(r.porConfirmar[0].texto).toBe('Actividad física: Sedentario o Ocasional');
+  });
+
+  it('solo las reglas: aceptar', () => {
+    const r = unirDictados({ ...VACIA, alturaCm: 184, ocupacion: 'Chofer' }, ia());
+
+    expect(r.directo.alturaCm).toBeUndefined();
+    expect(r.porConfirmar).toEqual([
+      {
+        clave: 'ocupacion',
+        campo: 'ocupacion',
+        tipo: 'aceptar',
+        texto: 'Ocupación: Chofer',
+        valor: 'Chofer',
+        origen: 'reglas',
+      },
+      {
+        clave: 'altura',
+        campo: 'altura',
+        tipo: 'aceptar',
+        texto: 'Altura: 184 cm',
+        valor: 184,
+        origen: 'reglas',
+      },
+    ]);
+  });
+
+  it('cada campo único usa su clave estable', () => {
+    const r = unirDictados(
+      {
+        ...VACIA,
+        ocupacion: 'A',
+        pesoKg: 1,
+        alturaCm: 100,
+        actividad: Actividad.REGULAR,
+        detalle: 'x',
+      },
+      ia(),
+    );
+
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual([
+      'ocupacion',
+      'peso',
+      'altura',
+      'actividad',
+      'detalle',
+    ]);
+  });
+});
+
+describe('unirDictados: listas', () => {
+  it('condiciones: en ambas o solo el modelo van directo; solo las reglas, aceptar', () => {
+    const r = unirDictados(
+      { ...VACIA, condiciones: ['DIABETES', 'EPILEPSIA'] },
+      ia(item('CONDICION', 'DIABETES'), item('CONDICION', 'RESPIRATORIA')),
+    );
+
+    expect(r.directo.condiciones).toEqual(['DIABETES', 'RESPIRATORIA']);
+    expect(r.porConfirmar).toEqual([
+      {
+        clave: 'condicion:EPILEPSIA',
+        campo: 'condicion',
+        tipo: 'aceptar',
+        texto: 'Condición: Epilepsia',
+        valor: 'EPILEPSIA',
+        origen: 'reglas',
+      },
+    ]);
+  });
+
+  it('antecedentes: por tipo y texto normalizado, sin duplicados', () => {
+    const r = unirDictados(
+      {
+        ...VACIA,
+        antecedentes: [
+          { tipo: Tipo.ALERGIA, descripcion: 'Alérgico a la penicilina' },
+          { tipo: Tipo.MEDICACION, descripcion: 'Toma enalapril' },
+          { tipo: Tipo.MEDICACION, descripcion: 'toma ENALAPRIL' },
+          { tipo: Tipo.HABITO, descripcion: 'Fuma' },
+        ],
+      },
+      ia(
+        item('ANTECEDENTE', 'alergico a la penicilina', { tipo: Tipo.ALERGIA }),
+        item('ANTECEDENTE', 'Alergico a la penicilina', { tipo: Tipo.ALERGIA }),
+        item('ANTECEDENTE', 'Fractura de muñeca', { tipo: Tipo.MEDICO }),
+      ),
+    );
+
+    expect(r.directo.antecedentes).toEqual([
+      { tipo: Tipo.ALERGIA, descripcion: 'alergico a la penicilina' },
+      { tipo: Tipo.MEDICO, descripcion: 'Fractura de muñeca' },
+    ]);
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual([
+      'antecedente:MEDICACION:toma enalapril',
+      'antecedente:HABITO:fuma',
+    ]);
+    expect(r.porConfirmar[0]).toEqual(
+      expect.objectContaining({
+        tipo: 'aceptar',
+        texto: 'Medicación: Toma enalapril',
+        origen: 'reglas',
+      }),
+    );
+  });
+
+  it('el mismo texto con otro tipo no es el mismo antecedente', () => {
+    const r = unirDictados(
+      { ...VACIA, antecedentes: [{ tipo: Tipo.FAMILIAR, descripcion: 'Diabetes' }] },
+      ia(item('ANTECEDENTE', 'Diabetes', { tipo: Tipo.MEDICO })),
+    );
+
+    expect(r.directo.antecedentes.length).toBe(1);
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['antecedente:FAMILIAR:diabetes']);
+  });
+
+  it('típicas y otra condición coinciden con las de las reglas como antecedente médico', () => {
+    const reglas = interpretarDictadoDeFicha('Tiene hernia, TDAH');
+    const r = unirDictados(
+      reglas,
+      ia(item('CONDICION', 'Hernia de disco'), item('OTRA_CONDICION', 'tdah')),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes.map((a) => a.descripcion)).toEqual(['Hernia de disco', 'tdah']);
+  });
+});
+
+describe('unirDictados: observaciones y caída', () => {
+  it('con el modelo, las observaciones salen solo de él; los «Otro» de las reglas se ignoran', () => {
+    const r = unirDictados(
+      { ...VACIA, antecedentes: [{ tipo: Tipo.OTRO, descripcion: 'Trajo estudios' }] },
+      ia(item('OBSERVACION', 'Dato sin ubicar', { origen: 'SIN_UBICAR' })),
+    );
+
+    expect(r.observaciones).toEqual(['Dato sin ubicar']);
+    expect(r.directo.antecedentes).toEqual([]);
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('caída: manda lo de las reglas tal cual, con sus «Otro» dentro de los antecedentes', () => {
+    const reglas: FichaDictada = {
+      pesoKg: 70,
+      condiciones: ['DIABETES'],
+      antecedentes: [{ tipo: Tipo.OTRO, descripcion: 'Trajo estudios' }],
+    };
+
+    const r = unirDictados(reglas, null);
+
+    expect(r).toEqual({ directo: reglas, porConfirmar: [], observaciones: [], via: 'reglas' });
+  });
+
+  it('con el modelo respondiendo vacío, todo lo de las reglas queda por confirmar', () => {
+    const r = unirDictados({ ...VACIA, pesoKg: 70, condiciones: ['DIABETES'] }, ia());
+
+    expect(r.via).toBe('ia');
+    expect(r.directo).toEqual(VACIA);
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['peso', 'condicion:DIABETES']);
+  });
+});
+
+describe('unirDictados: casos reales', () => {
+  it('«Tiene diabetes, sedentario»: el modelo y las reglas coinciden, todo directo y cero dudas', () => {
+    const reglas = interpretarDictadoDeFicha('Tiene diabetes, sedentario');
+    const r = unirDictados(
+      reglas,
+      ia(item('CONDICION', 'DIABETES'), item('ACTIVIDAD', 'SEDENTARIO')),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.condiciones).toEqual(['DIABETES']);
+    expect(r.directo.actividad).toBe(Actividad.SEDENTARIO);
+    expect(r.directo.antecedentes).toEqual([]);
+    expect(r.observaciones).toEqual([]);
+  });
+
+  it('«Alérgico a la penicilina, toma enalapril»: coinciden y no quedan dudas', () => {
+    const reglas = interpretarDictadoDeFicha('Alérgico a la penicilina, toma enalapril');
+    const r = unirDictados(
+      reglas,
+      ia(
+        item('ANTECEDENTE', 'Alérgico a la penicilina', { tipo: Tipo.ALERGIA }),
+        item('ANTECEDENTE', 'Toma enalapril', { tipo: Tipo.MEDICACION }),
+      ),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.antecedentes.length).toBe(2);
+  });
+
+  it('«No, el peso son 82»: el modelo corrige y las reglas lo leen igual', () => {
+    const reglas = interpretarDictadoDeFicha('Peso 82 kilos');
+    const r = unirDictados(reglas, ia(item('PESO', '82')));
+
+    expect(r.directo.pesoKg).toBe(82);
+    expect(r.porConfirmar).toEqual([]);
+  });
+});
