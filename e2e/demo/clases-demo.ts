@@ -204,13 +204,16 @@ function clasesDelDia(c: EstadoClases, ds: number) {
       if (!(h.dias as readonly number[]).includes(ds)) {
         return;
       }
-      const alumnos = c.alumnos.filter((a) =>
-        g.clave === 'pilates'
-          ? a.pilates.includes(i)
-          : g.clave === 'funcional'
-            ? a.funcional
-            : a.yoga,
-      );
+      const alumnos = c.alumnos
+        .filter((a) =>
+          g.clave === 'pilates'
+            ? a.pilates.includes(i)
+            : g.clave === 'funcional'
+              ? a.funcional
+              : a.yoga,
+        )
+        // El reparto es al azar: sin este tope una clase puede quedar con más alumnos que cupo.
+        .slice(0, g.capacidad);
       lista.push({
         clave: g.clave,
         titulo: h.titulo,
