@@ -427,7 +427,7 @@ export class FinanciadoresYPlanesService extends BaseService implements Financia
 
     /**
      * Buscar financiadores de la organizacion
-     * Devuelve los financiadores de la organizacion del contexto, ordenados por nombre.  q busca por nombre, por codigo y por CUIT. Los comodines que el usuario escriba se escapan: un % tecleado busca un % literal y no todo el catalogo.  estado filtra por ciclo de vida y por defecto trae solo los ACTIVOS. Con el default, un selector nunca ofrece un financiador dado de baja.  tipo acota la clasificacion. Ausente trae todos.  Exige contexto de organizacion activo: sin el, 403.
+     * Devuelve los financiadores de la organizacion del contexto, ordenados por nombre.  q busca por nombre, codigo, CUIT, email, telefono, observaciones, tipo, estado y motivo de baja, como se ven en la tabla. Los comodines que el usuario escriba se escapan: un % tecleado busca un % literal y no todo el catalogo.  estado filtra por ciclo de vida y por defecto trae solo los ACTIVOS. Con el default, un selector nunca ofrece un financiador dado de baja.  tipo acota la clasificacion. Ausente trae todos.  Exige contexto de organizacion activo: sin el, 403.
      * @endpoint get /api/v1/financiadores
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
