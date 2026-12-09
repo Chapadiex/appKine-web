@@ -30,6 +30,8 @@ export interface FichaDeIa {
   readonly ficha: FichaDictada;
   /** Textos de Observaciones, tal cual los devolvió la API (incluye `SIN_UBICAR` y `NEGADO`). */
   readonly observaciones: readonly string[];
+  /** Las citas textuales de los ítems del modelo: lo que tomó del dictado para cada dato. */
+  readonly citas?: readonly string[];
 }
 
 export type CampoEnDuda =
@@ -247,8 +249,12 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
   const condiciones: string[] = [];
   const antecedentes: AntecedenteDictado[] = [];
   const observaciones: string[] = [];
+  const citas: string[] = [];
 
   for (const item of items) {
+    if (item.cita && texto(item.cita)) {
+      citas.push(item.cita);
+    }
     switch (item.campo) {
       case 'OCUPACION':
         ocupacion ??= texto(item.valor);
@@ -316,6 +322,7 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
       antecedentes,
     },
     observaciones,
+    citas,
   };
 }
 
@@ -367,6 +374,15 @@ export function unirDictados(
     -readonly [K in keyof FichaDictada]: FichaDictada[K];
   } = { condiciones: [], antecedentes: [] };
 
+  // Un texto de las reglas que el modelo ya dejó en una observación o en la cita de un ítem no es algo que
+  // el modelo no dijo: es lo mismo en otro lugar, y ofrecerlo sería repetirlo. Solo para textos (los números
+  // se comparan mal: «2» está en cualquier frase).
+  const dichosPorElModelo = [...ia.observaciones, ...(ia.citas ?? [])];
+  const yaDicho = (valor: string | number): boolean =>
+    typeof valor === 'string' &&
+    (dichosPorElModelo.some((d) => mismoDato(valor, d)) ||
+      mismoDato(valor, dichosPorElModelo.join(' ')));
+
   const unico = <T extends string | number>(
     clave: Exclude<CampoEnDuda, 'condicion' | 'antecedente'>,
     rotulo: string,
@@ -378,7 +394,7 @@ export function unirDictados(
     // Si el modelo dio valor, gana: ya pasó el control de citas del backend. Las reglas solo cuentan si él no lo dio.
     if (delModelo !== undefined) {
       asignar(delModelo);
-    } else if (deLasReglas !== undefined) {
+    } else if (deLasReglas !== undefined && !yaDicho(deLasReglas)) {
       dudas.push({
         clave,
         campo: clave,

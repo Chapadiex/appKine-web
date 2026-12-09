@@ -96,7 +96,7 @@ describe('fichaDesdeIa', () => {
   });
 
   it('sin ítems no hay nada', () => {
-    expect(ia()).toEqual({ ficha: VACIA, observaciones: [] });
+    expect(ia()).toEqual({ ficha: VACIA, observaciones: [], citas: [] });
   });
 });
 
@@ -433,6 +433,42 @@ describe('unirDictados: equivalencia tolerante', () => {
 
   it('el detalle que solo vieron las reglas se sigue ofreciendo', () => {
     const r = unirDictados({ ...VACIA, detalle: 'Juega al fútbol' }, ia());
+
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['detalle']);
+  });
+
+  it('el detalle de las reglas ya dicho en una observación del modelo no se ofrece (n-largo-02)', () => {
+    const detalle =
+      'No hace, antes jugaba al fútbol los sábados pero lo dejó hace tiempo por la rodilla, le hicieron una artroscopía por el ';
+    const r = unirDictados(
+      { ...VACIA, detalle },
+      ia(
+        item('ACTIVIDAD', 'SEDENTARIO'),
+        item(
+          'OBSERVACION',
+          'antes jugaba al fútbol los sábados pero lo dejó hace tiempo por la rodilla',
+        ),
+      ),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.detalle).toBeUndefined();
+  });
+
+  it('el texto de las reglas que está en la cita de un ítem del modelo tampoco se ofrece', () => {
+    const r = unirDictados(
+      { ...VACIA, ocupacion: 'Chofer de colectivo' },
+      ia(item('OBSERVACION', 'maneja', { cita: 'La ocupación es chofer de colectivo' })),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('un detalle que el modelo no dijo en ningún lado se sigue ofreciendo', () => {
+    const r = unirDictados(
+      { ...VACIA, detalle: 'Juega al fútbol' },
+      ia(item('OBSERVACION', 'Trajo estudios de la columna')),
+    );
 
     expect(r.porConfirmar.map((d) => d.clave)).toEqual(['detalle']);
   });
