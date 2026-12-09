@@ -16,6 +16,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = 7;
 const FICHA = `/api/v1/personas/${PERSONA}`;
@@ -387,7 +388,7 @@ describe('DocumentosDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
 
-    const fixture = TestBed.createComponent(DocumentosDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(DocumentosDePersonaPage);
     fixture.componentRef.setInput('personaId', 'sin-sentido');
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -656,7 +657,7 @@ describe('DocumentosDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: otorgados });
 
-    const fixture = TestBed.createComponent(DocumentosDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(DocumentosDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

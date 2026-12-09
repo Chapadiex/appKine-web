@@ -21,6 +21,7 @@ import { errorInterceptor } from '../../../../core/interceptors/error.intercepto
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { CoberturaDelHitoResponseEstadoCredencialEnum } from '../../../../api/generated/model/cobertura-del-hito-response';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = 7;
 const RESUMEN = `/api/v1/personas/${PERSONA}/resumen`;
@@ -214,7 +215,7 @@ describe('FichaDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
 
-    const fixture = TestBed.createComponent(FichaDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(FichaDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -503,7 +504,7 @@ describe('FichaDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(FichaDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(FichaDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 
@@ -529,7 +530,7 @@ describe('FichaDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [] });
 
-    const fixture = TestBed.createComponent(FichaDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(FichaDePersonaPage);
     fixture.componentRef.setInput('personaId', 'no-soy-un-id');
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -571,7 +572,7 @@ describe('FichaDePersonaPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: efectivos });
 
-    const fixture = TestBed.createComponent(FichaDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(FichaDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

@@ -16,7 +16,8 @@
   grid-template-areas:
     'nombre acciones'
     'datos acciones'
-    'navegacion navegacion';
+    'navegacion navegacion'
+    'sub sub';
   align-items: center;
   gap: var(--esp-2) var(--esp-6);
   border-bottom: var(--borde-fino) solid var(--color-borde);
@@ -57,11 +58,19 @@
   flex-shrink: 0;
 }
 
-/* Documento y estado: segundo nivel, mas chico y suave que el nombre. */
+/* Documento y estado: segundo nivel, mas chico y suave que el nombre. Ocupa su renglon aunque
+   todavia no haya datos, asi las pestañas no saltan cuando llegan (09/12/2026). */
 .cabecera-ficha__linea--datos {
   grid-area: datos;
+  min-height: 1lh;
   color: var(--color-texto-suave);
   font-size: var(--tipo-sm);
+}
+
+/* La marca de estado ("Paciente", "Dada de baja") no agranda el renglon: con o sin ella la banda
+   mide lo mismo y las pestañas quedan a la misma altura en todas las pantallas (09/12/2026). */
+.cabecera-ficha__linea--datos .marca-estado {
+  margin-block: calc(-1 * (var(--esp-1) + var(--borde-fino)));
 }
 
 .cabecera-ficha__dato {
@@ -75,8 +84,11 @@
   color: var(--color-texto-suave);
 }
 
-/* El tipo de persona: pastilla compacta con el tinte de acento (los dos temas lo redefinen). */
+/* El tipo de persona: pastilla compacta con el tinte de acento (los dos temas lo redefinen). El
+   margen negativo descuenta su relleno: con o sin pastilla el renglon mide lo mismo y las
+   pestañas no se mueven (09/12/2026). */
 .cabecera-ficha__perfil {
+  margin-block: calc(-1 * var(--esp-1));
   padding: var(--esp-1) var(--esp-4);
   border-radius: var(--radio-pastilla);
   background: var(--color-acento-claro);
@@ -95,23 +107,37 @@
   margin-top: var(--esp-2);
 }
 
-.cabecera-ficha__navegacion > app-pestanas {
+.cabecera-ficha__navegacion > app-pestanas,
+.cabecera-ficha__subnavegacion > app-pestanas {
   display: block;
   min-width: 0;
   overflow-x: auto;
 }
 
-.cabecera-ficha__navegacion > app-pestanas:last-child:not(:first-child) {
+/* Las pantallas de una pestaña que agrupa varias: su propia fila, debajo de todo (09/12/2026). */
+.cabecera-ficha__subnavegacion {
+  grid-area: sub;
+  min-width: 0;
   padding-bottom: var(--esp-3);
 }
 
-.cabecera-ficha__navegacion .pestanas {
+.cabecera-ficha__navegacion .pestanas,
+.cabecera-ficha__subnavegacion .pestanas {
   margin-bottom: 0;
   box-shadow: none;
 }
 
 .cabecera-ficha__navegacion ::ng-deep .pestanas:not(.pestanas--chicas) .pestanas__lista {
   flex-wrap: nowrap;
+}
+
+/*
+ * Centradas, como las pestañas del resto de la app (09/12/2026). `safe`: si no entran y se
+ * desplazan de costado, la primera no queda cortada a la izquierda.
+ */
+.cabecera-ficha__grilla .cabecera-ficha__navegacion .pestanas__lista,
+.cabecera-ficha__grilla .cabecera-ficha__subnavegacion .pestanas__lista {
+  justify-content: safe center;
 }
 
 .cabecera-ficha__acciones {
@@ -128,41 +154,51 @@
 }
 
 /*
- * Ancho (05/12/2026): las pestañas suben al centro, entre quién es y la acción, y la cabecera queda
- * en una sola banda. Si no entran, vuelven a su fila de abajo.
+ * Ancho: las pestañas suben a la banda, entre quién es y la acción (09/12/2026). Las dos columnas
+ * de los costados miden lo mismo (`1fr`), asi el centro de la banda no depende del ancho del
+ * nombre ni de los botones de cada pantalla: las pestañas quedan quietas al navegar.
  */
-@container cabecera-ficha (min-width: 72rem) {
+@container cabecera-ficha (min-width: 84rem) {
   .cabecera-ficha__grilla {
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
       'nombre navegacion acciones'
-      'datos navegacion acciones';
+      'datos navegacion acciones'
+      'sub sub sub';
     padding-bottom: var(--esp-3);
   }
 
   .cabecera-ficha__navegacion {
-    align-items: center;
     margin-top: 0;
   }
 
-  .cabecera-ficha__navegacion > app-pestanas {
-    max-width: 100%;
-  }
-
-  .cabecera-ficha__navegacion > app-pestanas:last-child:not(:first-child) {
+  .cabecera-ficha__subnavegacion {
     padding-bottom: 0;
   }
 }
 
-/* Angosto: la acción baja debajo de los datos. */
+/*
+ * Angosto: la acción baja debajo de las pestañas. Arriba de ellas, las pestañas cambiaban de altura
+ * según la pantalla tuviera acciones o no (09/12/2026).
+ */
 @container cabecera-ficha (max-width: 40rem) {
   .cabecera-ficha__grilla {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'nombre'
       'datos'
-      'acciones'
-      'navegacion';
+      'navegacion'
+      'sub'
+      'acciones';
+  }
+
+  .cabecera-ficha__acciones {
+    padding-bottom: var(--esp-3);
+  }
+
+  .cabecera-ficha__grilla .cabecera-ficha__navegacion .pestanas__lista,
+  .cabecera-ficha__grilla .cabecera-ficha__subnavegacion .pestanas__lista {
+    justify-content: flex-start;
   }
 
   .cabecera-ficha__acciones {

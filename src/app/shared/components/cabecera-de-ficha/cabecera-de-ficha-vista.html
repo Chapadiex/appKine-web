@@ -20,39 +20,47 @@
       @for (marca of perfiles(); track $index) {
         <span class="cabecera-ficha__perfil">{{ marca.texto }}</span>
       }
-      <ng-content select="app-ayuda, akine-ayuda" />
+      @if (ayuda(); as plantilla) {
+        <ng-container [ngTemplateOutlet]="plantilla" />
+      }
     </div>
-    @if (m.datos.length > 0 || estados().length > 0) {
-      <div class="cabecera-ficha__linea cabecera-ficha__linea--datos">
-        @for (dato of m.datos; track $index) {
-          <span class="cabecera-ficha__dato">{{ dato }}</span>
-        }
-        @for (marca of estados(); track $index) {
-          <span
-            class="marca-estado"
-            [class.marca-estado--activa]="marca.tono === 'activa'"
-            [class.marca-estado--revocada]="marca.tono === 'revocada'"
-            >{{ marca.texto }}</span
-          >
-        }
-      </div>
-    }
+    <!-- Siempre, aunque vacia: la banda mide lo mismo con la persona cargada o no (09/12/2026). -->
+    <div class="cabecera-ficha__linea cabecera-ficha__linea--datos">
+      @for (dato of m.datos; track $index) {
+        <span class="cabecera-ficha__dato">{{ dato }}</span>
+      }
+      @for (marca of estados(); track $index) {
+        <span
+          class="marca-estado"
+          [class.marca-estado--activa]="marca.tono === 'activa'"
+          [class.marca-estado--revocada]="marca.tono === 'revocada'"
+          >{{ marca.texto }}</span
+        >
+      }
+    </div>
   </div>
 
   <!-- La acción a la derecha de quién es; las pestañas debajo, a todo el ancho (05/12/2026). -->
   <div class="cabecera-ficha__acciones">
-    <ng-content select="[cabeceraAcciones]" />
-    <ng-content />
+    @if (acciones(); as plantilla) {
+      <ng-container [ngTemplateOutlet]="plantilla" />
+    }
   </div>
 
   <div class="cabecera-ficha__navegacion">
     <app-pestanas [pestanas]="m.pestanas" [etiqueta]="m.etiquetaPestanas" />
-    @if (m.subpestanas && m.subpestanas.length > 1) {
+  </div>
+  <!--
+    Las pantallas de la pestaña que agrupa varias, en su propia fila (09/12/2026): dentro de la
+    navegacion empujaban las pestañas hacia arriba solo en esas pantallas.
+  -->
+  @if (m.subpestanas && m.subpestanas.length > 1) {
+    <div class="cabecera-ficha__subnavegacion">
       <app-pestanas
         [pestanas]="m.subpestanas"
         [etiqueta]="m.etiquetaPestanas + ': pantallas'"
         [chicas]="true"
       />
-    }
-  </div>
+    </div>
+  }
 </div>

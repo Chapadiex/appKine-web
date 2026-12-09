@@ -55,3 +55,34 @@ a {
 a:not(.boton):hover {
   color: var(--color-accion-fondo-hover);
 }
+
+/*
+ * Transicion entre pestañas de la ficha (09/12/2026, ver `soloEntrePestanasDeLaFicha`): el
+ * contenido se funde rapido en lugar de cambiar de golpe. La banda de la persona queda afuera del
+ * fundido: es la misma antes y despues, y no tiene que parpadear.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 120ms;
+}
+
+app-cabecera-de-ficha-vista {
+  view-transition-name: banda-de-ficha;
+}
+
+::view-transition-group(banda-de-ficha),
+::view-transition-new(banda-de-ficha) {
+  animation: none;
+}
+
+::view-transition-old(banda-de-ficha) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

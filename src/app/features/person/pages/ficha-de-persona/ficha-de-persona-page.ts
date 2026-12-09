@@ -240,6 +240,11 @@ export class FichaDePersonaPage {
     () => this.resumen()?.persona ?? null,
   );
 
+  /** La persona ya leida y sin error: recien ahi la banda ofrece sus acciones. */
+  protected readonly fichaLista = computed(() =>
+    this.cargando() || this.errorDeCarga() !== null ? null : this.persona(),
+  );
+
   protected readonly secciones = computed<readonly SeccionResponse[]>(
     () => this.resumen()?.secciones ?? [],
   );
