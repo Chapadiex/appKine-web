@@ -127,6 +127,24 @@ describe('AsistentePage', () => {
     ]);
   });
 
+  it('elHistorialLlevaLasUltimasCincoPreguntasConLaRespuestaHasta2500Caracteres', async () => {
+    const larga = 'a'.repeat(3000);
+    siguiente = () => of(respuesta({ texto: larga }));
+    for (let i = 1; i <= 7; i++) {
+      await preguntar(`pregunta ${i}`);
+    }
+
+    const historial = pedidos[6].historial;
+    expect(historial.map((t) => t.pregunta)).toEqual([
+      'pregunta 2',
+      'pregunta 3',
+      'pregunta 4',
+      'pregunta 5',
+      'pregunta 6',
+    ]);
+    expect(historial.every((t) => t.respuesta?.length === 2500)).toBe(true);
+  });
+
   it('unaAclaracionReenviaLaMismaPreguntaConLaPersonaElegida', async () => {
     siguiente = () =>
       of(

@@ -45,8 +45,8 @@ import { TarjetaDeAccion } from '../tarjeta-de-accion/tarjeta-de-accion';
 let siguienteId = 0;
 /** Una consulta entra en 300; una atención dictada con su nota necesita más. */
 const MAX_PREGUNTA = 600;
-/** El servidor usa los últimos tres: mandar más es ruido. */
-const MAX_TURNOS = 3;
+/** El servidor usa los últimos cinco: mandar más es ruido. */
+const MAX_TURNOS = 5;
 const MAX_FILAS_VISIBLES = 10;
 const AVISO_FIJO =
   'Responde con los datos de la sede activa y con tus permisos. Sólo consulta: no modifica nada.';
@@ -72,9 +72,9 @@ const CLAVES_OCULTAS = new Set([
   'sesion_id',
   'clase_id',
 ]);
-/** El servidor admite hasta 10 personas y 2000 caracteres por turno del historial. */
+/** El servidor admite hasta 10 personas y 2500 caracteres por turno del historial. */
 const MAX_PERSONAS_POR_TURNO = 10;
-const MAX_RESPUESTA_EN_HISTORIAL = 2000;
+const MAX_RESPUESTA_EN_HISTORIAL = 2500;
 
 /** Cada herramienta del agente, en palabras, para "Ver cómo lo resolví". */
 const HERRAMIENTAS: Readonly<Record<string, string>> = {
