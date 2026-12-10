@@ -1,5 +1,6 @@
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ETIQUETA_PESTANAS_DE_OFERTA, pestanasDeOferta } from '../../models/pestanas-de-offering';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import {
   Component,
   ElementRef,
@@ -104,7 +105,7 @@ export class HonorariosPorClaseDeLaOfertaPage {
   private readonly injector = inject(Injector);
 
   protected readonly ofertaId = Number(this.ruta.snapshot.paramMap.get('ofertaId'));
-  protected readonly pestanasDeOferta = pestanasDeOferta(this.ofertaId);
+  protected readonly pestanasDeOferta = pestanasDeOferta(this.ofertaId, inject(PermissionsStore));
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_OFERTA;
 
   protected readonly estado = signal<EstadoDeListado<readonly HonorarioPorClase[]>>({

@@ -8,7 +8,12 @@ import { OrganizacionesService } from '../../../../api/generated/api/organizacio
 import { OrganizationResponse } from '../../../../api/generated/model/organization-response';
 import { UpdateOrganizationRequest } from '../../../../api/generated/model/update-organization-request';
 import { AvisosStore } from '../../../../core/services/avisos.store';
-import { PERMISO_TENANT_UPDATE } from '../../../../core/models/permisos';
+import {
+  PERMISO_COLABORADOR_READ,
+  PERMISO_CONSULTORIO_MANAGE,
+  PERMISO_TENANT_READ,
+  PERMISO_TENANT_UPDATE,
+} from '../../../../core/models/permisos';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { validadorDeCuit } from '../../../../shared/utils/cuit';
@@ -32,6 +37,8 @@ interface AccesoDeConfiguracion {
   readonly descripcion: string;
   readonly accion: string;
   readonly ruta: string;
+  /** Permiso que exige la pantalla de destino; sin él, la fila no se ofrece. Sin campo, basta el contexto. */
+  readonly permiso?: string;
 }
 
 /** Estado de la pantalla de organizacion (ADR-0005). */
@@ -82,7 +89,8 @@ type EstadoOrganizacion =
 })
 export class OrganizationPage {
   /** Datos del centro, suscripcion, auditoria y politica de enmienda, como hermanas (08/11/2026). */
-  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(inject(PermissionsStore));
+  private readonly permisos = inject(PermissionsStore);
+  protected readonly pestanasDeOrganizacion = pestanasDeOrganizacion(this.permisos);
   protected readonly etiquetaDePestanasDeOrganizacion = ETIQUETA_PESTANAS_DE_ORGANIZACION;
 
   private readonly organizaciones = inject(OrganizacionesService);
@@ -116,13 +124,17 @@ export class OrganizationPage {
    * eso sus rutas no viven bajo `/organizacion`; estan aca igual porque son configuracion del
    * centro. La URL de horarios sale de `core/models/rutas.ts` y no de `features/resource`: una
    * feature no importa de otra (ADR-0004, verificado por `akine/sin-imports-entre-features`).
+   *
+   * <p>Cada fila lleva el permiso que pide el guard de su pantalla: ofrecer una que termina en 403
+   * es peor que no ofrecerla. Si el centro otorga el permiso, la fila aparece.
    */
-  protected readonly accesos: readonly AccesoDeConfiguracion[] = [
+  private readonly accesos: readonly AccesoDeConfiguracion[] = [
     {
       titulo: 'Plan y suscripción',
       descripcion: 'Consultá el plan contratado y sus características.',
       accion: 'Ver plan',
       ruta: '/organizacion/suscripcion',
+      permiso: PERMISO_TENANT_READ,
     },
     {
       titulo: 'Sedes',
@@ -136,6 +148,7 @@ export class OrganizationPage {
       descripcion: 'Configurá las reglas para modificar sesiones ya realizadas.',
       accion: 'Configurar',
       ruta: '/atencion/politica-de-enmienda',
+      permiso: PERMISO_CONSULTORIO_MANAGE,
     },
     {
       titulo: 'Espacios y boxes',
@@ -148,8 +161,14 @@ export class OrganizationPage {
       descripcion: 'Consultá y configurá los horarios de los profesionales de la sede activa.',
       accion: 'Gestionar',
       ruta: RUTA_HORARIOS,
+      permiso: PERMISO_COLABORADOR_READ,
     },
   ];
+
+  /** Las filas de {@link accesos} cuya pantalla el contexto activo puede abrir. */
+  protected readonly accesosVisibles = computed(() =>
+    this.accesos.filter((acceso) => acceso.permiso === undefined || this.permisos.tiene(acceso.permiso)),
+  );
 
   protected readonly estado = signal<EstadoOrganizacion>({ tipo: 'cargando' });
 

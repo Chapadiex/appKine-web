@@ -9,7 +9,9 @@ import { ColaboradoresService } from '../../api/generated/api/colaboradores.serv
 import { DisponibilidadProfesionalService } from '../../api/generated/api/disponibilidad-profesional.service';
 import { FinanciadoresYPlanesService } from '../../api/generated/api/financiadores-y-planes.service';
 import { ServiciosYOfertasService } from '../../api/generated/api/servicios-y-ofertas.service';
+import { PERMISO_TENANT_READ } from '../../core/models/permisos';
 import { ContratacionStore } from '../../core/services/contratacion.store';
+import { PermissionsStore } from '../../core/services/permissions.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
 import { PuestaEnMarcha } from './puesta-en-marcha';
 
@@ -23,11 +25,13 @@ describe('PuestaEnMarcha', () => {
   const ofertas = { listOfertas: vi.fn() };
   const financiadores = { listFinanciadores: vi.fn() };
   let kinesiologia = true;
+  let permisos: string[];
   let contexto: { org: number | null; sede: number | null };
 
   beforeEach(() => {
     vi.clearAllMocks();
     kinesiologia = true;
+    permisos = [PERMISO_TENANT_READ];
     contexto = { org: 5, sede: 7 };
     calendario.getCalendarioSede.mockReturnValue(of({ horarioGeneral: [{}] }));
     colaboradores.listMemberships.mockReturnValue(
@@ -67,6 +71,7 @@ describe('PuestaEnMarcha', () => {
             tiene: () => kinesiologia,
           },
         },
+        { provide: PermissionsStore, useValue: { tiene: (p: string) => permisos.includes(p) } },
       ],
     });
     const fixture = TestBed.createComponent(PuestaEnMarcha);
@@ -104,6 +109,14 @@ describe('PuestaEnMarcha', () => {
     expect(lista[2]).toContain('Falta: una actividad');
     expect(lista[3]).toContain('Falta: el pago del plan');
     expect(disponibilidad.listBloquesDisponibilidad).not.toHaveBeenCalled();
+  });
+
+  // Quien administra solo la sede no puede abrir la suscripción (`tenant:read`): no se le ofrece.
+  it('sin tenant:read no ofrece el paso de la suscripción', () => {
+    permisos = [];
+    const lista = pasos(montar());
+    expect(lista).toHaveLength(4);
+    expect(lista.join(' ')).not.toContain('Suscripción');
   });
 
   it('un listado que falla deja el paso sin marca, no pendiente', () => {

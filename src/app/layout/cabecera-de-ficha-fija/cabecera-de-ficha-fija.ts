@@ -27,7 +27,13 @@ import { CabeceraDeFichaVista } from '../../shared/components/cabecera-de-ficha/
       />
     }
   `,
-  host: { style: 'display: contents' },
+  // En `styles` y no en `host: { style }`: el <style> del componente lleva el nonce de la CSP, y un
+  // atributo style estatico lo bloquea `style-src 'self' 'nonce-…'` (D1, 10/12/2026).
+  styles: `
+    :host {
+      display: contents;
+    }
+  `,
 })
 export class CabeceraDeFichaFija {
   protected readonly fija = inject(CabeceraDeFichaFijaStore);

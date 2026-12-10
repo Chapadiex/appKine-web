@@ -1,5 +1,6 @@
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ETIQUETA_PESTANAS_DE_OFERTA, pestanasDeOferta } from '../../models/pestanas-de-offering';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import {
   Component,
   ElementRef,
@@ -113,7 +114,7 @@ export class PreciosParticularesDeLaOfertaPage {
   protected readonly precioEnPalabras = precioEnPalabras;
 
   protected readonly ofertaId = Number(this.ruta.snapshot.paramMap.get('ofertaId'));
-  protected readonly pestanasDeOferta = pestanasDeOferta(this.ofertaId);
+  protected readonly pestanasDeOferta = pestanasDeOferta(this.ofertaId, inject(PermissionsStore));
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_OFERTA;
   /** Lee el signal de la zona: lo que dependa de esto se actualiza cuando la zona llega. */
   private get hoy(): string {

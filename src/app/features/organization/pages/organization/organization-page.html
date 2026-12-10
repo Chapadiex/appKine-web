@@ -132,7 +132,7 @@
       </div>
 
       <ul class="configuracion">
-        @for (acceso of accesos; track acceso.ruta) {
+        @for (acceso of accesosVisibles(); track acceso.ruta) {
           <li class="configuracion__fila">
             <div class="configuracion__textos">
               <h3 class="configuracion__titulo">{{ acceso.titulo }}</h3>

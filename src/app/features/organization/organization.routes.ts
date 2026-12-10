@@ -5,6 +5,7 @@ import {
   PERMISO_COLABORADOR_MANAGE,
   PERMISO_COLABORADOR_READ,
   PERMISO_CONSULTORIO_MANAGE,
+  PERMISO_TENANT_READ,
   PERMISO_TENANT_UPDATE,
 } from '../../core/models/permisos';
 import { permissionGuard } from '../../core/guards/permission.guard';
@@ -54,6 +55,8 @@ export const routes: Routes = [
   },
   {
     path: 'suscripcion',
+    // Lo mismo que exige `GET .../subscription` (requireOrgAdmin → `tenant:read`).
+    canActivate: [permissionGuard(PERMISO_TENANT_READ)],
     loadComponent: () =>
       import('./pages/subscription/subscription-page').then((m) => m.SubscriptionPage),
     title: 'AKINE - Suscripción',

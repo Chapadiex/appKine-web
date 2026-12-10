@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { contextGuard } from '../../core/guards/context.guard';
+import { permissionGuard } from '../../core/guards/permission.guard';
+import { PERMISO_CONSULTORIO_MANAGE } from '../../core/models/permisos';
 
 /**
  * Rutas de la feature `offering` (servicios y ofertas M27, etapa AKINE-02.06).
@@ -101,7 +103,9 @@ export const routes: Routes = [
     // La lectura tambien exige `consultorio:manage` (es lo que cobra un colega): sin el permiso la
     // grilla muestra el 403 del backend. No lleva guard por lo mismo que las demas de aca.
     path: 'ofertas/:ofertaId/honorarios',
-    canActivate: [contextGuard],
+    // A diferencia de las demas, su lectura exige `consultorio:manage` (es lo que cobra un colega):
+    // sin el, la pantalla solo mostraba el 403. La pestaña se oculta con el mismo permiso.
+    canActivate: [contextGuard, permissionGuard(PERMISO_CONSULTORIO_MANAGE)],
     loadComponent: () =>
       import('./pages/honorarios-por-clase-de-la-oferta/honorarios-por-clase-de-la-oferta-page').then(
         (m) => m.HonorariosPorClaseDeLaOfertaPage,
