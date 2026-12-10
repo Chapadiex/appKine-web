@@ -7,7 +7,7 @@ import {
   sembrarCentroPropio,
 } from './support/centro-propio';
 import { ApiAkine, deAUnLogin, uriDeProblema } from './support/sembrado';
-import { ingresarAlCentro } from './support/sembrado-pantallas-098';
+import { ingresarPorPantalla } from './support/akine';
 
 /**
  * E2E de la Suscripción por rol, contra el backend real (correcciones de la demo, 10/12/2026).
@@ -94,11 +94,25 @@ function enlaceDelMenu(page: Page) {
   return page.getByRole('link', { name: 'Suscripción', includeHidden: true, exact: true });
 }
 
-/** Cada ingreso en un contexto de navegador nuevo: los permisos se leen al elegir el centro. */
+/**
+ * Cada ingreso en un contexto de navegador nuevo: los permisos se leen al elegir el centro. Si el
+ * ultimo contexto de la cuenta ya es el centro, la web entra sola sin pasar por el selector.
+ */
 async function entrarComoProfesional(browser: Browser, propio: CentroPropio): Promise<Page> {
   const contexto = await browser.newContext({ baseURL: test.info().project.use.baseURL });
   const page = await contexto.newPage();
-  await deAUnLogin(() => ingresarAlCentro(page, propio.centro.emailProfesional, propio.centro));
+  await deAUnLogin(async () => {
+    await ingresarPorPantalla(page, propio.centro.emailProfesional);
+    // El selector, o una pantalla del centro si entro sola; no la raiz, que todavia redirige.
+    await page.waitForURL((url) => !url.pathname.startsWith('/auth/') && url.pathname !== '/', {
+      timeout: 15_000,
+    });
+  });
+  if (/\/seleccionar-contexto/.test(page.url())) {
+    const nombre = propio.centro.nombreCentro.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await page.getByRole('button', { name: new RegExp(nombre) }).click();
+  }
+  await expect(page).not.toHaveURL(/\/(auth|seleccionar-contexto)/, { timeout: 15_000 });
   return page;
 }
 
