@@ -17,6 +17,12 @@ export interface FichaDictada {
   readonly alturaCm?: number;
   readonly actividad?: FichaDeIngresoRequestActividadEnum;
   readonly detalle?: string;
+  /**
+   * Cuántas veces por semana hace la actividad (1 a 7). Solo lo trae la vía IA (`vecesPorSemana` del ítem
+   * `DETALLE_ACTIVIDAD`, contrato 0.237.0), y entonces `detalle` es solo qué hace. Las reglas no lo usan:
+   * dejan la frecuencia dentro de `detalle` y la separa `partirDetalle`.
+   */
+  readonly vecesPorSemana?: number;
   /** Códigos de `ENFERMEDADES_DE_INGRESO` que el paciente dijo tener. */
   readonly condiciones: readonly string[];
   /**

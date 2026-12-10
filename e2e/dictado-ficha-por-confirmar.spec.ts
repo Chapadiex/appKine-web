@@ -143,6 +143,29 @@ test.describe('Dictado de la ficha: datos por confirmar', () => {
     expect(api.antecedentes.map((a) => a.codigo)).toEqual(['HIPERTENSION']);
   });
 
+  test('las veces por semana del modelo van a su campo y «qué hace» queda sin la frecuencia', async ({
+    page,
+  }) => {
+    const api = await abrir(page);
+    api.items = [
+      {
+        campo: 'DETALLE_ACTIVIDAD',
+        valor: 'sale a caminar',
+        vecesPorSemana: 3,
+        cita: 'sale a caminar tres veces por semana',
+      },
+    ];
+    await dictar(page, api, 'Sale a caminar tres veces por semana');
+
+    await expect(page.locator('#ficha-detalle')).toHaveValue('Sale a caminar');
+    await expect(page.locator('#ficha-veces')).toHaveValue('3');
+    // Las reglas leen lo mismo con la frecuencia adentro: no queda nada por confirmar.
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+    await expect
+      .poll(() => api.fichasGuardadas.at(-1)?.['detalle'])
+      .toBe('Sale a caminar · 3 veces por semana');
+  });
+
   test('si el modelo no responde se carga con las reglas y la barra lo dice sin alarmar', async ({
     page,
   }) => {

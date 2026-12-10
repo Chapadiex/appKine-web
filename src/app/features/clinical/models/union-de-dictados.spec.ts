@@ -100,6 +100,37 @@ describe('fichaDesdeIa', () => {
   });
 });
 
+describe('fichaDesdeIa: veces por semana', () => {
+  it('toma las veces del ítem DETALLE_ACTIVIDAD y deja el valor como qué hace', () => {
+    const { ficha } = ia(item('DETALLE_ACTIVIDAD', 'sale a caminar', { vecesPorSemana: 3 }));
+
+    expect(ficha.detalle).toBe('sale a caminar');
+    expect(ficha.vecesPorSemana).toBe(3);
+  });
+
+  it('sin vecesPorSemana (o fuera de 1 a 7) no hay veces y el detalle queda tal cual', () => {
+    expect(ia(item('DETALLE_ACTIVIDAD', 'camina dos veces por semana')).ficha).not.toHaveProperty(
+      'vecesPorSemana',
+    );
+    expect(
+      ia(item('DETALLE_ACTIVIDAD', 'camina', { vecesPorSemana: 9 })).ficha.vecesPorSemana,
+    ).toBeUndefined();
+    expect(
+      ia(item('DETALLE_ACTIVIDAD', 'camina', { vecesPorSemana: 2.5 })).ficha.vecesPorSemana,
+    ).toBeUndefined();
+  });
+
+  it('las veces van con el primer detalle, no con uno posterior', () => {
+    const { ficha } = ia(
+      item('DETALLE_ACTIVIDAD', 'natación'),
+      item('DETALLE_ACTIVIDAD', 'camina', { vecesPorSemana: 5 }),
+    );
+
+    expect(ficha.detalle).toBe('natación');
+    expect(ficha.vecesPorSemana).toBeUndefined();
+  });
+});
+
 describe('unirDictados: campos únicos', () => {
   it('iguales: se carga directo, sin dudas', () => {
     const r = unirDictados(
@@ -432,6 +463,34 @@ describe('unirDictados: equivalencia tolerante', () => {
     expect(parecido.directo.detalle).toBe('camina dos veces por semana');
     expect(distinto.porConfirmar).toEqual([]);
     expect(distinto.directo.detalle).toBe('camina dos veces por semana');
+  });
+
+  it('el detalle del modelo trae sus veces aparte y vale lo mismo que el de las reglas con la frecuencia adentro', () => {
+    const r = unirDictados(
+      { ...VACIA, detalle: 'Sale a caminar tres veces por semana' },
+      ia(
+        item('DETALLE_ACTIVIDAD', 'sale a caminar', {
+          vecesPorSemana: 3,
+          cita: 'sale a caminar tres veces por semana',
+        }),
+      ),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.detalle).toBe('sale a caminar');
+    expect(r.directo.vecesPorSemana).toBe(3);
+    expect(mismoDato('Sale a caminar', 'sale a caminar tres veces por semana')).toBe(true);
+  });
+
+  it('sin detalle del modelo, las veces no se cargan y el detalle de las reglas ya citado no se ofrece', () => {
+    const r = unirDictados(
+      { ...VACIA, detalle: 'Sale a caminar tres veces por semana' },
+      ia(item('ACTIVIDAD', 'REGULAR', { cita: 'sale a caminar tres veces por semana' })),
+    );
+
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.directo.detalle).toBeUndefined();
+    expect(r.directo.vecesPorSemana).toBeUndefined();
   });
 
   it('el detalle que solo vieron las reglas se sigue ofreciendo', () => {

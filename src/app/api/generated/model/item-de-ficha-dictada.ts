@@ -35,6 +35,10 @@ export interface ItemDeFichaDictada {
      */
     valor: string;
     /**
+     * Cuantas veces por semana hace la actividad, como se dijo (\"tres veces por semana\" es 3, \"todos los dias\" es 7); solo con `campo = DETALLE_ACTIVIDAD` y solo si la cita dice la frecuencia
+     */
+    vecesPorSemana?: number;
+    /**
      * Zona del cuerpo del antecedente
      */
     zona?: string;

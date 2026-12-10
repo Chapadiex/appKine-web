@@ -280,6 +280,7 @@ export class FichaDeIngreso {
     readonly alturaCm?: number;
     readonly actividad?: string;
     readonly detalle?: string;
+    readonly vecesPorSemana?: number;
   }): void {
     if (this.soloLectura()) {
       return;
@@ -296,7 +297,10 @@ export class FichaDeIngreso {
       this.actividad.set(dictado.actividad);
     }
     if (dictado.detalle !== undefined) {
-      const partes = partirDetalle(dictado.detalle);
+      const partes = partesDelDictado({
+        detalle: dictado.detalle,
+        vecesPorSemana: dictado.vecesPorSemana,
+      });
       this.queHace.set(partes.queHace);
       this.veces.set(partes.veces ?? this.veces());
     }
@@ -513,7 +517,11 @@ export function componerDetalle(queHace: string, veces: number | null): string {
   return [queHace.trim(), frecuencia].filter(Boolean).join(' · ').slice(0, 120);
 }
 
-/** Separa del detalle guardado (o dictado) cuántas veces por semana y qué hace. */
+/**
+ * Separa del detalle guardado cuántas veces por semana y qué hace. Es el respaldo: lo usan la vía reglas
+ * del dictado (que deja la frecuencia dentro del texto) y los detalles guardados antes de que la ficha
+ * tuviera los dos campos. La vía IA no pasa por acá: trae las veces aparte (`partesDelDictado`).
+ */
 export function partirDetalle(detalle: string): { queHace: string; veces: number | null } {
   const hallado = VECES_POR_SEMANA.exec(detalle);
   if (!hallado) {
@@ -533,5 +541,23 @@ export function partirDetalle(detalle: string): { queHace: string; veces: number
   return {
     queHace: queHace.charAt(0).toUpperCase() + queHace.slice(1),
     veces: cantidadDeVeces(hallado[1]),
+  };
+}
+
+/**
+ * Qué hace y cuántas veces de un detalle dictado. Con `vecesPorSemana` (vía IA) el texto ya es solo qué hace
+ * y no se pasa por el patrón; sin él (vía reglas o IA sin frecuencia) se parte con `partirDetalle`.
+ */
+export function partesDelDictado(dictado: {
+  readonly detalle: string;
+  readonly vecesPorSemana?: number;
+}): { queHace: string; veces: number | null } {
+  if (dictado.vecesPorSemana === undefined) {
+    return partirDetalle(dictado.detalle);
+  }
+  const queHace = dictado.detalle.trim();
+  return {
+    queHace: queHace.charAt(0).toUpperCase() + queHace.slice(1),
+    veces: dictado.vecesPorSemana,
   };
 }

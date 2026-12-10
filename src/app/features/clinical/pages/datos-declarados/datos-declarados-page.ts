@@ -44,6 +44,7 @@ import {
   TildeDeEnfermedad,
   TildeSuelto,
   normalizar,
+  partesDelDictado,
   partirDetalle,
 } from '../../components/ficha-de-ingreso/ficha-de-ingreso';
 import { AntecedenteDictado, FichaDictada } from '../../models/dictado-de-ficha';
@@ -1548,7 +1549,10 @@ function cambiosDeFicha(dictado: FichaDictada): CambioDictado[] {
     });
   }
   if (dictado.detalle) {
-    const { queHace, veces } = partirDetalle(dictado.detalle);
+    const { queHace, veces } = partesDelDictado({
+      detalle: dictado.detalle,
+      vecesPorSemana: dictado.vecesPorSemana,
+    });
     if (queHace) {
       cambios.push({ clave: 'detalle', rotulo: 'Qué hace', valor: queHace });
     }

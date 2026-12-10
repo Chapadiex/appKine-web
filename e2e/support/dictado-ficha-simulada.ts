@@ -22,6 +22,8 @@ export interface ItemSimulado {
   readonly origen?: 'MODELO' | 'SIN_UBICAR' | 'NEGADO';
   readonly cita?: string;
   readonly tipo?: string;
+  /** Solo en `DETALLE_ACTIVIDAD` (contrato 0.237.0). */
+  readonly vecesPorSemana?: number;
 }
 
 interface AntecedenteSimulado {

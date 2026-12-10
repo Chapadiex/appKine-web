@@ -234,6 +234,13 @@ function actividadDe(valor: string): Actividad | undefined {
   return Object.values(Actividad).find((a) => a === buscada);
 }
 
+/** Veces por semana entre 1 y 7, enteras; fuera de rango o sin dato, nada (la API ya las valida). */
+function vecesDe(valor: number | undefined): number | undefined {
+  return valor !== undefined && Number.isInteger(valor) && valor >= 1 && valor <= 7
+    ? valor
+    : undefined;
+}
+
 function texto(valor: string): string | undefined {
   const limpio = valor.trim();
   return limpio === '' ? undefined : limpio;
@@ -250,6 +257,7 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
   let alturaCm: number | undefined;
   let actividad: Actividad | undefined;
   let detalle: string | undefined;
+  let vecesPorSemana: number | undefined;
   const condiciones: string[] = [];
   const quitar: string[] = [];
   const menciones: MencionDeCondicion[] = [];
@@ -275,7 +283,11 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
         actividad ??= actividadDe(item.valor);
         break;
       case 'DETALLE_ACTIVIDAD':
-        detalle ??= texto(item.valor);
+        // Las veces van aparte y van con el primer detalle: `valor` es solo qué hace («sale a caminar»).
+        if (detalle === undefined) {
+          detalle = texto(item.valor);
+          vecesPorSemana = detalle !== undefined ? vecesDe(item.vecesPorSemana) : undefined;
+        }
         break;
       case 'CONDICION': {
         const codigo = item.valor.trim();
@@ -334,6 +346,7 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
       ...(alturaCm !== undefined ? { alturaCm } : {}),
       ...(actividad ? { actividad } : {}),
       ...(detalle ? { detalle } : {}),
+      ...(vecesPorSemana !== undefined ? { vecesPorSemana } : {}),
       condiciones: [...new Set(condiciones)],
       ...(quitar.length > 0 ? { quitar: [...new Set(quitar)] } : {}),
       antecedentes,
@@ -522,8 +535,12 @@ export function unirDictados(
       directo.actividad = v;
     },
   );
+  // Si gana el detalle del modelo, sus veces van con él; las de las reglas, si las hay, siguen dentro de su texto.
   unico('detalle', 'Qué actividad hace', ia.ficha.detalle, reglas.detalle, crudo, (v) => {
     directo.detalle = v;
+    if (ia.ficha.vecesPorSemana !== undefined) {
+      directo.vecesPorSemana = ia.ficha.vecesPorSemana;
+    }
   });
 
   // Condiciones con código: por código.

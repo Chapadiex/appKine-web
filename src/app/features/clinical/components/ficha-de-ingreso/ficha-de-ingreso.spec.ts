@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { FichaDeIngresoRequest } from '../../../../api/generated/model/ficha-de-ingreso-request';
 import { FichaDeIngresoResponse } from '../../../../api/generated/model/ficha-de-ingreso-response';
-import { FichaDeIngreso, partirDetalle } from './ficha-de-ingreso';
+import { FichaDeIngreso, partesDelDictado, partirDetalle } from './ficha-de-ingreso';
 
 const FICHA = { version: 2, pesoKg: 73.5, alturaCm: 175 } as FichaDeIngresoResponse;
 
@@ -118,6 +118,39 @@ describe('FichaDeIngreso', () => {
   ])('partirDetalle(«%s») → «%s» y %s', (detalle, queHace, veces) => {
     expect(partirDetalle(detalle)).toEqual({ queHace, veces });
   });
+  it('partesDelDictado: con las veces de la IA, el texto es qué hace y no pasa por el patrón', () => {
+    expect(partesDelDictado({ detalle: 'sale a caminar', vecesPorSemana: 3 })).toEqual({
+      queHace: 'Sale a caminar',
+      veces: 3,
+    });
+    // El patrón leería «dos veces por semana» de adentro: con las veces aparte, el texto queda entero.
+    expect(
+      partesDelDictado({ detalle: 'Corre dos veces por semana con amigos', vecesPorSemana: 4 }),
+    ).toEqual({ queHace: 'Corre dos veces por semana con amigos', veces: 4 });
+  });
+
+  it('partesDelDictado: sin veces aparte (reglas o IA sin frecuencia) se parte con el patrón', () => {
+    expect(partesDelDictado({ detalle: 'sale a caminar tres veces por semana' })).toEqual({
+      queHace: 'Sale a caminar',
+      veces: 3,
+    });
+    expect(partesDelDictado({ detalle: 'Natación' })).toEqual({ queHace: 'Natación', veces: null });
+  });
+
+  it('el dictado con las veces de la IA llena «¿Qué hace?» y «Veces por semana»', async () => {
+    const fixture = TestBed.createComponent(FichaDeIngreso);
+    fixture.componentRef.setInput('ficha', FICHA);
+    fixture.componentRef.setInput('guardando', false);
+    await fixture.whenStable();
+    const emitidos: FichaDeIngresoRequest[] = [];
+    fixture.componentInstance.guardar.subscribe((ficha) => emitidos.push(ficha));
+
+    fixture.componentInstance.aplicarDictado({ detalle: 'sale a caminar', vecesPorSemana: 3 });
+    fixture.detectChanges();
+
+    expect(emitidos.at(-1)?.detalle).toBe('Sale a caminar · 3 veces por semana');
+  });
+
   it('lo por confirmar lleva una marca junto al rótulo y el valor no se carga', async () => {
     const fixture = TestBed.createComponent(FichaDeIngreso);
     fixture.componentRef.setInput('ficha', FICHA);
