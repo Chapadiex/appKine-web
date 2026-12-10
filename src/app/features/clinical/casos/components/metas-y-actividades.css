@@ -1,0 +1,109 @@
+/* Metas y actividades del caso: dos bloques lado a lado en escritorio, apilados en el telefono. */
+.metas-y-actividades {
+  display: grid;
+  gap: var(--esp-8);
+}
+
+@media (min-width: 64rem) {
+  .metas-y-actividades {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.metas-y-actividades__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+  min-width: 0;
+}
+
+.metas-y-actividades__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.metas-y-actividades__titulo h3 {
+  margin: 0;
+  font-size: var(--tipo-md);
+}
+
+.metas-y-actividades__cuenta {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.metas-y-actividades__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metas-y-actividades__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4) var(--esp-6);
+  padding: var(--esp-5) 0;
+  border-bottom: var(--borde-fino) solid var(--color-borde-sutil);
+}
+
+.metas-y-actividades__fila:last-child {
+  border-bottom: 0;
+}
+
+.metas-y-actividades__dato {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.metas-y-actividades__nombre {
+  font-weight: var(--peso-semi);
+  overflow-wrap: anywhere;
+}
+
+.metas-y-actividades__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.metas-y-actividades__acciones,
+.metas-y-actividades__confirmar,
+.metas-y-actividades__edicion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.metas-y-actividades__edicion {
+  flex: 1 1 100%;
+}
+
+.metas-y-actividades__edicion input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.metas-y-actividades__edicion .campo__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.metas-y-actividades__formulario {
+  padding: var(--esp-6);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+}
+
+.metas-y-actividades__formulario h4 {
+  margin: 0 0 var(--esp-5);
+  font-size: var(--tipo-base);
+}

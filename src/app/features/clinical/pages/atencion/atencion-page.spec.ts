@@ -716,9 +716,22 @@ describe('AtencionPage', () => {
     const campo = fixture.nativeElement.querySelector('#caso-diagnostico') as HTMLInputElement;
     campo.value = 'Lumbalgia mecánica';
     campo.dispatchEvent(new Event('input'));
+    // Sin zona tampoco (0.239.0): es obligatoria en un caso nuevo.
+    apretar(fixture, 'Crear diagnóstico e iniciar');
+    expect(texto(fixture)).toContain('Elegí la zona del caso');
+    httpMock.expectNone((p) => p.method === 'POST');
+
+    const zona = fixture.nativeElement.querySelector('#caso-zona-nueva') as HTMLSelectElement;
+    zona.value = 'LUMBAR';
+    zona.dispatchEvent(new Event('change'));
     apretar(fixture, 'Crear diagnóstico e iniciar');
     const alta = httpMock.expectOne((p) => p.method === 'POST' && p.url.includes('/70/casos'));
-    expect(alta.request.body).toEqual({ diagnosticoPresuntivo: 'Lumbalgia mecánica', ofertaId: 4 });
+    expect(alta.request.body).toEqual({
+      diagnosticoPresuntivo: 'Lumbalgia mecánica',
+      ofertaId: 4,
+      zona: 'LUMBAR',
+      lateralidad: 'NO_APLICA',
+    });
     alta.flush({ id: 55, numeroCaso: 1, estado: 'ACTIVO', ofertaId: 4 });
     await estabilizar(fixture);
 
@@ -1285,13 +1298,18 @@ describe('AtencionPage', () => {
 
   function esDeBloque(url: string): boolean {
     // Los documentos de la obra social (0.202.0) son otro bloque que se lee solo: lista vacia.
-    return /\/(mediciones|tratamientos|practicas|espacios|ofertas|documentos-de-prestacion)(\/|$)/.test(
+    // Las actividades del paciente (0.239.0), de la sesion y del caso, tambien.
+    return /\/(mediciones|tratamientos|practicas|espacios|ofertas|documentos-de-prestacion|actividades)(\/|$)/.test(
       url,
     );
   }
 
   function cuerpoVacio(url: string): object {
-    if (url.endsWith('/ofertas') || url.endsWith('/documentos-de-prestacion')) {
+    if (
+      url.endsWith('/ofertas') ||
+      url.endsWith('/documentos-de-prestacion') ||
+      url.endsWith('/actividades')
+    ) {
       return [];
     }
     if (url.endsWith('/tratamientos')) {

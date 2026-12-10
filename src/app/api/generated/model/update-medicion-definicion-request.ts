@@ -14,6 +14,14 @@
  */
 export interface UpdateMedicionDefinicionRequest { 
     /**
+     * Nueva referencia de cambio importante (0.239.0). Se ignora si clearCambioImportante es true
+     */
+    cambioImportante?: number;
+    /**
+     * Deja la medida sin referencia de cambio importante (0.239.0)
+     */
+    clearCambioImportante?: boolean;
+    /**
      * Deja la medida sin sentido de mejora declarado
      */
     clearMejoraCuando?: boolean;
@@ -25,6 +33,10 @@ export interface UpdateMedicionDefinicionRequest {
      * Nueva descripcion. Cadena vacia la borra
      */
     descripcion?: string;
+    /**
+     * Nuevo grupo de la medida (0.239.0). Si se omite, queda el que estaba
+     */
+    grupo?: UpdateMedicionDefinicionRequestGrupoEnum;
     /**
      * Nuevo techo del rango. Se ignora si clearRango es true
      */
@@ -50,6 +62,14 @@ export interface UpdateMedicionDefinicionRequest {
      */
     version: number;
 }
+export enum UpdateMedicionDefinicionRequestGrupoEnum {
+    FUNCION = 'FUNCION',
+    MOVILIDAD = 'MOVILIDAD',
+    FUERZA = 'FUERZA',
+    EDEMA = 'EDEMA',
+    EQUILIBRIO = 'EQUILIBRIO',
+    OTRO = 'OTRO'
+};
 export enum UpdateMedicionDefinicionRequestMejoraCuandoEnum {
     SUBE = 'SUBE',
     BAJA = 'BAJA'

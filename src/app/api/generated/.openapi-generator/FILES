@@ -2,6 +2,10 @@
 README.md
 api.base.service.ts
 api.module.ts
+api/actividades-de-sesion.service.ts
+api/actividades-de-sesion.serviceInterface.ts
+api/actividades-del-caso.service.ts
+api/actividades-del-caso.serviceInterface.ts
 api/adjuntos-clinicos.service.ts
 api/adjuntos-clinicos.serviceInterface.ts
 api/adjuntos.service.ts
@@ -111,6 +115,8 @@ api/marca-de-la-organizacion.service.ts
 api/marca-de-la-organizacion.serviceInterface.ts
 api/mediciones-de-sesion.service.ts
 api/mediciones-de-sesion.serviceInterface.ts
+api/metas-del-caso.service.ts
+api/metas-del-caso.serviceInterface.ts
 api/mi-cuenta.service.ts
 api/mi-cuenta.serviceInterface.ts
 api/notificaciones.service.ts
@@ -201,6 +207,10 @@ model/activar-debito-request.ts
 model/activar-perfil-paciente-request.ts
 model/activate-account-request.ts
 model/active-work-context.ts
+model/actividad-de-la-sesion-response.ts
+model/actividad-del-caso-response.ts
+model/actividad-en-version.ts
+model/actividades-de-la-sesion-request.ts
 model/actualizacion-de-tipo-de-cambio-response.ts
 model/actualizar-observaciones-de-turno.ts
 model/actualizar-resumen-request.ts
@@ -434,8 +444,10 @@ model/disponibilidad-de-turnos.ts
 model/disponibilidad-efectiva-response.ts
 model/documento-de-prestacion.ts
 model/edicion-de-sede-desde-plataforma-request.ts
+model/editar-actividad-del-caso-request.ts
 model/editar-caso-clinico-request.ts
 model/editar-egreso.ts
+model/editar-meta-del-caso-request.ts
 model/editar-producto.ts
 model/effective-permissions-response.ts
 model/egreso.ts
@@ -598,6 +610,7 @@ model/membership-page-response.ts
 model/membership-reason-request.ts
 model/membership-response.ts
 model/mes-de-ia.ts
+model/meta-del-caso-response.ts
 model/mis-terminos-response.ts
 model/modelo-de-ia.ts
 model/models.ts
@@ -723,6 +736,7 @@ model/reemplazar-habilitaciones-request.ts
 model/reemplazar-instructores-de-clase-request.ts
 model/reemplazar-profesional-de-sesion.ts
 model/register-account-request.ts
+model/registrar-actividad-del-caso-request.ts
 model/registrar-ajuste-de-presentacion.ts
 model/registrar-antecedente-request.ts
 model/registrar-asistencia-lote.ts
@@ -736,6 +750,7 @@ model/registrar-entrada-clinica-request.ts
 model/registrar-factura-de-presentacion.ts
 model/registrar-ingreso-de-financiador.ts
 model/registrar-medicion.ts
+model/registrar-meta-del-caso-request.ts
 model/registrar-movimiento-de-caja.ts
 model/registrar-pago-de-egreso.ts
 model/registrar-pago-de-financiador.ts
@@ -900,6 +915,7 @@ model/validacion-de-oferta-response.ts
 model/validacion-de-presentacion.ts
 model/validar-horario-de-turno.ts
 model/validar-recepcion.ts
+model/valor-de-actividad-request.ts
 model/vender-pase.ts
 model/version-de-pedido-request.ts
 model/version-response.ts

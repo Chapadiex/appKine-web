@@ -30,7 +30,7 @@ export interface EvolucionDelCasoIndicadoresResponse {
     evolucion?: EvolucionDelCasoConteoResponse;
     frecuencia?: EvolucionDelCasoFrecuenciaResponse;
     /**
-     * Una serie por medida numerica y lado
+     * Una serie por medida numerica y lado, y despues una por actividad del caso con algun valor (actividad = true)
      */
     mediciones?: Array<EvolucionDelCasoMedicionResponse>;
     /**

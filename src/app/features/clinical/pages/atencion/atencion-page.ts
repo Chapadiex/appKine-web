@@ -1,4 +1,9 @@
 import {
+  AbrirCasoClinicoRequestLateralidadEnum,
+  AbrirCasoClinicoRequestZonaEnum,
+} from '../../../../api/generated/model/abrir-caso-clinico-request';
+import { LADOS_DEL_CASO, ZONAS_DEL_CASO, zonaTieneLado } from '../../models/etiquetas-de-casos';
+import {
   Component,
   DestroyRef,
   ElementRef,
@@ -27,6 +32,7 @@ import { DocumentosDePrestacion } from '../../../../shared/components/documentos
 import { ClinicalApi, CuentaDeLaAtencion } from '../../services/clinical-api';
 import { ResumenDeCierre } from '../../components/resumen-de-cierre/resumen-de-cierre';
 import { MedicionesDeSesion } from '../../components/mediciones-de-sesion/mediciones-de-sesion';
+import { ActividadesDeSesion } from '../../components/actividades-de-sesion/actividades-de-sesion';
 import { TratamientosDeSesion } from '../../components/tratamientos-de-sesion/tratamientos-de-sesion';
 import { CasoAdministrativoResponse } from '../../../../api/generated/model/caso-administrativo-response';
 import { ContextoDeProximaSesion } from '../../../../api/generated/model/contexto-de-proxima-sesion';
@@ -209,6 +215,7 @@ const ESPERA_AUTOSAVE = 1_500;
     BuscadorConAlta,
     ReactiveFormsModule,
     MedicionesDeSesion,
+    ActividadesDeSesion,
     TratamientosDeSesion,
     ResumenDeCierre,
     ConfirmacionConMotivo,
@@ -342,6 +349,12 @@ export class AtencionPage {
   /** Nombres del catalogo de diagnosticos, cargados al elegir crear uno. */
   protected readonly catalogoDeDiagnosticos = signal<readonly string[]>([]);
   protected readonly objetivoNuevo = signal('');
+  /** Zona del caso nuevo (obligatoria, 0.239.0) y su lado, si la zona lo tiene. */
+  protected readonly zonaNueva = signal('');
+  protected readonly ladoNuevo = signal('');
+  protected readonly zonaNuevaConLado = computed(() => zonaTieneLado(this.zonaNueva()));
+  protected readonly zonasDelCaso = Object.entries(ZONAS_DEL_CASO) as [string, string][];
+  protected readonly ladosDelCaso = Object.entries(LADOS_DEL_CASO) as [string, string][];
   protected readonly abriendoCaso = signal(false);
   protected readonly errorDelCaso = signal<string | null>(null);
   /** El backend avisó posible duplicado: el siguiente intento lo confirma. */
@@ -497,6 +510,15 @@ export class AtencionPage {
   protected readonly faltaNota = computed(() => this.presente() && this.notas().trim() === '');
 
   /** Lo que los bloques de examen y tratamientos necesitan: sede y sesion, o nada. */
+  /** El caso de la atencion en la historia, para cargarle actividades. `null` si no se sabe. */
+  protected readonly rutaDelCaso = computed(() => {
+    const persona = this.personaDelTurno();
+    const casoId = this.sesion()?.casoId;
+    return persona === null || casoId === undefined
+      ? null
+      : `/historia-clinica/personas/${persona}/casos/${casoId}`;
+  });
+
   protected readonly bloques = computed(() => {
     const consultorioId = this.consultorioId();
     const sesion = this.sesion();
@@ -669,6 +691,8 @@ export class AtencionPage {
     this.creandoCaso.set(false);
     this.diagnosticoNuevo.setValue('');
     this.objetivoNuevo.set('');
+    this.zonaNueva.set('');
+    this.ladoNuevo.set('');
     this.errorDelCaso.set(null);
     this.historiaDelTurno = null;
     this.confirmarDuplicado.set(false);
@@ -676,6 +700,12 @@ export class AtencionPage {
     this.ofertaDelTurno = null;
     this.personaDelTurno.set(null);
     this.reemplazando.set(false);
+  }
+
+  protected elegirZonaNueva(valor: string): void {
+    this.zonaNueva.set(valor);
+    if (!zonaTieneLado(valor)) this.ladoNuevo.set(valor === '' ? '' : 'NO_APLICA');
+    else if (this.ladoNuevo() === 'NO_APLICA') this.ladoNuevo.set('');
   }
 
   protected elegirCaso(valor: string): void {
@@ -808,6 +838,12 @@ export class AtencionPage {
       this.errorDelCaso.set('Escribí el diagnóstico presuntivo para crearlo.');
       return;
     }
+    const zona = this.zonaNueva();
+    if (zona === '') {
+      this.errorDelCaso.set('Elegí la zona del caso para crearlo.');
+      return;
+    }
+    const lado = this.ladoNuevo();
     if (personaId === null || ofertaId === null) {
       return;
     }
@@ -839,6 +875,10 @@ export class AtencionPage {
             {
               diagnosticoPresuntivo: diagnostico,
               ofertaId,
+              zona: zona as AbrirCasoClinicoRequestZonaEnum,
+              ...(lado === ''
+                ? {}
+                : { lateralidad: lado as AbrirCasoClinicoRequestLateralidadEnum }),
               ...(objetivo ? { objetivoTerapeutico: objetivo } : {}),
               ...(this.confirmarDuplicado() ? { confirmaPosibleDuplicado: true } : {}),
             },

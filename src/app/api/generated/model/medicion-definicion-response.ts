@@ -18,6 +18,10 @@ export interface MedicionDefinicionResponse {
      */
     alcance?: string;
     /**
+     * Referencia de cambio importante, en la unidad de la medida (0.239.0). null si no tiene
+     */
+    cambioImportante?: number;
+    /**
      * Clave estable de la medida
      */
     codigo?: string;
@@ -37,6 +41,10 @@ export interface MedicionDefinicionResponse {
      * Ciclo de vida administrativo
      */
     estado?: string;
+    /**
+     * Grupo de la medida en la evolucion del paciente (0.239.0)
+     */
+    grupo?: MedicionDefinicionResponseGrupoEnum;
     /**
      * Identificador de la definicion
      */
@@ -74,6 +82,14 @@ export interface MedicionDefinicionResponse {
      */
     version?: number;
 }
+export enum MedicionDefinicionResponseGrupoEnum {
+    FUNCION = 'FUNCION',
+    MOVILIDAD = 'MOVILIDAD',
+    FUERZA = 'FUERZA',
+    EDEMA = 'EDEMA',
+    EQUILIBRIO = 'EQUILIBRIO',
+    OTRO = 'OTRO'
+};
 export enum MedicionDefinicionResponseMejoraCuandoEnum {
     SUBE = 'SUBE',
     BAJA = 'BAJA'

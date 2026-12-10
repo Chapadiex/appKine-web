@@ -309,6 +309,33 @@
             (input)="objetivoNuevo.set($any($event.target).value)"
           />
         </div>
+        <div class="campo">
+          <label for="caso-zona-nueva">Zona</label>
+          <select
+            id="caso-zona-nueva"
+            [value]="zonaNueva()"
+            (change)="elegirZonaNueva($any($event.target).value)"
+          >
+            <option value="">Elegí una zona</option>
+            @for (z of zonasDelCaso; track z[0]) {
+              <option [value]="z[0]" [selected]="z[0] === zonaNueva()">{{ z[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="caso-lado-nuevo">Lado</label>
+          <select
+            id="caso-lado-nuevo"
+            [value]="ladoNuevo()"
+            [disabled]="!zonaNuevaConLado()"
+            (change)="ladoNuevo.set($any($event.target).value)"
+          >
+            <option value="">Sin indicar</option>
+            @for (l of ladosDelCaso; track l[0]) {
+              <option [value]="l[0]" [selected]="l[0] === ladoNuevo()">{{ l[1] }}</option>
+            }
+          </select>
+        </div>
       </div>
     }
 
@@ -702,10 +729,24 @@
             [sesionId]="b.sesionId"
             [editable]="false"
           />
+          <app-actividades-de-sesion
+            [consultorioId]="b.consultorioId"
+            [sesionId]="b.sesionId"
+            [casoId]="sesion()?.casoId"
+            [editable]="false"
+          />
         } @else {
           <app-mediciones-de-sesion
             [consultorioId]="b.consultorioId"
             [sesionId]="b.sesionId"
+            (problema)="problemaDeBloque($event)"
+          />
+          <!-- Actividades del paciente (0.239.0): junto a las mediciones, 0 a 10 por actividad. -->
+          <app-actividades-de-sesion
+            [consultorioId]="b.consultorioId"
+            [sesionId]="b.sesionId"
+            [casoId]="sesion()?.casoId"
+            [rutaDelCaso]="rutaDelCaso()"
             (problema)="problemaDeBloque($event)"
           />
         }

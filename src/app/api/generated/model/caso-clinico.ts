@@ -45,6 +45,10 @@ export interface CasoClinico {
     historiaClinicaId?: number;
     id?: number;
     /**
+     * Lado del caso (0.239.0). Ausente si no se sabe
+     */
+    lateralidad?: CasoClinicoLateralidadEnum;
+    /**
      * Por que se cerro. Ausente si esta activo. Es obligatorio al cerrar: sin motivo, un cierre es indistinguible de un abandono
      */
     motivoCierre?: string;
@@ -72,10 +76,42 @@ export interface CasoClinico {
      * Devolvela al editar, cerrar, reabrir o cambiar el equipo. Dos profesionales del equipo sobre el mismo caso son el caso normal
      */
     version?: number;
+    /**
+     * Region del cuerpo del caso (0.239.0). Ausente = «Sin zona»: caso anterior a la zona obligatoria que no se pudo completar solo. Se corrige editando el caso
+     */
+    zona?: CasoClinicoZonaEnum;
 }
 export enum CasoClinicoEstadoEnum {
     ACTIVO = 'ACTIVO',
     CERRADO = 'CERRADO'
+};
+export enum CasoClinicoLateralidadEnum {
+    IZQUIERDA = 'IZQUIERDA',
+    DERECHA = 'DERECHA',
+    BILATERAL = 'BILATERAL',
+    NO_APLICA = 'NO_APLICA'
+};
+export enum CasoClinicoZonaEnum {
+    CABEZA_ATM = 'CABEZA_ATM',
+    CERVICAL = 'CERVICAL',
+    DORSAL = 'DORSAL',
+    LUMBAR = 'LUMBAR',
+    SACRO_COXIS = 'SACRO_COXIS',
+    TORAX = 'TORAX',
+    ABDOMEN_PELVIS = 'ABDOMEN_PELVIS',
+    HOMBRO = 'HOMBRO',
+    BRAZO = 'BRAZO',
+    CODO = 'CODO',
+    ANTEBRAZO = 'ANTEBRAZO',
+    MUNECA_MANO = 'MUNECA_MANO',
+    CADERA = 'CADERA',
+    MUSLO = 'MUSLO',
+    RODILLA = 'RODILLA',
+    PIERNA = 'PIERNA',
+    TOBILLO_PIE = 'TOBILLO_PIE',
+    HEMICUERPO = 'HEMICUERPO',
+    GENERAL = 'GENERAL',
+    OTRA = 'OTRA'
 };
 
 

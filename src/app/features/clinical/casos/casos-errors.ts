@@ -18,6 +18,13 @@ export type CausaCaso =
   | 'caso-cerrado'
   | 'posible-duplicado'
   | 'oferta-no-vigente'
+  | 'meta-duplicada'
+  | 'meta-no-encontrada'
+  | 'medida-no-accesible'
+  | 'medida-inactiva'
+  | 'actividades-completas'
+  | 'actividad-duplicada'
+  | 'actividad-no-encontrada'
   | 'suscripcion-suspendida'
   | 'conflicto'
   | 'limite'
@@ -51,6 +58,15 @@ const MENSAJES: Readonly<Record<CausaCaso, string>> = {
     'de todas formas corresponde uno nuevo, confirma para seguir.',
   'oferta-no-vigente':
     'Esa actividad no esta vigente hoy en esta sede, así que no puede motivar un caso. Elegí otra.',
+  'meta-duplicada':
+    'Ya hay una meta para esa medida y ese lado. Editá la que está o sacala antes de cargar otra.',
+  'meta-no-encontrada': 'Esa meta ya no está en el caso: alguien la sacó. Releé el caso.',
+  'medida-no-accesible': 'Esa medida no existe o no es de este centro. Elegí otra del catálogo.',
+  'medida-inactiva': 'Esa medida se dio de baja en el catálogo. Elegí otra.',
+  'actividades-completas':
+    'El caso ya tiene 3 actividades, que es el máximo. Sacá una para cargar otra.',
+  'actividad-duplicada': 'Ya hay una actividad con ese nombre en el caso.',
+  'actividad-no-encontrada': 'Esa actividad ya no está en el caso: alguien la sacó. Releé el caso.',
   'suscripcion-suspendida':
     'La suscripción de la organización esta suspendida, así que no se pueden gestionar casos clínicos.',
   conflicto:
@@ -104,6 +120,20 @@ function causaDe(error: unknown): CausaCaso {
       return 'no-encontrado';
     case 'oferta-no-vigente':
       return 'oferta-no-vigente';
+    case 'meta-del-caso-duplicada':
+      return 'meta-duplicada';
+    case 'meta-del-caso-no-accesible':
+      return 'meta-no-encontrada';
+    case 'medicion-definicion-no-accesible':
+      return 'medida-no-accesible';
+    case 'medicion-definicion-inactiva':
+      return 'medida-inactiva';
+    case 'actividades-del-caso-completas':
+      return 'actividades-completas';
+    case 'actividad-del-caso-duplicada':
+      return 'actividad-duplicada';
+    case 'actividad-del-caso-no-accesible':
+      return 'actividad-no-encontrada';
     case 'caso-sin-motivo-de-cierre':
     case 'validation-error':
       return 'validacion';

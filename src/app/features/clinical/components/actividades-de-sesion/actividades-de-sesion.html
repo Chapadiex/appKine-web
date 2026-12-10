@@ -1,0 +1,92 @@
+@if (visible()) {
+  <section class="tarjeta actividades-de-sesion" aria-labelledby="titulo-actividades-sesion">
+    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+      <h2 id="titulo-actividades-sesion" class="paso__titulo">Actividades del paciente</h2>
+      <app-ayuda titulo="Actividades del paciente">
+        <p>
+          Actividades que el paciente eligió; en cada sesión se registra cuánto puede hacerlas de 0
+          (no puede) a 10 (como antes).
+        </p>
+        @if (editable()) {
+          <p>Se guarda al tocar. Tocar el valor elegido lo borra.</p>
+        }
+      </app-ayuda>
+      @if (editable() && filas().length > 0) {
+        <p class="ayuda ayuda--fija actividades-de-sesion__estado" aria-live="polite">
+          @if (guardando()) {
+            Guardando…
+          } @else if (guardado()) {
+            Guardado
+          } @else {
+            <b>{{ conValor() }} de {{ filas().length }}</b> registradas
+          }
+        </p>
+      }
+    </div>
+
+    @if (cargando()) {
+      <p class="estado estado--cargando">Leyendo las actividades…</p>
+    } @else if (error(); as problema) {
+      <app-alerta
+        tipo="error"
+        [titulo]="
+          origenDelError() === 'guardar'
+            ? 'No pudimos guardar las actividades'
+            : 'No pudimos leer las actividades'
+        "
+      >
+        <p>{{ problema.mensaje }}</p>
+        @if (origenDelError() === 'leer') {
+          <p class="alerta__acciones">
+            <button type="button" class="boton boton--secundario" (click)="cargar()">
+              Reintentar
+            </button>
+          </p>
+        }
+      </app-alerta>
+    }
+
+    @if (!cargando()) {
+      @if (filas().length === 0) {
+        <p class="estado estado--vacio" data-testid="actividades-sin-cargar">
+          El caso no tiene actividades del paciente.
+          @if (rutaDelCaso(); as ruta) {
+            <a class="enlace" [routerLink]="ruta">Cargarlas en el caso</a>
+          }
+        </p>
+      } @else {
+        <ul class="actividades-de-sesion__lista">
+          @for (fila of filas(); track fila.actividadId) {
+            <li class="actividades-de-sesion__fila">
+              <span
+                class="actividades-de-sesion__nombre"
+                [id]="'actividad-sesion-' + fila.actividadId"
+              >
+                {{ fila.nombre }}
+              </span>
+              @if (editable()) {
+                <app-escala
+                  [etiqueta]="fila.nombre + ': de 0 (no puede) a 10 (como antes)'"
+                  invertida
+                  [valor]="fila.valor"
+                  (valorChange)="cambiar(fila.actividadId, $event)"
+                />
+              } @else {
+                <span class="actividades-de-sesion__valor">
+                  @if (fila.valor !== null) {
+                    <b>{{ fila.valor }}</b> de 10
+                  } @else {
+                    Sin registrar
+                  }
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        @if (editable()) {
+          <p class="ayuda actividades-de-sesion__escala">0 = no puede · 10 = como antes</p>
+        }
+      }
+    }
+  </section>
+}

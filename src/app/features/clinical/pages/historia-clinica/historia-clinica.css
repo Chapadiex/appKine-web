@@ -265,6 +265,10 @@ button.timeline__boton:focus-visible {
 }
 
 /* El diagnostico en la tabla de casos: texto clinico, con sus saltos de linea. */
+.casos__sin-zona {
+  color: var(--color-texto-suave);
+}
+
 .casos__diagnostico {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

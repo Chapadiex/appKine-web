@@ -1,3 +1,4 @@
+import { Escala } from '../../../../shared/components/escala/escala';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -65,6 +66,13 @@ interface TratamientoEnEdicion {
   readonly quitado: boolean;
 }
 
+/** Una actividad del paciente de la version vigente mientras se corrige. */
+interface ActividadEnEdicion {
+  readonly actividadId: number;
+  readonly nombre: string;
+  readonly valor: number | null;
+}
+
 /** Una medicion de la version vigente mientras se corrige. */
 interface MedicionEnEdicion {
   readonly definicionId?: number;
@@ -107,7 +115,7 @@ interface MedicionEnEdicion {
  */
 @Component({
   selector: 'app-enmienda-page',
-  imports: [CabeceraDePagina, Ayuda, RouterLink, Alerta],
+  imports: [CabeceraDePagina, Ayuda, RouterLink, Alerta, Escala],
   templateUrl: './enmienda-page.html',
   styleUrls: ['../../atencion.css', './enmienda.css'],
 })
@@ -172,6 +180,9 @@ export class EnmiendaPage {
   protected readonly mediciones = signal<readonly MedicionEnEdicion[]>([]);
   protected readonly tratamientosTocados = signal(false);
   protected readonly medicionesTocadas = signal(false);
+  /** Actividades del paciente con valor en la version vigente (0.239.0). */
+  protected readonly actividades = signal<readonly ActividadEnEdicion[]>([]);
+  protected readonly actividadesTocadas = signal(false);
 
   protected readonly cerrada = computed(() => this.sesion()?.numeroSesion !== undefined);
   protected readonly presente = computed(
@@ -262,6 +273,24 @@ export class EnmiendaPage {
     this.mediciones.set((version.mediciones ?? []).map(medicionEnEdicion));
     this.tratamientosTocados.set(false);
     this.medicionesTocadas.set(false);
+    this.actividades.set(
+      (version.actividades ?? [])
+        .filter((a) => a.actividadId !== undefined)
+        .map((a) => ({
+          actividadId: a.actividadId as number,
+          nombre: a.nombre ?? 'Actividad',
+          valor: a.valor ?? null,
+        })),
+    );
+    this.actividadesTocadas.set(false);
+  }
+
+  /** Tocar el valor elegido lo borra: la actividad queda sin valor en la version nueva. */
+  protected cambiarActividad(actividadId: number, valor: number | null): void {
+    this.actividades.update((lista) =>
+      lista.map((a) => (a.actividadId === actividadId ? { ...a, valor } : a)),
+    );
+    this.actividadesTocadas.set(true);
   }
 
   protected elegirDolor(valor: string): void {
@@ -361,6 +390,12 @@ export class EnmiendaPage {
       proximaConducta: deEnum(EnmendarSesionProximaConductaEnum, this.proximaConducta()),
       tratamientos,
       mediciones,
+      // Ausente no las toca; presente es la lista completa (la que no viene pierde su valor).
+      actividades: this.actividadesTocadas()
+        ? this.actividades()
+            .filter((a) => a.valor !== null)
+            .map((a) => ({ actividadId: a.actividadId, valor: a.valor as number }))
+        : undefined,
     };
 
     this.enviando.set(true);

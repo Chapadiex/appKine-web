@@ -13,3 +13,23 @@
 .tratamiento__titulo {
   margin: 0 0 var(--esp-3);
 }
+
+/* Actividades del paciente (0.239.0): el nombre y su escala de 0 a 10, una debajo de otra. */
+.enmienda__actividades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enmienda__actividades li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.enmienda__actividad {
+  font-weight: var(--peso-semi);
+}
