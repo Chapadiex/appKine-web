@@ -311,11 +311,12 @@ export class DictadoDeFicha {
       const { ia, sinIa } = await delModelo;
       const entendido: DictadoEntendido = { ...unirDictados(reglas, ia, texto), sinIa };
       if (
-        entendido.via === 'reglas'
+        entendido.quitar.length === 0 &&
+        (entendido.via === 'reglas'
           ? nadaReconocido(reglas)
           : nadaReconocido(entendido.directo) &&
             entendido.porConfirmar.length === 0 &&
-            entendido.observaciones.length === 0
+            entendido.observaciones.length === 0)
       ) {
         this.problema.emit(
           `No reconocí ningún dato en «${texto}». Probá nombrando cada campo: «peso 80», «tiene diabetes»…`,

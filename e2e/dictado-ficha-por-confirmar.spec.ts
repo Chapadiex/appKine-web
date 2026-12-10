@@ -109,6 +109,40 @@ test.describe('Dictado de la ficha: datos por confirmar', () => {
     expect(api.antecedentes).toEqual([]);
   });
 
+  test('una condición negada se desmarca sin preguntar y «Deshacer» la vuelve a marcar', async ({
+    page,
+  }) => {
+    const api = await instalarApiDeLaFicha(page);
+    api.agregarAntecedente({ tipo: 'MEDICO', descripcion: 'Hipertensión', codigo: 'HIPERTENSION' });
+    await page.goto(`/pacientes/${PERSONA_ID}/datos-declarados`);
+    const hipertension = page.getByRole('checkbox', { name: /Hipertensión/ });
+    await expect(hipertension).toBeChecked();
+
+    // El modelo devuelve la negación como un ítem NEGADO de la condición, no como observación.
+    api.items = [
+      { campo: 'PESO', valor: '70', cita: 'peso 70' },
+      {
+        campo: 'CONDICION',
+        valor: 'HIPERTENSION',
+        origen: 'NEGADO',
+        cita: 'no es hipertenso',
+      },
+    ];
+    await dictar(page, api, 'Peso 70, no es hipertenso');
+
+    await expect(page.locator('.barra__titulo')).toHaveText('Se cargó 1 dato y se quitó 1 dato');
+    await expect(page.locator('.barra__chip--quitado')).toContainText('Hipertensión');
+    await expect(hipertension).not.toBeChecked();
+    await expect(page.locator('.barra__chip--pendiente')).toHaveCount(0);
+    expect(api.antecedentes).toEqual([]);
+
+    await page.getByRole('button', { name: /Deshacer/ }).click();
+
+    await expect(hipertension).toBeChecked();
+    await expect(page.locator('#ficha-peso')).toHaveValue('');
+    expect(api.antecedentes.map((a) => a.codigo)).toEqual(['HIPERTENSION']);
+  });
+
   test('si el modelo no responde se carga con las reglas y la barra lo dice sin alarmar', async ({
     page,
   }) => {

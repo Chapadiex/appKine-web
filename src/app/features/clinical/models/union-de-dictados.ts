@@ -32,6 +32,18 @@ export interface FichaDeIa {
   readonly observaciones: readonly string[];
   /** Las citas textuales de los ítems del modelo: lo que tomó del dictado para cada dato. */
   readonly citas?: readonly string[];
+  /**
+   * Cada vez que el modelo nombró una condición con código, afirmada o negada, con su cita: si el mismo
+   * dictado la afirma y la niega, decide cuál se dijo último.
+   */
+  readonly menciones?: readonly MencionDeCondicion[];
+}
+
+/** Una condición con código que nombró el modelo: la tiene o dijo no tenerla (`NEGADO`). */
+export interface MencionDeCondicion {
+  readonly codigo: string;
+  readonly cita?: string;
+  readonly niega: boolean;
 }
 
 export type CampoEnDuda =
@@ -59,6 +71,11 @@ export interface ResultadoDeUnion {
   readonly porConfirmar: readonly DudaDeDictado[];
   /** Texto para Observaciones: solo de la IA cuando respondió, vacío en la caída. */
   readonly observaciones: readonly string[];
+  /**
+   * Códigos de condición que el paciente dijo NO tener: la pantalla desmarca los que estén marcados,
+   * sin preguntar, y no hace nada con los demás. Con la IA salen solo del modelo; en la caída, de las reglas.
+   */
+  readonly quitar: readonly string[];
   readonly via: 'ia' | 'reglas';
 }
 
@@ -234,6 +251,8 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
   let actividad: Actividad | undefined;
   let detalle: string | undefined;
   const condiciones: string[] = [];
+  const quitar: string[] = [];
+  const menciones: MencionDeCondicion[] = [];
   const antecedentes: AntecedenteDictado[] = [];
   const observaciones: string[] = [];
   const citas: string[] = [];
@@ -260,8 +279,18 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
         break;
       case 'CONDICION': {
         const codigo = item.valor.trim();
-        if (codigo in NOMBRE_DE_CONDICION) {
+        const conCodigo = codigo in NOMBRE_DE_CONDICION;
+        // Negada («no es hipertenso»): no se carga ni va a Observaciones; es una condición a quitar.
+        if (item.origen === 'NEGADO') {
+          if (conCodigo) {
+            quitar.push(codigo);
+            menciones.push({ codigo, cita: item.cita, niega: true });
+          }
+          break;
+        }
+        if (conCodigo) {
           condiciones.push(codigo);
+          menciones.push({ codigo, cita: item.cita, niega: false });
         } else if (texto(codigo)) {
           antecedentes.push({ tipo: Tipo.MEDICO, descripcion: codigo });
         }
@@ -306,11 +335,71 @@ export function fichaDesdeIa(items: readonly ItemDeFichaIa[]): FichaDeIa {
       ...(actividad ? { actividad } : {}),
       ...(detalle ? { detalle } : {}),
       condiciones: [...new Set(condiciones)],
+      ...(quitar.length > 0 ? { quitar: [...new Set(quitar)] } : {}),
       antecedentes,
     },
     observaciones,
     citas,
+    menciones,
   };
+}
+
+/** Dónde aparece un texto (ya normalizado) dentro de otro: cada aparición como `[desde, hasta)`. */
+function apariciones(texto: string, buscado: string): [number, number][] {
+  const resultado: [number, number][] = [];
+  if (buscado === '') {
+    return resultado;
+  }
+  for (let i = texto.indexOf(buscado); i >= 0; i = texto.indexOf(buscado, i + 1)) {
+    resultado.push([i, i + buscado.length]);
+  }
+  return resultado;
+}
+
+/**
+ * Si una condición que el modelo afirmó y negó en el mismo dictado se dijo último afirmada o negada: por
+ * la posición de sus citas en el dictado. Una aparición dentro de la cita más larga de otra mención no
+ * cuenta («tiene diabetes» dentro de «no tiene diabetes»). Sin el dictado, sin cita o con una cita que no
+ * se encuentra, no se puede saber.
+ */
+function ultimaMencion(
+  codigo: string,
+  menciones: readonly MencionDeCondicion[],
+  dictado: string | undefined,
+): 'tiene' | 'no-tiene' | undefined {
+  if (dictado === undefined) {
+    return undefined;
+  }
+  const texto = normalizar(dictado);
+  const propias = menciones
+    .filter((m) => m.codigo === codigo)
+    .map((m) => ({ niega: m.niega, donde: apariciones(texto, normalizar(m.cita)) }));
+  let ultima: { desde: number; niega: boolean } | undefined;
+  let empate = false;
+  for (const [i, m] of propias.entries()) {
+    const sueltas = m.donde.filter(
+      ([desde, hasta]) =>
+        !propias.some(
+          (otra, j) =>
+            j !== i &&
+            otra.donde.some(([d, h]) => d <= desde && hasta <= h && h - d > hasta - desde),
+        ),
+    );
+    const desde = sueltas.at(-1)?.[0];
+    if (desde === undefined) {
+      return undefined;
+    }
+    if (ultima === undefined || desde > ultima.desde) {
+      ultima = { desde, niega: m.niega };
+      empate = false;
+    } else if (desde === ultima.desde && m.niega !== ultima.niega) {
+      empate = true;
+    }
+  }
+  if (ultima === undefined || empate) {
+    return undefined;
+  }
+  return ultima.niega ? 'no-tiene' : 'tiene';
 }
 
 /**
@@ -354,7 +443,14 @@ export function unirDictados(
   dictado?: string,
 ): ResultadoDeUnion {
   if (!ia) {
-    return { directo: reglas, porConfirmar: [], observaciones: [], via: 'reglas' };
+    const { quitar, ...directo } = reglas;
+    return {
+      directo,
+      porConfirmar: [],
+      observaciones: [],
+      quitar: [...(quitar ?? [])],
+      via: 'reglas',
+    };
   }
   const dudas: DudaDeDictado[] = [];
   const directo: {
@@ -433,6 +529,26 @@ export function unirDictados(
   // Condiciones con código: por código.
   const delModelo = new Set(ia.ficha.condiciones);
   const deLasReglas = new Set(reglas.condiciones);
+  // Lo negado sale solo del modelo. Afirmada y negada en el mismo dictado: gana la última mención; si no
+  // se sabe cuál fue, ni se carga ni se quita, y queda por confirmar.
+  const aQuitar = new Set(ia.ficha.quitar ?? []);
+  for (const codigo of [...aQuitar].filter((c) => delModelo.has(c))) {
+    const ultima = ultimaMencion(codigo, ia.menciones ?? [], dictado);
+    if (ultima !== 'tiene') {
+      delModelo.delete(codigo);
+    }
+    if (ultima !== 'no-tiene') {
+      aQuitar.delete(codigo);
+    }
+    if (ultima === undefined) {
+      dudas.push({
+        clave: `condicion:${codigo}`,
+        campo: 'condicion',
+        texto: `Condición: ${NOMBRE_DE_CONDICION[codigo] ?? codigo}`,
+        valor: codigo,
+      });
+    }
+  }
   directo.condiciones = [...delModelo];
   const delModeloAntecedentesPropios = ia.ficha.antecedentes
     .filter((a) => a.tipo !== Tipo.FAMILIAR)
@@ -440,6 +556,7 @@ export function unirDictados(
   for (const codigo of deLasReglas) {
     if (
       !delModelo.has(codigo) &&
+      !ia.ficha.quitar?.includes(codigo) &&
       esDelPaciente(codigo, dictado) &&
       !yaNombrada(codigo, delModeloAntecedentesPropios)
     ) {
@@ -476,5 +593,11 @@ export function unirDictados(
   }
   directo.antecedentes = delModeloAntecedentes;
 
-  return { directo, porConfirmar: dudas, observaciones: [...ia.observaciones], via: 'ia' };
+  return {
+    directo,
+    porConfirmar: dudas,
+    observaciones: [...ia.observaciones],
+    quitar: [...aQuitar],
+    via: 'ia',
+  };
 }

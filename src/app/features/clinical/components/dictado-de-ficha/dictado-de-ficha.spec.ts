@@ -275,6 +275,38 @@ describe('DictadoDeFicha: la barra de dictado', () => {
       expect(problemas[0]).toContain('No reconocí ningún dato en «hola qué tal»');
     });
 
+    it('un dictado que solo niega una condición se entiende: va a la pantalla para quitarla', async () => {
+      microfono.propuesta = () =>
+        Promise.resolve([
+          {
+            campo: 'CONDICION',
+            valor: 'HIPERTENSION',
+            origen: 'NEGADO',
+            cita: 'no es hipertenso',
+          },
+        ]);
+      await grabarYTerminar();
+      microfono.entrega('No es hipertenso');
+      await listo();
+
+      expect(problemas).toEqual([]);
+      expect(cargado).toHaveLength(1);
+      expect(cargado[0].quitar).toEqual(['HIPERTENSION']);
+      expect(cargado[0].porConfirmar).toEqual([]);
+      expect(cargado[0].observaciones).toEqual([]);
+    });
+
+    it('sin IA, lo negado lo detectan las reglas y tampoco avisa «no reconocí»', async () => {
+      microfono.propuesta = () => Promise.reject({ mensaje: 'Caído', causa: 'no-disponible' });
+      await grabarYTerminar();
+      microfono.entrega('Niega diabetes');
+      await listo();
+
+      expect(problemas).toEqual([]);
+      expect(cargado[0].via).toBe('reglas');
+      expect(cargado[0].quitar).toEqual(['DIABETES']);
+    });
+
     it('lo que el modelo ubicó solo en Observaciones también cuenta como entendido', async () => {
       microfono.propuesta = () =>
         Promise.resolve([

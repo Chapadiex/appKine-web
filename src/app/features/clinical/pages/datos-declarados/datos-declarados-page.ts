@@ -86,6 +86,9 @@ export const MOTIVO_DICTADO_DESHECHO = 'Deshecho el dictado de la ficha';
 /** Motivo fijo de la baja de lo que se quito con una orden dictada ("borrá…"). */
 export const MOTIVO_BORRADO_POR_VOZ = 'Quitado por dictado en los datos declarados';
 
+/** Motivo fijo de la baja de una condicion que el dictado nego ("no es hipertenso"). */
+export const MOTIVO_NEGADO_EN_DICTADO = 'Negado en el dictado de la ficha';
+
 /** Motivo fijo de la observacion anterior cuando se escribe una nueva. */
 export const MOTIVO_OBSERVACION_REEMPLAZADA = 'Reemplazada por una observación nueva';
 
@@ -517,6 +520,7 @@ export class DatosDeclaradosPage {
         observaciones: entendido.observaciones,
         dudas: entendido.porConfirmar,
         sinIa: entendido.sinIa,
+        quitar: entendido.quitar,
       });
     } finally {
       this.cargandoDictado.set(false);
@@ -571,6 +575,8 @@ export class DatosDeclaradosPage {
       readonly observaciones?: readonly string[];
       readonly dudas?: readonly DudaDeDictado[];
       readonly sinIa?: boolean;
+      /** Códigos de condición que el dictado negó: se desmarcan si están marcados y nadie los revisó. */
+      readonly quitar?: readonly string[];
       /** Una decisión sobre una duda: se funde con el paso del dictado en vez de abrir otro. */
       readonly sumarAlUltimoPaso?: boolean;
     } = {},
@@ -628,6 +634,41 @@ export class DatosDeclaradosPage {
           }),
         })),
     ];
+    // Lo negado se desmarca sin preguntar: es una negación explícita. «Deshacer» lo vuelve a marcar.
+    const quitados: AntecedenteDeclarado[] = [];
+    const cambiosQuitados: CambioDictado[] = [];
+    let intentosDeQuitar = 0;
+    for (const codigo of opciones.quitar ?? []) {
+      const marcada = (this.datos()?.antecedentes ?? []).find((a) => a.codigo === codigo);
+      if (marcada?.id === undefined || this.revisado(marcada)) {
+        continue;
+      }
+      intentosDeQuitar++;
+      try {
+        await firstValueFrom(
+          this.api.darDeBaja(
+            this.id(),
+            'antecedentes',
+            marcada.id,
+            MOTIVO_NEGADO_EN_DICTADO,
+            this.justificacion(),
+          ),
+        );
+        quitados.push(marcada);
+        cambiosQuitados.push({
+          clave: `quitado:cond:${codigo}`,
+          rotulo: 'Condición',
+          valor: ENFERMEDADES_DE_INGRESO.find(([c]) => c === codigo)?.[1] ?? codigo,
+          quitado: true,
+        });
+      } catch (error: unknown) {
+        if (esSinPerfil(error)) {
+          this.estado.set({ tipo: 'sin-perfil' });
+          return;
+        }
+        fallas++;
+      }
+    }
     for (const [orden, pedido] of pedidos.entries()) {
       try {
         const creado = await firstValueFrom(pedido.enviar());
@@ -643,7 +684,7 @@ export class DatosDeclaradosPage {
         fallas++;
       }
     }
-    if (pedidos.length > 0) {
+    if (pedidos.length > 0 || quitados.length > 0) {
       try {
         const datos = await firstValueFrom(this.api.ver(this.id(), this.justificacion()));
         this.estado.set({ tipo: 'lista', datos });
@@ -668,11 +709,12 @@ export class DatosDeclaradosPage {
     const cambios: CambioDictado[] = [
       ...cambiosDeFicha(dictado),
       ...cambiosDeLista.sort((a, b) => a.orden - b.orden).map((c) => c.cambio),
+      ...cambiosQuitados,
       ...(observado ? [{ clave: 'obs', rotulo: 'Observaciones', valor: observado }] : []),
     ];
     const nuevo: PasoDeDictado = {
       creados,
-      quitados: [],
+      quitados,
       fichaAntes,
       ficha: campos.length > 0 ? { campos, despues: dictado } : null,
       observacion: observado ? { antes: observacionAntes, despues: observacionDespues } : null,
@@ -684,14 +726,20 @@ export class DatosDeclaradosPage {
         ...pila.slice(0, -1),
         fundirPasos(pila[pila.length - 1], nuevo),
       ]);
-    } else if (creados.length > 0 || campos.length > 0 || observado || dudas.length > 0) {
+    } else if (
+      creados.length > 0 ||
+      quitados.length > 0 ||
+      campos.length > 0 ||
+      observado ||
+      dudas.length > 0
+    ) {
       this.dictados.update((pila) => [...pila, nuevo]);
       this.mostrarResultado();
     }
     // Lo cargado se ve en la barra; un aviso sólo si algo falló.
     if (fallas > 0) {
       this.avisos.error('Parte del dictado no se cargó', {
-        descripcion: `${fallas} de ${pedidos.length} datos fallaron. Revisalos y cargalos a mano.`,
+        descripcion: `${fallas} de ${pedidos.length + intentosDeQuitar} datos fallaron. Revisalos y cargalos a mano.`,
       });
     }
   }
@@ -1564,7 +1612,7 @@ export function fichaDeDuda(
 function fundirPasos(base: PasoDeDictado, suma: PasoDeDictado): PasoDeDictado {
   return {
     creados: [...base.creados, ...suma.creados],
-    quitados: base.quitados,
+    quitados: [...base.quitados, ...suma.quitados],
     fichaAntes: base.fichaAntes,
     ficha:
       base.ficha || suma.ficha

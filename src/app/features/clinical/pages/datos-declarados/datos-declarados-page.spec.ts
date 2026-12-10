@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, delay, of, throwError } from 'rxjs';
+import { Observable, delay, firstValueFrom, of, throwError } from 'rxjs';
 
 import { AntecedenteResponseTipoEnum } from '../../../../api/generated/model/antecedente-response';
 import { FichaDeIngresoRequestActividadEnum } from '../../../../api/generated/model/ficha-de-ingreso-request';
@@ -20,6 +20,7 @@ import {
   MOTIVO_BORRADO_POR_VOZ,
   MOTIVO_DESTILDADO,
   MOTIVO_DICTADO_DESHECHO,
+  MOTIVO_NEGADO_EN_DICTADO,
   MOTIVO_QUITADO,
   MOTIVO_OBSERVACION_REEMPLAZADA,
   fichaSinElDictado,
@@ -264,6 +265,7 @@ describe('DatosDeclaradosPage: deshacer dictado', () => {
       directo: lo,
       porConfirmar: [],
       observaciones: [],
+      quitar: [],
       via: 'reglas',
       sinIa: false,
     });
@@ -876,6 +878,7 @@ describe('DatosDeclaradosPage: datos por confirmar', () => {
       directo: dictado({}),
       porConfirmar: [],
       observaciones: [],
+      quitar: [],
       via: 'ia',
       sinIa: false,
       ...parte,
@@ -1044,6 +1047,81 @@ describe('DatosDeclaradosPage: datos por confirmar', () => {
     expect(chips()).toEqual(['80 kg']);
     // El paso vacío del primero no queda en la pila.
     expect(page['dictadosDeshacibles']()).toBe(1);
+  });
+
+  describe('condiciones negadas («no es hipertenso»)', () => {
+    async function marcar(codigo: string, nombre: string): Promise<number> {
+      const marcada = await firstValueFrom(
+        servidor.api.declararAntecedente!(PERSONA, 'MEDICO', nombre, null, { codigo }),
+      );
+      page['refrescar']();
+      await estabilizar();
+      return marcada.id!;
+    }
+
+    it('la marcada se desmarca sin preguntar y aparece en la barra como quitada', async () => {
+      const id = await marcar('HIPERTENSION', 'Hipertensión');
+
+      await dictar({ directo: dictado({ pesoKg: 70 }), quitar: ['HIPERTENSION'] });
+
+      expect(servidor.bajas).toEqual([{ id, motivo: MOTIVO_NEGADO_EN_DICTADO }]);
+      expect(servidor.antecedentes).toEqual([]);
+      expect(raiz().querySelector('.barra__titulo')?.textContent?.trim()).toBe(
+        'Se cargó 1 dato y se quitó 1 dato',
+      );
+      expect(raiz().querySelector('.barra__chip--quitado')?.textContent).toContain('Hipertensión');
+      expect(raiz().querySelector('.barra__pendientes')).toBeNull();
+    });
+
+    it('solo lo negado también se muestra: «Se quitó 1 dato»', async () => {
+      await marcar('HIPERTENSION', 'Hipertensión');
+
+      await dictar({ quitar: ['HIPERTENSION'] });
+
+      expect(raiz().querySelector('.barra__titulo')?.textContent?.trim()).toBe('Se quitó 1 dato');
+      expect(page['dictadosDeshacibles']()).toBe(1);
+    });
+
+    it('si no estaba marcada no pasa nada: ni observación, ni aviso, ni paso para deshacer', async () => {
+      const error = vi.spyOn(TestBed.inject(AvisosStore), 'error');
+      const info = vi.spyOn(TestBed.inject(AvisosStore), 'info');
+
+      await dictar({ quitar: ['HIPERTENSION'] });
+
+      expect(servidor.bajas).toEqual([]);
+      expect(servidor.antecedentes).toEqual([]);
+      expect(error).not.toHaveBeenCalled();
+      expect(info).not.toHaveBeenCalled();
+      expect(page['dictadosDeshacibles']()).toBe(0);
+      expect(raiz().querySelector('.barra')?.getAttribute('data-paso')).toBe('reposo');
+    });
+
+    it('«Deshacer» la vuelve a marcar, con su código', async () => {
+      await marcar('HIPERTENSION', 'Hipertensión');
+      await dictar({ directo: dictado({ pesoKg: 70 }), quitar: ['HIPERTENSION'] });
+
+      await page['deshacerDictado']();
+      await estabilizar();
+
+      expect(servidor.antecedentes.map((a) => [a.descripcion, a.codigo])).toEqual([
+        ['Hipertensión', 'HIPERTENSION'],
+      ]);
+      expect(ultimaFicha()?.pesoKg).toBeUndefined();
+      expect(page['dictadosDeshacibles']()).toBe(0);
+    });
+
+    it('la revisada por un profesional no se toca', async () => {
+      const id = await marcar('HIPERTENSION', 'Hipertensión');
+      servidor.antecedentes = servidor.antecedentes.map((a) =>
+        a.id === id ? { ...a, revisadoEn: '2026-12-01T12:00:00Z' } : a,
+      );
+      page['refrescar']();
+      await estabilizar();
+
+      await dictar({ quitar: ['HIPERTENSION'] });
+
+      expect(servidor.bajas).toEqual([]);
+    });
   });
 
   it('la caída a solo reglas se avisa en una línea neutra, y nada más', async () => {

@@ -96,7 +96,7 @@ describe('fichaDesdeIa', () => {
   });
 
   it('sin ítems no hay nada', () => {
-    expect(ia()).toEqual({ ficha: VACIA, observaciones: [], citas: [] });
+    expect(ia()).toEqual({ ficha: VACIA, observaciones: [], citas: [], menciones: [] });
   });
 });
 
@@ -314,7 +314,13 @@ describe('unirDictados: observaciones y caída', () => {
 
     const r = unirDictados(reglas, null);
 
-    expect(r).toEqual({ directo: reglas, porConfirmar: [], observaciones: [], via: 'reglas' });
+    expect(r).toEqual({
+      directo: reglas,
+      porConfirmar: [],
+      observaciones: [],
+      quitar: [],
+      via: 'reglas',
+    });
   });
 
   it('con el modelo respondiendo vacío, todo lo de las reglas queda por confirmar', () => {
@@ -669,7 +675,113 @@ describe('unirDictados: condiciones de las reglas que el modelo no tiene (casos 
     const r = unirDictados(reglas, null, dictado);
 
     expect(r.via).toBe('reglas');
-    expect(r.directo).toBe(reglas);
+    expect(r.directo).toEqual(reglas);
+    expect(r.porConfirmar).toEqual([]);
+  });
+});
+
+describe('condiciones negadas: a quitar', () => {
+  it('fichaDesdeIa: un CONDICION NEGADO no se carga ni va a Observaciones: es una condición a quitar', () => {
+    const r = ia(
+      item('CONDICION', 'HIPERTENSION', { origen: 'NEGADO', cita: 'no es hipertenso' }),
+      item('CONDICION', 'DIABETES'),
+    );
+
+    expect(r.ficha.condiciones).toEqual(['DIABETES']);
+    expect(r.ficha.quitar).toEqual(['HIPERTENSION']);
+    expect(r.observaciones).toEqual([]);
+    expect(r.ficha.antecedentes).toEqual([]);
+  });
+
+  it('fichaDesdeIa: un negado sin código del catálogo se ignora', () => {
+    const r = ia(item('CONDICION', 'Artrosis', { origen: 'NEGADO', cita: 'no tiene artrosis' }));
+
+    expect(r.ficha.quitar).toBeUndefined();
+    expect(r.ficha.antecedentes).toEqual([]);
+    expect(r.observaciones).toEqual([]);
+  });
+
+  it('unirDictados: lo negado por el modelo sale en quitar y no deja dudas, aunque las reglas lo nombren', () => {
+    const dictado = 'Peso 70, no es hipertenso';
+    const r = unirDictados(
+      interpretarDictadoDeFicha(dictado),
+      ia(
+        item('PESO', '70', { cita: 'peso 70' }),
+        item('CONDICION', 'HIPERTENSION', { origen: 'NEGADO', cita: 'no es hipertenso' }),
+      ),
+      dictado,
+    );
+
+    expect(r.quitar).toEqual(['HIPERTENSION']);
+    expect(r.directo.condiciones).toEqual([]);
+    expect(r.porConfirmar).toEqual([]);
+    expect(r.observaciones).toEqual([]);
+  });
+
+  it('afirmada y después negada: gana la última mención (la negación)', () => {
+    const dictado = 'Tiene diabetes. Perdón, no, no tiene diabetes';
+    const r = unirDictados(
+      VACIA,
+      ia(
+        item('CONDICION', 'DIABETES', { cita: 'tiene diabetes' }),
+        item('CONDICION', 'DIABETES', { origen: 'NEGADO', cita: 'no tiene diabetes' }),
+      ),
+      dictado,
+    );
+
+    expect(r.quitar).toEqual(['DIABETES']);
+    expect(r.directo.condiciones).toEqual([]);
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('negada y después afirmada: gana la última mención (se carga)', () => {
+    const dictado = 'No es diabético. Ah no, sí, es diabético tipo 2';
+    const r = unirDictados(
+      VACIA,
+      ia(
+        item('CONDICION', 'DIABETES', { origen: 'NEGADO', cita: 'no es diabético' }),
+        item('CONDICION', 'DIABETES', { cita: 'es diabético tipo 2' }),
+      ),
+      dictado,
+    );
+
+    expect(r.quitar).toEqual([]);
+    expect(r.directo.condiciones).toEqual(['DIABETES']);
+    expect(r.porConfirmar).toEqual([]);
+  });
+
+  it('afirmada y negada sin poder saber el orden: no se toca y queda por confirmar', () => {
+    const r = unirDictados(
+      VACIA,
+      ia(
+        item('CONDICION', 'DIABETES', { cita: 'tiene diabetes' }),
+        item('CONDICION', 'DIABETES', { origen: 'NEGADO', cita: 'no tiene diabetes' }),
+      ),
+    );
+
+    expect(r.quitar).toEqual([]);
+    expect(r.directo.condiciones).toEqual([]);
+    expect(r.porConfirmar.map((d) => d.clave)).toEqual(['condicion:DIABETES']);
+  });
+
+  it('caída: la lista de quitar sale de las reglas y no queda dentro de lo directo', () => {
+    const r = unirDictados(interpretarDictadoDeFicha('Peso 70, niega diabetes'), null);
+
+    expect(r.via).toBe('reglas');
+    expect(r.quitar).toEqual(['DIABETES']);
+    expect(r.directo.condiciones).toEqual([]);
+    expect('quitar' in r.directo).toBe(false);
+  });
+
+  it('con el modelo, lo que niegan solo las reglas no se ofrece ni se quita', () => {
+    const dictado = 'Peso 70, no tiene asma';
+    const r = unirDictados(
+      interpretarDictadoDeFicha(dictado),
+      ia(item('PESO', '70', { cita: 'peso 70' })),
+      dictado,
+    );
+
+    expect(r.quitar).toEqual([]);
     expect(r.porConfirmar).toEqual([]);
   });
 });
