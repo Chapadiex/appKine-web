@@ -1,0 +1,111 @@
+<table class="tabla tabla--apilable medidas">
+  <thead>
+    <tr>
+      <th scope="col">Medida</th>
+      <th scope="col" class="medidas__numero">Al empezar</th>
+      <th scope="col" class="medidas__numero">Última</th>
+      <th scope="col" class="medidas__numero">Cambio</th>
+      <th scope="col">Tendencia</th>
+      <th scope="col">Lectura</th>
+    </tr>
+  </thead>
+  @for (grupo of grupos(); track grupo.nombre) {
+    <tbody>
+      <tr class="medidas__grupo">
+        <td colspan="6" class="medidas__titulo-de-grupo">
+          {{ grupo.nombre }}
+          @if (grupo.aclaracion) {
+            <span class="medidas__aclaracion">{{ grupo.aclaracion }}</span>
+          }
+        </td>
+      </tr>
+      @for (fila of grupo.filas; track fila.medida.clave) {
+        @let abierta = estaAbierta(fila.medida.clave);
+        <tr class="medidas__fila" [class.medidas__fila--abierta]="abierta">
+          <td class="medidas__medida">
+            <button
+              type="button"
+              class="medidas__boton"
+              [attr.aria-expanded]="abierta"
+              [attr.aria-controls]="abierta ? fila.idDetalle : null"
+              (click)="alternar(fila.medida.clave)"
+              (keydown)="teclear($event, fila.medida.clave)"
+            >
+              <span class="medidas__chevron" aria-hidden="true">▸</span>
+              <span class="medidas__nombre">{{ fila.medida.nombre }}</span>
+            </button>
+            <span class="medidas__detalle">{{ fila.medida.detalle }}</span>
+          </td>
+          <td class="medidas__numero" data-rotulo="Al empezar">{{ fila.alEmpezar }}</td>
+          <td class="medidas__numero" data-rotulo="Última">
+            <strong class="medidas__ultima">{{ fila.ultima }}</strong>
+          </td>
+          <td class="medidas__numero" data-rotulo="Cambio">{{ fila.cambio }}</td>
+          <td class="medidas__tendencia" data-rotulo="Tendencia">
+            <app-tendencia-mini
+              [puntos]="fila.medida.puntos"
+              [nombre]="fila.medida.nombre"
+              [unidad]="fila.medida.unidad"
+              [esDolor]="fila.medida.esDolor"
+              [meta]="fila.medida.meta?.valor ?? null"
+              [desde]="primeraSesion()"
+              [hasta]="ultimaSesion()"
+              [mostrarNumero]="false"
+            />
+          </td>
+          <td class="medidas__lectura" data-rotulo="Lectura">
+            <span [class.medidas__empeora]="fila.empeora">{{ fila.medida.lectura.texto }}</span>
+            @if (fila.medida.referencia) {
+              <span class="medidas__suave">{{ fila.medida.referencia }}</span>
+            }
+            @if (fila.meta; as meta) {
+              <span class="medidas__suave">{{ meta.texto }}</span>
+              <span
+                class="medidas__barra"
+                role="progressbar"
+                [attr.aria-label]="'Avance hacia la meta de ' + fila.medida.nombre"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="meta.avance"
+                [attr.aria-valuetext]="meta.avance + ' %'"
+              >
+                <span class="medidas__barra-relleno" [style.width.%]="meta.avance"></span>
+              </span>
+            }
+          </td>
+        </tr>
+        @if (abierta) {
+          <tr class="medidas__abierta" [id]="fila.idDetalle">
+            <td colspan="6" class="tabla__celda--ancha">
+              <p class="medidas__fechas">
+                <span
+                  >Al empezar: <strong>{{ fila.alEmpezar }}</strong> el
+                  {{ fila.fechas.alEmpezar }}</span
+                >
+                <span
+                  >Última: <strong>{{ fila.ultima }}</strong> el {{ fila.fechas.ultima }} ·
+                  {{ fila.fechas.cuando }}</span
+                >
+                <span>{{ fila.fechas.tomas }}</span>
+              </p>
+              <app-grafico-de-medida
+                [medida]="fila.medida"
+                [huecos]="huecos()"
+                [desde]="eje().desde"
+                [hasta]="eje().hasta"
+              />
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  }
+</table>
+<div class="medidas__leyenda">
+  <span
+    >Tendencia: <span class="medidas__muestra-inicio" aria-hidden="true"></span> al empezar ·
+    <span class="medidas__muestra-final" aria-hidden="true"></span> última</span
+  >
+  <span class="medidas__clave-meta">Meta</span>
+  <span>Tocá una fila para ver las fechas y el gráfico.</span>
+</div>

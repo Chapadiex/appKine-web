@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  /* A 375 px el gráfico conserva un ancho legible y se desplaza dentro de la tarjeta. */
+  overflow-x: auto;
+}
+
+.por-sesion {
+  display: block;
+  width: 100%;
+  min-width: 26rem;
+  height: auto;
+  overflow: visible;
+}
+
+.por-sesion__guia {
+  stroke: var(--color-borde-sutil);
+}
+
+.por-sesion__base {
+  stroke: var(--color-borde);
+}
+
+.por-sesion__eje {
+  fill: var(--color-texto-suave);
+  font-size: 11px;
+}
+
+.por-sesion__actual {
+  fill: none;
+  stroke: var(--color-acento);
+  stroke-width: 2.2;
+}
+
+.por-sesion__actual-punto {
+  fill: var(--color-acento);
+}
+
+.por-sesion__anterior {
+  fill: none;
+  stroke: var(--color-borde-control);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.por-sesion__anterior-punto {
+  fill: var(--color-borde-control);
+}

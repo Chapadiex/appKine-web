@@ -1,0 +1,28 @@
+.encabezado-del-caso__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4) var(--esp-6);
+  margin-bottom: var(--esp-4);
+}
+
+.encabezado-del-caso h2 {
+  margin: 0;
+  font-size: var(--tipo-lg);
+}
+
+.encabezado-del-caso__nota,
+.encabezado-del-caso__objetivo {
+  margin: var(--esp-2) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.encabezado-del-caso__objetivo {
+  margin-bottom: var(--esp-4);
+}
+
+.encabezado-del-caso app-alerta {
+  margin-bottom: var(--esp-3);
+}

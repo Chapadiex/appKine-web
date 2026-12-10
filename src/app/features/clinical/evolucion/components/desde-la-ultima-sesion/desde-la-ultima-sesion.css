@@ -1,0 +1,48 @@
+.desde-la-ultima__cabecera {
+  margin-bottom: var(--esp-5);
+}
+
+.desde-la-ultima h2 {
+  margin: 0;
+}
+
+.desde-la-ultima__nota {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.desde-la-ultima__columnas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-7);
+}
+
+.desde-la-ultima h3 {
+  margin: 0 0 var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+}
+
+.desde-la-ultima ul {
+  margin: 0;
+  padding-left: var(--esp-6);
+  font-size: var(--tipo-sm);
+}
+
+.desde-la-ultima li {
+  margin-bottom: var(--esp-2);
+  overflow-wrap: anywhere;
+}
+
+.desde-la-ultima__vacio {
+  color: var(--color-texto-suave);
+}
+
+@media (max-width: 52rem) {
+  .desde-la-ultima__columnas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-5);
+  }
+}

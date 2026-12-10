@@ -1965,3 +1965,41 @@ input[type='checkbox']:disabled {
     transition: none;
   }
 }
+
+/*
+ * Evolución del paciente (10/12/2026): gráficos de la pestaña «Evolución» (sesión por sesión,
+ * tendencias y todas las medidas). Contraste medido contra `--color-superficie` de cada tema
+ * (marcas gráficas: 3:1, WCAG 1.4.11; los rótulos de plan y meta van en texto: 4,5:1).
+ * - Serie (dolor y medidas): el acento, 7,1:1 en claro y 8,1:1 en oscuro.
+ * - Plan y meta, violeta: 5,7:1 (#7c3aed) en claro y 7,3:1 (#a5b4fc) en oscuro.
+ * - Tratamientos, en el orden de las filas y siempre con una forma distinta (círculo, cuadrado,
+ *   rombo, triángulo) para no depender del color: claro 4,4 / 5,6 / 5,0 / 7,6:1; oscuro 7,8 /
+ *   8,1 / 11,2 / 11,9:1. Las series 1 a 4 del sistema no alcanzaban 3:1 en claro (la 3 da 2,8 y
+ *   la 4 da 2,2).
+ */
+:root {
+  --color-evolucion-serie: var(--color-acento);
+  --color-evolucion-plan: #7c3aed;
+  --color-evolucion-tratamiento-1: #2a78d6;
+  --color-evolucion-tratamiento-2: #b8327a;
+  --color-evolucion-tratamiento-3: #4d7c0f;
+  --color-evolucion-tratamiento-4: #475569;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) {
+    --color-evolucion-plan: #a5b4fc;
+    --color-evolucion-tratamiento-1: #7cc4fa;
+    --color-evolucion-tratamiento-2: #f9a8d4;
+    --color-evolucion-tratamiento-3: #bef264;
+    --color-evolucion-tratamiento-4: #e2e8f0;
+  }
+}
+
+:root[data-tema='oscuro'] {
+  --color-evolucion-plan: #a5b4fc;
+  --color-evolucion-tratamiento-1: #7cc4fa;
+  --color-evolucion-tratamiento-2: #f9a8d4;
+  --color-evolucion-tratamiento-3: #bef264;
+  --color-evolucion-tratamiento-4: #e2e8f0;
+}

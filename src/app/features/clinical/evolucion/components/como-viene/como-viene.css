@@ -1,0 +1,118 @@
+.como-viene .tarjeta__cabecera {
+  justify-content: flex-start;
+}
+
+.como-viene__nota {
+  margin: 0 0 var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.tarjeta__cabecera .como-viene__nota {
+  margin: 0;
+}
+
+.como-viene__indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-5);
+}
+
+.como-viene__indicador {
+  min-width: 0;
+  padding: var(--esp-4) var(--esp-5);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
+}
+
+.como-viene__titulo {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.como-viene__valor {
+  margin: var(--esp-1) 0;
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+
+.como-viene__de {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-md);
+  font-weight: var(--peso-normal);
+}
+
+.como-viene__detalle {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-2xs);
+}
+
+.como-viene__pie {
+  margin: var(--esp-1) 0 0;
+  font-size: var(--tipo-xs);
+}
+
+.como-viene__pie--peor,
+.como-viene__valor--peor,
+.como-viene__peor {
+  color: var(--color-peligro);
+  font-weight: var(--peso-medio);
+}
+
+.como-viene__vacio {
+  margin: var(--esp-4) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.como-viene__barra {
+  height: 10px;
+  margin: var(--esp-6) 0 var(--esp-5);
+  overflow: hidden;
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+}
+
+.como-viene__barra > div {
+  height: 100%;
+  background: var(--color-acento);
+}
+
+.como-viene__referidos {
+  margin: var(--esp-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tipo-xs);
+}
+
+.como-viene__referidos li {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 0;
+  border-top: var(--borde-fino) solid var(--color-borde);
+}
+
+.como-viene__referidos li > span:first-child {
+  color: var(--color-texto-suave);
+}
+
+@media (max-width: 64rem) {
+  .como-viene__indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .como-viene__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

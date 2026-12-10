@@ -7,25 +7,63 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { EvolucionDelCasoLecturaDeMedida } from './evolucion-del-caso-lectura-de-medida';
 import { EvolucionDelCasoSerieResponse } from './evolucion-del-caso-serie-response';
+import { EvolucionDelCasoMeta } from './evolucion-del-caso-meta';
 
 
 /**
  * Serie de una medida por definicion y lado
  */
 export interface EvolucionDelCasoMedicionResponse { 
+    /**
+     * Cambio que la definicion considera importante. Todavia ausente
+     */
+    cambioImportante?: number;
     codigo?: string;
     definicionId?: number;
+    /**
+     * Grupo de la medida (funcion, movilidad, ...). Todavia ausente
+     */
+    grupo?: string;
     /**
      * IZQUIERDA, DERECHA o NO_APLICA
      */
     lateralidad?: string;
     /**
+     * Lectura de la serie: ultimo contra primero segun el sentido de mejora
+     */
+    lectura?: EvolucionDelCasoLecturaDeMedida;
+    /**
+     * Maximo del rango de la definicion. Ausente si no lo declara
+     */
+    maximo?: number;
+    /**
      * SUBE o BAJA. Ausente si la definicion no lo declara
      */
     mejoraCuando?: string;
+    /**
+     * Meta del caso para la medida. Todavia ausente
+     */
+    meta?: EvolucionDelCasoMeta;
+    /**
+     * Minimo del rango de la definicion. Ausente si no lo declara
+     */
+    minimo?: number;
     nombre?: string;
+    /**
+     * Fecha de la primera toma
+     */
+    primeraFecha?: string;
     serie?: EvolucionDelCasoSerieResponse;
+    /**
+     * Sesiones presentes del caso despues de la ultima toma
+     */
+    sesionesDesdeUltima?: number;
+    /**
+     * Fecha de la ultima toma
+     */
+    ultimaFecha?: string;
     /**
      * Ausente si la unidad cambio dentro de la serie
      */
