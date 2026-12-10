@@ -29,6 +29,14 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   {
+    path: 'obras-sociales',
+    canActivate: [contextGuard, permissionGuard(PERMISO_COBRO_REGISTER)],
+    loadComponent: () =>
+      import('./pages/obras-sociales/obras-sociales-page').then((m) => m.ObrasSocialesPage),
+    title: 'AKINE - Obras sociales: quién debe',
+    data: { [DATA_ANCHO]: ANCHO_AMPLIO },
+  },
+  {
     path: 'obras-sociales/:financiadorId',
     canActivate: [contextGuard, permissionGuard(PERMISO_COBRO_REGISTER)],
     loadComponent: () =>

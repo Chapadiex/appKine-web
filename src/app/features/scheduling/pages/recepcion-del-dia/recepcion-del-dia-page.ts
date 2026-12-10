@@ -36,6 +36,7 @@ import { AkineHttpError } from '../../../../core/interceptors/error.interceptor'
 import { DocumentosDePrestacion } from '../../../../shared/components/documentos-de-prestacion/documentos-de-prestacion';
 import { TurnoDelDia, TurnoDelDiaEstadoEnum } from '../../../../api/generated/model/turno-del-dia';
 import { SchedulingApi } from '../../services/scheduling-api';
+import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
 import { CambioDePractica } from '../../flujo/cambio-de-practica';
 import { CobroDelTurno } from '../../flujo/cobro-del-turno';
 import { OperativoDeTurnoEstadoOperativoEnum } from '../../../../api/generated/model/operativo-de-turno';
@@ -250,7 +251,10 @@ export class RecepcionDelDiaPage {
   private readonly flujo = inject(FlujoDeTurnosStore);
 
   /** La ruta ya exigio `turno:read`: las tres pestanas de la agenda estan disponibles. */
-  protected readonly pestanas = pestanasDeAgenda(true);
+  protected readonly huecosLiberados = inject(HuecosLiberadosStore);
+  protected readonly pestanas = computed(() =>
+    pestanasDeAgenda(true, this.huecosLiberados.cantidad()),
+  );
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_AGENDA;
   private readonly location = inject(Location);
 

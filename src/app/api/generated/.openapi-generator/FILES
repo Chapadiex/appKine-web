@@ -512,6 +512,7 @@ model/honorario-por-clase.ts
 model/horario-disponible.ts
 model/horario-general-franja-request.ts
 model/horario-general-franja-response.ts
+model/hueco-liberado.ts
 model/ia-de-plataforma.ts
 model/impacto-disponibilidad-response.ts
 model/imputacion-aplicada.ts
@@ -759,6 +760,7 @@ model/resultado-de-lote-de-asistencia.ts
 model/resultado-de-reasignacion-en-lote.ts
 model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
+model/resumen-de-financiador.ts
 model/resumen-de-honorarios.ts
 model/resumen-de-jornada-caja.ts
 model/resumen-de-movimientos.ts

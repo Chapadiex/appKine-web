@@ -37,6 +37,9 @@ describe('FichaDeIngreso', () => {
   });
 
   it('lo dictado se marca en su turno y el IMC cuenta hasta su valor', async () => {
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const fixture = TestBed.createComponent(FichaDeIngreso);
     fixture.componentRef.setInput('ficha', FICHA);
     await fixture.whenStable();
@@ -44,6 +47,15 @@ describe('FichaDeIngreso', () => {
     const imc = () => raiz.querySelector('.ficha__imc-valor')?.textContent?.trim();
     expect(imc()).toBe('24,0');
 
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    });
     fixture.componentRef.setInput('resaltados', ['ocupacion', 'peso', 'altura']);
     fixture.detectChanges();
 
@@ -51,7 +63,9 @@ describe('FichaDeIngreso', () => {
     expect(campos.map((c) => c.style.getPropertyValue('--orden'))).toEqual(['0', '1', '2']);
     expect(imc()).toBe('0,0');
 
-    await new Promise((listo) => setTimeout(listo, 1600));
+    // Reloj falso con requestAnimationFrame y performance: con tiempo real, la cuenta del IMC
+    // dependía de cuántos cuadros alcanzaba a dibujar jsdom bajo la carga del CI y no llegaba.
+    vi.advanceTimersByTime(1600);
     fixture.detectChanges();
     expect(imc()).toBe('24,0');
 

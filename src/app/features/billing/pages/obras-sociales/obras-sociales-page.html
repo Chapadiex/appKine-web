@@ -1,0 +1,161 @@
+<app-cabecera-de-pagina titulo="Presentaciones a financiadores">
+  <app-ayuda titulo="Sobre esta pantalla">
+    <p>
+      Cada obra social con lo que se le presentó, lo que pagó y lo que todavía debe, sumando todas
+      las sedes. Las que deben van primero.
+    </p>
+    <p>
+      <b>Saldo</b> es lo presentado menos lo cobrado, lo debitado y lo retenido. Lo atendido que
+      todavía no se presentó no cuenta en el saldo: se muestra aparte.
+    </p>
+  </app-ayuda>
+
+  <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
+</app-cabecera-de-pagina>
+
+<app-pestanas [pestanas]="subpestanas" etiqueta="Vistas de presentaciones" [chicas]="true" />
+
+@if (carga().tipo === 'listo' && filas().length > 0) {
+  <dl class="cifras" aria-label="Resumen de lo que deben las obras sociales">
+    <div>
+      <dt>Te deben</dt>
+      <dd class="importe">{{ importe(totalAdeudado()) }}</dd>
+    </div>
+    <div>
+      <dt>Obras sociales que deben</dt>
+      <dd>{{ cuantasDeben() }} de {{ filas().length }}</dd>
+    </div>
+  </dl>
+}
+
+<section class="tarjeta" aria-label="Obras sociales">
+  <app-filtros
+    sinAvanzados
+    [resultados]="carga().tipo === 'listo' ? tabla.total() : null"
+    [unidad]="['obra social', 'obras sociales']"
+    [activos]="mostrar() === 'todas' ? 0 : 1"
+    limpiable
+    (limpiar)="limpiar()"
+  >
+    <div class="campo" filtro-principal>
+      <label class="visualmente-oculto" for="os-buscar">Buscar obra social</label>
+      <div class="campo-busqueda">
+        <app-icono class="campo-busqueda__icono" nombre="buscar" />
+        <input
+          id="os-buscar"
+          type="search"
+          autocomplete="off"
+          placeholder="Buscar obra social"
+          [value]="busqueda()"
+          (input)="cambiarBusqueda($event)"
+        />
+      </div>
+    </div>
+    <div class="campo" filtro-frecuente>
+      <label class="visualmente-oculto" for="os-mostrar">Mostrar</label>
+      <select id="os-mostrar" [value]="mostrar()" (change)="cambiarMostrar($event)">
+        <option value="todas">Todas</option>
+        <option value="deben">Sólo las que deben</option>
+        <option value="al-dia">Sólo las que están al día</option>
+      </select>
+    </div>
+  </app-filtros>
+
+  @if (carga().tipo === 'cargando') {
+    <p class="estado estado--cargando" role="status">Cargando las obras sociales…</p>
+  }
+
+  @if (carga(); as estado) {
+    @if (estado.tipo === 'error') {
+      <app-alerta tipo="error" titulo="No pudimos leer las obras sociales">
+        <p>{{ estado.mensaje }}</p>
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="cargar()">
+            Reintentar
+          </button>
+        </p>
+      </app-alerta>
+    }
+  }
+
+  @if (carga().tipo === 'listo') {
+    @if (filas().length === 0) {
+      <app-estado-vacio
+        titulo="Todavía no hay nada presentado"
+        texto="Cuando presentes el primer lote a una obra social, acá vas a ver si está al día o si te debe."
+      />
+    } @else if (tabla.total() === 0) {
+      <app-estado-vacio
+        icono="buscar"
+        titulo="No hay obras sociales con esos filtros"
+        texto="Probá con otro nombre o mostrá todas."
+      >
+        <button type="button" class="boton boton--secundario" (click)="limpiar()">
+          Limpiar filtros
+        </button>
+      </app-estado-vacio>
+    } @else {
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Saldo por obra social">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col" appOrdenable [tabla]="tabla" columna="obraSocial">Obra social</th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="presentado">
+                Presentado
+              </th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="cobrado">
+                Cobrado
+              </th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="descontado">
+                Debitado o retenido
+              </th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="saldo">
+                Saldo
+              </th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="importe" appOrdenable [tabla]="tabla" columna="sinPresentar">
+                Sin presentar
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of tabla.visibles(); track fila.financiadorId) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/presentaciones/obras-sociales', fila.financiadorId]">{{
+                    fila.financiadorNombre
+                  }}</a>
+                </th>
+                <td class="importe">{{ importe(fila.totalPresentado) }}</td>
+                <td class="importe">{{ importe(fila.totalCobrado) }}</td>
+                <td class="importe">{{ importe(descontado(fila)) }}</td>
+                <td class="importe" [class.saldo-deudor]="debe(fila)">
+                  {{ importe(fila.saldo) }}
+                </td>
+                <td>
+                  @if (debe(fila)) {
+                    <span class="marca-estado marca-estado--suspendida">Debe</span>
+                  } @else {
+                    <span class="marca-estado marca-estado--activa">Al día</span>
+                  }
+                </td>
+                <td class="importe">
+                  @if ((fila.prestacionesSinPresentar ?? 0) > 0) {
+                    {{ importe(fila.sinPresentar) }}
+                    <span class="celda-secundaria">
+                      {{ fila.prestacionesSinPresentar }}
+                      {{ fila.prestacionesSinPresentar === 1 ? 'prestación' : 'prestaciones' }}
+                    </span>
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pie-de-tabla [tabla]="tabla" etiqueta="Páginas de obras sociales" />
+    }
+  }
+</section>

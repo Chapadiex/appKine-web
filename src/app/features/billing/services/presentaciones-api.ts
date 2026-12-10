@@ -18,6 +18,7 @@ import { EstadoDeCuentaDeFinanciador } from '../../../api/generated/model/estado
 import { IngresoDeFinanciador } from '../../../api/generated/model/ingreso-de-financiador';
 import { LiquidacionesService } from '../../../api/generated/api/liquidaciones.service';
 import { RegistrarAjusteDePresentacion } from '../../../api/generated/model/registrar-ajuste-de-presentacion';
+import { ResumenDeFinanciador } from '../../../api/generated/model/resumen-de-financiador';
 import { RegistrarIngresoDeFinanciador } from '../../../api/generated/model/registrar-ingreso-de-financiador';
 import { SaldoDadoDeBaja } from '../../../api/generated/model/saldo-dado-de-baja';
 
@@ -178,6 +179,11 @@ export class PresentacionesApi {
     financiadorId: number,
   ): Observable<CuentaCorrienteDeFinanciador> {
     return this.api.cuentaCorriente({ consultorioId, financiadorId });
+  }
+
+  /** Que obra social esta al dia y cual debe, una fila por obra social (0.235.0). */
+  estadosDeCuenta(consultorioId: number): Observable<ResumenDeFinanciador[]> {
+    return this.liquidaciones.listarEstadosDeCuentaDeFinanciadores({ consultorioId });
   }
 
   /** Cuanto debe la obra social y desde cuando, de toda la organizacion (0.203.0). */
