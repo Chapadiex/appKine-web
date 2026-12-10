@@ -17,8 +17,19 @@ export interface FichaDictada {
   readonly alturaCm?: number;
   readonly actividad?: FichaDeIngresoRequestActividadEnum;
   readonly detalle?: string;
+  /**
+   * Cuántas veces por semana hace la actividad (1 a 7). Solo lo trae la vía IA (`vecesPorSemana` del ítem
+   * `DETALLE_ACTIVIDAD`, contrato 0.237.0), y entonces `detalle` es solo qué hace. Las reglas no lo usan:
+   * dejan la frecuencia dentro de `detalle` y la separa `partirDetalle`.
+   */
+  readonly vecesPorSemana?: number;
   /** Códigos de `ENFERMEDADES_DE_INGRESO` que el paciente dijo tener. */
   readonly condiciones: readonly string[];
+  /**
+   * Códigos de `ENFERMEDADES_DE_INGRESO` que el paciente dijo NO tener («no es hipertenso»): si están
+   * marcados en la ficha, se desmarcan (10/12/2026). Sin ninguno, puede faltar.
+   */
+  readonly quitar?: readonly string[];
   readonly antecedentes: readonly AntecedenteDictado[];
 }
 
@@ -117,7 +128,24 @@ const MARCAS: readonly (readonly [Parte, RegExp])[] = [
 type Parte =
   'ocupacion' | 'peso' | 'altura' | 'actividad' | 'condiciones' | 'antecedentes' | 'observaciones';
 
-const NEGACION = /\b(no|sin|niega|nunca|ningun|ninguna|nada)\b/;
+const NEGACION = /\b(no|sin|niega|nunca|ningun|ninguna|nada|ni)\b/;
+
+/**
+ * Un contraste corta la negación: «no tiene asma pero sí diabetes» afirma la diabetes. Sin «si»
+ * suelto: «no sé si tiene diabetes» no la afirma.
+ */
+const CONTRASTE = /\b(?:pero|sino|aunque)\b/g;
+
+/** Una frase que habla de un familiar y no del paciente. */
+const FAMILIAR =
+  /\b(padre|madre|mama|papa|hermano|hermana|abuelo|abuela|hijo|hija|tio|tia|familiar|familiares)\b/;
+
+/**
+ * Una frase dudosa («no sé», «no se acuerda», «creo que…»): no alcanza para quitar una condición
+ * marcada. Sin tildes, «no sé» y «no se» se escriben igual; ante la duda, no se quita nada.
+ */
+const DUDOSA =
+  /\b(?:no se|no sabe|no recuerda|no esta segur[oa]|creo|cree|capaz|quizas?|tal vez|puede ser)\b/;
 
 /**
  * Reparte un dictado entre los campos de los datos declarados, con reglas y sin modelo. Pensado
@@ -140,13 +168,15 @@ export function interpretarDictadoDeFicha(dictado: string): FichaDictada {
   // El nivel es de la actividad, se diga donde se diga ("tiene diabetes, es sedentario").
   const nivel = actividad.actividad ?? nivelEnTodo(original, plano, partes.get('observaciones'));
 
+  const { condiciones, quitar } = condicionesDe(plano);
   return {
     ocupacion: ocupacionDe(partes.get('ocupacion')),
     pesoKg: pesoDe(plano),
     alturaCm: alturaDe(plano),
     ...actividad,
     ...(nivel ? { actividad: nivel } : {}),
-    condiciones: condicionesDe(plano),
+    condiciones,
+    ...(quitar.length > 0 ? { quitar } : {}),
     antecedentes: [
       ...antecedentesSueltosDe(fueraDeLugar(original, plano, partes)),
       ...condicionesSueltasDe(partes.get('condiciones')),
@@ -442,22 +472,84 @@ function actividadDe(
   };
 }
 
-/** Condiciones nombradas en cualquier parte del dictado, salvo las negadas en su misma frase. */
-function condicionesDe(plano: string): string[] {
-  const frasesPlanas = frases({ original: plano, plano }).map((f) => f.plano);
-  const halladas: string[] = [];
-  for (const [codigo, raices] of Object.entries(SINONIMOS_DE_CONDICION)) {
-    const dicha = frasesPlanas.some((frase) =>
-      raices.some((raiz) => {
-        const donde = frase.indexOf(raiz);
-        return donde >= 0 && !NEGACION.test(frase.slice(0, donde));
-      }),
-    );
-    if (dicha) {
-      halladas.push(codigo);
+/**
+ * Qué dice una frase de una condición: que la tiene, que no la tiene, o nada que sirva (habla de un
+ * familiar, o duda). Negada es con el negador antes de la palabra y sin un contraste en el medio
+ * («no tiene asma pero sí diabetes»), o con un «no» suelto después («hipertensión no»).
+ */
+function menciones(frase: string, raices: readonly string[]): ('tiene' | 'no-tiene' | 'duda')[] {
+  const resultado: ('tiene' | 'no-tiene' | 'duda')[] = [];
+  for (const raiz of raices) {
+    const donde = frase.indexOf(raiz);
+    if (donde < 0) {
+      continue;
+    }
+    const antes = frase.slice(0, donde);
+    const cortes = [...antes.matchAll(CONTRASTE)];
+    const desde = cortes.length > 0 ? cortes[cortes.length - 1].index : 0;
+    const despues = frase.slice(donde);
+    const negada =
+      NEGACION.test(antes.slice(desde)) ||
+      /^\S*\s+(?:no|tampoco)(?:\s+(?:tiene|es|tuvo))?$/.test(despues);
+    if (!negada) {
+      resultado.push('tiene');
+    } else if (FAMILIAR.test(frase) || DUDOSA.test(frase)) {
+      resultado.push('duda');
+    } else {
+      resultado.push('no-tiene');
     }
   }
-  return halladas;
+  return resultado;
+}
+
+/**
+ * Las condiciones nombradas en cualquier parte del dictado: las que tiene y las que dijo no tener
+ * («no es hipertenso», «niega diabetes», «ni asma»), para desmarcarlas. Si se la nombra más de una
+ * vez, gana la última mención; lo negado con un familiar o con dudas («no sé si tiene…») no cuenta.
+ */
+function condicionesDe(plano: string): { condiciones: string[]; quitar: string[] } {
+  const frasesPlanas = frases({ original: plano, plano }).map((f) => f.plano);
+  const condiciones: string[] = [];
+  const quitar: string[] = [];
+  for (const [codigo, raices] of Object.entries(SINONIMOS_DE_CONDICION)) {
+    let ultima: 'tiene' | 'no-tiene' | undefined;
+    for (const frase of frasesPlanas) {
+      for (const mencion of menciones(frase, raices)) {
+        if (mencion !== 'duda') {
+          ultima = mencion;
+        }
+      }
+    }
+    if (ultima === 'tiene') {
+      condiciones.push(codigo);
+    } else if (ultima === 'no-tiene') {
+      quitar.push(codigo);
+    }
+  }
+  return { condiciones, quitar };
+}
+
+/**
+ * Las frases del dictado (sin tildes, en minúscula) donde aparece alguna de las palabras de una condición,
+ * con la negación o el familiar que haya dentro de cada una: para decidir si lo que leyeron las reglas
+ * es del paciente.
+ */
+export function frasesDeCondicion(dictado: string, codigo: string): string[] {
+  const plano = dictado
+    .normalize('NFC')
+    .replace(/\b(19|20)-(\d{2})\b/g, '$1$2')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+  const raices = SINONIMOS_DE_CONDICION[codigo] ?? [];
+  return frases({ original: plano, plano })
+    .map((f) => f.plano)
+    .filter((frase) => raices.some((raiz) => frase.includes(raiz)));
+}
+
+/** Si una frase (ya sin tildes) niega algo o habla de un familiar y no del paciente. */
+export function negadaOFamiliar(frase: string): boolean {
+  return /\b(no|nunca|niega|sin|ni|ningun|ninguna|nada)\b/.test(frase) || FAMILIAR.test(frase);
 }
 
 function antecedentesDe(tramo: Tramo | undefined): AntecedenteDictado[] {

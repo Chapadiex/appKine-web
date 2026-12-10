@@ -33,6 +33,8 @@ import { ImagenNoLegible, prepararArchivoParaSubir } from '../../../../shared/ut
 import {
   CambioDictado,
   DictadoDeFicha,
+  DictadoEntendido,
+  ResolucionDeDuda,
   ResultadoDeDictado,
 } from '../../components/dictado-de-ficha/dictado-de-ficha';
 import {
@@ -41,9 +43,12 @@ import {
   FichaDeIngreso,
   TildeDeEnfermedad,
   TildeSuelto,
+  normalizar,
+  partesDelDictado,
   partirDetalle,
 } from '../../components/ficha-de-ingreso/ficha-de-ingreso';
-import { FichaDictada } from '../../models/dictado-de-ficha';
+import { AntecedenteDictado, FichaDictada } from '../../models/dictado-de-ficha';
+import { DudaDeDictado } from '../../models/union-de-dictados';
 import {
   CampoBorrable,
   DatoBorrable,
@@ -81,6 +86,9 @@ export const MOTIVO_DICTADO_DESHECHO = 'Deshecho el dictado de la ficha';
 
 /** Motivo fijo de la baja de lo que se quito con una orden dictada ("borrá…"). */
 export const MOTIVO_BORRADO_POR_VOZ = 'Quitado por dictado en los datos declarados';
+
+/** Motivo fijo de la baja de una condicion que el dictado nego ("no es hipertenso"). */
+export const MOTIVO_NEGADO_EN_DICTADO = 'Negado en el dictado de la ficha';
 
 /** Motivo fijo de la observacion anterior cuando se escribe una nueva. */
 export const MOTIVO_OBSERVACION_REEMPLAZADA = 'Reemplazada por una observación nueva';
@@ -251,6 +259,14 @@ export class DatosDeclaradosPage {
   private vecesDictado = 0;
   private readonly vezDelResultado = signal(0);
   /**
+   * Lo que el modelo y las reglas no dijeron igual en el último dictado: no está en la ficha hasta
+   * que la persona lo resuelve en la barra. Se descarta con «Listo», con un dictado nuevo o al deshacer.
+   */
+  protected readonly pendientes = signal<readonly DudaDeDictado[]>([]);
+  /** El último dictado se leyó sin la IA estando habilitada. */
+  private readonly sinIa = signal(false);
+  protected readonly resolviendoDuda = signal(false);
+  /**
    * Las claves de lo cargado en orden de lectura (09/12/2026): por filas de arriba hacia abajo y, en
    * cada fila, de izquierda a derecha, según dónde quedó cada campo en la pantalla. La cascada, los
    * chips y "Ver cambios" van en ese orden; con la ficha en una columna también.
@@ -272,8 +288,17 @@ export class DatosDeclaradosPage {
           .sort((a, b) => lugar(a.cambio.clave) - lugar(b.cambio.clave) || a.i - b.i)
           .map(({ cambio }) => cambio)
       : ultimo.cambios;
-    return { vez: this.vezDelResultado(), cambios };
+    return {
+      vez: this.vezDelResultado(),
+      cambios,
+      porConfirmar: this.pendientes(),
+      sinIa: this.sinIa(),
+    };
   });
+  /** Los campos de la ficha con una marca «Por confirmar» (ver `FichaDeIngreso.porConfirmar`). */
+  protected readonly marcasPorConfirmar = computed<ReadonlySet<string>>(
+    () => new Set(this.pendientes().flatMap((duda) => marcaDeDuda(duda))),
+  );
   /** Los campos que la ficha ilumina: lo cargado, no lo quitado. */
   protected readonly resaltados = computed(() =>
     (this.resultado()?.cambios ?? []).filter((c) => !c.quitado).map((c) => c.clave),
@@ -486,16 +511,82 @@ export class DatosDeclaradosPage {
    * Carga lo elegido de un dictado. Primero condiciones y antecedentes, de a uno; después una sola
    * relectura, y recién ahí la ficha: así su guardado sale con la versión vigente y nada lo pisa.
    */
-  protected async cargarDictado(dictado: FichaDictada): Promise<void> {
+  protected async cargarDictado(entendido: DictadoEntendido): Promise<void> {
     this.cargandoDictado.set(true);
     try {
-      await this.cargarDictadoYAnotar(dictado);
+      // Un dictado nuevo deja atrás las dudas del anterior (sin cargarlas).
+      this.pendientes.set([]);
+      this.quitarPasoVacio();
+      await this.cargarDictadoYAnotar(entendido.directo, {
+        observaciones: entendido.observaciones,
+        dudas: entendido.porConfirmar,
+        sinIa: entendido.sinIa,
+        quitar: entendido.quitar,
+      });
     } finally {
       this.cargandoDictado.set(false);
     }
   }
 
-  private async cargarDictadoYAnotar(dictado: FichaDictada): Promise<void> {
+  /**
+   * Aplica lo que la persona decidió sobre un dato «por confirmar». Lo elegido o aceptado se carga
+   * como parte del mismo paso del dictado, así «Deshacer» lo revierte junto con todo lo demás.
+   */
+  protected async resolverDuda(resolucion: ResolucionDeDuda): Promise<void> {
+    const duda = this.pendientes().find((d) => d.clave === resolucion.clave);
+    if (!duda || this.resolviendoDuda() || this.ocupadoConDictado()) {
+      return;
+    }
+    this.resolviendoDuda.set(true);
+    try {
+      const elegido = fichaDeDuda(duda, resolucion.eleccion);
+      if (elegido) {
+        await this.cargarDictadoYAnotar(elegido, { sumarAlUltimoPaso: true });
+      }
+    } finally {
+      this.pendientes.update((lista) => lista.filter((d) => d.clave !== duda.clave));
+      if (this.pendientes().length === 0) {
+        this.quitarPasoVacio();
+      }
+      this.resolviendoDuda.set(false);
+    }
+  }
+
+  /** Si el último paso no cambió nada (todo lo suyo se descartó), no queda nada que mostrar ni deshacer. */
+  private quitarPasoVacio(): void {
+    const ultimo = this.dictados().at(-1);
+    if (
+      ultimo &&
+      this.pendientes().length === 0 &&
+      ultimo.creados.length === 0 &&
+      ultimo.quitados.length === 0 &&
+      !ultimo.ficha &&
+      !ultimo.observacion &&
+      ultimo.cambios.length === 0
+    ) {
+      this.dictados.update((pila) => pila.slice(0, -1));
+      this.resultadoAbierto.set(false);
+    }
+  }
+
+  private async cargarDictadoYAnotar(
+    dictado: FichaDictada,
+    opciones: {
+      /** Observaciones que devolvió el modelo, tal cual: se suman al cuadro como los «Otro». */
+      readonly observaciones?: readonly string[];
+      readonly dudas?: readonly DudaDeDictado[];
+      readonly sinIa?: boolean;
+      /** Códigos de condición que el dictado negó: se desmarcan si están marcados y nadie los revisó. */
+      readonly quitar?: readonly string[];
+      /** Una decisión sobre una duda: se funde con el paso del dictado en vez de abrir otro. */
+      readonly sumarAlUltimoPaso?: boolean;
+    } = {},
+  ): Promise<void> {
+    const dudas = opciones.dudas ?? [];
+    if (!opciones.sumarAlUltimoPaso) {
+      this.pendientes.set(dudas);
+      this.sinIa.set(opciones.sinIa ?? false);
+    }
     const fichaAntes = this.datos()?.ficha ?? null;
     const observacionAntes = this.observacionActual().trim();
     const creados: number[] = [];
@@ -544,6 +635,41 @@ export class DatosDeclaradosPage {
           }),
         })),
     ];
+    // Lo negado se desmarca sin preguntar: es una negación explícita. «Deshacer» lo vuelve a marcar.
+    const quitados: AntecedenteDeclarado[] = [];
+    const cambiosQuitados: CambioDictado[] = [];
+    let intentosDeQuitar = 0;
+    for (const codigo of opciones.quitar ?? []) {
+      const marcada = (this.datos()?.antecedentes ?? []).find((a) => a.codigo === codigo);
+      if (marcada?.id === undefined || this.revisado(marcada)) {
+        continue;
+      }
+      intentosDeQuitar++;
+      try {
+        await firstValueFrom(
+          this.api.darDeBaja(
+            this.id(),
+            'antecedentes',
+            marcada.id,
+            MOTIVO_NEGADO_EN_DICTADO,
+            this.justificacion(),
+          ),
+        );
+        quitados.push(marcada);
+        cambiosQuitados.push({
+          clave: `quitado:cond:${codigo}`,
+          rotulo: 'Condición',
+          valor: ENFERMEDADES_DE_INGRESO.find(([c]) => c === codigo)?.[1] ?? codigo,
+          quitado: true,
+        });
+      } catch (error: unknown) {
+        if (esSinPerfil(error)) {
+          this.estado.set({ tipo: 'sin-perfil' });
+          return;
+        }
+        fallas++;
+      }
+    }
     for (const [orden, pedido] of pedidos.entries()) {
       try {
         const creado = await firstValueFrom(pedido.enviar());
@@ -559,7 +685,7 @@ export class DatosDeclaradosPage {
         fallas++;
       }
     }
-    if (pedidos.length > 0) {
+    if (pedidos.length > 0 || quitados.length > 0) {
       try {
         const datos = await firstValueFrom(this.api.ver(this.id(), this.justificacion()));
         this.estado.set({ tipo: 'lista', datos });
@@ -569,9 +695,11 @@ export class DatosDeclaradosPage {
     }
     this.fichaDeIngreso()?.aplicarDictado(dictado);
     // Lo dictado como observacion se suma a lo que ya decia el cuadro.
-    const observado = dictado.antecedentes
-      .filter((a) => a.tipo === 'OTRO')
-      .map((a) => a.descripcion)
+    const observado = [
+      ...dictado.antecedentes.filter((a) => a.tipo === 'OTRO').map((a) => a.descripcion),
+      ...(opciones.observaciones ?? []),
+    ]
+      .filter((texto) => texto.trim() !== '')
       .join(' ');
     const observacionDespues = observacionAntes ? `${observacionAntes} ${observado}` : observado;
     if (observado) {
@@ -582,26 +710,37 @@ export class DatosDeclaradosPage {
     const cambios: CambioDictado[] = [
       ...cambiosDeFicha(dictado),
       ...cambiosDeLista.sort((a, b) => a.orden - b.orden).map((c) => c.cambio),
+      ...cambiosQuitados,
       ...(observado ? [{ clave: 'obs', rotulo: 'Observaciones', valor: observado }] : []),
     ];
-    if (creados.length > 0 || campos.length > 0 || observado) {
+    const nuevo: PasoDeDictado = {
+      creados,
+      quitados,
+      fichaAntes,
+      ficha: campos.length > 0 ? { campos, despues: dictado } : null,
+      observacion: observado ? { antes: observacionAntes, despues: observacionDespues } : null,
+      cambios,
+    };
+    if (opciones.sumarAlUltimoPaso && this.dictados().length > 0) {
+      // Sin volver a animar todo: solo entra lo recién resuelto.
       this.dictados.update((pila) => [
-        ...pila,
-        {
-          creados,
-          quitados: [],
-          fichaAntes,
-          ficha: campos.length > 0 ? { campos, despues: dictado } : null,
-          observacion: observado ? { antes: observacionAntes, despues: observacionDespues } : null,
-          cambios,
-        },
+        ...pila.slice(0, -1),
+        fundirPasos(pila[pila.length - 1], nuevo),
       ]);
+    } else if (
+      creados.length > 0 ||
+      quitados.length > 0 ||
+      campos.length > 0 ||
+      observado ||
+      dudas.length > 0
+    ) {
+      this.dictados.update((pila) => [...pila, nuevo]);
       this.mostrarResultado();
     }
     // Lo cargado se ve en la barra; un aviso sólo si algo falló.
     if (fallas > 0) {
       this.avisos.error('Parte del dictado no se cargó', {
-        descripcion: `${fallas} de ${pedidos.length} datos fallaron. Revisalos y cargalos a mano.`,
+        descripcion: `${fallas} de ${pedidos.length + intentosDeQuitar} datos fallaron. Revisalos y cargalos a mano.`,
       });
     }
   }
@@ -628,7 +767,16 @@ export class DatosDeclaradosPage {
 
   /** "Listo" en la barra: deja de mostrar el resultado; el deshacer sigue a mano. */
   protected cerrarResultado(): void {
+    const sinResolver = this.pendientes().length;
+    this.pendientes.set([]);
+    this.quitarPasoVacio();
     this.resultadoAbierto.set(false);
+    if (sinResolver > 0) {
+      this.avisos.info(
+        sinResolver === 1 ? 'Quedó 1 dato sin cargar' : `Quedaron ${sinResolver} datos sin cargar`,
+        { descripcion: 'No se cargó lo que estaba por confirmar. Podés dictarlo de nuevo.' },
+      );
+    }
   }
 
   /** Lo que se puede quitar por voz: los antecedentes vigentes, sin las observaciones. */
@@ -939,6 +1087,7 @@ export class DatosDeclaradosPage {
       }
     } finally {
       this.dictados.update((pila) => pila.slice(0, -1));
+      this.pendientes.set([]);
       this.resultadoAbierto.set(false);
       this.deshaciendo.set(false);
       this.refrescar();
@@ -1400,7 +1549,10 @@ function cambiosDeFicha(dictado: FichaDictada): CambioDictado[] {
     });
   }
   if (dictado.detalle) {
-    const { queHace, veces } = partirDetalle(dictado.detalle);
+    const { queHace, veces } = partesDelDictado({
+      detalle: dictado.detalle,
+      vecesPorSemana: dictado.vecesPorSemana,
+    });
     if (queHace) {
       cambios.push({ clave: 'detalle', rotulo: 'Qué hace', valor: queHace });
     }
@@ -1413,4 +1565,67 @@ function cambiosDeFicha(dictado: FichaDictada): CambioDictado[] {
     }
   }
   return cambios;
+}
+
+/** Con qué clave marca la ficha una duda (`FichaDeIngreso.porConfirmar`); nada si no tiene campo propio. */
+function marcaDeDuda(duda: DudaDeDictado): string[] {
+  switch (duda.campo) {
+    case 'condicion':
+      return [`cond:${String(duda.valor)}`];
+    case 'antecedente': {
+      const a = duda.valor as AntecedenteDictado | undefined;
+      return a && a.tipo === 'MEDICO' ? [`tip:${normalizar(a.descripcion)}`] : [];
+    }
+    default:
+      return [duda.campo];
+  }
+}
+
+/** Lo que carga resolver una duda como un dictado de reglas, o `null` si se descarta. */
+export function fichaDeDuda(
+  duda: DudaDeDictado,
+  eleccion: ResolucionDeDuda['eleccion'],
+): FichaDictada | null {
+  if (eleccion === 'descartar') {
+    return null;
+  }
+  const valor = duda.valor;
+  if (valor === undefined) {
+    return null;
+  }
+  const vacia: FichaDictada = { condiciones: [], antecedentes: [] };
+  switch (duda.campo) {
+    case 'ocupacion':
+      return { ...vacia, ocupacion: String(valor) };
+    case 'peso':
+      return { ...vacia, pesoKg: Number(valor) };
+    case 'altura':
+      return { ...vacia, alturaCm: Number(valor) };
+    case 'actividad':
+      return { ...vacia, actividad: valor as FichaDictada['actividad'] };
+    case 'detalle':
+      return { ...vacia, detalle: String(valor) };
+    case 'condicion':
+      return { ...vacia, condiciones: [String(valor)] };
+    case 'antecedente':
+      return { ...vacia, antecedentes: [valor as AntecedenteDictado] };
+  }
+}
+
+/** El paso de un dictado con lo que se le sumó al resolver una duda; la ficha «antes» es la de antes de dictar. */
+function fundirPasos(base: PasoDeDictado, suma: PasoDeDictado): PasoDeDictado {
+  return {
+    creados: [...base.creados, ...suma.creados],
+    quitados: [...base.quitados, ...suma.quitados],
+    fichaAntes: base.fichaAntes,
+    ficha:
+      base.ficha || suma.ficha
+        ? {
+            campos: [...new Set([...(base.ficha?.campos ?? []), ...(suma.ficha?.campos ?? [])])],
+            despues: { ...base.ficha?.despues, ...suma.ficha?.despues },
+          }
+        : null,
+    observacion: base.observacion ?? suma.observacion,
+    cambios: [...base.cambios, ...suma.cambios],
+  };
 }

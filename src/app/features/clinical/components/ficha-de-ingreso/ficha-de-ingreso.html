@@ -14,7 +14,12 @@
         [class.recien-dictado]="orden('ocupacion') >= 0"
         [style.--orden]="orden('ocupacion')"
       >
-        <label for="ficha-ocupacion">Ocupación</label>
+        <label for="ficha-ocupacion">
+          Ocupación
+          @if (dudoso('ocupacion')) {
+            <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+          }
+        </label>
         <app-buscador-con-alta
           idCampo="ficha-ocupacion"
           placeholder="Buscá o agregá"
@@ -30,7 +35,12 @@
           [class.recien-dictado]="orden('peso') >= 0"
           [style.--orden]="orden('peso')"
         >
-          <label for="ficha-peso">Peso (kg)</label>
+          <label for="ficha-peso">
+            Peso (kg)
+            @if (dudoso('peso')) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
+          </label>
           <app-numero-con-pasos
             idCampo="ficha-peso"
             etiqueta="Peso"
@@ -49,7 +59,12 @@
           [class.recien-dictado]="orden('altura') >= 0"
           [style.--orden]="orden('altura')"
         >
-          <label for="ficha-altura">Altura (cm)</label>
+          <label for="ficha-altura">
+            Altura (cm)
+            @if (dudoso('altura')) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
+          </label>
           <app-numero-con-pasos
             idCampo="ficha-altura"
             etiqueta="Altura"
@@ -77,13 +92,18 @@
       }
 
       <div class="ficha__actividad">
-        <span
-          class="ficha__etiqueta"
-          id="ficha-actividad-rotulo"
-          [class.con-punto]="orden('actividad') >= 0"
-          [style.--orden]="orden('actividad')"
-          >Actividad física</span
-        >
+        <div class="ficha__rotulo-fila">
+          <span
+            class="ficha__etiqueta"
+            id="ficha-actividad-rotulo"
+            [class.con-punto]="orden('actividad') >= 0"
+            [style.--orden]="orden('actividad')"
+            >Actividad física</span
+          >
+          @if (dudoso('actividad')) {
+            <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+          }
+        </div>
         <app-segmentado
           class="ficha__segmentado"
           [class.recien-dictado]="orden('actividad') >= 0"
@@ -98,6 +118,7 @@
           <app-texto-opcional
             class="ficha__campo ficha__que-hace"
             [class.recien-dictado]="orden('detalle') >= 0"
+            [class.por-confirmar]="dudoso('detalle')"
             [style.--orden]="orden('detalle')"
             idCampo="ficha-detalle"
             etiqueta="¿Qué hace?"
@@ -151,6 +172,9 @@
               (change)="alTildar(e[0], e[1], $event)"
             />
             {{ e[1] }}
+            @if (dudoso('cond:' + e[0])) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
           </label>
         }
         @if (conOtraCondicion()) {
@@ -169,6 +193,9 @@
                 (change)="alTildarSuelta(c.etiqueta, c.id, $event)"
               />
               {{ c.etiqueta }}
+              @if (dudosa(c.etiqueta)) {
+                <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+              }
             </label>
           }
           @for (c of otrasMarcadas(); track c.id) {

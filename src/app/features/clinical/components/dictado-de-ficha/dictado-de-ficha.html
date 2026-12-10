@@ -90,7 +90,23 @@
                       +{{ ocultos() }}
                     </li>
                   }
+                  @if (pendientes().length > 0) {
+                    <li
+                      class="barra__chip barra__chip--pendiente"
+                      [style.animation-delay]="retraso(chips().length + 1)"
+                    >
+                      <app-icono nombre="ayuda" />
+                      {{ pendientes().length }} por confirmar
+                    </li>
+                  }
                 </ul>
+                @if (hecho.sinIa) {
+                  <!-- Caída a solo reglas: una línea neutra, sin alarma (maqueta, escena D). -->
+                  <span class="barra__aviso">
+                    <app-icono nombre="info" />
+                    Esta vez se leyó sin la IA, solo con las reglas. Revisá que no falte nada.
+                  </span>
+                }
               }
             }
           }
@@ -122,7 +138,7 @@
             </button>
             <button
               type="button"
-              class="boton boton--secundario boton--chico"
+              class="boton boton--secundario boton--chico barra__listo"
               (click)="cerrar.emit()"
             >
               Listo
@@ -172,6 +188,50 @@
         </button>
       </div>
     </div>
+
+    @if (paso() === 'resultado' && pendientes().length > 0) {
+      <!--
+        Por confirmar (maqueta aprobada 09/12/2026): debajo de la fila, como «Ver cambios», para que
+        ningún botón de la barra se mueva. Datos a la izquierda; a la derecha dos botones iguales.
+      -->
+      <div class="barra__pendientes" role="group" aria-labelledby="dictado-pendientes-titulo">
+        <p id="dictado-pendientes-titulo" class="barra__pendientes-cab">
+          Por confirmar · {{ pendientes().length }}
+        </p>
+        @for (duda of pendientes(); track duda.clave) {
+          <div class="barra__pendiente">
+            <div class="barra__pendiente-dato">
+              <strong>
+                {{ partes(duda).rotulo }}
+                @if (partes(duda).valor) {
+                  <span>· {{ partes(duda).valor }}</span>
+                }
+              </strong>
+            </div>
+            <div class="barra__pendiente-botones">
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="resolviendo()"
+                [attr.aria-label]="'Aceptar ' + duda.texto"
+                (click)="decidir(duda, 'aceptar')"
+              >
+                Aceptar
+              </button>
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                [disabled]="resolviendo()"
+                [attr.aria-label]="'Descartar ' + duda.texto"
+                (click)="decidir(duda, 'descartar')"
+              >
+                Descartar
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
 
     @if (paso() === 'resultado' && verCambios()) {
       <ul id="dictado-cambios" class="barra__lista">

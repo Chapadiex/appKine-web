@@ -423,3 +423,49 @@ describe('interpretarDictadoDeFicha · antecedentes sin la palabra clave', () =>
     ]);
   });
 });
+
+describe('interpretarDictadoDeFicha · condiciones negadas', () => {
+  const quitar = (dictado: string) => interpretarDictadoDeFicha(dictado).quitar ?? [];
+  const condiciones = (dictado: string) => interpretarDictadoDeFicha(dictado).condiciones;
+
+  it('detecta las formas de negar una condición del catálogo', () => {
+    expect(quitar('No tiene diabetes')).toEqual(['DIABETES']);
+    expect(quitar('No es hipertenso')).toEqual(['HIPERTENSION']);
+    expect(quitar('Niega epilepsia')).toEqual(['EPILEPSIA']);
+    expect(quitar('Sin osteoporosis')).toEqual(['OSTEOPOROSIS']);
+    expect(quitar('Nunca tuvo cáncer')).toEqual(['CANCER']);
+    expect(quitar('No es diabético ni hipertenso')).toEqual(['DIABETES', 'HIPERTENSION']);
+    expect(quitar('No tiene asma, ni marcapasos')).toEqual(['MARCAPASOS', 'RESPIRATORIA']);
+  });
+
+  it('lo negado no se carga como condición (antes «ni X» suelto se cargaba)', () => {
+    expect(condiciones('No tiene asma, ni marcapasos')).toEqual([]);
+    expect(condiciones('Niega epilepsia')).toEqual([]);
+    expect(interpretarDictadoDeFicha('Peso 70, ni diabetes').antecedentes).toEqual([]);
+  });
+
+  it('con un familiar o con dudas no se quita nada', () => {
+    expect(quitar('Su madre no tiene diabetes')).toEqual([]);
+    expect(quitar('No sé si tiene diabetes')).toEqual([]);
+    expect(condiciones('No sé si tiene diabetes')).toEqual([]);
+    expect(quitar('No se acuerda si es hipertenso')).toEqual([]);
+    expect(quitar('Creo que no tiene asma')).toEqual([]);
+  });
+
+  it('un contraste corta la negación: afirma una y niega la otra', () => {
+    const ficha = interpretarDictadoDeFicha('No tiene asma pero sí diabetes');
+    expect(ficha.condiciones).toEqual(['DIABETES']);
+    expect(ficha.quitar).toEqual(['RESPIRATORIA']);
+  });
+
+  it('afirmada y negada en el mismo dictado: gana la última mención', () => {
+    expect(condiciones('Tiene diabetes. No, perdón, no tiene diabetes')).toEqual([]);
+    expect(quitar('Tiene diabetes. No, perdón, no tiene diabetes')).toEqual(['DIABETES']);
+    expect(condiciones('No tiene diabetes. Sí, tiene diabetes')).toEqual(['DIABETES']);
+    expect(quitar('No tiene diabetes. Sí, tiene diabetes')).toEqual([]);
+  });
+
+  it('sin negaciones no hay lista de quitar', () => {
+    expect(interpretarDictadoDeFicha('Tiene hipertensión').quitar).toBeUndefined();
+  });
+});
