@@ -23,7 +23,7 @@ export interface ItemDeFichaDictada {
      */
     cita?: string;
     /**
-     * `MODELO`: lo propuso el modelo y paso el control. `SIN_UBICAR`: frase dictada que ninguna cita cubrio, va a observaciones. `NEGADO`: dato que el paciente nego (\"sin alergias conocidas\"), va a observaciones y no se carga como dato
+     * `MODELO`: lo propuso el modelo y paso el control. `SIN_UBICAR`: frase dictada que ninguna cita cubrio, va a observaciones. `NEGADO`: dato que el paciente nego; en `OBSERVACION` (\"sin alergias conocidas\") va a observaciones y no se carga como dato, y en `CONDICION` (\"no es hipertenso\", con el codigo en `valor`) la condicion se saca de la ficha
      */
     origen: ItemDeFichaDictadaOrigenEnum;
     /**
