@@ -77,6 +77,29 @@ export interface AltaSelfService {
 }
 
 /**
+ * Lo que la API exige para dar de alta una cuenta desde DP-45: aceptar los terminos en su version
+ * vigente, que se lee de `GET /api/v1/terms` (publico). Si no responde, `AKINE_E2E_TERMINOS` o el
+ * default de la API (`akine.terminos.version-vigente` en application.yml). Sin esto el alta da 400
+ * `aceptaTerminos`.
+ */
+const TERMINOS_POR_DEFECTO = process.env['AKINE_E2E_TERMINOS'] ?? '2026-11-28';
+let terminosVigentes: Promise<string> | null = null;
+
+export async function terminosAceptados(
+  http: APIRequestContext,
+): Promise<{ aceptaTerminos: true; versionTerminos: string }> {
+  terminosVigentes ??= http
+    .get('/api/v1/terms')
+    .then(async (respuesta) => {
+      if (!respuesta.ok()) return TERMINOS_POR_DEFECTO;
+      const { versionVigente } = (await respuesta.json()) as { versionVigente?: string };
+      return versionVigente || TERMINOS_POR_DEFECTO;
+    })
+    .catch(() => TERMINOS_POR_DEFECTO);
+  return { aceptaTerminos: true, versionTerminos: await terminosVigentes };
+}
+
+/**
  * Alta self-service por HTTP contra el backend real (`POST /api/v1/auth/register`).
  *
  * <p>Se usa para MONTAR los datos de un escenario, no para probarlo: el registro por pantalla
@@ -87,6 +110,7 @@ export async function registrarPorApi(
   datos: AltaSelfService,
 ): Promise<void> {
   const clave = randomUUID();
+  const terminos = await terminosAceptados(request);
   const respuesta = await conReintentoPor429(() =>
     request.post('/api/v1/auth/register', {
       headers: { 'Idempotency-Key': clave },
@@ -96,6 +120,7 @@ export async function registrarPorApi(
         email: datos.email,
         password: PASSWORD,
         organizationName: datos.organizationName,
+        ...terminos,
       },
     }),
   );
