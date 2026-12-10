@@ -20,8 +20,14 @@
       </dd>
     </dl>
     <p class="ayuda ayuda--fija">
-      Los honorarios de la clase se reparten en partes iguales entre los {{ cantidad() }}
-      instructores. Un adicional no ocupa agenda: la clase solo bloquea el horario del principal.
+      @if (cantidad() > 1) {
+        Los honorarios de la clase se reparten en partes iguales entre los {{ cantidad() }}
+        instructores.
+      } @else {
+        Con un solo instructor, los honorarios de la clase son todos suyos. Si sumás adicionales,
+        se reparten en partes iguales.
+      }
+      Un adicional no ocupa agenda: la clase solo bloquea el horario del principal.
     </p>
 
     @if (puedeGestionar() && !editando()) {

@@ -136,7 +136,7 @@ test.describe('Honorarios por clase contra el backend real', () => {
     await expect(
       page
         .getByRole('region', { name: 'Notificaciones', exact: true })
-        .getByText('La clase quedo con 2 instructores'),
+        .getByText('La clase quedó con 2 instructores'),
     ).toBeVisible();
     await expect(instructores).toContainText('partes iguales entre los 2 instructores');
 

@@ -91,6 +91,14 @@ describe('InstructoresDeClaseComponent', () => {
     TIMEOUT_AXE,
   );
 
+  // D2b: con solo el principal decia "entre los 1 instructores".
+  it('con solo el principal no habla de "los 1 instructores"', async () => {
+    const fixture = await montar(false, { claseId: ID, principalMembershipId: 55 });
+    const texto = textoDe(fixture);
+    expect(texto).not.toContain('los 1 instructores');
+    expect(texto).toContain('Con un solo instructor, los honorarios de la clase son todos suyos');
+  });
+
   it('sin clase:manage no ofrece cambiarlos', async () => {
     const fixture = await montar(false, { claseId: ID, principalMembershipId: 55 });
     expect(textoDe(fixture)).toContain('Ninguno');
@@ -129,7 +137,7 @@ describe('InstructoresDeClaseComponent', () => {
     await asentar(fixture);
     // UX-12: el resultado va al aviso global y el formulario se cierra.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
-    expect(aviso?.titulo).toBe('La clase quedo con 2 instructores');
+    expect(aviso?.titulo).toBe('La clase quedó con 2 instructores');
     expect(aviso?.descripcion).toContain('partes iguales');
     expect(textoDe(fixture)).toContain('Lic. Sosa');
     expect(textoDe(fixture)).not.toContain('Guardar los instructores');
@@ -227,7 +235,7 @@ describe('InstructoresDeClaseComponent', () => {
       .flush({ claseId: ID, principalMembershipId: 55, adicionales: [] });
     await asentar(fixture);
     expect(TestBed.inject(AvisosStore).avisos()[0]?.titulo).toBe(
-      'La clase quedo sin instructores adicionales',
+      'La clase quedó sin instructores adicionales',
     );
   });
 

@@ -187,9 +187,9 @@ export class InstructoresDeClaseComponent {
         const total = adicionales + (respuesta.principalMembershipId === undefined ? 0 : 1);
         // El resultado va al aviso global (UX-12); el formulario se cierra y el foco vuelve al boton.
         if (adicionales === 0) {
-          this.avisos.exito('La clase quedo sin instructores adicionales');
+          this.avisos.exito('La clase quedó sin instructores adicionales');
         } else {
-          this.avisos.exito(`La clase quedo con ${total} instructores`, {
+          this.avisos.exito(`La clase quedó con ${total} instructores`, {
             descripcion: 'Los honorarios se reparten en partes iguales.',
           });
         }
