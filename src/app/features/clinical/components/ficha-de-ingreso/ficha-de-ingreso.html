@@ -9,8 +9,17 @@
   <div class="ficha__cuerpo">
     <!-- Izquierda: datos físicos y actividad -->
     <div class="ficha__datos">
-      <div class="ficha__campo">
-        <label for="ficha-ocupacion">Ocupación</label>
+      <div
+        class="ficha__campo"
+        [class.recien-dictado]="orden('ocupacion') >= 0"
+        [style.--orden]="orden('ocupacion')"
+      >
+        <label for="ficha-ocupacion">
+          Ocupación
+          @if (dudoso('ocupacion')) {
+            <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+          }
+        </label>
         <app-buscador-con-alta
           idCampo="ficha-ocupacion"
           placeholder="Buscá o agregá"
@@ -21,8 +30,17 @@
       </div>
 
       <div class="ficha__medidas">
-        <div class="ficha__campo">
-          <label for="ficha-peso">Peso (kg)</label>
+        <div
+          class="ficha__campo"
+          [class.recien-dictado]="orden('peso') >= 0"
+          [style.--orden]="orden('peso')"
+        >
+          <label for="ficha-peso">
+            Peso (kg)
+            @if (dudoso('peso')) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
+          </label>
           <app-numero-con-pasos
             idCampo="ficha-peso"
             etiqueta="Peso"
@@ -36,8 +54,17 @@
             (confirmado)="salirDeCampo()"
           />
         </div>
-        <div class="ficha__campo">
-          <label for="ficha-altura">Altura (cm)</label>
+        <div
+          class="ficha__campo"
+          [class.recien-dictado]="orden('altura') >= 0"
+          [style.--orden]="orden('altura')"
+        >
+          <label for="ficha-altura">
+            Altura (cm)
+            @if (dudoso('altura')) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
+          </label>
           <app-numero-con-pasos
             idCampo="ficha-altura"
             etiqueta="Altura"
@@ -51,7 +78,7 @@
         </div>
         <div class="ficha__imc" aria-live="polite">
           <span class="ficha__imc-rotulo">IMC</span>
-          <output class="ficha__imc-valor">{{ imc()?.valor ?? '—' }}</output>
+          <output class="ficha__imc-valor">{{ imcVisible() }}</output>
           @if (imc(); as calculado) {
             <span class="ficha__imc-categoria" [attr.data-tono]="calculado.tono">
               {{ calculado.categoria }}
@@ -65,9 +92,22 @@
       }
 
       <div class="ficha__actividad">
-        <span class="ficha__etiqueta" id="ficha-actividad-rotulo">Actividad física</span>
+        <div class="ficha__rotulo-fila">
+          <span
+            class="ficha__etiqueta"
+            id="ficha-actividad-rotulo"
+            [class.con-punto]="orden('actividad') >= 0"
+            [style.--orden]="orden('actividad')"
+            >Actividad física</span
+          >
+          @if (dudoso('actividad')) {
+            <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+          }
+        </div>
         <app-segmentado
           class="ficha__segmentado"
+          [class.recien-dictado]="orden('actividad') >= 0"
+          [style.--orden]="orden('actividad')"
           etiqueta="Actividad física"
           [opciones]="actividades"
           [deshabilitado]="soloLectura()"
@@ -77,15 +117,24 @@
         <div class="ficha__actividad-fila">
           <app-texto-opcional
             class="ficha__campo ficha__que-hace"
+            [class.recien-dictado]="orden('detalle') >= 0"
+            [class.por-confirmar]="dudoso('detalle')"
+            [style.--orden]="orden('detalle')"
             idCampo="ficha-detalle"
             etiqueta="¿Qué hace?"
             placeholder="Ej.: fútbol, camina"
+            [conMicrofono]="false"
             [maxlength]="90"
             [deshabilitado]="soloLectura()"
-            [(valor)]="queHace"
+            [valor]="queHace()"
+            (valorChange)="escribirQueHace($event)"
             (confirmado)="salirDeCampo()"
           />
-          <div class="ficha__campo ficha__veces">
+          <div
+            class="ficha__campo ficha__veces"
+            [class.recien-dictado]="orden('veces') >= 0"
+            [style.--orden]="orden('veces')"
+          >
             <label for="ficha-veces">Veces por semana</label>
             <app-numero-con-pasos
               idCampo="ficha-veces"
@@ -112,6 +161,8 @@
           <label
             class="ficha__tilde"
             [class.ficha__tilde--fija]="enfermedadesFijas().has(e[0])"
+            [class.recien-dictado]="orden('cond:' + e[0]) >= 0"
+            [style.--orden]="orden('cond:' + e[0])"
             [title]="enfermedadesFijas().has(e[0]) ? motivoFijo() : ''"
           >
             <input
@@ -121,6 +172,9 @@
               (change)="alTildar(e[0], e[1], $event)"
             />
             {{ e[1] }}
+            @if (dudoso('cond:' + e[0])) {
+              <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+            }
           </label>
         }
         @if (conOtraCondicion()) {
@@ -128,6 +182,8 @@
             <label
               class="ficha__tilde"
               [class.ficha__tilde--fija]="c.fija"
+              [class.recien-dictado]="orden('ant:' + c.id) >= 0"
+              [style.--orden]="orden('ant:' + c.id)"
               [title]="c.fija ? motivoFijo() : ''"
             >
               <input
@@ -137,12 +193,17 @@
                 (change)="alTildarSuelta(c.etiqueta, c.id, $event)"
               />
               {{ c.etiqueta }}
+              @if (dudosa(c.etiqueta)) {
+                <span class="ficha__marca"><app-icono nombre="ayuda" />Por confirmar</span>
+              }
             </label>
           }
           @for (c of otrasMarcadas(); track c.id) {
             <label
               class="ficha__tilde ficha__tilde--otra"
               [class.ficha__tilde--fija]="c.fija"
+              [class.recien-dictado]="orden('ant:' + c.id) >= 0"
+              [style.--orden]="orden('ant:' + c.id)"
               [title]="c.fija ? motivoFijo() : ''"
             >
               <input
@@ -172,4 +233,7 @@
       }
     </fieldset>
   </div>
+
+  <!-- La barra de dictado de la pantalla que la usa, al pie de la tarjeta. -->
+  <ng-content select="[fichaBarra]" />
 </section>

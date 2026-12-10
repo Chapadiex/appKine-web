@@ -25,6 +25,8 @@ import { DescartarDeListaDeEspera } from '../model/descartar-de-lista-de-espera'
 // @ts-ignore
 import { EntradaDeListaDeEspera } from '../model/entrada-de-lista-de-espera';
 // @ts-ignore
+import { HuecoLiberado } from '../model/hueco-liberado';
+// @ts-ignore
 import { ListaDeEsperaPage } from '../model/lista-de-espera-page';
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
@@ -39,6 +41,7 @@ import {
     AsignarDesdeListaDeEsperaRequestParams,
     CoincidenciasEnListaDeEsperaRequestParams,
     DescartarDeListaDeEsperaRequestParams,
+    HuecosLiberadosDeListaDeEsperaRequestParams,
     ListarListaDeEsperaRequestParams
 } from './lista-de-espera.serviceInterface';
 
@@ -382,6 +385,68 @@ export class ListaDeEsperaService extends BaseService implements ListaDeEsperaSe
             {
                 context: localVarHttpContext,
                 body: descartarDeListaDeEspera,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Horarios que libero una cancelacion y le sirven a alguien que espera
+     * Los turnos cancelados de los proximos 30 dias cuyo horario sigue libre y que al menos una entrada activa acepta, del mas cercano al mas lejano. Cuenta toda cancelacion: desde el panel, el portal del paciente, una serie o un lote. Se calcula al leer. Exige &#x60;turno:read&#x60;.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/lista-de-espera/huecos-liberados
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public huecosLiberadosDeListaDeEspera(requestParameters: HuecosLiberadosDeListaDeEsperaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<HuecoLiberado>>;
+    public huecosLiberadosDeListaDeEspera(requestParameters: HuecosLiberadosDeListaDeEsperaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<HuecoLiberado>>>;
+    public huecosLiberadosDeListaDeEspera(requestParameters: HuecosLiberadosDeListaDeEsperaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<HuecoLiberado>>>;
+    public huecosLiberadosDeListaDeEspera(requestParameters: HuecosLiberadosDeListaDeEsperaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling huecosLiberadosDeListaDeEspera.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/lista-de-espera/huecos-liberados`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<HuecoLiberado>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

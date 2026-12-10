@@ -73,11 +73,6 @@
   font-weight: var(--peso-semi);
 }
 
-.ia__estado,
-.ia__bloque > p {
-  margin: 0;
-}
-
 .ia__pasos {
   margin: 0;
   padding-left: var(--esp-5);
@@ -93,35 +88,67 @@
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
 .ia__modelos legend {
-  margin-bottom: var(--esp-2);
+  margin-bottom: var(--esp-4);
   padding: 0;
   font-weight: var(--peso-semi);
 }
 
-.ia__opcion {
+/* Modelos como chips en una fila: nombre y una o dos palabras. El radio nativo queda debajo. */
+.ia__chips {
   display: flex;
-  align-items: flex-start;
-  gap: var(--esp-3);
-  padding: var(--esp-3) var(--esp-4);
+  flex-wrap: wrap;
+  gap: var(--esp-4);
+}
+
+.ia__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--esp-4);
+  min-height: var(--alto-tocable, 2.5rem);
+  padding: var(--esp-3) var(--esp-6);
   border: var(--borde-fino) solid var(--color-borde-control);
-  border-radius: var(--radio-md);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
   cursor: pointer;
-  max-width: 48rem;
-  margin-bottom: var(--esp-2);
 }
 
-.ia__opcion input {
-  margin-top: 0.2rem;
-  flex: none;
+.ia__chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 }
 
-.ia__opcion-texto {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-1);
+.ia__chip span {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.ia__chip:has(input:checked) {
+  border-color: var(--color-acento);
+  background: var(--color-acento-claro);
+}
+
+.ia__chip:has(input:checked) b::before {
+  content: '✓ ';
+}
+
+.ia__chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.ia__chip:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.7;
 }
 
 .ia__tecnico summary {
@@ -192,15 +219,83 @@
   gap: var(--esp-3);
 }
 
-.ia__cupo-config {
-  max-width: 28rem;
+/* Franja de estado: modalidad, estado y última consulta, de lado a lado. */
+.ia__franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-6);
+  padding: var(--esp-5) var(--esp-7);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-sutil);
 }
 
-.ia .ia__cupo-config > .acciones {
-  position: static;
+.ia__franja-texto {
+  color: var(--color-texto-suave);
+}
+
+/* Todas las tarjetas comparten padding, borde y radio. */
+.ia__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+  min-width: 0;
   margin: 0;
-  padding: 0;
-  border-top: 0;
-  background: none;
-  flex-direction: row;
+  padding: var(--esp-7) var(--esp-8);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+
+.ia__tarjeta--crece {
+  flex: 1;
+}
+
+.ia__tecnico {
+  display: block;
+}
+
+.ia__simple {
+  align-items: flex-start;
+  width: min(100%, 40rem);
+  margin-inline: auto;
+}
+
+/* Dos columnas simétricas: cada tarjeta se estira hasta el alto de la fila. */
+.ia__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--esp-6);
+}
+
+.ia__grilla--una {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ia__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+
+.ia__config .campo {
+  max-width: 24rem;
+}
+
+/* Pie de la configuración: abajo de la tarjeta, sin la barra pegada de `.acciones`. */
+.ia__pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+  margin-top: auto;
+}
+
+@media (max-width: 60rem) {
+  .ia__grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

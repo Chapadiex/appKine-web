@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
 const raizRepo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const rutaContrato = resolve(raizRepo, '..', 'appKine-api', 'openapi', 'akine-api.yaml');
+// `AKINE_API_CONTRATO` apunta a otra copia del contrato (un worktree del backend en otra rama).
+const rutaContrato =
+  process.env.AKINE_API_CONTRATO ??
+  resolve(raizRepo, '..', 'appKine-api', 'openapi', 'akine-api.yaml');
 const rutaEntorno = join(raizRepo, 'src', 'environments', 'environment.ts');
 
 function fallar(mensaje) {

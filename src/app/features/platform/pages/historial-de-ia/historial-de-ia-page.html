@@ -8,11 +8,8 @@
       el mes. Se guarda todo el historial.
     </p>
   </app-ayuda>
-  <a
-    class="boton boton--secundario"
-    [routerLink]="rutaDeFicha"
-    [queryParams]="{ org: orgId(), nombre: nombre() }"
-    >Volver a la ficha del centro</a
+  <a class="boton boton--secundario" [routerLink]="rutaDeIa()" [queryParams]="{ nombre: nombre() }"
+    >Volver a la IA del centro</a
   >
 </app-cabecera-de-pagina>
 

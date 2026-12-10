@@ -512,6 +512,7 @@ model/honorario-por-clase.ts
 model/horario-disponible.ts
 model/horario-general-franja-request.ts
 model/horario-general-franja-response.ts
+model/hueco-liberado.ts
 model/ia-de-plataforma.ts
 model/impacto-disponibilidad-response.ts
 model/imputacion-aplicada.ts
@@ -544,6 +545,7 @@ model/invitacion-response.ts
 model/invitacion-token-request.ts
 model/item-de-asistencia.ts
 model/item-de-atencion-grupal.ts
+model/item-de-ficha-dictada.ts
 model/item-de-lote-de-asistencia.ts
 model/jornada-caja.ts
 model/libro-datos-request.ts
@@ -684,7 +686,9 @@ model/programar-clase.ts
 model/programar-serie-de-clases.ts
 model/progreso-de-consulta-response.ts
 model/proponer-evaluacion-dictada.ts
+model/proponer-ficha-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
+model/propuesta-de-ficha-dictada.ts
 model/prueba-arca.ts
 model/prueba-de-clave.ts
 model/prueba-que-termina-response.ts
@@ -758,6 +762,7 @@ model/resultado-de-lote-de-asistencia.ts
 model/resultado-de-reasignacion-en-lote.ts
 model/resultado-de-venta.ts
 model/resumen-de-egresos.ts
+model/resumen-de-financiador.ts
 model/resumen-de-honorarios.ts
 model/resumen-de-jornada-caja.ts
 model/resumen-de-movimientos.ts

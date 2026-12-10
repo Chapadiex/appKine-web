@@ -29,7 +29,7 @@ import {
 } from '../../../../shared/components/paginacion/paginacion';
 import { formatearCupo, formatearDolares } from '../../../../shared/utils/dolares';
 import { nombreDelMes } from '../../../../shared/utils/meses';
-import { RUTA_SUSCRIPCIONES_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
+import { rutaIaDeCentro } from '../../models/rutas-de-plataforma';
 import { mensajeDeError } from '../../../../core/models/mensaje-de-error';
 
 /**
@@ -55,7 +55,7 @@ export class HistorialDeIaPage {
   /** `?nombre=` opcional, solo para el título. */
   readonly nombre = input<string>();
 
-  protected readonly rutaDeFicha = RUTA_SUSCRIPCIONES_DE_PLATAFORMA;
+  protected readonly rutaDeIa = computed(() => rutaIaDeCentro(Number(this.orgId())));
   protected readonly dolares = formatearDolares;
   protected readonly cupo = formatearCupo;
   protected readonly nombreDelMes = nombreDelMes;

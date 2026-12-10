@@ -18,6 +18,7 @@ import { IngresoDeFinanciador } from '../model/models';
 import { ProblemDetail } from '../model/models';
 import { RegistrarAjusteDePresentacion } from '../model/models';
 import { RegistrarIngresoDeFinanciador } from '../model/models';
+import { ResumenDeFinanciador } from '../model/models';
 import { SaldoDadoDeBaja } from '../model/models';
 
 
@@ -33,6 +34,10 @@ export interface DarDeBajaSaldoDeObligacionRequestParams {
     consultorioId: number;
     obligacionId: number;
     darDeBajaSaldoDeObligacion: DarDeBajaSaldoDeObligacion;
+}
+
+export interface ListarEstadosDeCuentaDeFinanciadoresRequestParams {
+    consultorioId: number;
 }
 
 export interface RegistrarAjusteDePresentacionRequestParams {
@@ -72,6 +77,14 @@ export interface LiquidacionesServiceInterface {
 * @param requestParameters
      */
     darDeBajaSaldoDeObligacion(requestParameters: DarDeBajaSaldoDeObligacionRequestParams, extraHttpRequestParams?: any): Observable<SaldoDadoDeBaja>;
+
+    /**
+     * Que obra social esta al dia y cual debe
+     * Una fila por obra social con liquidaciones presentadas o con prestaciones sin presentar: presentado, debitado, retenido, cobrado, saldo y lo que falta presentar. Las que deben primero, de mayor a menor saldo; saldo cero es al dia. El detalle de cada una es &#x60;verEstadoDeCuentaDeFinanciador&#x60;.  **De toda la organizacion**, igual que el estado de cuenta. La sede de la ruta solo decide el acceso.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/financiadores/estados-de-cuenta
+* @param requestParameters
+     */
+    listarEstadosDeCuentaDeFinanciadores(requestParameters: ListarEstadosDeCuentaDeFinanciadoresRequestParams, extraHttpRequestParams?: any): Observable<Array<ResumenDeFinanciador>>;
 
     /**
      * Registrar una retencion o un descuento de la obra social

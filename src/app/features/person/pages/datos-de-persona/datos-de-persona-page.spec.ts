@@ -10,6 +10,7 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { DatosDePersonaPage } from './datos-de-persona-page';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = '/api/v1/personas/7';
 
@@ -45,7 +46,7 @@ describe('DatosDePersonaPage', () => {
   });
 
   it('dice lo que falta como "Sin cargar" y ofrece editar en el panel del padrón', async () => {
-    const fixture = TestBed.createComponent(DatosDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(DatosDePersonaPage);
     fixture.componentRef.setInput('personaId', '7');
     fixture.detectChanges();
     httpMock.expectOne(PERSONA).flush({
@@ -71,7 +72,7 @@ describe('DatosDePersonaPage', () => {
   });
 
   it('la obra social principal es un enlace a Coberturas', async () => {
-    const fixture = TestBed.createComponent(DatosDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(DatosDePersonaPage);
     fixture.componentRef.setInput('personaId', '7');
     fixture.detectChanges();
     httpMock
@@ -111,7 +112,7 @@ describe('DatosDePersonaPage', () => {
   });
 
   it('si no puede leer la persona lo dice y deja reintentar', async () => {
-    const fixture = TestBed.createComponent(DatosDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(DatosDePersonaPage);
     fixture.componentRef.setInput('personaId', '7');
     fixture.detectChanges();
     httpMock.expectOne(PERSONA).flush({ status: 500 }, { status: 500, statusText: 'E' });

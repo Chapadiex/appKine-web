@@ -1,5 +1,15 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { ContratacionService } from '../../../../api/generated/api/contratacion.service';
@@ -30,7 +40,6 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { Contratado } from '../../components/contratado/contratado';
-import { IaDelCentro } from '../../components/ia-del-centro/ia-del-centro';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import {
@@ -70,12 +79,16 @@ import {
   rotuloDePacientes,
   rotuloDeProfesionales,
 } from '../../models/contratacion';
-import { RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA } from '../../models/rutas-de-plataforma';
+import {
+  RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA,
+  rutaIaDeCentro,
+} from '../../models/rutas-de-plataforma';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { DatosDeCentro } from '../../components/datos-de-centro/datos-de-centro';
-import { ConsumoDeIaDeCentro } from '../../components/consumo-de-ia-de-centro/consumo-de-ia-de-centro';
+import { ResumenDeCentro } from '../../components/resumen-de-centro/resumen-de-centro';
+import { SeccionDelPanel } from '../../components/resumen-de-centro/resumen-de-centro.model';
 import { ConfiguracionArcaComponent } from '../../../../shared/components/configuracion-arca/configuracion-arca';
 
 type Estado =
@@ -149,14 +162,16 @@ interface OpcionDeFiltro {
     Alerta,
     RouterLink,
     DatosDeCentro,
-    ConsumoDeIaDeCentro,
-    IaDelCentro,
+    ResumenDeCentro,
     ConfiguracionArcaComponent,
   ],
   templateUrl: './suscripcion-de-centro-page.html',
   styleUrl: './suscripcion-de-centro-page.css',
 })
 export class SuscripcionDeCentroPage implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly plataforma = inject(PlataformaService);
   private readonly contratacionDeCentro = inject(ContratacionService);
   private readonly avisos = inject(AvisosStore);
@@ -167,10 +182,24 @@ export class SuscripcionDeCentroPage implements OnInit {
   readonly nombre = input<string | undefined>(undefined);
   /** `?situacion=PRUEBA`: abre el listado ya filtrado (lo usan los indicadores del Inicio). */
   readonly situacion = input<string | undefined>(undefined);
+  // Estado del listado en la URL (09/12/2026): "Volver", atrás del navegador o un link compartido
+  // restauran el mismo lugar. Los valores por defecto no se escriben.
+  readonly q = input<string | undefined>(undefined);
+  readonly plan = input<string | undefined>(undefined);
+  readonly servicio = input<string | undefined>(undefined);
+  readonly ia = input<string | undefined>(undefined);
+  readonly ordenar = input<string | undefined>(undefined);
+  /** Página, de 1 en adelante. */
+  readonly pagina = input<string | undefined>(undefined);
+  readonly filas = input<string | undefined>(undefined);
+  /** Centro con el acordeón abierto. */
+  readonly abierto = input<string | undefined>(undefined);
 
   protected readonly pestanasDePlataforma = PESTANAS_DE_CENTROS;
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_PLATAFORMA;
   protected readonly rutaAlta = RUTA_ALTA_DE_CENTRO_DE_PLATAFORMA;
+  protected readonly rutaIa = (orgId: number | undefined) =>
+    orgId === undefined ? '' : rutaIaDeCentro(orgId);
   protected readonly servicios = SERVICIOS;
   protected readonly marcaDeSuscripcion = marcaDeSuscripcion;
   protected readonly topesDelPlan = topesDelPlan;
@@ -217,7 +246,11 @@ export class SuscripcionDeCentroPage implements OnInit {
    */
   protected readonly orden = ordenDeServidor<
     CamposDeSort<ListPlatformOrganizationsRequestParams['sort']>
-  >(() => this.listar(0));
+  >(() => {
+    if (!this.restaurando) this.listar(0);
+  });
+  /** Mientras se restaura el orden desde la URL, ordenar no recarga ni vuelve a la página 0. */
+  private restaurando = false;
   /** El centro elegido del listado: su nombre encabeza la contratacion. */
   protected readonly centro = signal<CentroElegido | null>(null);
   protected readonly estado = signal<Estado>({ tipo: 'inicial' });
@@ -416,7 +449,7 @@ export class SuscripcionDeCentroPage implements OnInit {
 
   /** Pestaña del panel: la suscripción, o el historial de cobros en tabla. */
   protected readonly pestanaDelPanel = signal<
-    'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'arca' | 'ia'
+    'suscripcion' | 'cobros' | 'datos' | 'administradores' | 'sedes' | 'arca'
   >('suscripcion');
   protected readonly COBROS_POR_PAGINA = 10;
   protected readonly paginaDeCobros = signal(0);
@@ -732,14 +765,73 @@ export class SuscripcionDeCentroPage implements OnInit {
     if (estado !== undefined && (ESTADOS_DE_SUSCRIPCION as readonly string[]).includes(estado)) {
       this.filtroDeEstado.set(estado as EstadoDeSuscripcion);
     }
-    this.buscar();
+    this.restaurarDesdeUrl();
+    const abierto = Number(this.abierto());
+    if (this.abierto() && Number.isInteger(abierto) && abierto > 0) {
+      this.resumenAbierto.set(abierto);
+      this.restaurarFoco = abierto;
+    }
+    const pagina = Number(this.pagina());
+    this.buscar(Number.isInteger(pagina) && pagina > 1 ? pagina - 1 : 0);
     const id = Number(this.org());
     if (this.org() && Number.isInteger(id) && id > 0) {
       this.elegir({ id, name: this.nombre() ?? 'Centro nuevo' });
     }
   }
 
-  protected buscar(): void {
+  /** Centro cuya fila hay que llevar a la vista y enfocar cuando cargue el listado. */
+  private restaurarFoco: number | null = null;
+  /** Página (desde 0) del último pedido: va a la URL junto con lo demás. */
+  private paginaPedida = 0;
+
+  /** Lee de la URL búsqueda, filtros, orden y filas por página (lo que no venga, queda por defecto). */
+  private restaurarDesdeUrl(): void {
+    if (this.situacion() === 'todos') this.filtroDeEstado.set('');
+    this.busqueda.set(this.q() ?? '');
+    this.filtroDePlan.set(this.plan() ?? '');
+    this.filtroDeServicio.set(this.servicio() ?? '');
+    this.filtroDeIa.set(this.ia() ?? '');
+    const filas = Number(this.filas());
+    if (Number.isInteger(filas) && filas > 0) this.porPagina.set(filas);
+    const [columna, direccion] = (this.ordenar() ?? '').split(',');
+    if (columna && (direccion === 'asc' || direccion === 'desc')) {
+      this.restaurando = true;
+      this.orden.ordenarPor(columna);
+      if (direccion === 'desc') this.orden.ordenarPor(columna);
+      this.restaurando = false;
+    }
+  }
+
+  /** Escribe en la URL el estado del listado y del panel; lo que vale lo por defecto se borra. */
+  private escribirUrl(): void {
+    this.urlConEstado().catch(() => undefined);
+  }
+
+  private urlConEstado(): Promise<boolean> {
+    const estado = this.filtroDeEstado();
+    const sort = this.orden.sort();
+    const vacioONull = (valor: string) => (valor === '' ? null : valor);
+    const queryParams: Record<string, string | number | null> = {
+      q: vacioONull(this.filtroAplicado.q ?? ''),
+      situacion: estado === 'ACTIVA' ? null : estado === '' ? 'todos' : estado,
+      plan: vacioONull(this.filtroDePlan()),
+      servicio: vacioONull(this.filtroDeServicio()),
+      ia: vacioONull(this.filtroDeIa()),
+      ordenar: sort ?? null,
+      filas: this.porPagina() === FILAS_POR_PAGINA_INICIAL ? null : this.porPagina(),
+      abierto: this.resumenAbierto(),
+      pagina: this.paginaPedida > 0 ? this.paginaPedida + 1 : null,
+      org: this.centro()?.id ?? null,
+      nombre: this.centro()?.name ?? null,
+    };
+    return this.router.navigate([], {
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected buscar(pagina = 0): void {
     const q = this.busqueda().trim();
     const status = this.filtroDeEstado();
     const plan = this.filtroDePlan();
@@ -755,7 +847,7 @@ export class SuscripcionDeCentroPage implements OnInit {
       ...(ia === 'INTEGRADA' || ia === 'PROPIA' ? { nivelIa: ia } : {}),
     };
     this.hayFiltros.set(q !== '' || status !== '' || plan !== '' || servicio !== '' || ia !== '');
-    this.listar(0);
+    this.listar(pagina);
   }
 
   /** El estado esta a la vista y es el unico filtro: aplica apenas cambia, con el texto escrito. */
@@ -802,16 +894,61 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.pestanaDelPanel.set('suscripcion');
     this.errorCambio.set(null);
     this.limpiarCobro();
+    this.escribirUrl();
     this.leer();
     this.leerDebito(centro.id);
   }
 
-  /** Organización con la tabla de consumo de IA desplegada debajo de su fila (una a la vez). */
-  protected readonly consumoAbierto = signal<number | null>(null);
+  /** Organización con el resumen desplegado debajo de su fila (una a la vez). */
+  protected readonly resumenAbierto = signal<number | null>(null);
 
-  protected alternarConsumo(orgId: number | undefined): void {
+  protected alternarResumen(orgId: number | undefined): void {
     if (orgId === undefined) return;
-    this.consumoAbierto.update((actual) => (actual === orgId ? null : orgId));
+    this.resumenAbierto.update((actual) => (actual === orgId ? null : orgId));
+    this.escribirUrl();
+  }
+
+  /** Clic en cualquier parte de la fila: despliega o cierra, salvo en otro botón o enlace. */
+  protected clicEnFila(evento: MouseEvent, orgId: number | undefined): void {
+    if ((evento.target as Element | null)?.closest('button, a')) return;
+    this.alternarResumen(orgId);
+  }
+
+  /** Esc con el foco en la fila desplegada: la cierra y devuelve el foco al botón del nombre. */
+  protected cerrarResumen(evento: Event, orgId: number | undefined): void {
+    if (orgId === undefined || this.resumenAbierto() !== orgId) return;
+    evento.stopPropagation();
+    this.resumenAbierto.set(null);
+    this.escribirUrl();
+    this.host.nativeElement
+      .querySelector<HTMLButtonElement>(`button[data-resumen-de="${orgId}"]`)
+      ?.focus();
+  }
+
+  /** Atajo de un bloque del resumen: abre "Gestionar" de ese centro en la pestaña pedida. */
+  protected abrirGestion(centro: CentroElegido, seccion: SeccionDelPanel): void {
+    if (seccion === 'ia') {
+      this.irALaIa(centro);
+      return;
+    }
+    this.elegir(centro);
+    if (seccion === 'cobros') this.verCobros();
+    else this.pestanaDelPanel.set(seccion);
+  }
+
+  /**
+   * La IA tiene pantalla propia. Antes de salir, la URL del listado queda con `abierto=<id>`: así
+   * "Volver" (o el botón atrás) regresa con el acordeón de ese centro desplegado.
+   */
+  private irALaIa(centro: CentroElegido): void {
+    if (centro.id === undefined) return;
+    const orgId = centro.id;
+    this.resumenAbierto.set(orgId);
+    this.urlConEstado().then(() =>
+      this.router.navigate([rutaIaDeCentro(orgId)], {
+        queryParams: { nombre: centro.name ?? null },
+      }),
+    );
   }
 
   protected importe(monto: number | undefined): string {
@@ -856,6 +993,7 @@ export class SuscripcionDeCentroPage implements OnInit {
     this.estado.set({ tipo: 'inicial' });
     this.errorCambio.set(null);
     this.limpiarCobro();
+    this.escribirUrl();
   }
 
   protected esElegido(centro: PlatformOrganizationResponse): boolean {
@@ -1122,6 +1260,8 @@ export class SuscripcionDeCentroPage implements OnInit {
   }
 
   private listar(pagina: number): void {
+    this.paginaPedida = pagina;
+    this.escribirUrl();
     this.listado.set({ tipo: 'cargando' });
     this.pedidoDeListado?.unsubscribe();
     this.pedidoDeListado = this.plataforma
@@ -1141,10 +1281,29 @@ export class SuscripcionDeCentroPage implements OnInit {
             totalPaginas: respuesta.totalPages ?? 1,
             total: respuesta.totalElements ?? centros.length,
           });
+          this.llevarAlCentroRestaurado(centros);
         },
         error: (error: unknown) =>
           this.listado.set({ tipo: 'error', error: traducirErrorSuscripcion(error) }),
       });
+  }
+
+  /** Vuelta a un listado con `abierto`: lleva su fila a la vista y enfoca el botón de su nombre (una sola vez). */
+  private llevarAlCentroRestaurado(centros: readonly PlatformOrganizationResponse[]): void {
+    const id = this.restaurarFoco;
+    if (id === null) return;
+    this.restaurarFoco = null;
+    if (!centros.some((c) => c.id === id)) return;
+    afterNextRender(
+      () => {
+        const boton = this.host.nativeElement.querySelector<HTMLButtonElement>(
+          `button[data-resumen-de="${id}"]`,
+        );
+        boton?.closest('tr')?.scrollIntoView?.({ block: 'center' });
+        boton?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected leer(): void {

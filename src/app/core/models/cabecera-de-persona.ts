@@ -1,6 +1,6 @@
 import { PersonaResponse } from '../../api/generated/model/persona-response';
 import type { Miga } from '../services/migas.store';
-import type { ModeloDeCabeceraDeFicha } from '../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
+import type { ModeloDeCabeceraDeFicha } from '../../shared/components/cabecera-de-ficha/cabecera-de-ficha-vista';
 import type { Pestana } from '../../shared/components/pestanas/pestanas';
 import {
   PERMISO_COBRO_REGISTER,

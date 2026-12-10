@@ -31,6 +31,8 @@ import { RegistrarAjusteDePresentacion } from '../model/registrar-ajuste-de-pres
 // @ts-ignore
 import { RegistrarIngresoDeFinanciador } from '../model/registrar-ingreso-de-financiador';
 // @ts-ignore
+import { ResumenDeFinanciador } from '../model/resumen-de-financiador';
+// @ts-ignore
 import { SaldoDadoDeBaja } from '../model/saldo-dado-de-baja';
 
 // @ts-ignore
@@ -41,6 +43,7 @@ import {
     LiquidacionesServiceInterface,
     AjustesDePresentacionRequestParams,
     DarDeBajaSaldoDeObligacionRequestParams,
+    ListarEstadosDeCuentaDeFinanciadoresRequestParams,
     RegistrarAjusteDePresentacionRequestParams,
     RegistrarIngresoDeFinanciadorRequestParams,
     VerEstadoDeCuentaDeFinanciadorRequestParams
@@ -192,6 +195,68 @@ export class LiquidacionesService extends BaseService implements LiquidacionesSe
             {
                 context: localVarHttpContext,
                 body: darDeBajaSaldoDeObligacion,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Que obra social esta al dia y cual debe
+     * Una fila por obra social con liquidaciones presentadas o con prestaciones sin presentar: presentado, debitado, retenido, cobrado, saldo y lo que falta presentar. Las que deben primero, de mayor a menor saldo; saldo cero es al dia. El detalle de cada una es &#x60;verEstadoDeCuentaDeFinanciador&#x60;.  **De toda la organizacion**, igual que el estado de cuenta. La sede de la ruta solo decide el acceso.
+     * @endpoint get /api/v1/consultorios/{consultorioId}/financiadores/estados-de-cuenta
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public listarEstadosDeCuentaDeFinanciadores(requestParameters: ListarEstadosDeCuentaDeFinanciadoresRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Array<ResumenDeFinanciador>>;
+    public listarEstadosDeCuentaDeFinanciadores(requestParameters: ListarEstadosDeCuentaDeFinanciadoresRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<ResumenDeFinanciador>>>;
+    public listarEstadosDeCuentaDeFinanciadores(requestParameters: ListarEstadosDeCuentaDeFinanciadoresRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<ResumenDeFinanciador>>>;
+    public listarEstadosDeCuentaDeFinanciadores(requestParameters: ListarEstadosDeCuentaDeFinanciadoresRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling listarEstadosDeCuentaDeFinanciadores.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/financiadores/estados-de-cuenta`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<ResumenDeFinanciador>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

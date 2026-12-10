@@ -16,6 +16,7 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { PERMISO_CAJA_OPERATE, PERMISO_COBRO_REGISTER } from '../../../../core/models/permisos';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const CONSULTORIO = 3;
 const PERSONA = 128;
@@ -194,7 +195,7 @@ describe('CobrosPage', () => {
   });
 
   it('sin sede en el contexto no pide nada y manda al selector', async () => {
-    const fixture = TestBed.createComponent(CobrosPage);
+    const fixture = crearConCabeceraDeFichaFija(CobrosPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     await estabilizar(fixture);
@@ -331,7 +332,7 @@ describe('CobrosPage', () => {
     permisos.cargar().subscribe();
     httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: otorgados });
 
-    const fixture = TestBed.createComponent(CobrosPage);
+    const fixture = crearConCabeceraDeFichaFija(CobrosPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
 

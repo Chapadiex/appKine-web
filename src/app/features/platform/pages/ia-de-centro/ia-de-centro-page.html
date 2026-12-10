@@ -1,0 +1,18 @@
+<app-cabecera-de-pagina [titulo]="titulo()">
+  <a
+    cabeceraAcciones
+    class="boton boton--secundario"
+    [href]="hrefDelListado()"
+    data-testid="volver-al-listado"
+    (click)="volver($event)"
+    >← Volver a Centros y suscripciones</a
+  >
+</app-cabecera-de-pagina>
+
+@if (id(); as orgIdNumerico) {
+  <app-ia-del-centro [orgId]="orgIdNumerico" />
+} @else {
+  <app-alerta tipo="error" titulo="Ese centro no existe">
+    <p>La dirección no identifica a ningún centro. Volvé al listado y abrí su IA desde ahí.</p>
+  </app-alerta>
+}

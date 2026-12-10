@@ -6,6 +6,7 @@ import { PropuestaDeEvaluacionDictada } from '../../api/generated/model/propuest
 import { PERMISO_DICTADO_USE } from '../../core/models/permisos';
 import { PermissionsStore } from '../../core/services/permissions.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
+import type { ItemDeFichaIa } from '../../features/clinical/models/union-de-dictados';
 import { traducirErrorDictado } from './dictado-errors';
 import { Grabadora } from './grabadora';
 
@@ -72,8 +73,11 @@ export class DictadoStore {
     }
   }
 
-  /** Termina la grabación de `dueno` y devuelve el texto dictado (vacío si no se entendió nada). */
-  async transcribir(dueno: object): Promise<string> {
+  /**
+   * Termina la grabación de `dueno` y devuelve el texto dictado (vacío si no se entendió nada).
+   * `contexto` `FICHA` le pide al transcriptor el vocabulario de la ficha (F4 del plan).
+   */
+  async transcribir(dueno: object, contexto?: 'FICHA'): Promise<string> {
     if (this.dueno() !== dueno) {
       return '';
     }
@@ -85,7 +89,9 @@ export class DictadoStore {
       return '';
     }
     try {
-      const respuesta = await firstValueFrom(this.api.transcribirDictado({ consultorioId, audio }));
+      const respuesta = await firstValueFrom(
+        this.api.transcribirDictado({ consultorioId, audio, ...(contexto ? { contexto } : {}) }),
+      );
       return respuesta.texto.trim();
     } catch (error) {
       throw this.traducir(error);
@@ -110,9 +116,32 @@ export class DictadoStore {
     }
   }
 
-  private traducir(error: unknown) {
+  /**
+   * Propone los datos de la ficha de ingreso que hay en un texto dictado (uno por dato, con su cita).
+   * No escribe nada: la pantalla une esto con lo que entienden las reglas.
+   *
+   * Un 409 `dictado-deshabilitado` acá no apaga el micrófono (a diferencia de la transcripción): si
+   * la transcripción anduvo, el dictado está habilitado y lo único que falta es la IA, así que la
+   * pantalla sigue con las reglas.
+   */
+  async proponerFicha(texto: string): Promise<readonly ItemDeFichaIa[]> {
+    const consultorioId = this.tenant.consultorioId();
+    if (consultorioId === null) {
+      return [];
+    }
+    try {
+      const propuesta = await firstValueFrom(
+        this.api.proponerFichaDictada({ consultorioId, proponerFichaDictada: { texto } }),
+      );
+      return propuesta.items;
+    } catch (error) {
+      throw this.traducir(error, false);
+    }
+  }
+
+  private traducir(error: unknown, apagarSiEstaDeshabilitado = true) {
     const traducido = traducirErrorDictado(error);
-    if (traducido.causa === 'deshabilitado') {
+    if (apagarSiEstaDeshabilitado && traducido.causa === 'deshabilitado') {
       this.apagado.set(true);
     }
     return traducido;

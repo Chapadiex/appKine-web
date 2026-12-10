@@ -165,14 +165,30 @@
             <tbody>
               @for (c of p.centros; track c.id) {
                 <tr
+                  class="fila-centro"
+                  (click)="clicEnFila($event, c.id)"
                   [attr.aria-current]="esElegido(c) ? 'true' : null"
                   [class.fila--seleccionada]="esElegido(c)"
+                  [class.fila--abierta]="resumenAbierto() === c.id"
                   [class.fila--vence-pronto]="urgenciaDeFila(c) === 'pronto'"
                   [class.fila--vence-cerca]="urgenciaDeFila(c) === 'cerca'"
                 >
                   <th scope="row">
-                    {{ c.name }}
-                    <span class="centro__slug">{{ c.slug }}</span>
+                    <button
+                      type="button"
+                      class="centro__abrir"
+                      [attr.data-resumen-de]="c.id"
+                      [attr.aria-expanded]="resumenAbierto() === c.id"
+                      [attr.aria-controls]="resumenAbierto() === c.id ? 'resumen-' + c.id : null"
+                      (click)="alternarResumen(c.id)"
+                      (keydown.escape)="cerrarResumen($event, c.id)"
+                    >
+                      {{ c.name }}
+                      <span class="centro__slug">{{ c.slug }}</span>
+                      <span class="visualmente-oculto">{{
+                        resumenAbierto() === c.id ? '(ocultar resumen)' : '(ver resumen)'
+                      }}</span>
+                    </button>
                     @if (c.iaFaltaClave) {
                       <span class="centro__ia">
                         <span
@@ -191,10 +207,6 @@
                       [ia]="!!c.ia"
                       [iaPropia]="!!c.iaPropia"
                       [globoDelPlan]="globoDePlanDeFila(c)"
-                      [iaDesplegable]="true"
-                      [iaAbierta]="consumoAbierto() === c.id"
-                      [idDelDetalle]="'consumo-' + c.id"
-                      (alternarIa)="alternarConsumo(c.id)"
                     />
                   </td>
                   <td class="tabla__num">
@@ -240,10 +252,14 @@
                     </button>
                   </td>
                 </tr>
-                @if (consumoAbierto() === c.id) {
-                  <tr class="fila-consumo" [id]="'consumo-' + c.id">
+                @if (resumenAbierto() === c.id) {
+                  <tr
+                    class="fila-resumen"
+                    [id]="'resumen-' + c.id"
+                    (keydown.escape)="cerrarResumen($event, c.id)"
+                  >
                     <td colspan="7">
-                      <app-consumo-de-ia-de-centro [orgId]="c.id" />
+                      <app-resumen-de-centro [centro]="c" (irA)="abrirGestion(c, $event)" />
                     </td>
                   </tr>
                 }
@@ -322,6 +338,15 @@
               "
             />
           </div>
+          @if (tieneIa(c.adicionales)) {
+            <a
+              class="boton boton--secundario boton--chico resumen__ia"
+              data-testid="enlace-ia"
+              [routerLink]="rutaIa(elegido.id)"
+              [queryParams]="{ nombre: elegido.name }"
+              >Inteligencia artificial →</a
+            >
+          }
           <div class="resumen__estados">
             <span
               data-testid="suscripcion-estado"
@@ -550,16 +575,6 @@
           (click)="pestanaDelPanel.set('arca')"
         >
           ARCA
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pestanas-del-panel__pestana"
-          data-testid="pestana-ia"
-          [attr.aria-selected]="pestanaDelPanel() === 'ia'"
-          (click)="pestanaDelPanel.set('ia')"
-        >
-          Inteligencia artificial
         </button>
       </div>
 
@@ -1124,8 +1139,6 @@
         @if (elegido.id; as orgId) {
           <app-configuracion-arca [orgId]="orgId" alcance="plataforma" />
         }
-      } @else if (elegido.id !== undefined) {
-        <app-ia-del-centro [orgId]="elegido.id" />
       }
     }
   </app-panel-lateral>

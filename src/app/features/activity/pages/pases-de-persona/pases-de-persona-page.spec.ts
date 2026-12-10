@@ -18,6 +18,7 @@ import {
 } from '../../testing/activity-testing';
 import { PasesDePersonaPage } from './pases-de-persona-page';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
 
 const PERSONA = 512;
 const BASE = `/api/v1/consultorios/${CONSULTORIO}`;
@@ -113,7 +114,7 @@ describe('PasesDePersonaPage', () => {
     permisos: readonly string[] = TODOS,
   ) {
     otorgar(httpMock, ...permisos);
-    const fixture = TestBed.createComponent(PasesDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(PasesDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     responderPases(pases);
@@ -257,7 +258,7 @@ describe('PasesDePersonaPage', () => {
 
   it('sin pase:manage no ofrece vender ni pide productos; sin cobro:register no enlaza la cuenta', async () => {
     otorgar(httpMock, 'pase:read');
-    const fixture = TestBed.createComponent(PasesDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(PasesDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     responderPases();
@@ -269,7 +270,7 @@ describe('PasesDePersonaPage', () => {
 
   it('un listado que falla ofrece reintentar', async () => {
     otorgar(httpMock, ...TODOS);
-    const fixture = TestBed.createComponent(PasesDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(PasesDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     httpMock.expectOne(URL_PASES).flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
@@ -977,7 +978,7 @@ describe('PasesDePersonaPage', () => {
 
   it('sin pase:manage no ofrece configurar la renovacion', async () => {
     otorgar(httpMock, 'pase:read');
-    const fixture = TestBed.createComponent(PasesDePersonaPage);
+    const fixture = crearConCabeceraDeFichaFija(PasesDePersonaPage);
     fixture.componentRef.setInput('personaId', String(PERSONA));
     fixture.detectChanges();
     responderPases([ABONO_SIN]);

@@ -21,7 +21,11 @@ import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { ProponerEvaluacionDictada } from '../model/proponer-evaluacion-dictada';
 // @ts-ignore
+import { ProponerFichaDictada } from '../model/proponer-ficha-dictada';
+// @ts-ignore
 import { PropuestaDeEvaluacionDictada } from '../model/propuesta-de-evaluacion-dictada';
+// @ts-ignore
+import { PropuestaDeFichaDictada } from '../model/propuesta-de-ficha-dictada';
 // @ts-ignore
 import { TranscripcionDeDictado } from '../model/transcripcion-de-dictado';
 
@@ -32,6 +36,7 @@ import { BaseService } from '../api.base.service';
 import {
     DictadoServiceInterface,
     ProponerEvaluacionDictadaRequestParams,
+    ProponerFichaDictadaRequestParams,
     TranscribirDictadoRequestParams
 } from './dictado.serviceInterface';
 
@@ -123,6 +128,82 @@ export class DictadoService extends BaseService implements DictadoServiceInterfa
     }
 
     /**
+     * Repartir un texto dictado entre los campos de la ficha de ingreso
+     * Propone ocupacion, peso, altura, actividad, condiciones, antecedentes y observaciones a partir de un texto dictado. Cada dato vuelve con la &#x60;cita&#x60; del dictado de donde sale. Lo decide el servicio de IA del plan del centro (Claude con su credencial; sin IA o sin credencial, 503 &#x60;asistente-sin-servicio&#x60;), y el servidor descarta lo que la cita no respalda: una cita que no esta en el dictado, un valor que la cita no dice, un numero fuera de rango. Lo negado (\&quot;sin alergias conocidas\&quot;) vuelve como observacion con &#x60;origen &#x3D; NEGADO&#x60;; una condicion de la lista negada (\&quot;no es hipertenso\&quot;), como &#x60;CONDICION&#x60; con su codigo y &#x60;origen &#x3D; NEGADO&#x60;, para sacarla de la ficha. Lo dicho que ningun dato cubre vuelve como observacion con &#x60;origen &#x3D; SIN_UBICAR&#x60;: nada se pierde. **No escribe en la ficha**: la pantalla muestra la propuesta y aplica lo que corresponde.  Requiere &#x60;dictado:use&#x60; y el interruptor &#x60;akine.dictado.enabled&#x60;. No guarda nada: el texto se guarda cuando el profesional guarda la pantalla.
+     * @endpoint post /api/v1/consultorios/{consultorioId}/dictado/fichas
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public proponerFichaDictada(requestParameters: ProponerFichaDictadaRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PropuestaDeFichaDictada>;
+    public proponerFichaDictada(requestParameters: ProponerFichaDictadaRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PropuestaDeFichaDictada>>;
+    public proponerFichaDictada(requestParameters: ProponerFichaDictadaRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PropuestaDeFichaDictada>>;
+    public proponerFichaDictada(requestParameters: ProponerFichaDictadaRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling proponerFichaDictada.');
+        }
+        const proponerFichaDictada = requestParameters?.proponerFichaDictada;
+        if (proponerFichaDictada === null || proponerFichaDictada === undefined) {
+            throw new Error('Required parameter proponerFichaDictada was null or undefined when calling proponerFichaDictada.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/dictado/fichas`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PropuestaDeFichaDictada>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: proponerFichaDictada,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Pasar a texto un audio dictado
      * Transcribe una grabacion corta con un servidor Whisper local: la voz no sale del servidor del centro. Acepta &#x60;audio/_*&#x60; (y &#x60;video/webm&#x60; o &#x60;video/mp4&#x60;, como etiquetan algunos navegadores una grabacion de solo audio) hasta &#x60;akine.dictado.max-bytes&#x60;. El texto vuelve tal cual, sin resumir ni corregir.  Requiere &#x60;dictado:use&#x60; y el interruptor &#x60;akine.dictado.enabled&#x60;. No guarda nada: el texto se guarda cuando el profesional guarda la pantalla.
      * @endpoint post /api/v1/consultorios/{consultorioId}/dictado/transcripciones
@@ -143,6 +224,18 @@ export class DictadoService extends BaseService implements DictadoServiceInterfa
         if (audio === null || audio === undefined) {
             throw new Error('Required parameter audio was null or undefined when calling transcribirDictado.');
         }
+        const contexto = requestParameters?.contexto;
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'contexto',
+            <any>contexto,
+            QueryParamStyle.Form,
+            true,
+        );
+
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -201,6 +294,7 @@ export class DictadoService extends BaseService implements DictadoServiceInterfa
             {
                 context: localVarHttpContext,
                 body: localVarConvertFormParamsToString ? localVarFormParams.toString() : localVarFormParams,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

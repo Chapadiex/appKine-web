@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import { Icono } from '../../../../shared/components/icono/icono';
 import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../models/contratacion';
@@ -39,26 +39,7 @@ import { DETALLE_DE_SERVICIO, marcaDePlan, marcasDeServicios } from '../../model
       } @empty {
         <span class="visualmente-oculto">Sin servicios</span>
       }
-      @if (ia() && iaDesplegable()) {
-        <button
-          type="button"
-          class="marca-ia marca-ia--boton"
-          [class.marca-ia--propia]="iaPropia()"
-          [attr.aria-expanded]="iaAbierta()"
-          [attr.aria-controls]="iaAbierta() ? idDelDetalle() : null"
-          [attr.data-globo]="iaAbierta() ? 'Ocultar el consumo de IA' : 'Ver el consumo de IA'"
-          (click)="alternarIa.emit()"
-        >
-          @if (iaPropia()) {
-            <app-icono nombre="llave" />
-          }
-          IA<span class="visualmente-oculto">{{
-            (iaPropia() ? ' con su key' : '') +
-              (iaAbierta() ? ', ocultar consumo' : ', ver consumo')
-          }}</span>
-          <app-icono class="marca-ia__flecha" nombre="flecha-abajo" />
-        </button>
-      } @else if (ia() && iaPropia()) {
+      @if (ia() && iaPropia()) {
         <span
           class="marca-ia marca-ia--propia"
           tabindex="0"
@@ -88,13 +69,6 @@ export class Contratado {
   readonly globoDelPlan = input<string | undefined>(undefined);
   /** "Sin IA" a la vista y no solo para el lector (el resumen del panel). */
   readonly mostrarSinIa = input(false);
-
-  /** El IA es un botón que despliega el consumo debajo de la fila (listado de la consola). */
-  readonly iaDesplegable = input(false);
-  readonly iaAbierta = input(false);
-  /** Id de la fila de detalle que controla el botón (aria-controls). */
-  readonly idDelDetalle = input<string | null>(null);
-  readonly alternarIa = output<void>();
 
   protected readonly detalle = DETALLE_DE_SERVICIO;
   protected readonly plan = computed(() => marcaDePlan(this.planCode(), this.planNombre()));

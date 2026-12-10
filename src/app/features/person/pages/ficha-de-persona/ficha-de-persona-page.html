@@ -3,30 +3,13 @@
   las pantallas hermanas. Nada clinico: la historia es un enlace al modulo clinico, que pide el
   motivo y audita.
 -->
-@if (cargando()) {
-  <app-cabecera-de-ficha [modelo]="cabecera()" />
-  <p class="estado estado--cargando">Cargando la ficha...</p>
-} @else if (errorDeCarga(); as mensaje) {
-  <app-cabecera-de-ficha [modelo]="cabecera()" />
-  <app-alerta tipo="error" titulo="No pudimos leer la ficha">
-    <p>{{ mensaje }}</p>
-    <p class="alerta__acciones">
-      @if (faltaContexto()) {
-        <a class="boton boton--secundario" href="/seleccionar-contexto"
-          >Elegir contexto de trabajo</a
-        >
-      } @else {
-        <button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button>
-      }
-    </p>
-  </app-alerta>
-} @else if (persona(); as ficha) {
-  <app-cabecera-de-ficha [modelo]="cabecera()">
-    <!--
-      Bajas (refactor UX/UI del 28/10/2026): antes eran una seccion al pie de la ficha, con aspecto
-      de pantalla de configuracion. Son lo ultimo que alguien viene a hacer, asi que van detras del
-      menu "⋯" de la cabecera y se confirman en un panel lateral.
-    -->
+<app-cabecera-de-ficha [modelo]="cabecera()">
+  <!--
+    Bajas (refactor UX/UI del 28/10/2026): antes eran una seccion al pie de la ficha, con aspecto
+    de pantalla de configuracion. Son lo ultimo que alguien viene a hacer, asi que van detras del
+    menu "⋯" de la cabecera y se confirman en un panel lateral.
+  -->
+  @if (fichaLista(); as ficha) {
     @if (!personaInactiva(ficha)) {
       <button type="button" class="boton" *akinePermiso="permisoTurnos" (click)="nuevoTurno()">
         <app-icono nombre="agregar" />
@@ -43,8 +26,25 @@
         </app-acciones-de-fila>
       </ng-container>
     }
-  </app-cabecera-de-ficha>
+  }
+</app-cabecera-de-ficha>
 
+@if (cargando()) {
+  <p class="estado estado--cargando">Cargando la ficha...</p>
+} @else if (errorDeCarga(); as mensaje) {
+  <app-alerta tipo="error" titulo="No pudimos leer la ficha">
+    <p>{{ mensaje }}</p>
+    <p class="alerta__acciones">
+      @if (faltaContexto()) {
+        <a class="boton boton--secundario" href="/seleccionar-contexto"
+          >Elegir contexto de trabajo</a
+        >
+      } @else {
+        <button type="button" class="boton boton--secundario" (click)="cargar()">Reintentar</button>
+      }
+    </p>
+  </app-alerta>
+} @else if (persona(); as ficha) {
   @if (personaInactiva(ficha)) {
     <p class="estado" role="status">
       Esta ficha está dada de baja

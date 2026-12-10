@@ -124,8 +124,13 @@ describe('IaDelCentro', () => {
       expect(html().querySelector('[data-testid="ia-ultima-consulta"]')?.textContent).toContain(
         'Última consulta respondida',
       );
-      expect(html().textContent).toContain('Sonnet 5.5 — recomendado');
-      expect(html().textContent).toContain('Haiku 5.5 — económico');
+      const chips = Array.from(html().querySelectorAll('.ia__chip'));
+      expect(
+        chips.map(
+          (c) => `${c.querySelector('b')?.textContent}|${c.querySelector('span')?.textContent}`,
+        ),
+      ).toEqual(['Sonnet 5.5|Recomendado', 'Haiku 5.5|Económico']);
+      expect(html().querySelector('.ia__chip')?.getAttribute('title')).toContain('preguntas');
       const tecnico = html().querySelector<HTMLDetailsElement>('[data-testid="ia-tecnico"]')!;
       expect(tecnico.open).toBe(false);
       expect(tecnico.textContent).toContain('sk-ant-…a1B2');
@@ -138,15 +143,78 @@ describe('IaDelCentro', () => {
 
   it('cambiar el modelo manda solo el modelo elegido y guarda con la respuesta', async () => {
     await abrir(FUNCIONANDO);
-    expect(boton('Guardar el modelo').disabled).toBe(true);
+    expect(boton('Guardar cambios').disabled).toBe(true);
+    expect(boton('Descartar').disabled).toBe(true);
     html().querySelector<HTMLInputElement>('input[value="claude-haiku-5-5"]')!.click();
     await fixture.whenStable();
-    boton('Guardar el modelo').click();
+    boton('Guardar cambios').click();
     const put = httpMock.expectOne({ method: 'PUT', url: `${URL}/modelo` });
     expect(put.request.body).toEqual({ modelo: 'claude-haiku-5-5' });
+    httpMock.expectNone({ method: 'PUT', url: `${URL}/cupo` });
     put.flush({ ...FUNCIONANDO, modelo: 'claude-haiku-5-5' });
     await fixture.whenStable();
-    expect(boton('Guardar el modelo').disabled).toBe(true);
+    expect(boton('Guardar cambios').disabled).toBe(true);
+  });
+
+  it('descartar vuelve el modelo y el cupo a lo guardado sin enviar nada', async () => {
+    await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
+    html().querySelector<HTMLInputElement>('input[value="claude-haiku-5-5"]')!.click();
+    escribir('#ia-cupo', '35');
+    await fixture.whenStable();
+    expect(boton('Descartar').disabled).toBe(false);
+    boton('Descartar').click();
+    await fixture.whenStable();
+    expect(campo('input[value="claude-sonnet-5-5"]').checked).toBe(true);
+    expect(campo('#ia-cupo').value).toBe('');
+    expect(boton('Guardar cambios').disabled).toBe(true);
+  });
+
+  it('modelo y cupo cambiados juntos: un solo botón manda los dos pedidos', async () => {
+    await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
+    html().querySelector<HTMLInputElement>('input[value="claude-haiku-5-5"]')!.click();
+    escribir('#ia-cupo', '30,50');
+    await fixture.whenStable();
+    boton('Guardar cambios').click();
+    httpMock
+      .expectOne({ method: 'PUT', url: `${URL}/modelo` })
+      .flush({ ...FUNCIONANDO, modelo: 'claude-haiku-5-5', consumo: CONSUMO });
+    await fixture.whenStable();
+    const cupo = httpMock.expectOne({ method: 'PUT', url: `${URL}/cupo` });
+    expect(cupo.request.body).toEqual({ cupoUsd: 30.5 });
+    cupo.flush({ ...CONSUMO, cupoUsd: 30.5 });
+    await fixture.whenStable();
+    expect(html().querySelector('[data-testid="ia-error"]')).toBeNull();
+    expect(campo('input[value="claude-haiku-5-5"]').checked).toBe(true);
+    // La respuesta del modelo no pisa el cupo nuevo.
+    expect(html().querySelector('[data-testid="ia-consumo"]')?.textContent).toContain(
+      'de US$ 30,50 de cupo',
+    );
+  });
+
+  it('si falla uno de los dos, guarda el otro y dice cuál falló', async () => {
+    await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
+    html().querySelector<HTMLInputElement>('input[value="claude-haiku-5-5"]')!.click();
+    escribir('#ia-cupo', '40');
+    await fixture.whenStable();
+    boton('Guardar cambios').click();
+    httpMock
+      .expectOne({ method: 'PUT', url: `${URL}/modelo` })
+      .flush(
+        { status: 409, detail: 'Modelo no permitido' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+    httpMock.expectOne({ method: 'PUT', url: `${URL}/cupo` }).flush({ ...CONSUMO, cupoUsd: 40 });
+    await fixture.whenStable();
+    const error = html().querySelector('[data-testid="ia-error"]')?.textContent;
+    expect(error).toContain('No pudimos cambiar el modelo');
+    expect(error).toContain('Modelo no permitido');
+    expect(error).not.toContain('cupo:');
+    expect(html().querySelector('[data-testid="ia-consumo"]')?.textContent).toContain(
+      'de US$ 40 de cupo',
+    );
+    // El modelo sigue elegido para reintentar.
+    expect(boton('Guardar cambios').disabled).toBe(false);
   });
 
   it(
@@ -159,6 +227,10 @@ describe('IaDelCentro', () => {
       // Sin clave no hay mes en curso ni diagnóstico.
       expect(html().querySelector('[data-testid="ia-mes"]')).toBeNull();
       expect(html().querySelector('[data-testid="ia-tecnico"]')).toBeNull();
+      expect(html().querySelector('[data-testid="ia-estado"]')?.textContent).toContain(
+        'Falta la clave',
+      );
+      expect(html().querySelector('.ia__grilla--una')).not.toBeNull();
       const clave = campo('#ia-clave');
       expect(clave.type).toBe('password');
       expect(clave.getAttribute('autocomplete')).toBe('off');
@@ -190,7 +262,7 @@ describe('IaDelCentro', () => {
     await abrir(FALTA_CLAVE);
     html().querySelector<HTMLInputElement>('input[value="claude-haiku-5-5"]')!.click();
     await fixture.whenStable();
-    boton('Guardar el modelo').click();
+    boton('Guardar cambios').click();
     const put = httpMock.expectOne({ method: 'PUT', url: `${URL}/modelo` });
     expect(put.request.body).toEqual({ modelo: 'claude-haiku-5-5' });
     put.flush({ ...FALTA_CLAVE, modelo: 'claude-haiku-5-5' });
@@ -297,7 +369,7 @@ describe('IaDelCentro', () => {
       expect(html().querySelector('[data-testid="ia-modalidad"]')?.textContent).toContain(
         'IA con su key',
       );
-      expect(html().querySelector('input, button, details')).toBeNull();
+      expect(html().querySelector('input, button, details, .ia__grilla')).toBeNull();
       await esperarSinViolaciones(html());
     },
     TIMEOUT_AXE,
@@ -308,7 +380,7 @@ describe('IaDelCentro', () => {
     expect(html().querySelector('[data-testid="ia-sin-ia"]')?.textContent).toContain(
       'No contrató IA',
     );
-    expect(html().querySelector('input, button, details')).toBeNull();
+    expect(html().querySelector('input, button, details, .ia__grilla')).toBeNull();
   });
 
   it(
@@ -414,11 +486,11 @@ describe('IaDelCentro', () => {
 
   it('cambiar el cupo manda PUT /ia/cupo con el monto y actualiza el mes en curso', async () => {
     await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
-    expect(boton('Guardar el cupo').disabled).toBe(true);
+    expect(boton('Guardar cambios').disabled).toBe(true);
     escribir('#ia-cupo', '30,50');
     await fixture.whenStable();
-    expect(boton('Guardar el cupo').disabled).toBe(false);
-    boton('Guardar el cupo').click();
+    expect(boton('Guardar cambios').disabled).toBe(false);
+    boton('Guardar cambios').click();
     const put = httpMock.expectOne({ method: 'PUT', url: `${URL}/cupo` });
     expect(put.request.body).toEqual({ cupoUsd: 30.5 });
     put.flush({ ...CONSUMO, cupoUsd: 30.5, porcentajeDelCupo: 41 });
@@ -436,7 +508,7 @@ describe('IaDelCentro', () => {
     await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
     escribir('#ia-cupo', '0');
     await fixture.whenStable();
-    boton('Guardar el cupo').click();
+    boton('Guardar cambios').click();
     await fixture.whenStable();
     httpMock.expectNone({ method: 'PUT', url: `${URL}/cupo` });
     expect(html().querySelector('.campo__error')?.textContent).toContain('entre 0,01 y 100.000');
@@ -446,7 +518,7 @@ describe('IaDelCentro', () => {
     await abrir({ ...FUNCIONANDO, consumo: CONSUMO }, 4, HISTORIAL);
     escribir('#ia-cupo', '40');
     await fixture.whenStable();
-    boton('Guardar el cupo').click();
+    boton('Guardar cambios').click();
     httpMock.expectOne({ method: 'PUT', url: `${URL}/cupo` }).flush(
       {
         status: 409,

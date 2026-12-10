@@ -12,8 +12,13 @@
               pestana.exacta === true ? COINCIDENCIA_EXACTA : COINCIDENCIA_PARCIAL
             "
             ariaCurrentWhenActive="page"
-            >{{ pestana.etiqueta }}</a
-          >
+            >{{ pestana.etiqueta }}
+            @if ((pestana.contador ?? 0) > 0) {
+              <span class="pestanas__contador">
+                {{ pestana.contador }}<span class="visualmente-oculto"> pendientes</span>
+              </span>
+            }
+          </a>
         </li>
       }
     </ul>
