@@ -165,7 +165,7 @@
     }
 
     <!-- Cobertura principal (B-5): el historial y el afiliado completo están en Coberturas. -->
-    @if (seccion(seccionCoberturas); as coberturas) {
+    @if (conKinesiologia() ? seccion(seccionCoberturas) : null; as coberturas) {
       <section class="ficha-dato" aria-labelledby="titulo-dato-cobertura">
         <div class="ficha-dato__cabecera">
           <span class="ficha-dato__icono"><app-icono nombre="contratacion" /></span>

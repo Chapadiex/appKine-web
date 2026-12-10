@@ -7,11 +7,13 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { FichaDePersonaPage } from './ficha-de-persona-page';
 import { PrecargaDeFicha } from '../../services/precarga-de-ficha';
 import { ResumenDePersonaResponse } from '../../../../api/generated/model/resumen-de-persona-response';
 import { PERMISO_PACIENTE_MANAGE, PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
+import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
@@ -262,6 +264,19 @@ describe('FichaDePersonaPage', () => {
     expect(contenido).toContain('···4567');
     expect(contenido).toContain('y 1 más');
     expect(tarjeta?.querySelector(`a[href="/pacientes/${PERSONA}/coberturas"]`)).not.toBeNull();
+  });
+
+  // En un centro de solo actividades la API responde 409 a las coberturas: ni tarjeta ni lectura.
+  it('sin KINESIOLOGIA no muestra la cobertura ni pide las coberturas del paciente', async () => {
+    vi.spyOn(TestBed.inject(ContratacionStore), 'tiene').mockImplementation(
+      (servicio) => servicio === 'ACTIVIDADES',
+    );
+    const fixture = await montar(RESUMEN_COMPLETO);
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('[aria-labelledby="titulo-dato-cobertura"]')).toBeNull();
+    expect(raiz.querySelector(`a[href="/pacientes/${PERSONA}/coberturas"]`)).toBeNull();
+    httpMock.expectNone((p) => p.url.endsWith('/coberturas'));
   });
 
   it('un indicador de dinero se formatea con su moneda y no se suma con ningún otro', async () => {

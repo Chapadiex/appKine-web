@@ -1,5 +1,6 @@
 import { PersonaResponse } from '../../api/generated/model/persona-response';
 import type { Miga } from '../services/migas.store';
+import type { ServicioContratable } from '../services/contratacion.store';
 import type { ModeloDeCabeceraDeFicha } from '../../shared/components/cabecera-de-ficha/cabecera-de-ficha-vista';
 import type { Pestana } from '../../shared/components/pestanas/pestanas';
 import {
@@ -106,10 +107,14 @@ export function nombreDePersona(persona: PersonaResponse): string {
   return `${persona.apellido}, ${persona.nombre}`;
 }
 
-/** Arma lo que dibuja la banda. `tiene` es la consulta de permisos de la sesion. */
+/**
+ * Arma lo que dibuja la banda. `tiene` es la consulta de permisos de la sesion; `conServicio`, si
+ * el centro tiene el servicio contratado o en solo lectura (sin dato, se asume que si).
+ */
 export function modeloDeCabeceraDePersona(
   datos: DatosDeCabeceraDePersona,
   tiene: (permiso: string) => boolean,
+  conServicio: (servicio: ServicioContratable) => boolean = () => true,
 ): ModeloDeCabeceraDeFicha {
   const { personaId, persona, actual } = datos;
   const rutaFicha = `/pacientes/${personaId}`;
@@ -137,12 +142,15 @@ export function modeloDeCabeceraDePersona(
   }
   // Pestañas que agrupan pantallas hermanas (05/12/2026): Coberturas con sus órdenes y
   // autorizaciones, y Pagos con los pases. Adentro, cada pantalla es una sub-pestaña.
-  const coberturas: Pestana[] = padron
-    ? [
-        { etiqueta: 'Coberturas', ruta: `${rutaFicha}/coberturas` },
-        { etiqueta: 'Órdenes y autorizaciones', ruta: `${rutaFicha}/autorizaciones` },
-      ]
-    : [];
+  // Coberturas, órdenes y autorizaciones son de KINESIOLOGIA: en un centro de solo actividades la
+  // API responde 409 `feature-not-available`, así que no se ofrecen.
+  const coberturas: Pestana[] =
+    padron && conServicio('KINESIOLOGIA')
+      ? [
+          { etiqueta: 'Coberturas', ruta: `${rutaFicha}/coberturas` },
+          { etiqueta: 'Órdenes y autorizaciones', ruta: `${rutaFicha}/autorizaciones` },
+        ]
+      : [];
   const pagos: Pestana[] = [];
   if (actual === 'cuenta-corriente' || tiene(PERMISO_COBRO_REGISTER)) {
     pagos.push(

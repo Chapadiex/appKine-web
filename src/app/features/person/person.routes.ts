@@ -4,6 +4,7 @@ import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { contextGuard } from '../../core/guards/context.guard';
 import { permissionGuard } from '../../core/guards/permission.guard';
+import { servicioContratadoGuard } from '../../core/guards/servicio-contratado.guard';
 import { PERMISO_PACIENTE_READ } from '../../core/models/permisos';
 import { DATA_PRECARGA_DE_DATOS, PrecargaDeDatos } from '../../core/guards/tras-restaurar-sesion';
 
@@ -128,7 +129,12 @@ export const routes: Routes = [
   // aplica hoy.
   {
     path: ':personaId/coberturas',
-    canActivate: [contextGuard, permissionGuard(PERMISO_PACIENTE_READ)],
+    // Es de KINESIOLOGIA: en un centro de solo actividades la API responde 409.
+    canActivate: [
+      contextGuard,
+      permissionGuard(PERMISO_PACIENTE_READ),
+      servicioContratadoGuard('KINESIOLOGIA'),
+    ],
     loadComponent: () =>
       import('./pages/coberturas-del-paciente/coberturas-del-paciente-page').then(
         (m) => m.CoberturasDelPacientePage,
@@ -147,7 +153,12 @@ export const routes: Routes = [
   // Ancho amplio: las dos tablas tienen siete y ocho columnas.
   {
     path: ':personaId/autorizaciones',
-    canActivate: [contextGuard, permissionGuard(PERMISO_PACIENTE_READ)],
+    // Es de KINESIOLOGIA: en un centro de solo actividades la API responde 409.
+    canActivate: [
+      contextGuard,
+      permissionGuard(PERMISO_PACIENTE_READ),
+      servicioContratadoGuard('KINESIOLOGIA'),
+    ],
     loadComponent: () =>
       import('./pages/ordenes-y-autorizaciones/ordenes-y-autorizaciones-page').then(
         (m) => m.OrdenesYAutorizacionesPage,
