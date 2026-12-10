@@ -84,17 +84,22 @@ export class BillingApi {
    * cada clase distinta (`clase:read`, que tiene quien mira la cuenta corriente). Una clase que no
    * se pudo leer <b>no voltea la cuenta corriente</b>: queda afuera del mapa y la fila dice
    * "Clase asistida" sin fecha.
+   *
+   * <p>Cada clase se pide a <b>su</b> sede: un paciente puede asistir a clases de otra sede del
+   * mismo centro, y pedirla a la sede activa da 404 "La clase no existe".
    */
   inicioDeClases(
-    consultorioId: number,
-    claseIds: readonly number[],
+    clases: readonly { readonly claseId: number; readonly consultorioId: number }[],
   ): Observable<Readonly<Record<number, string>>> {
-    const distintas = [...new Set(claseIds)];
-    if (distintas.length === 0) {
+    const sedeDe = new Map<number, number>();
+    for (const { claseId, consultorioId } of clases) {
+      if (!sedeDe.has(claseId)) sedeDe.set(claseId, consultorioId);
+    }
+    if (sedeDe.size === 0) {
       return of({});
     }
     return forkJoin(
-      distintas.map((claseId) =>
+      [...sedeDe].map(([claseId, consultorioId]) =>
         this.clases.verClase({ consultorioId, claseId }).pipe(
           map((clase) => [claseId, clase.inicio] as const),
           catchError(() => of([claseId, undefined] as const)),
