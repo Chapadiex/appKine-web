@@ -14,6 +14,10 @@
  */
 export interface EffectivePermissionsResponse { 
     /**
+     * Subconjunto de permissions que la cuenta tiene sobre el centro ENTERO, todas sus sedes: los que la API concede cuando la operacion es de todo el centro y no de una sede (suscripcion, politica de enmienda, notificaciones). Un permiso que esta en permissions y no aca vale solo en la sede del contexto: la pantalla de todo el centro respondera 403. Vacio si ninguno. Orden alfabetico estable
+     */
+    organizationScopedPermissions?: Array<string>;
+    /**
      * Subconjunto de permissions que la cuenta tiene SOLO sobre su propia actividad: con turno:manage aqui, opera unicamente los turnos que atiende (los ajenos responden 403). Vacio si ninguno esta recortado. Orden alfabetico estable
      */
     ownScopedPermissions?: Array<string>;

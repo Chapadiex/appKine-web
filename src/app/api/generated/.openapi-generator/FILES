@@ -844,6 +844,7 @@ model/turno-previo-request.ts
 model/turno.ts
 model/turnos-de-persona.ts
 model/turnos-de-sede.ts
+model/ubicacion-de-consultorio-response.ts
 model/ubicacion-request.ts
 model/ubicacion-response.ts
 model/ultimo-error-de-ia.ts

@@ -285,7 +285,7 @@ export class InvitacionesService extends BaseService implements InvitacionesServ
 
     /**
      * Listar las invitaciones de la organizacion
-     * Requiere colaborador:manage, y no colaborador:read: lo que se ve aca son direcciones de correo de personas que todavia no aceptaron nada. No es la lista de colaboradores, es la lista de a quien se le escribio.  Sin paginar a proposito: una organizacion tiene decenas de invitaciones en toda su vida, no miles, y el filtro por estado es lo que hace util al listado.  Una invitacion vencida figura PENDIENTE con vencida&#x3D;true. Expirar no es una decision de nadie y por eso no se materializa como estado: se deriva del reloj en cada lectura.
+     * Requiere colaborador:manage, y no colaborador:read: lo que se ve aca son direcciones de correo de personas que todavia no aceptaron nada. No es la lista de colaboradores, es la lista de a quien se le escribio.  Con colaborador:manage de todo el centro devuelve todas. Con colaborador:manage solo de sedes (el administrador de una sede), las de las sedes que administra: las mismas que puede reenviar y cancelar. Sin colaborador:manage en la sede del contexto, 403.  Sin paginar a proposito: una organizacion tiene decenas de invitaciones en toda su vida, no miles, y el filtro por estado es lo que hace util al listado.  Una invitacion vencida figura PENDIENTE con vencida&#x3D;true. Expirar no es una decision de nadie y por eso no se materializa como estado: se deriva del reloj en cada lectura.
      * @endpoint get /api/v1/organizations/{orgId}/colaborador-invitaciones
      * @param requestParameters
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.

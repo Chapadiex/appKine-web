@@ -27,6 +27,8 @@ import { DeactivateConsultorioRequest } from '../model/deactivate-consultorio-re
 // @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
+import { UbicacionDeConsultorioResponse } from '../model/ubicacion-de-consultorio-response';
+// @ts-ignore
 import { UpdateConsultorioRequest } from '../model/update-consultorio-request';
 
 // @ts-ignore
@@ -39,6 +41,7 @@ import {
     CreateConsultorioRequestParams,
     DeactivateConsultorioRequestParams,
     GetConsultorioRequestParams,
+    GetUbicacionDeConsultorioRequestParams,
     UpdateConsultorioRequestParams
 } from './consultorios.serviceInterface';
 
@@ -358,6 +361,72 @@ export class ConsultoriosService extends BaseService implements ConsultoriosServ
         let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<ConsultorioResponse>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Direccion, ubicacion y contacto de una sede
+     * Devuelve solo el nombre, la direccion fisica, el punto en el mapa y el contacto de la sede, con los mismos nombres de campo que getConsultorio. Es lo que necesita quien trabaja en la sede sin administrarla para ofrecer \&quot;Como llegar\&quot; en un turno.  Exige turno:read sobre ESA sede, no consultorio:manage: la recepcion y los profesionales leen la de su sede y no las demas (403). Una sede de otro tenant responde 404, igual que una inexistente. Una sede INACTIVA se lee con 200, igual que en getConsultorio.
+     * @endpoint get /api/v1/organizations/{orgId}/consultorios/{consultorioId}/ubicacion
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public getUbicacionDeConsultorio(requestParameters: GetUbicacionDeConsultorioRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<UbicacionDeConsultorioResponse>;
+    public getUbicacionDeConsultorio(requestParameters: GetUbicacionDeConsultorioRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<UbicacionDeConsultorioResponse>>;
+    public getUbicacionDeConsultorio(requestParameters: GetUbicacionDeConsultorioRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<UbicacionDeConsultorioResponse>>;
+    public getUbicacionDeConsultorio(requestParameters: GetUbicacionDeConsultorioRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const orgId = requestParameters?.orgId;
+        if (orgId === null || orgId === undefined) {
+            throw new Error('Required parameter orgId was null or undefined when calling getUbicacionDeConsultorio.');
+        }
+        const consultorioId = requestParameters?.consultorioId;
+        if (consultorioId === null || consultorioId === undefined) {
+            throw new Error('Required parameter consultorioId was null or undefined when calling getUbicacionDeConsultorio.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/organizations/${this.configuration.encodeParam({name: "orgId", value: orgId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/ubicacion`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<UbicacionDeConsultorioResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
