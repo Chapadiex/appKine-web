@@ -108,6 +108,13 @@ describe('FichaDeIngreso', () => {
     ['Juega al tenis 2 veces por semana, camina', 'Juega al tenis, camina', 2],
     ['Fútbol · 3 veces por semana', 'Fútbol', 3],
     ['Natación', 'Natación', null],
+    ['sale a caminar 3 veces por semana', 'Sale a caminar', 3],
+    ['sale a caminar tres veces por semana', 'Sale a caminar', 3],
+    ['Juega al fútbol dos veces a la semana', 'Juega al fútbol', 2],
+    ['Hace yoga una vez por semana', 'Yoga', 1],
+    ['Nada cinco veces x semana', 'Nada', 5],
+    ['Entrena dos o tres veces por semana', 'Entrena', 2],
+    ['Toma clases de tres horas', 'Toma clases de tres horas', null],
   ])('partirDetalle(«%s») → «%s» y %s', (detalle, queHace, veces) => {
     expect(partirDetalle(detalle)).toEqual({ queHace, veces });
   });

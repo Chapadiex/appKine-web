@@ -483,8 +483,29 @@ export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-const VECES_POR_SEMANA =
-  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*/i;
+/** Cuántas veces se dicen con palabras: Whisper suele escribir «tres veces», no «3 veces». */
+const VECES_EN_PALABRAS: Readonly<Record<string, number>> = {
+  un: 1,
+  una: 1,
+  uno: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+};
+
+const CANTIDAD = String.raw`\d{1,2}|${Object.keys(VECES_EN_PALABRAS).join('|')}`;
+
+const VECES_POR_SEMANA = new RegExp(
+  String.raw`\s*(?:·\s*)?(?<![\p{L}\d])(${CANTIDAD})\s*(?:o\s*(?:${CANTIDAD})\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*`,
+  'iu',
+);
+
+function cantidadDeVeces(dicha: string): number {
+  return VECES_EN_PALABRAS[dicha.toLowerCase()] ?? Number(dicha);
+}
 
 /** "Fútbol · 2 veces por semana" a partir de los dos campos. */
 export function componerDetalle(queHace: string, veces: number | null): string {
@@ -511,6 +532,6 @@ export function partirDetalle(detalle: string): { queHace: string; veces: number
   const queHace = resto.replace(/^(realiza|hace|practica)\s+/i, '');
   return {
     queHace: queHace.charAt(0).toUpperCase() + queHace.slice(1),
-    veces: Number(hallado[1]),
+    veces: cantidadDeVeces(hallado[1]),
   };
 }
