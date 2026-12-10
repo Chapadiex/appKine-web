@@ -95,8 +95,9 @@
       }
 
       <!--
-        Centros cerrados por falta de pago (cobro mensual, contrato 0.191.0): se muestran para que
-        se entienda por que no aparecen entre los elegibles, pero no se pueden elegir.
+        Centros cerrados por falta de pago (cobro mensual, contrato 0.191.0) o con la suscripcion
+        cancelada (0.236.0): se muestran para que se entienda por que no aparecen entre los
+        elegibles, pero no se pueden elegir.
       -->
       @if (estado().tipo === 'eligiendo' || estado().tipo === 'vacio') {
         @for (centro of sinAcceso(); track centro.id) {
@@ -108,10 +109,18 @@
               <span class="contexto-centro__nombre">{{ centro.nombre }}</span>
             </div>
             <app-alerta tipo="advertencia">
-              <p>
-                <strong>{{ motivoSinAcceso }}.</strong>
-                El acceso vuelve cuando se registra el pago.
-              </p>
+              @if (centro.cancelado) {
+                <p>
+                  <strong>La suscripción de este centro está cancelada.</strong>
+                  Sus datos se conservan, pero no se puede trabajar en él. Si fue un error, escribí
+                  a soporte para reactivarlo.
+                </p>
+              } @else {
+                <p>
+                  <strong>{{ motivoSinAcceso }}.</strong>
+                  El acceso vuelve cuando se registra el pago.
+                </p>
+              }
               @if (centro.contexto; as contexto) {
                 <p class="alerta__acciones">
                   <button type="button" class="boton" (click)="pagar(contexto)">Pagar</button>

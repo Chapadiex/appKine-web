@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 import { contextGuard } from '../../core/guards/context.guard';
-import { permissionGuard } from '../../core/guards/permission.guard';
+import { permisoEnTodoElCentroGuard, permissionGuard } from '../../core/guards/permission.guard';
 import {
   PERMISO_CONSULTORIO_MANAGE,
   PERMISO_INSCRIPCION_READ,
@@ -61,10 +61,10 @@ export const routes: Routes = [
     title: 'AKINE - Atender sin turno',
   },
   {
-    // DP-43 (U-25): ventana de enmienda de la organizacion, del ORG_ADMIN. El alcance
-    // (organizacion, no sede) lo decide el backend: un 403 se explica en la pantalla.
+    // DP-43 (U-25): ventana de enmienda de la organizacion, del ORG_ADMIN. La API exige
+    // `consultorio:manage` con alcance de organizacion: el de una sede sola no abre la pantalla.
     path: 'politica-de-enmienda',
-    canActivate: [contextGuard, permissionGuard(PERMISO_CONSULTORIO_MANAGE)],
+    canActivate: [contextGuard, permisoEnTodoElCentroGuard(PERMISO_CONSULTORIO_MANAGE)],
     loadComponent: () =>
       import('./pages/politica-de-enmienda/politica-de-enmienda-page').then(
         (m) => m.PoliticaDeEnmiendaPage,

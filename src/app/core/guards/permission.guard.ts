@@ -51,6 +51,20 @@ import { trasRestaurarSesion } from './tras-restaurar-sesion';
  * alguien que solo no eligio consultorio seria mentirle y dejarlo sin nada que hacer.
  */
 export function permissionGuard(...permisos: string[]): CanActivateFn {
+  return guardDePermiso((store) => store.tieneAlguno(...permisos));
+}
+
+/**
+ * Como {@link permissionGuard}, pero el permiso tiene que valer para <b>todo el centro</b>
+ * ({@link PermissionsStore.tieneEnTodoElCentro}): para las pantallas que la API autoriza sin sede,
+ * como las notificaciones o la politica de enmienda. Con el permiso de una sede sola terminaban
+ * en 403.
+ */
+export function permisoEnTodoElCentroGuard(permiso: string): CanActivateFn {
+  return guardDePermiso((store) => store.tieneEnTodoElCentro(permiso));
+}
+
+function guardDePermiso(alcanza: (store: PermissionsStore) => boolean): CanActivateFn {
   return (_ruta, estado) => {
     const session = inject(SessionService);
     const store = inject(PermissionsStore);
@@ -72,7 +86,7 @@ export function permissionGuard(...permisos: string[]): CanActivateFn {
       }
 
       const decidir = (): boolean | UrlTree =>
-        store.tieneAlguno(...permisos) ? true : router.createUrlTree([RUTA_SIN_PERMISO]);
+        alcanza(store) ? true : router.createUrlTree([RUTA_SIN_PERMISO]);
 
       if (store.cargados()) {
         return decidir();

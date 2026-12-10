@@ -39,6 +39,8 @@ interface AccesoDeConfiguracion {
   readonly ruta: string;
   /** Permiso que exige la pantalla de destino; sin él, la fila no se ofrece. Sin campo, basta el contexto. */
   readonly permiso?: string;
+  /** El permiso tiene que valer para todo el centro, no solo para la sede del contexto. */
+  readonly deTodoElCentro?: boolean;
 }
 
 /** Estado de la pantalla de organizacion (ADR-0005). */
@@ -149,6 +151,7 @@ export class OrganizationPage {
       accion: 'Configurar',
       ruta: '/atencion/politica-de-enmienda',
       permiso: PERMISO_CONSULTORIO_MANAGE,
+      deTodoElCentro: true,
     },
     {
       titulo: 'Espacios y boxes',
@@ -167,7 +170,12 @@ export class OrganizationPage {
 
   /** Las filas de {@link accesos} cuya pantalla el contexto activo puede abrir. */
   protected readonly accesosVisibles = computed(() =>
-    this.accesos.filter((acceso) => acceso.permiso === undefined || this.permisos.tiene(acceso.permiso)),
+    this.accesos.filter(({ permiso, deTodoElCentro }) => {
+      if (permiso === undefined) return true;
+      return deTodoElCentro === true
+        ? this.permisos.tieneEnTodoElCentro(permiso)
+        : this.permisos.tiene(permiso);
+    }),
   );
 
   protected readonly estado = signal<EstadoOrganizacion>({ tipo: 'cargando' });

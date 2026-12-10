@@ -42,7 +42,10 @@ describe('MarcaPage', () => {
         provideHttpClientTesting(),
         provideApi(''),
         provideRouter([]),
-        { provide: PermissionsStore, useValue: { tiene: () => true } },
+        {
+          provide: PermissionsStore,
+          useValue: { tiene: () => true, tieneEnTodoElCentro: () => true },
+        },
         {
           provide: MarcaStore,
           useValue: {

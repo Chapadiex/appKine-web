@@ -34,7 +34,10 @@ describe('RecepcionPage (organización)', () => {
         provideHttpClientTesting(),
         provideApi(''),
         provideRouter([]),
-        { provide: PermissionsStore, useValue: { tiene: () => true } },
+        {
+          provide: PermissionsStore,
+          useValue: { tiene: () => true, tieneEnTodoElCentro: () => true },
+        },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);

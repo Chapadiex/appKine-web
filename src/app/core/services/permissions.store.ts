@@ -41,6 +41,7 @@ export class PermissionsStore {
     readonly epoca: number;
     readonly permisos: ReadonlySet<string>;
     readonly propios: ReadonlySet<string>;
+    readonly deTodoElCentro: ReadonlySet<string>;
   } | null>(null);
 
   /**
@@ -90,6 +91,17 @@ export class PermissionsStore {
    */
   soloPropio(permiso: string): boolean {
     return this.vigente()?.propios.has(permiso) ?? false;
+  }
+
+  /**
+   * `true` si el permiso vale para <b>todo el centro</b> y no solo para la sede del contexto
+   * (`organizationScopedPermissions`, contrato 0.236.0). Las pantallas del centro entero
+   * —notificaciones, politica de enmienda— la API las autoriza sin sede: un `colaborador:manage` o
+   * un `consultorio:manage` de una sede no alcanza y terminaban en 403. Una API vieja no trae el
+   * campo: se toma como vacio. Falso mientras no hayan cargado.
+   */
+  tieneEnTodoElCentro(permiso: string): boolean {
+    return this.vigente()?.deTodoElCentro.has(permiso) ?? false;
   }
 
   /** `true` si el contexto activo tiene ese permiso. Falso mientras no hayan cargado. */
@@ -158,6 +170,7 @@ export class PermissionsStore {
           epoca,
           permisos: new Set(respuesta.permissions ?? []),
           propios: new Set(respuesta.ownScopedPermissions ?? []),
+          deTodoElCentro: new Set(respuesta.organizationScopedPermissions ?? []),
         });
       }),
       map(() => undefined),

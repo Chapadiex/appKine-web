@@ -7,7 +7,10 @@ import {
   AccessTokenResponse,
   AccessTokenResponseScopeEnum,
 } from '../../../../api/generated/model/access-token-response';
-import { AuthorizedContextResponse } from '../../../../api/generated/model/authorized-context-response';
+import {
+  AuthorizedContextResponse,
+  AuthorizedContextResponseMotivoSinAccesoEnum,
+} from '../../../../api/generated/model/authorized-context-response';
 import { ContextSelectorPage } from './context-selector-page';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
@@ -297,6 +300,31 @@ describe('ContextSelectorPage', () => {
     httpMock.expectNone(URL_CANJE);
     expect(texto(fixture)).not.toContain('Tu cuenta todavía no tiene dónde trabajar');
     expect(texto(fixture)).toContain('Sin acceso: suscripción cerrada por falta de pago');
+  });
+
+  // D2a: un centro con la suscripción cancelada decía "Tu cuenta todavía no tiene dónde trabajar".
+  it('un centro cancelado se explica como cancelado, sin "Pagar" y sin el aviso de cuenta vacía', async () => {
+    const fixture = await pintar([
+      { ...CONTEXTO_BELGRANO, sinAcceso: true, motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.CANCELADA },
+    ]);
+
+    httpMock.expectNone(URL_CANJE);
+    const pantalla = texto(fixture);
+    expect(pantalla).toContain('La suscripción de este centro está cancelada');
+    expect(pantalla).not.toContain('Tu cuenta todavía no tiene dónde trabajar');
+    expect(pantalla).not.toContain('falta de pago');
+    const botones = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    expect(botones.some((b) => b.textContent?.trim() === 'Pagar')).toBe(false);
+  });
+
+  it('con motivoSinAcceso FALTA_DE_PAGO sigue ofreciendo pagar', async () => {
+    const fixture = await pintar([
+      { ...CONTEXTO_BELGRANO, sinAcceso: true, motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.FALTA_DE_PAGO },
+    ]);
+
+    expect(texto(fixture)).toContain('Sin acceso: suscripción cerrada por falta de pago');
+    const botones = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    expect(botones.some((b) => b.textContent?.trim() === 'Pagar')).toBe(true);
   });
 
   describe('pagar un centro sin acceso', () => {

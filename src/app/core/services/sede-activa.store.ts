@@ -2,11 +2,15 @@ import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { catchError, of } from 'rxjs';
 
 import { ConsultoriosService } from '../../api/generated/api/consultorios.service';
-import { ConsultorioResponse } from '../../api/generated/model/consultorio-response';
+import { UbicacionDeConsultorioResponse } from '../../api/generated/model/ubicacion-de-consultorio-response';
 import { TenantContextStore } from './tenant-context.store';
 
 /**
- * La sede del contexto activo, con su ficha completa (direccion, punto en el mapa, contacto).
+ * La sede del contexto activo: nombre, direccion, punto en el mapa y contacto.
+ *
+ * <p>Lee la ubicacion liviana (`GET .../consultorios/{id}/ubicacion`, contrato 0.236.0), que pide
+ * `turno:read` sobre la sede. La ficha completa exigia "abrir, editar y cerrar sedes", y la
+ * recepcion y los profesionales —que son quienes muestran "Cómo llegar"— recibian 403.
  *
  * <p>El contexto solo trae el id y el nombre de la sede; para ofrecer "Cómo llegar" en un turno
  * o la direccion en un aviso hace falta la ficha. Vive en `core/` porque la piden features
@@ -23,7 +27,7 @@ export class SedeActivaStore {
 
   private readonly cache = signal<{
     readonly epoca: number;
-    readonly sede: ConsultorioResponse | null;
+    readonly sede: UbicacionDeConsultorioResponse | null;
   } | null>(null);
 
   private readonly vigente = computed(() => {
@@ -31,8 +35,8 @@ export class SedeActivaStore {
     return cache !== null && cache.epoca === this.tenant.contextEpoch() ? cache : null;
   });
 
-  /** La ficha de la sede activa, o `null` mientras no se leyo o si fallo la lectura. */
-  readonly sede: Signal<ConsultorioResponse | null> = computed(() => this.vigente()?.sede ?? null);
+  /** La ubicacion de la sede activa, o `null` mientras no se leyo o si fallo la lectura. */
+  readonly sede: Signal<UbicacionDeConsultorioResponse | null> = computed(() => this.vigente()?.sede ?? null);
 
   private epocaEnVuelo: number | null = null;
 
@@ -49,7 +53,7 @@ export class SedeActivaStore {
     }
     this.epocaEnVuelo = epoca;
     this.consultorios
-      .getConsultorio({ orgId, consultorioId })
+      .getUbicacionDeConsultorio({ orgId, consultorioId })
       .pipe(catchError(() => of(null)))
       .subscribe((sede) => {
         if (this.epocaEnVuelo === epoca) {

@@ -9,7 +9,7 @@ import {
 } from '@angular/router';
 import { Observable, isObservable } from 'rxjs';
 
-import { permissionGuard } from './permission.guard';
+import { permisoEnTodoElCentroGuard, permissionGuard } from './permission.guard';
 import { PermissionsStore } from '../services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../testing/rutas-api';
 import { SessionService } from '../services/session.service';
@@ -128,6 +128,37 @@ describe('permissionGuard', () => {
     cargarPermisos([PERMISO_COLABORADOR_READ]);
 
     expect(urlDe(correr(permissionGuard(), '/organizacion/1/equipo'))).toContain('/sin-permiso');
+  });
+
+  // Notificaciones y politica de enmienda: la API las autoriza sin sede (0.236.0).
+  it('permisoEnTodoElCentroGuard no deja pasar con el permiso de una sede sola', () => {
+    autenticar('context');
+    store.cargar().subscribe();
+    httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({
+      permissions: [PERMISO_COLABORADOR_MANAGE],
+      organizationScopedPermissions: [],
+    });
+
+    const guard = permisoEnTodoElCentroGuard(PERMISO_COLABORADOR_MANAGE);
+    expect(urlDe(correr(guard, '/organizacion/colaboradores/notificaciones'))).toContain(
+      '/sin-permiso',
+    );
+  });
+
+  it('permisoEnTodoElCentroGuard deja pasar con el permiso de todo el centro', async () => {
+    autenticar('context');
+
+    const resultado = correr(
+      permisoEnTodoElCentroGuard(PERMISO_COLABORADOR_MANAGE),
+      '/organizacion/colaboradores/notificaciones',
+    );
+    const decidido = resuelto(resultado as Observable<boolean | UrlTree>);
+    httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({
+      permissions: [PERMISO_COLABORADOR_MANAGE],
+      organizationScopedPermissions: [PERMISO_COLABORADOR_MANAGE],
+    });
+
+    expect(await decidido).toBe(true);
   });
 
   it('después de cambiar de contexto vuelve a pedir los permisos', async () => {
