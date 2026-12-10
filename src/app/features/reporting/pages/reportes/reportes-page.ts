@@ -1,29 +1,13 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ReporteResponse } from '../../../../api/generated/model/reporte-response';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { ReporteDisponible } from '../../../../api/generated/model/reporte-disponible';
-import { PERMISO_ASISTENTE_USE } from '../../../../core/models/permisos';
-import { FuncionesIaStore } from '../../../../core/services/funciones-ia.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
-import {
-  ErrorReporte,
-  errorSinContexto,
-  traducirErrorPedidoDeReporte,
-  traducirErrorReporte,
-} from '../../models/reporte-errors';
+import { ErrorReporte, errorSinContexto, traducirErrorReporte } from '../../models/reporte-errors';
 import {
   ADVERTENCIA_ACTIVIDAD_PROPIA,
   CodigoDeReporte,
@@ -121,7 +105,6 @@ export class ReportesPage {
   private readonly tenantContext = inject(TenantContextStore);
   private readonly permisos = inject(PermissionsStore);
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly funcionesIa = inject(FuncionesIaStore);
 
   protected readonly maximoDias = MAXIMO_DIAS_DE_REPORTE;
   protected readonly valor = valorDeIndicador;
@@ -140,27 +123,6 @@ export class ReportesPage {
   protected readonly estado = signal<EstadoReporte>({ tipo: 'inicial' });
   protected readonly problemaDeRango = signal<string | null>(null);
   protected readonly exportando = signal(false);
-
-  // --- Generar con IA: la IA solo completa reporte y periodo; el reporte sale del flujo de siempre
-
-  /**
-   * "Generar con IA" se ve solo si el centro tiene la IA del asistente activa y la persona puede
-   * usar el asistente: el mismo criterio del asistente flotante. Oculto, no deshabilitado. El
-   * backend sigue siendo la autoridad (409, 503 y 403 se muestran igual).
-   */
-  protected readonly iaDisponible = computed(
-    () => this.permisos.tiene(PERMISO_ASISTENTE_USE) && this.funcionesIa.activa('ASISTENTE'),
-  );
-  protected readonly iaAbierta = signal(false);
-  protected readonly iaPensando = signal(false);
-  /** "Entendí: ..." cuando completo el formulario; el aviso cuando no entendió. */
-  protected readonly iaEntendido = signal<{ texto: string; completo: boolean } | null>(null);
-  protected readonly iaError = signal<string | null>(null);
-  protected readonly pedidoIa = new FormControl('', { nonNullable: true });
-  protected readonly maximoPedido = MAXIMO_PEDIDO_DE_REPORTE;
-  private readonly botonIa = viewChild<ElementRef<HTMLButtonElement>>('botonIa');
-  private readonly campoIa = viewChild<ElementRef<HTMLInputElement>>('campoIa');
-  private pedidoIaEnVuelo: Subscription | null = null;
 
   /** Reportes que se ofrecen: los del catalogo de la sede si llego, si no los cinco del MVP. */
   protected readonly opciones = computed(() => {
@@ -331,15 +293,8 @@ export class ReportesPage {
         this.catalogo.set([]);
         this.estado.set({ tipo: 'inicial' });
         this.descartarSerie();
-        this.descartarPedidoIa();
         this.cargarCatalogo();
       });
-    });
-    // Si la IA deja de estar disponible con el panel abierto (otra sede), se cierra.
-    effect(() => {
-      if (!this.iaDisponible()) {
-        untracked(() => this.iaAbierta.set(false));
-      }
     });
     this.filtro.controls.reporte.valueChanges
       .pipe(takeUntilDestroyed())
@@ -367,68 +322,6 @@ export class ReportesPage {
       }
     }
     return seccion ?? '';
-  }
-
-  protected alternarIa(): void {
-    if (this.iaAbierta()) {
-      this.cerrarIa();
-      return;
-    }
-    this.iaAbierta.set(true);
-    // El campo existe recien despues del proximo render.
-    setTimeout(() => this.campoIa()?.nativeElement.focus());
-  }
-
-  /** Escape: cierra el panel y devuelve el foco al boton que lo abrio. */
-  protected cerrarIa(): void {
-    this.iaAbierta.set(false);
-    setTimeout(() => this.botonIa()?.nativeElement.focus());
-  }
-
-  protected armarConIa(): void {
-    const texto = this.pedidoIa.value.trim();
-    if (texto === '' || this.iaPensando()) {
-      return;
-    }
-    const consultorioId = this.tenantContext.consultorioId();
-    if (consultorioId === null) {
-      this.iaError.set(errorSinContexto().mensaje);
-      return;
-    }
-    this.iaError.set(null);
-    this.iaEntendido.set(null);
-    this.iaPensando.set(true);
-    this.pedidoIaEnVuelo = this.api.interpretarPedido(consultorioId, texto).subscribe({
-      next: (respuesta) => {
-        this.iaPensando.set(false);
-        const reporte = respuesta.reporte;
-        if (!reporte || !esCodigoDeReporte(reporte)) {
-          this.iaEntendido.set({ texto: respuesta.entendido, completo: false });
-          return;
-        }
-        const actual = this.filtro.getRawValue();
-        this.filtro.setValue({
-          reporte,
-          desde: respuesta.desde ?? actual.desde,
-          hasta: respuesta.hasta ?? actual.hasta,
-        });
-        this.iaEntendido.set({ texto: respuesta.entendido, completo: true });
-        this.generar();
-      },
-      error: (error: unknown) => {
-        this.iaPensando.set(false);
-        this.iaError.set(traducirErrorPedidoDeReporte(error));
-      },
-    });
-  }
-
-  /** Cambiar de sede no puede dejar una respuesta de la IA en vuelo ni su texto en pantalla. */
-  private descartarPedidoIa(): void {
-    this.pedidoIaEnVuelo?.unsubscribe();
-    this.pedidoIaEnVuelo = null;
-    this.iaPensando.set(false);
-    this.iaEntendido.set(null);
-    this.iaError.set(null);
   }
 
   protected generar(): void {
@@ -538,9 +431,6 @@ export class ReportesPage {
     });
   }
 }
-
-/** Tope del pedido escrito; el backend valida el mismo. */
-const MAXIMO_PEDIDO_DE_REPORTE = 300;
 
 /** Identifica una serie en el selector: la clave sola podria repetirse entre secciones. */
 function claveDeSerie(serie: SerieDeIndicadorDeReporte): string {

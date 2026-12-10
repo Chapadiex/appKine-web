@@ -628,8 +628,6 @@ model/password-reset-request.ts
 model/pedido-de-cambio-de-plan-page-response.ts
 model/pedido-de-cambio-de-plan-request.ts
 model/pedido-de-cambio-de-plan-response.ts
-model/pedido-de-reporte-interpretado-response.ts
-model/pedido-de-reporte-request.ts
 model/pedido-reciente-response.ts
 model/perfil-de-invitacion.ts
 model/permiso-de-plantilla.ts

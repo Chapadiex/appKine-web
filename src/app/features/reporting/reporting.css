@@ -152,24 +152,6 @@
   padding: 0;
 }
 
-/* "Generar con IA": panel debajo del formulario, campo y boton en una fila que se parte. */
-.pedido-ia {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-4);
-  margin-top: var(--esp-4);
-}
-
-.pedido-ia > .campo--pedido-ia {
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.pedido-ia__estado:not(:empty) {
-  margin-top: var(--esp-3);
-}
-
 /* Fecha del reporte y avisos: datos en una linea compacta antes de las secciones. */
 .tarjeta--seccion .indicadores {
   margin-top: var(--esp-5);

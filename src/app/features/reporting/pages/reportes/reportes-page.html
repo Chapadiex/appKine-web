@@ -63,18 +63,6 @@
       <button type="submit" class="boton" [disabled]="estado().tipo === 'cargando'">
         Generar reporte
       </button>
-      @if (iaDisponible()) {
-        <button
-          #botonIa
-          type="button"
-          class="boton boton--secundario"
-          aria-controls="panel-ia"
-          [attr.aria-expanded]="iaAbierta()"
-          (click)="alternarIa()"
-        >
-          Generar con IA
-        </button>
-      }
     </div>
 
     <p id="ayuda-rango" class="ayuda">
@@ -106,52 +94,6 @@
       </div>
     }
   </form>
-
-  @if (iaAbierta() && iaDisponible()) {
-    <form
-      id="panel-ia"
-      class="pedido-ia"
-      (submit)="$event.preventDefault(); armarConIa()"
-      (keydown.escape)="cerrarIa()"
-      novalidate
-    >
-      <div class="campo campo--pedido-ia">
-        <label for="pedido-ia">¿Qué reporte querés?</label>
-        <input
-          #campoIa
-          id="pedido-ia"
-          type="text"
-          autocomplete="off"
-          placeholder="Turnos de los últimos 5 días"
-          [maxlength]="maximoPedido"
-          [formControl]="pedidoIa"
-        />
-      </div>
-      <button
-        type="submit"
-        class="boton boton--secundario"
-        [disabled]="iaPensando() || pedidoIa.value.trim() === ''"
-      >
-        Armar reporte
-      </button>
-    </form>
-  }
-  <div class="pedido-ia__estado" aria-live="polite">
-    @if (iaPensando()) {
-      <p class="ayuda">Pensando…</p>
-    } @else if (iaEntendido(); as entendido) {
-      <p [class]="entendido.completo ? 'ayuda' : 'campo__error'">
-        @if (entendido.completo) {
-          Entendí: {{ entendido.texto }}
-        } @else {
-          {{ entendido.texto }}
-        }
-      </p>
-    }
-  </div>
-  @if (iaError(); as problema) {
-    <p class="campo__error" role="alert">{{ problema }}</p>
-  }
 </section>
 
 <!-- ================================ Resultado ================================= -->

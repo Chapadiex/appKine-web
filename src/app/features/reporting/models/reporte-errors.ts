@@ -56,28 +56,3 @@ export function traducirErrorReporte(error: unknown): ErrorReporte {
   }
   return { mensaje: error.detalle || MENSAJE_GENERICO, causa: 'otro' };
 }
-
-/**
- * Rechazos de "Generar con IA": decide el `problemType` o el estado, nunca el texto del backend.
- * Cualquier 503 (IA caida, sin servicio, servicio no disponible) es transitorio y se dice igual.
- */
-export function traducirErrorPedidoDeReporte(error: unknown): string {
-  if (!(error instanceof AkineHttpError)) {
-    return MENSAJE_PEDIDO_GENERICO;
-  }
-  if (error.esDeRed) {
-    return MENSAJE_DE_RED;
-  }
-  if (error.problemType === 'asistente-deshabilitado') {
-    return 'La IA no está activa en este centro.';
-  }
-  if (error.status === 503 || error.esServicioNoDisponible) {
-    return 'La IA no está disponible ahora. Probá de nuevo en un rato.';
-  }
-  if (error.status === 403) {
-    return 'No tenés permiso para usar el asistente.';
-  }
-  return MENSAJE_PEDIDO_GENERICO;
-}
-
-const MENSAJE_PEDIDO_GENERICO = 'No pudimos armar el reporte con IA. Probá de nuevo en un momento.';

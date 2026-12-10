@@ -4,8 +4,6 @@ import { ReporteResponse } from '../../../api/generated/model/reporte-response';
 import { Observable } from 'rxjs';
 
 import { CatalogoDeReportesResponse } from '../../../api/generated/model/catalogo-de-reportes-response';
-import { AsistenteService } from '../../../api/generated/api/asistente.service';
-import { PedidoDeReporteInterpretadoResponse } from '../../../api/generated/model/pedido-de-reporte-interpretado-response';
 import { ReportesService } from '../../../api/generated/api/reportes.service';
 import { SerieDeReporte } from '../../../api/generated/model/serie-de-reporte';
 import { CodigoDeReporte } from '../models/reportes';
@@ -16,24 +14,9 @@ import { CodigoDeReporte } from '../models/reportes';
 @Injectable({ providedIn: 'root' })
 export class ReportesApi {
   private readonly api = inject(ReportesService);
-  private readonly asistente = inject(AsistenteService);
 
   catalogo(consultorioId: number): Observable<CatalogoDeReportesResponse> {
     return this.api.catalogoDeReportes({ consultorioId });
-  }
-
-  /**
-   * Convierte un pedido escrito en reporte y periodo. La IA solo elige filtros: el reporte se
-   * genera despues con `generar`, con los permisos de siempre.
-   */
-  interpretarPedido(
-    consultorioId: number,
-    texto: string,
-  ): Observable<PedidoDeReporteInterpretadoResponse> {
-    return this.asistente.interpretarPedidoDeReporte({
-      consultorioId,
-      pedidoDeReporteRequest: { texto },
-    });
   }
 
   generar(

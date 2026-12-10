@@ -21,10 +21,6 @@ import { ConfirmarAccion } from '../model/confirmar-accion';
 // @ts-ignore
 import { ConsultaAsistenteRequest } from '../model/consulta-asistente-request';
 // @ts-ignore
-import { PedidoDeReporteInterpretadoResponse } from '../model/pedido-de-reporte-interpretado-response';
-// @ts-ignore
-import { PedidoDeReporteRequest } from '../model/pedido-de-reporte-request';
-// @ts-ignore
 import { ProblemDetail } from '../model/problem-detail';
 // @ts-ignore
 import { ProgresoDeConsultaResponse } from '../model/progreso-de-consulta-response';
@@ -42,8 +38,7 @@ import {
     ConfirmarAccionDelAsistenteRequestParams,
     ConsultarAsistenteRequestParams,
     DescartarAccionDelAsistenteRequestParams,
-    GetProgresoDeConsultaAsistenteRequestParams,
-    InterpretarPedidoDeReporteRequestParams
+    GetProgresoDeConsultaAsistenteRequestParams
 } from './asistente.serviceInterface';
 
 
@@ -335,82 +330,6 @@ export class AsistenteService extends BaseService implements AsistenteServiceInt
         return this.httpClient.request<ProgresoDeConsultaResponse>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Elegir un reporte con palabras
-     * Convierte un pedido escrito (\&quot;turnos de los últimos 5 días\&quot;, \&quot;lo cobrado este año\&quot;) en el reporte y el período de la pantalla de Reportes. **No genera el reporte**: el cliente lo pide después con &#x60;generarReporte&#x60;, que aplica los permisos de siempre. El modelo de lenguaje solo elige filtros; nunca ve ni calcula un número.  Requiere &#x60;asistente:use&#x60;, el interruptor &#x60;akine.asistente.enabled&#x60; y la IA del centro. El texto viaja al proveedor del modelo; la auditoría no lo guarda. Si el pedido no corresponde a ningún reporte, responde 200 sin &#x60;reporte&#x60; y &#x60;entendido&#x60; dice por qué.
-     * @endpoint post /api/v1/consultorios/{consultorioId}/asistente/reportes/interpretar
-     * @param requestParameters
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public interpretarPedidoDeReporte(requestParameters: InterpretarPedidoDeReporteRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<PedidoDeReporteInterpretadoResponse>;
-    public interpretarPedidoDeReporte(requestParameters: InterpretarPedidoDeReporteRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PedidoDeReporteInterpretadoResponse>>;
-    public interpretarPedidoDeReporte(requestParameters: InterpretarPedidoDeReporteRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PedidoDeReporteInterpretadoResponse>>;
-    public interpretarPedidoDeReporte(requestParameters: InterpretarPedidoDeReporteRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const consultorioId = requestParameters?.consultorioId;
-        if (consultorioId === null || consultorioId === undefined) {
-            throw new Error('Required parameter consultorioId was null or undefined when calling interpretarPedidoDeReporte.');
-        }
-        const pedidoDeReporteRequest = requestParameters?.pedidoDeReporteRequest;
-        if (pedidoDeReporteRequest === null || pedidoDeReporteRequest === undefined) {
-            throw new Error('Required parameter pedidoDeReporteRequest was null or undefined when calling interpretarPedidoDeReporte.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearerAuth) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json',
-            'application/problem+json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
-        }
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/consultorios/${this.configuration.encodeParam({name: "consultorioId", value: consultorioId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: "int64"})}/asistente/reportes/interpretar`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<PedidoDeReporteInterpretadoResponse>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                body: pedidoDeReporteRequest,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
