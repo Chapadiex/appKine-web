@@ -321,7 +321,11 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
       { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
       // `GET .../subscription` exige `tenant:read` (requireOrgAdmin): sin él la pantalla era un 403.
       // Si el centro se lo otorga a un rol por Permisos por rol, la entrada aparece.
-      { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion', permisos: [PERMISO_TENANT_READ] },
+      {
+        etiqueta: 'Suscripción',
+        ruta: '/organizacion/suscripcion',
+        permisos: [PERMISO_TENANT_READ],
+      },
       {
         etiqueta: 'Inteligencia artificial',
         ruta: '/organizacion/inteligencia-artificial',

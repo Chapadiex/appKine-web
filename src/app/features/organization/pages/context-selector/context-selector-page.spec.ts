@@ -305,7 +305,11 @@ describe('ContextSelectorPage', () => {
   // D2a: un centro con la suscripción cancelada decía "Tu cuenta todavía no tiene dónde trabajar".
   it('un centro cancelado se explica como cancelado, sin "Pagar" y sin el aviso de cuenta vacía', async () => {
     const fixture = await pintar([
-      { ...CONTEXTO_BELGRANO, sinAcceso: true, motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.CANCELADA },
+      {
+        ...CONTEXTO_BELGRANO,
+        sinAcceso: true,
+        motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.CANCELADA,
+      },
     ]);
 
     httpMock.expectNone(URL_CANJE);
@@ -319,7 +323,11 @@ describe('ContextSelectorPage', () => {
 
   it('con motivoSinAcceso FALTA_DE_PAGO sigue ofreciendo pagar', async () => {
     const fixture = await pintar([
-      { ...CONTEXTO_BELGRANO, sinAcceso: true, motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.FALTA_DE_PAGO },
+      {
+        ...CONTEXTO_BELGRANO,
+        sinAcceso: true,
+        motivoSinAcceso: AuthorizedContextResponseMotivoSinAccesoEnum.FALTA_DE_PAGO,
+      },
     ]);
 
     expect(texto(fixture)).toContain('Sin acceso: suscripción cerrada por falta de pago');

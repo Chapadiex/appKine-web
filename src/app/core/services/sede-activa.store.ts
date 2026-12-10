@@ -36,7 +36,9 @@ export class SedeActivaStore {
   });
 
   /** La ubicacion de la sede activa, o `null` mientras no se leyo o si fallo la lectura. */
-  readonly sede: Signal<UbicacionDeConsultorioResponse | null> = computed(() => this.vigente()?.sede ?? null);
+  readonly sede: Signal<UbicacionDeConsultorioResponse | null> = computed(
+    () => this.vigente()?.sede ?? null,
+  );
 
   private epocaEnVuelo: number | null = null;
 

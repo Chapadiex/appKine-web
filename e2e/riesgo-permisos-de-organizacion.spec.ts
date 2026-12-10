@@ -59,7 +59,9 @@ test.describe('Suscripción por rol contra el backend real', () => {
     const sinPermiso = await entrarComoProfesional(browser, propio);
     await expect(enlaceDelMenu(sinPermiso)).toHaveCount(0);
     await irA(sinPermiso, '/organizacion');
-    await expect(sinPermiso.getByRole('heading', { name: 'Configuración', level: 2 })).toBeVisible();
+    await expect(
+      sinPermiso.getByRole('heading', { name: 'Configuración', level: 2 }),
+    ).toBeVisible();
     await expect(sinPermiso.getByRole('link', { name: /Ver plan/ })).toHaveCount(0);
     await irA(sinPermiso, '/organizacion/suscripcion');
     await expect(sinPermiso).toHaveURL(/\/sin-permiso$/);

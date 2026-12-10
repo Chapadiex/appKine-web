@@ -390,7 +390,8 @@ export class ContextSelectorPage {
           // Un centro con la suscripcion cancelada no se elige ni para pagar: el canje da 404 y no
           // hay pago que lo reabra. Sin contexto no hay boton "Pagar". Una API sin el campo es la
           // de antes: falta de pago.
-          const cancelado = elemento.motivoSinAcceso === AuthorizedContextResponseMotivoSinAccesoEnum.CANCELADA;
+          const cancelado =
+            elemento.motivoSinAcceso === AuthorizedContextResponseMotivoSinAccesoEnum.CANCELADA;
           cerrados.set(elemento.organizationId, {
             nombre: elemento.organizationName ?? 'Centro',
             cancelado,
@@ -408,9 +409,7 @@ export class ContextSelectorPage {
       }
     }
     if (preseleccionado !== null) utilizables.unshift(preseleccionado);
-    this.sinAcceso.set(
-      [...cerrados.entries()].map(([id, centro]) => ({ id, ...centro })),
-    );
+    this.sinAcceso.set([...cerrados.entries()].map(([id, centro]) => ({ id, ...centro })));
 
     if (utilizables.length === 0) {
       this.estado.set({ tipo: 'vacio' });
