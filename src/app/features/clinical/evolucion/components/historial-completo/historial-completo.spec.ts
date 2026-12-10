@@ -22,7 +22,7 @@ describe('HistorialCompleto', () => {
     );
     expect(
       Array.from(html.querySelectorAll('.historial__problema')).map((t) => t.textContent?.trim()),
-    ).toEqual(['Rodilla derecha', 'Hombro izquierdo', 'Lumbar']);
+    ).toEqual(['Rodilla derecha', 'Hombro izquierdo', 'Columna lumbar']);
     expect(html.querySelectorAll('.historial__caso')).toHaveLength(4);
     expect(html.querySelectorAll('.historial__barra--abierta')).toHaveLength(1);
     expect(html.querySelectorAll('tbody tr')).toHaveLength(4);
@@ -51,7 +51,7 @@ describe('HistorialCompleto', () => {
       .querySelectorAll('.historial__caso')[0]
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     html.querySelector<HTMLButtonElement>('tbody tr:last-child button')!.click();
-    expect(abiertos).toEqual(['p:rodilla derecha', 'p:rodilla derecha', 'p:lumbar']);
+    expect(abiertos).toEqual(['p:rodilla derecha', 'p:rodilla derecha', 'p:columna lumbar']);
   });
 
   it('Lucas: un caso en el año', () => {

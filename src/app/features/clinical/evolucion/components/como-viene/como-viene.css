@@ -116,3 +116,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.como-viene__cargar {
+  display: inline-block;
+  margin-top: var(--esp-2);
+  font-size: var(--tipo-sm);
+}

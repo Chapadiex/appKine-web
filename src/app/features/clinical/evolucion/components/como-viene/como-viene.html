@@ -63,6 +63,9 @@
       } @else {
         <h3 id="indicador-funcion" class="como-viene__titulo">Función</h3>
         <p class="como-viene__vacio">Sin datos de función cargados</p>
+        @if (cargarEn(); as ruta) {
+          <a class="como-viene__cargar" [routerLink]="ruta">Cargarlos en el caso</a>
+        }
       }
     </article>
 
@@ -75,8 +78,10 @@
           <span class="como-viene__de">de {{ conUnidad(medida.meta!.valor, medida.unidad) }}</span>
         </p>
         <p class="como-viene__detalle">
-          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }} · meta al
-          {{ fechaLarga(medida.meta!.fecha) }}
+          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }}
+          @if (medida.meta!.fecha; as fecha) {
+            · meta al {{ fechaLarga(fecha) }}
+          }
         </p>
         <div
           class="como-viene__barra"
@@ -88,10 +93,19 @@
         >
           <div [style.width.%]="avanceDeMeta()"></div>
         </div>
-        <p class="como-viene__pie">Faltan {{ conUnidad(medida.meta!.faltan, medida.unidad) }}</p>
+        <p class="como-viene__pie">
+          @if (medida.meta!.faltan > 0) {
+            Faltan {{ conUnidad(medida.meta!.faltan, medida.unidad) }}
+          } @else {
+            Meta alcanzada
+          }
+        </p>
       } @else {
         <h3 id="indicador-meta" class="como-viene__titulo">Meta</h3>
         <p class="como-viene__vacio">Sin metas cargadas</p>
+        @if (cargarEn(); as ruta) {
+          <a class="como-viene__cargar" [routerLink]="ruta">Cargarlas en el caso</a>
+        }
       }
     </article>
 

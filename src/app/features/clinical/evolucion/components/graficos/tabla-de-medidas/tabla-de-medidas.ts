@@ -125,7 +125,7 @@ function armarFila(m: MedidaDeLaTabla, idDetalle: string): FilaDeMedida {
     const avance = recorrido === 0 ? 100 : ((m.ultimo.valor - m.primero.valor) / recorrido) * 100;
     meta = {
       texto:
-        `Meta ${valor(m.meta.valor)} al ${diaMesIso(m.meta.fecha)} · ` +
+        `Meta ${valor(m.meta.valor)}${m.meta.fecha ? ` al ${diaMesIso(m.meta.fecha)}` : ''} · ` +
         (m.meta.faltan > 0 ? `faltan ${valor(m.meta.faltan)}` : 'alcanzada'),
       avance: Math.round(Math.max(0, Math.min(100, avance))),
     };

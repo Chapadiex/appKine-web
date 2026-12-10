@@ -4,6 +4,8 @@ import { Subscription } from 'rxjs';
 
 import { HistoriaClinicaResponse } from '../../../../api/generated/model/historia-clinica-response';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
+import { PERMISO_HC_WRITE } from '../../../../core/models/permisos';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
@@ -111,6 +113,7 @@ export class EvolucionDelPacientePage {
   private readonly api = inject(EvolucionDelPacienteApi);
   private readonly contexto = inject(TenantContextStore);
   private readonly visita = inject(VisitaClinica);
+  private readonly permisos = inject(PermissionsStore);
 
   protected readonly HISTORIAL = HISTORIAL;
   protected readonly hoy = hoyIso();
@@ -180,6 +183,24 @@ export class EvolucionDelPacientePage {
     return con === null || con === undefined
       ? null
       : (this.casos().find((c) => c.casoId === con) ?? null);
+  });
+
+  /**
+   * Dónde se cargan la función y las metas que faltan: el detalle del caso. Solo si el usuario puede
+   * escribir en la historia y el caso sigue abierto (uno cerrado no se edita).
+   */
+  protected readonly cargarEn = computed(() => {
+    const caso = this.caso();
+    const personaId = this.visita.personaId();
+    if (
+      !this.permisos.tiene(PERMISO_HC_WRITE) ||
+      caso?.estado !== 'ACTIVO' ||
+      caso.casoId === undefined ||
+      personaId === null
+    ) {
+      return null;
+    }
+    return `/historia-clinica/personas/${personaId}/casos/${caso.casoId}`;
   });
 
   protected readonly anioComparable = computed(() => {

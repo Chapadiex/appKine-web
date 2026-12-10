@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
@@ -207,27 +208,27 @@ describe('EvolucionDelPacientePage', () => {
     const fixture = await abrirConDatos();
     const t = texto(fixture);
     expect(t).toContain('Para hoy');
-    expect(t).toContain('Autorización: quedan 2 autorizadas');
+    expect(t).toContain('OSDE: quedan 2 autorizadas');
     expect(chip(fixture, 'Rodilla derecha').getAttribute('aria-pressed')).toBe('true');
     expect(t).toContain('Caso 4 · Gonalgia, recaída');
     expect(t).toContain('Cómo viene');
     expect(t).toContain('Desde la última sesión');
     expect(t).toContain('Sesión por sesión');
     expect(t).toContain('Todas las medidas');
-    expect(t).toContain('3 medidas con su tendencia');
+    expect(t).toContain('7 medidas con su tendencia');
     // La banda dice de quién es, con lo que trajo la historia.
     expect(t).toContain('Gómez, Marta');
   });
 
   it('cambiar de problema lee ese caso una vez; «Para hoy» sigue siendo del caso abierto', async () => {
     const fixture = await abrirConDatos();
-    chip(fixture, 'Lumbar').click();
+    chip(fixture, 'Columna lumbar').click();
     await estabilizar(fixture);
     const lumbar = http.expectOne(delCaso(10));
     lumbar.flush({ ...EVOLUCION_LUCAS, casoId: 10, desdeLaUltimaSesion: null });
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('Caso 1 · Lumbalgia mecánica');
-    expect(texto(fixture)).toContain('Autorización: quedan 2 autorizadas');
+    expect(texto(fixture)).toContain('OSDE: quedan 2 autorizadas');
     // Un caso cerrado no tiene «Desde la última sesión»: es para atender.
     expect(texto(fixture)).not.toContain('Desde la última sesión');
 
@@ -287,6 +288,31 @@ describe('EvolucionDelPacientePage', () => {
         'app-encabezado-del-caso app-segmentado',
       ),
     ).toBeNull();
+  });
+
+  it('sin función ni metas cargadas, ofrece cargarlas en el caso solo con permiso de escritura', async () => {
+    const sinPermiso = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+    expect(texto(sinPermiso)).toContain('Sin datos de función cargados');
+    expect(
+      (sinPermiso.nativeElement as HTMLElement).querySelector('.como-viene__cargar'),
+    ).toBeNull();
+    sinPermiso.destroy();
+  });
+
+  it('con permiso de escritura, el vacío lleva al detalle del caso abierto', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockImplementation(
+      (permiso) => permiso === 'hc:read' || permiso === 'hc:write',
+    );
+    const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+    const enlaces = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
+        '.como-viene__cargar',
+      ),
+    );
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
+      `/historia-clinica/personas/${PERSONA}/casos/70`,
+      `/historia-clinica/personas/${PERSONA}/casos/70`,
+    ]);
   });
 
   it('si falla la evolución del caso, lo dice ahí y deja reintentar', async () => {

@@ -13,7 +13,7 @@ import { EvolucionDelCasoSesion } from '../../../../api/generated/model/evolucio
 import { conUnidad } from './evolucion-vista';
 
 /**
- * Traduce la respuesta de la evolución del caso (contrato 0.238.0) a la entrada de los gráficos.
+ * Traduce la respuesta de la evolución del caso (contrato 0.239.0) a la entrada de los gráficos.
  * Los gráficos no conocen la API; acá no se calcula nada clínico: lecturas, huecos, eventos y
  * textos llegan armados del servidor y solo cambian de forma.
  */
@@ -83,26 +83,35 @@ export function puntosDeMedida(medida: EvolucionDelCasoMedicionResponse): PuntoD
     }));
 }
 
-/** Los grupos de la tabla y su orden (maqueta: función, dolor y el resto). */
+/** Los grupos de la tabla, en el orden de la maqueta: la función primero y el dolor aparte. */
 export const GRUPO_FUNCION = 'Función';
 export const GRUPO_DOLOR = 'Dolor';
-export const GRUPO_RESTO = 'Movilidad, fuerza y edema';
-const ORDEN_DE_GRUPOS = [GRUPO_FUNCION, GRUPO_DOLOR, GRUPO_RESTO];
+export const GRUPO_OTRO = 'Otro';
+const NOMBRES_DE_GRUPO: Readonly<Record<string, string>> = {
+  FUNCION: GRUPO_FUNCION,
+  MOVILIDAD: 'Movilidad',
+  FUERZA: 'Fuerza',
+  EDEMA: 'Edema',
+  EQUILIBRIO: 'Equilibrio',
+  OTRO: GRUPO_OTRO,
+};
+const ORDEN_DE_GRUPOS = [
+  GRUPO_FUNCION,
+  GRUPO_DOLOR,
+  'Movilidad',
+  'Fuerza',
+  'Edema',
+  'Equilibrio',
+  GRUPO_OTRO,
+];
 
-/** El grupo de la medida en palabras. Sin grupo (todo PR1) va con movilidad, fuerza y edema. */
+/** El grupo de la medida (`GrupoDeMedida` de la API) en palabras; sin grupo conocido, «Otro». */
 export function grupoDeMedida(grupo: string | null | undefined): string {
-  switch ((grupo ?? '').toUpperCase()) {
-    case '':
-      return GRUPO_RESTO;
-    case 'FUNCION':
-    case 'ACTIVIDAD':
-      return GRUPO_FUNCION;
-    case 'DOLOR':
-      return GRUPO_DOLOR;
-    default:
-      return GRUPO_RESTO;
-  }
+  return NOMBRES_DE_GRUPO[(grupo ?? '').toUpperCase()] ?? GRUPO_OTRO;
 }
+
+/** El código de la medida global LEFS: la función del caso cuando se tomó. */
+export const CODIGO_LEFS = 'LEFS';
 
 const ESTADOS: readonly EstadoDeLectura[] = [
   'POCOS_DATOS',
@@ -178,9 +187,13 @@ export function filaDeMedida(medida: EvolucionDelCasoMedicionResponse): MedidaDe
   const unidad = medida.unidad ?? '';
   const escala = unidad === '/10' ? '0 a 10' : unidad;
   const meta = medida.meta;
-  const grupo = (medida.grupo ?? '').toUpperCase();
+  const mejoraCuando =
+    medida.mejoraCuando === 'SUBE' || medida.mejoraCuando === 'BAJA' ? medida.mejoraCuando : null;
+  // Las actividades comparten ids con las definiciones: la clave es el código («ACTIVIDAD_7»).
+  const codigo = medida.codigo ?? null;
   return {
-    clave: `${medida.codigo ?? medida.definicionId ?? medida.nombre}-${medida.lateralidad ?? ''}`,
+    clave: `${codigo ?? `${medida.actividad ? 'actividad' : 'medida'}-${medida.definicionId}`}-${medida.lateralidad ?? ''}`,
+    codigo,
     nombre: medida.nombre ?? 'Medida',
     detalle: [escala, lado(medida.lateralidad), sentido(medida.mejoraCuando)]
       .filter((parte) => !!parte)
@@ -200,19 +213,23 @@ export function filaDeMedida(medida: EvolucionDelCasoMedicionResponse): MedidaDe
         ? null
         : `Referencia: ${conUnidad(medida.cambioImportante, unidad)}`,
     cambioImportante: medida.cambioImportante ?? null,
-    mejoraCuando:
-      medida.mejoraCuando === 'SUBE' || medida.mejoraCuando === 'BAJA' ? medida.mejoraCuando : null,
+    mejoraCuando,
     meta:
-      meta && meta.valor !== undefined && meta.fechaObjetivo
-        ? { valor: meta.valor, fecha: meta.fechaObjetivo, faltan: meta.valor - ultimo.y }
+      meta && meta.valor !== undefined && meta.valor !== null
+        ? {
+            valor: meta.valor,
+            fecha: meta.fechaObjetivo ?? null,
+            // Lo que falta en el sentido en que mejora: en una medida que baja, la meta está abajo.
+            faltan: mejoraCuando === 'BAJA' ? ultimo.y - meta.valor : meta.valor - ultimo.y,
+          }
         : null,
     puntos,
     esDolor: false,
-    esActividad: grupo === 'ACTIVIDAD',
+    esActividad: medida.actividad === true,
   };
 }
 
-/** «Todas las medidas»: el dolor y cada medida con tomas, agrupados (función, dolor, el resto). */
+/** «Todas las medidas»: el dolor y cada medida con tomas, agrupados en el orden de la maqueta. */
 export function medidasDeLaTabla(evolucion: EvolucionDelCasoResponse): MedidaDeLaTabla[] {
   const filas = [
     filaDelDolor(evolucion),

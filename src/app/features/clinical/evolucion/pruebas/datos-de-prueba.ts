@@ -9,7 +9,16 @@ import {
 } from '../../../../api/generated/model/evolucion-del-caso-hallazgo-response';
 import { EvolucionDeEpisodiosResponse } from '../../../../api/generated/model/evolucion-de-episodios-response';
 import { EvolucionDeLaPersonaResponse } from '../../../../api/generated/model/evolucion-de-la-persona-response';
-import { EvolucionDelCasoResponse } from '../../../../api/generated/model/evolucion-del-caso-response';
+import {
+  EvolucionDeLaPersonaCasoLateralidadEnum,
+  EvolucionDeLaPersonaCasoZonaEnum,
+} from '../../../../api/generated/model/evolucion-de-la-persona-caso';
+import { EvolucionDelCasoMedicionResponseGrupoEnum } from '../../../../api/generated/model/evolucion-del-caso-medicion-response';
+import {
+  EvolucionDelCasoResponse,
+  EvolucionDelCasoResponseLateralidadEnum,
+  EvolucionDelCasoResponseZonaEnum,
+} from '../../../../api/generated/model/evolucion-del-caso-response';
 import {
   EvolucionDelCasoSesion,
   EvolucionDelCasoSesionRefiereEnum,
@@ -93,6 +102,8 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
   sesionesPresentes: 13,
   alertasDisponibles: true,
   problema: 'Rodilla derecha',
+  zona: EvolucionDelCasoResponseZonaEnum.RODILLA,
+  lateralidad: EvolucionDelCasoResponseLateralidadEnum.DERECHA,
   hallazgos: [
     {
       codigo: EvolucionDelCasoHallazgoResponseCodigoEnum.FRECUENCIA_BAJO_PLAN,
@@ -156,12 +167,46 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
     ],
     mediciones: [
       {
-        codigo: 'FLEXION_RODILLA',
+        codigo: 'LEFS',
+        definicionId: 30,
+        nombre: 'LEFS (cuestionario de miembro inferior)',
+        unidad: 'puntos',
+        lateralidad: 'NO_APLICA',
+        mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.FUNCION,
+        minimo: 0,
+        maximo: 80,
+        cambioImportante: 9,
+        serie: {
+          primero: 38,
+          ultimo: 52,
+          diferencia: 14,
+          puntos: [
+            { fecha: '2026-10-05', valor: 38, sesionId: 1001 },
+            { fecha: '2026-10-22', valor: 49, sesionId: 1006 },
+            { fecha: '2026-11-30', valor: 52, sesionId: 1011 },
+          ],
+        },
+        primeraFecha: '2026-10-05',
+        ultimaFecha: '2026-11-30',
+        sesionesDesdeUltima: 2,
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA_IMPORTANTE,
+          texto: 'Mejora importante (38 → 52 puntos)',
+        },
+      },
+      {
+        codigo: 'GONIO_RODILLA_FLEXION',
         definicionId: 11,
         nombre: 'Flexión de rodilla',
         unidad: '°',
         lateralidad: 'DERECHA',
         mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.MOVILIDAD,
+        minimo: 0,
+        maximo: 160,
+        cambioImportante: 10,
+        meta: { valor: 125, fechaObjetivo: '2026-12-30' },
         serie: {
           primero: 95,
           ultimo: 118,
@@ -177,7 +222,38 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
         primeraFecha: '2026-10-05',
         ultimaFecha: '2026-12-07',
         sesionesDesdeUltima: 0,
-        lectura: { estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA, texto: 'Mejora' },
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA_IMPORTANTE,
+          texto: 'Mejora importante (95 → 118 grados)',
+        },
+      },
+      {
+        codigo: 'FUERZA_DANIELS',
+        definicionId: 14,
+        nombre: 'Fuerza de cuádriceps',
+        unidad: '/5',
+        lateralidad: 'DERECHA',
+        mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.FUERZA,
+        minimo: 0,
+        maximo: 5,
+        serie: {
+          primero: 3,
+          ultimo: 4,
+          diferencia: 1,
+          puntos: [
+            { fecha: '2026-10-05', valor: 3, sesionId: 1001 },
+            { fecha: '2026-10-19', valor: 3, sesionId: 1005 },
+            { fecha: '2026-12-03', valor: 4, sesionId: 1012 },
+          ],
+        },
+        primeraFecha: '2026-10-05',
+        ultimaFecha: '2026-12-03',
+        sesionesDesdeUltima: 1,
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA,
+          texto: 'Mejora (3 → 4/5)',
+        },
       },
       {
         codigo: 'PERIMETRO_RODILLA',
@@ -186,6 +262,7 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
         unidad: 'cm',
         lateralidad: 'DERECHA',
         mejoraCuando: 'BAJA',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.EDEMA,
         serie: {
           primero: 41.5,
           ultimo: 38.6,
@@ -199,7 +276,68 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
         primeraFecha: '2026-10-05',
         ultimaFecha: '2026-11-26',
         sesionesDesdeUltima: 3,
-        lectura: { estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA, texto: 'Mejora' },
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA,
+          texto: 'Mejora (41,5 → 38,6 cm)',
+        },
+      },
+      {
+        codigo: 'ACTIVIDAD_11',
+        definicionId: 11,
+        nombre: 'Subir escaleras',
+        unidad: '/10',
+        lateralidad: 'NO_APLICA',
+        mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.FUNCION,
+        actividad: true,
+        minimo: 0,
+        maximo: 10,
+        serie: {
+          primero: 3,
+          ultimo: 6,
+          diferencia: 3,
+          puntos: [
+            { fecha: '2026-10-05', valor: 3, sesionId: 1001 },
+            { fecha: '2026-10-26', valor: 5, sesionId: 1007 },
+            { fecha: '2026-12-07', valor: 6, sesionId: 1013 },
+          ],
+        },
+        primeraFecha: '2026-10-05',
+        ultimaFecha: '2026-12-07',
+        sesionesDesdeUltima: 0,
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA,
+          texto: 'Mejora (3 → 6/10)',
+        },
+      },
+      {
+        codigo: 'ACTIVIDAD_12',
+        definicionId: 12,
+        nombre: 'Caminar 30 minutos',
+        unidad: '/10',
+        lateralidad: 'NO_APLICA',
+        mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.FUNCION,
+        actividad: true,
+        minimo: 0,
+        maximo: 10,
+        serie: {
+          primero: 2,
+          ultimo: 7,
+          diferencia: 5,
+          puntos: [
+            { fecha: '2026-10-05', valor: 2, sesionId: 1001 },
+            { fecha: '2026-10-26', valor: 6, sesionId: 1007 },
+            { fecha: '2026-12-07', valor: 7, sesionId: 1013 },
+          ],
+        },
+        primeraFecha: '2026-10-05',
+        ultimaFecha: '2026-12-07',
+        sesionesDesdeUltima: 0,
+        lectura: {
+          estado: EvolucionDelCasoLecturaDeMedidaEstadoEnum.MEJORA,
+          texto: 'Mejora (2 → 7/10)',
+        },
       },
     ],
   },
@@ -217,7 +355,7 @@ export const EVOLUCION_MARTA: EvolucionDelCasoResponse = {
       },
       {
         clave: EvolucionDelCasoItemParaHoyClaveEnum.AUTORIZACIONES,
-        texto: 'Autorización: quedan 2 autorizadas',
+        texto: 'OSDE: quedan 2 autorizadas',
         requiereAccion: true,
       },
       {
@@ -262,6 +400,8 @@ export const PERSONA_MARTA: EvolucionDeLaPersonaResponse = {
       numeroCaso: 4,
       estado: 'ACTIVO',
       problema: 'Rodilla derecha',
+      zona: EvolucionDeLaPersonaCasoZonaEnum.RODILLA,
+      lateralidad: EvolucionDeLaPersonaCasoLateralidadEnum.DERECHA,
       diagnostico: 'Gonalgia, recaída',
       abiertoEn: '2026-10-05',
       sesiones: 13,
@@ -276,6 +416,8 @@ export const PERSONA_MARTA: EvolucionDeLaPersonaResponse = {
       numeroCaso: 3,
       estado: 'CERRADO',
       problema: 'Hombro izquierdo',
+      zona: EvolucionDeLaPersonaCasoZonaEnum.HOMBRO,
+      lateralidad: EvolucionDeLaPersonaCasoLateralidadEnum.IZQUIERDA,
       diagnostico: 'Tendinopatía del supraespinoso',
       abiertoEn: '2025-04-07',
       cerradoEn: '2025-05-29',
@@ -291,6 +433,8 @@ export const PERSONA_MARTA: EvolucionDeLaPersonaResponse = {
       numeroCaso: 2,
       estado: 'CERRADO',
       problema: 'Rodilla derecha',
+      zona: EvolucionDeLaPersonaCasoZonaEnum.RODILLA,
+      lateralidad: EvolucionDeLaPersonaCasoLateralidadEnum.DERECHA,
       diagnostico: 'Post artroscopía de menisco',
       abiertoEn: '2024-06-03',
       cerradoEn: '2024-09-19',
@@ -305,7 +449,8 @@ export const PERSONA_MARTA: EvolucionDeLaPersonaResponse = {
       casoId: 10,
       numeroCaso: 1,
       estado: 'CERRADO',
-      problema: 'Lumbar',
+      problema: 'Columna lumbar',
+      zona: EvolucionDeLaPersonaCasoZonaEnum.LUMBAR,
       diagnostico: 'Lumbalgia mecánica',
       abiertoEn: '2023-03-06',
       cerradoEn: '2023-05-11',
@@ -414,6 +559,7 @@ export const EVOLUCION_LUCAS: EvolucionDelCasoResponse = {
         unidad: '°',
         lateralidad: 'IZQUIERDA',
         mejoraCuando: 'SUBE',
+        grupo: EvolucionDelCasoMedicionResponseGrupoEnum.MOVILIDAD,
         serie: {
           primero: 8,
           ultimo: 14,
@@ -441,6 +587,12 @@ export const EVOLUCION_LUCAS: EvolucionDelCasoResponse = {
         clave: EvolucionDelCasoItemParaHoyClaveEnum.SESION_DEL_PLAN,
         texto: 'Sesión 3 de 12 del plan',
         requiereAccion: false,
+      },
+      {
+        // Sin la cobertura de la autorización, la API cuenta sesiones.
+        clave: EvolucionDelCasoItemParaHoyClaveEnum.AUTORIZACIONES,
+        texto: 'Quedan 2 sesiones autorizadas',
+        requiereAccion: true,
       },
     ],
   },

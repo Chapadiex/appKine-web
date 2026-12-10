@@ -17,7 +17,7 @@ describe('evolucion-vista', () => {
     expect(problemas.map((p) => `${p.nombre} · ${p.detalle}`)).toEqual([
       'Rodilla derecha · en tratamiento',
       'Hombro izquierdo · 2025',
-      'Lumbar · 2023',
+      'Columna lumbar · 2023',
     ]);
     expect(problemas[0].casos.map((c) => c.casoId)).toEqual([40, 20]);
     expect(casoDelProblema(problemas[0])?.casoId).toBe(40);

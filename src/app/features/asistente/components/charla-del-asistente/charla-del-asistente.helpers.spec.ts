@@ -1,6 +1,6 @@
 import { LlamadaDeHerramientaDelAsistente } from '../../../../api/generated/model/llamada-de-herramienta-del-asistente';
 import { RespuestaAsistenteResponse } from '../../../../api/generated/model/respuesta-asistente-response';
-import { pasoDelAgente, personasDeLaRespuesta } from './charla-del-asistente';
+import { destinoDelEnlace, pasoDelAgente, personasDeLaRespuesta } from './charla-del-asistente';
 
 function llamada(
   parcial: Partial<LlamadaDeHerramientaDelAsistente>,
@@ -88,5 +88,33 @@ describe('personasDeLaRespuesta', () => {
     const filas = Array.from({ length: 15 }, (_, i) => ({ persona_id: i + 1 }));
 
     expect(personasDeLaRespuesta(respuesta({ filas }))).toHaveLength(10);
+  });
+});
+
+describe('destinoDelEnlace', () => {
+  it('lasRutasQueTerminanEnEvolucionDicenVerLaEvolucion', () => {
+    for (const enlace of [
+      '/historia-clinica/personas/412/evolucion',
+      '/historia-clinica/personas/412/evolucion/',
+      '/historia-clinica/personas/412/evolucion?caso=40',
+      'historia-clinica/personas/412/evolucion#medidas',
+    ]) {
+      expect(destinoDelEnlace(enlace, false)).toEqual({
+        texto: 'Ver la evolución',
+        icono: 'pacientes',
+      });
+    }
+  });
+
+  it('elRestoSigueComoAntes', () => {
+    expect(destinoDelEnlace('/pacientes/412', false).texto).toBe('Abrir la ficha del paciente');
+    expect(destinoDelEnlace('/agenda?dia=2026-12-10', false).texto).toBe('Abrir la agenda');
+    expect(destinoDelEnlace('/historia-clinica/personas/412', false).texto).toBe(
+      'Abrir la pantalla',
+    );
+    expect(destinoDelEnlace('/evolucion-de-algo/otra', false).texto).toBe('Abrir la pantalla');
+    expect(destinoDelEnlace('/historia-clinica/personas/412/evolucion', true).texto).toBe(
+      'Ir a esa pantalla',
+    );
   });
 });
