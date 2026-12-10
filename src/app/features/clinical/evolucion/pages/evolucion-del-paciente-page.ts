@@ -27,6 +27,7 @@ import { ParaHoy } from '../components/para-hoy/para-hoy';
 import { ProblemasDelPaciente } from '../components/problemas-del-paciente/problemas-del-paciente';
 import { EvolucionDelPacienteApi } from '../evolucion-del-paciente-api';
 import {
+  CODIGO_LEFS,
   eventosDelGrafico,
   huecosDelGrafico,
   medidasDeLaTabla,
@@ -125,6 +126,8 @@ export class EvolucionDelPacientePage {
   protected readonly comparando = signal(false);
   private readonly evoluciones = signal<ReadonlyMap<number, EstadoDelCaso>>(new Map());
   protected readonly comparacion = signal<EstadoDeComparacion | null>(null);
+  /** Cuántas actividades vivas tiene cada caso; se pide solo si la evolución no trae función. */
+  private readonly actividades = signal<ReadonlyMap<number, number>>(new Map());
 
   private readonly historia = computed(() => {
     const estado = this.estado();
@@ -256,6 +259,22 @@ export class EvolucionDelPacientePage {
     () => this.evolucion()?.cambioDelDolor?.referencia ?? undefined,
   );
 
+  /** La evolución del caso no trae función: ni LEFS ni actividades con valores. */
+  private readonly sinFuncion = computed(
+    () =>
+      this.evolucion() !== null &&
+      !this.medidas().some((m) => m.codigo === CODIGO_LEFS || m.esActividad),
+  );
+
+  /**
+   * El caso tiene actividades cargadas, pero ninguna con valores en sesiones cerradas: «Cómo viene»
+   * no ofrece cargarlas otra vez (la evolución solo trae las actividades con valores).
+   */
+  protected readonly actividadesSinValores = computed(() => {
+    const id = this.caso()?.casoId;
+    return this.sinFuncion() && id !== undefined && (this.actividades().get(id) ?? 0) > 0;
+  });
+
   /** La comparación del par que se está mirando; la de otro par no se muestra. */
   protected readonly comparacionActual = computed(() => {
     const comparacion = this.comparacion();
@@ -286,12 +305,14 @@ export class EvolucionDelPacientePage {
   private pedido: Subscription | null = null;
   private readonly pedidosDeCasos = new Map<number, Subscription>();
   private pedidoDeComparacion: Subscription | null = null;
+  private readonly pedidosDeActividades = new Map<number, Subscription>();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.pedido?.unsubscribe();
       this.pedidoDeComparacion?.unsubscribe();
       this.pedidosDeCasos.forEach((p) => p.unsubscribe());
+      this.pedidosDeActividades.forEach((p) => p.unsubscribe());
     });
 
     // Otra persona, otro contexto o un motivo recién declarado: se relee todo desde cero.
@@ -314,6 +335,15 @@ export class EvolucionDelPacientePage {
         .map((c) => c?.casoId)
         .filter((id): id is number => id !== undefined);
       untracked(() => ids.forEach((id) => this.cargarCaso(id)));
+    });
+
+    // Las actividades del caso, solo cuando la evolución no trae función: una vez por caso.
+    effect(() => {
+      const id = this.caso()?.casoId;
+      if (!this.sinFuncion() || id === undefined) {
+        return;
+      }
+      untracked(() => this.cargarActividades(id));
     });
 
     // Comparar: se pide al elegirlo, una vez por par de casos.
@@ -361,6 +391,9 @@ export class EvolucionDelPacientePage {
     this.pedidosDeCasos.forEach((p) => p.unsubscribe());
     this.pedidosDeCasos.clear();
     this.pedidoDeComparacion?.unsubscribe();
+    this.pedidosDeActividades.forEach((p) => p.unsubscribe());
+    this.pedidosDeActividades.clear();
+    this.actividades.set(new Map());
     this.evoluciones.set(new Map());
     this.comparacion.set(null);
     this.comparando.set(false);
@@ -433,6 +466,25 @@ export class EvolucionDelPacientePage {
     const nuevo = new Map(this.evoluciones());
     nuevo.set(casoId, estado);
     this.evoluciones.set(nuevo);
+  }
+
+  /** Cuenta las actividades del caso. Si la lectura falla, «Cómo viene» queda como sin función. */
+  private cargarActividades(casoId: number): void {
+    const consultorioId = this.contexto.consultorioId();
+    if (consultorioId === null || this.pedidosDeActividades.has(casoId)) {
+      return;
+    }
+    this.pedidosDeActividades.set(
+      casoId,
+      this.api.actividadesDelCaso(consultorioId, casoId, this.visita.motivo()).subscribe({
+        next: (lista) => {
+          const nuevo = new Map(this.actividades());
+          nuevo.set(casoId, lista.length);
+          this.actividades.set(nuevo);
+        },
+        error: () => undefined,
+      }),
+    );
   }
 
   private cargarComparacion(casoId: number, con: number): void {

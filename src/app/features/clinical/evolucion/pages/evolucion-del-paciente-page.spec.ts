@@ -75,6 +75,11 @@ describe('EvolucionDelPacientePage', () => {
     http
       .match((r) => r.url.endsWith('/me/permissions'))
       .forEach((r) => r.flush({ permissions: [] }));
+    // Las actividades se piden cuando un caso no trae función; acá no son lo que se prueba.
+    http
+      .match((r) => r.url.endsWith('/actividades'))
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -346,4 +351,40 @@ describe('EvolucionDelPacientePage', () => {
     },
     TIMEOUT_AXE,
   );
+
+  describe('función sin valores en sesiones cerradas (P7)', () => {
+    const actividades = `/api/v1/consultorios/3/casos/${EVOLUCION_LUCAS.casoId}/actividades`;
+
+    it('con actividades cargadas y sin valores dice eso, sin ofrecer cargarlas', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      const pedido = http.expectOne(actividades);
+      expect(pedido.request.method).toBe('GET');
+      pedido.flush([{ id: 5, casoId: EVOLUCION_LUCAS.casoId, nombre: 'Correr', orden: 1 }]);
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain(
+        'Actividades cargadas; todavía sin valores en sesiones cerradas',
+      );
+      expect(texto(fixture)).not.toContain('Sin datos de función cargados');
+      expect(texto(fixture)).not.toContain('Cargarlos en el caso');
+    });
+
+    it('sin actividades sigue diciendo que no hay datos de función', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      http.expectOne(actividades).flush([]);
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Sin datos de función cargados');
+    });
+
+    it('si la lectura de actividades falla, queda como sin datos de función', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      http.expectOne(actividades).flush(NO_ENCONTRADO, { status: 404, statusText: 'Not Found' });
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Sin datos de función cargados');
+    });
+
+    it('con la función en la evolución no pide las actividades', async () => {
+      await abrirConDatos();
+      http.expectNone((r) => r.url.endsWith('/actividades'));
+    });
+  });
 });

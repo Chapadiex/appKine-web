@@ -6,6 +6,9 @@
  */
 :host {
   display: block;
+  /* Bloque contenedor del `.visualmente-oculto`: sin esto se ubica contra la página y la estira a lo
+     ancho (design-system.css, «tabla-scroll»). */
+  position: relative;
   min-width: 0;
 }
 

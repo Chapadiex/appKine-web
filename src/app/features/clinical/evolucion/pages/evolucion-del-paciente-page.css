@@ -1,3 +1,12 @@
+/*
+ * Lugar al pie para el orbe flotante del asistente (fijo abajo a la izquierda, ~3,5 rem): sin esto
+ * tapaba el final del historial y de las tablas, sobre todo a 375 px.
+ */
+:host {
+  display: block;
+  padding-bottom: calc(3.5rem + var(--esp-6));
+}
+
 .evolucion__controles {
   margin-bottom: var(--esp-6);
 }

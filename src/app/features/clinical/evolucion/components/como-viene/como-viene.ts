@@ -37,6 +37,11 @@ export class ComoViene {
    * escribir en la historia o el caso está cerrado: entonces el vacío no ofrece el enlace.
    */
   readonly cargarEn = input<string | null>(null);
+  /**
+   * El caso tiene actividades cargadas pero ninguna con valores en sesiones cerradas (la evolución
+   * solo trae las que tienen valores): la función no está «sin cargar», le faltan las tomas.
+   */
+  readonly actividadesSinValores = input(false);
 
   protected readonly conUnidad = conUnidad;
   protected readonly fechaCorta = fechaCorta;

@@ -111,6 +111,24 @@ describe('ComoViene', () => {
     ]);
   });
 
+  it('con actividades cargadas sin valores en sesiones cerradas lo dice, sin el enlace', () => {
+    const fixture = TestBed.createComponent(ComoViene);
+    const sinFuncion = martaCon('PERIMETRO_RODILLA');
+    fixture.componentRef.setInput('evolucion', sinFuncion);
+    fixture.componentRef.setInput('medidas', medidasDeLaTabla(sinFuncion));
+    fixture.componentRef.setInput('cargarEn', '/historia-clinica/personas/412/casos/40');
+    fixture.componentRef.setInput('actividadesSinValores', true);
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    const [, funcion, meta] = indicadores(html);
+    expect(funcion).toBe('Función Actividades cargadas; todavía sin valores en sesiones cerradas');
+    // La meta sigue ofreciendo su carga: solo cambia la función.
+    expect(meta).toContain('Cargarlas en el caso');
+    expect(
+      Array.from(html.querySelectorAll('.como-viene__cargar')).map((a) => a.textContent?.trim()),
+    ).toEqual(['Cargarlas en el caso']);
+  });
+
   it('en una medida que baja, lo que falta se cuenta hacia abajo; llegada, dice alcanzada', () => {
     const [perimetro] = martaCon('PERIMETRO_RODILLA').indicadores!.mediciones!;
     const conMeta = (valor: number): EvolucionDelCasoResponse => ({

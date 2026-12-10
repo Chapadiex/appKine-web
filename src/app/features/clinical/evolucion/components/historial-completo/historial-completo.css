@@ -1,3 +1,10 @@
+:host {
+  display: block;
+  /* Bloque contenedor del `.visualmente-oculto`: sin esto se ubica contra la página y la estira a lo
+     ancho (design-system.css, «tabla-scroll»). */
+  position: relative;
+}
+
 .historial__resumen {
   margin: 0 0 var(--esp-5);
   color: var(--color-texto-suave);
@@ -62,6 +69,76 @@
 .historial__rotulo-caso {
   fill: var(--color-texto);
   font-size: 11px;
+}
+
+/* Lista de casos: reemplaza la línea de tiempo en pantallas angostas (a 375 px el dibujo dejaba
+   letras de 6 px que se pisaban). */
+.historial__lista {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial__lista > li + li {
+  border-top: 1px solid var(--color-borde-sutil);
+}
+
+.historial__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-4);
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: var(--esp-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.historial__item:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.historial__item-anio {
+  flex: none;
+  color: var(--color-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.historial__item-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.historial__item-problema {
+  font-weight: var(--peso-fuerte);
+}
+
+.historial__item-titulo {
+  overflow-wrap: anywhere;
+}
+
+.historial__item-detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+@media (max-width: 39.99rem) {
+  .historial__desplazable {
+    display: none;
+  }
+
+  .historial__lista {
+    display: block;
+  }
 }
 
 .historial__caso {

@@ -124,6 +124,12 @@ export interface MedidaDeLaTabla {
     readonly fecha: string | null;
     readonly faltan: number;
   } | null;
+  /**
+   * Mínimo y máximo de la definición (escalas, actividades de 0 a 10). Con los dos, el eje de los
+   * gráficos va de uno al otro; `null` o ausente: el eje sale de los valores.
+   */
+  readonly minimo?: number | null;
+  readonly maximo?: number | null;
   /** Todas las tomas del caso, en orden cronológico. */
   readonly puntos: readonly PuntoDeSerie[];
   /** El dolor: escala fija 0 a 10 con el piso marcado. */

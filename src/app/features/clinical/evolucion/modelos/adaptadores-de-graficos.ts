@@ -223,6 +223,9 @@ export function filaDeMedida(medida: EvolucionDelCasoMedicionResponse): MedidaDe
             faltan: mejoraCuando === 'BAJA' ? ultimo.y - meta.valor : meta.valor - ultimo.y,
           }
         : null,
+    // Las actividades van de 0 a 10 aunque el servidor no mande el rango.
+    minimo: medida.minimo ?? (medida.actividad ? 0 : null),
+    maximo: medida.maximo ?? (medida.actividad ? 10 : null),
     puntos,
     esDolor: false,
     esActividad: medida.actividad === true,

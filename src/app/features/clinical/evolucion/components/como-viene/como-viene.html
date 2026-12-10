@@ -49,6 +49,8 @@
           [puntos]="medida.puntos"
           [nombre]="medida.nombre"
           [unidad]="medida.unidad"
+          [minimo]="medida.minimo"
+          [maximo]="medida.maximo"
           [desde]="desde()"
           [hasta]="hasta()"
           [ancho]="240"
@@ -62,9 +64,15 @@
         </p>
       } @else {
         <h3 id="indicador-funcion" class="como-viene__titulo">Función</h3>
-        <p class="como-viene__vacio">Sin datos de función cargados</p>
-        @if (cargarEn(); as ruta) {
-          <a class="como-viene__cargar" [routerLink]="ruta">Cargarlos en el caso</a>
+        @if (actividadesSinValores()) {
+          <p class="como-viene__vacio">
+            Actividades cargadas; todavía sin valores en sesiones cerradas
+          </p>
+        } @else {
+          <p class="como-viene__vacio">Sin datos de función cargados</p>
+          @if (cargarEn(); as ruta) {
+            <a class="como-viene__cargar" [routerLink]="ruta">Cargarlos en el caso</a>
+          }
         }
       }
     </article>

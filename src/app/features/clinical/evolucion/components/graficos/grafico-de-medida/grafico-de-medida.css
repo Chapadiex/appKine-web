@@ -1,6 +1,9 @@
 /* Gráfico grande de una medida (maqueta `grafico`): mismos trazos que «Sesión por sesión». */
 :host {
   display: block;
+  /* Bloque contenedor del `.visualmente-oculto`: sin esto se ubica contra la página y la estira a lo
+     ancho (design-system.css, «tabla-scroll»). */
+  position: relative;
   min-width: 0;
   overflow-x: auto;
 }

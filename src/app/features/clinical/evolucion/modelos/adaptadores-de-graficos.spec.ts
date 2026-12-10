@@ -90,4 +90,22 @@ describe('adaptadores-de-graficos', () => {
     const [medida] = EVOLUCION_LUCAS.indicadores!.mediciones!;
     expect(filaDeMedida({ ...medida, serie: { puntos: [] } })).toBeNull();
   });
+
+  it('la fila de una medida lleva el mínimo y el máximo; una actividad, 0 a 10 aunque falten (P4)', () => {
+    const subir = EVOLUCION_MARTA.indicadores!.mediciones!.find(
+      (m) => m.codigo === 'ACTIVIDAD_11',
+    )!;
+    const conRango = filaDeMedida(subir)!;
+    expect([conRango.minimo, conRango.maximo]).toEqual([0, 10]);
+    const sinRango = filaDeMedida({ ...subir, minimo: undefined, maximo: undefined })!;
+    expect([sinRango.minimo, sinRango.maximo]).toEqual([0, 10]);
+    const medida = filaDeMedida({
+      ...subir,
+      actividad: false,
+      codigo: 'OTRA',
+      minimo: undefined,
+      maximo: undefined,
+    })!;
+    expect([medida.minimo, medida.maximo]).toEqual([null, null]);
+  });
 });

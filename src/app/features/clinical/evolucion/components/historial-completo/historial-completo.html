@@ -43,14 +43,17 @@
       }
       @for (fila of filas(); track fila.clave) {
         <text class="historial__problema" x="0" [attr.y]="fila.y + 18" aria-hidden="true">
-          {{ fila.nombre }}
+          @if (fila.nombreCorto !== fila.nombre) {
+            <title>{{ fila.nombre }}</title>
+          }
+          {{ fila.nombreCorto }}
         </text>
         <line
           class="historial__guia"
           [attr.x1]="IZQUIERDA"
           [attr.x2]="ANCHO - 20"
-          [attr.y1]="fila.y + 34"
-          [attr.y2]="fila.y + 34"
+          [attr.y1]="fila.y + fila.alto - 4"
+          [attr.y2]="fila.y + fila.alto - 4"
         />
         @for (barra of fila.barras; track barra.casoId) {
           <g
@@ -61,6 +64,7 @@
             (click)="abrir.emit(barra.clave)"
             (keydown)="alTeclear($event, barra.clave)"
           >
+            <title>{{ barra.completo }}</title>
             <rect
               class="historial__barra"
               [class.historial__barra--abierta]="barra.abierto"
@@ -73,7 +77,7 @@
             <text
               class="historial__rotulo-caso"
               [attr.x]="barra.rotuloX"
-              [attr.y]="barra.y + 15"
+              [attr.y]="barra.rotuloY"
               [attr.text-anchor]="barra.rotuloAlFinal ? 'end' : 'start'"
               aria-hidden="true"
             >
@@ -88,6 +92,25 @@
       }
     </svg>
   </div>
+  <!-- A 375 px el dibujo no se achica: la misma información en una lista que se lee. -->
+  @if (lista().length > 0) {
+    <ul class="historial__lista" aria-label="Casos del período">
+      @for (item of lista(); track item.casoId) {
+        <li>
+          <button type="button" class="historial__item" (click)="abrir.emit(item.clave)">
+            <span class="historial__item-anio">{{ item.anio }}</span>
+            <span class="historial__item-texto">
+              <span class="historial__item-problema">{{ item.problema }}</span>
+              <span class="historial__item-titulo">{{ item.titulo }}</span>
+              <span class="historial__item-detalle">{{ item.detalle }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="historial__nota historial__lista">Sin casos en el período.</p>
+  }
 </section>
 
 <section class="tarjeta" aria-labelledby="historial-resumen-titulo">
