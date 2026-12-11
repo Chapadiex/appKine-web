@@ -66,3 +66,13 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* «Ver el turno» abre el panel del turno (no navega): es un botón que se ve como los enlaces de
+   las tarjetas vecinas («Ver todos», «Abrir el caso»). */
+.ficha-resumen__turno button.enlace {
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
