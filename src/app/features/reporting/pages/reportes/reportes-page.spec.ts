@@ -629,7 +629,12 @@ describe('ReportesPage', () => {
       const opciones = [
         ...(fixture.nativeElement as HTMLElement).querySelectorAll('#reporte-codigo option'),
       ].map((o) => o.textContent?.trim());
-      expect(opciones).toEqual(['Operativo de la sede', 'Turnos', 'Actividad clínica', 'Clases']);
+      expect(opciones).toEqual(['Operativo de la sede', 'Turnos', 'Clases', 'Actividad clínica']);
+      // Agrupados; "Plata" no aparece: el kinesiólogo no ve ninguno de sus reportes.
+      const grupos = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('#reporte-codigo optgroup'),
+      ].map((g) => g.getAttribute('label'));
+      expect(grupos).toEqual(['Resumen', 'Agenda y clases', 'Clínica']);
     });
 
     it('un reporte oculto en la ruta cae al inicial con un aviso', async () => {

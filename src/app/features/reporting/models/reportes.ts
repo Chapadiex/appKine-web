@@ -38,6 +38,37 @@ export const REPORTES: readonly { readonly codigo: CodigoDeReporte; readonly nom
   { codigo: 'PASES', nombre: 'Pases y abonos' },
 ];
 
+/**
+ * Los grupos del desplegable de reportes (paquete final, 10/12/2026), en el orden en que se leen.
+ * Cada reporte esta en uno solo; el orden dentro del grupo es el de la lista.
+ */
+export const GRUPOS_DE_REPORTES: readonly {
+  readonly nombre: string;
+  readonly codigos: readonly CodigoDeReporte[];
+}[] = [
+  { nombre: 'Resumen', codigos: ['OPERATIVO'] },
+  { nombre: 'Plata', codigos: ['ECONOMICO', 'FINANCIADORES', 'SERVICIOS'] },
+  { nombre: 'Agenda y clases', codigos: ['TURNOS', 'CLASES', 'PASES'] },
+  { nombre: 'Clínica', codigos: ['CLINICO', 'CONTINUIDAD'] },
+];
+
+export interface GrupoDeReportes {
+  readonly nombre: string;
+  readonly reportes: readonly { readonly codigo: CodigoDeReporte; readonly nombre: string }[];
+}
+
+/** Los reportes ofrecidos, en sus grupos. Un grupo sin ningun reporte ofrecido no aparece. */
+export function agruparReportes(
+  ofrecidos: readonly { readonly codigo: CodigoDeReporte; readonly nombre: string }[],
+): GrupoDeReportes[] {
+  return GRUPOS_DE_REPORTES.map((g) => ({
+    nombre: g.nombre,
+    reportes: g.codigos
+      .map((codigo) => ofrecidos.find((r) => r.codigo === codigo))
+      .filter((r): r is (typeof ofrecidos)[number] => r !== undefined),
+  })).filter((g) => g.reportes.length > 0);
+}
+
 export function nombreDeReporte(codigo: string | undefined): string {
   return REPORTES.find((r) => r.codigo === codigo)?.nombre ?? codigo ?? '';
 }

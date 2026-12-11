@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AkineHttpError } from '../../../core/interceptors/error.interceptor';
 import { traducirErrorReporte } from './reporte-errors';
 import {
+  agruparReportes,
   celdaEnPalabras,
   esImporteEnCelda,
   faltaParaVer,
@@ -12,6 +13,7 @@ import {
   tipoDeColumna,
   nombreDeArchivo,
   nombreDeReporte,
+  REPORTES,
   permisoEnPalabras,
   problemaDelRango,
   rangoDelAtajo,
@@ -41,6 +43,20 @@ describe('reportes', () => {
     expect(valorDeIndicador({ tipo: 'CONTEO', valor: 1234 })).toBe('1.234');
     expect(valorDeIndicador({ valor: 7 })).toBe('7');
     expect(valorDeIndicador({ clave: 'x' })).toBe('—');
+  });
+
+  it('agrupa los reportes del desplegable y saca los grupos vacíos', () => {
+    const todos = agruparReportes(REPORTES);
+    expect(todos.map((g) => [g.nombre, g.reportes.map((r) => r.codigo)])).toEqual([
+      ['Resumen', ['OPERATIVO']],
+      ['Plata', ['ECONOMICO', 'FINANCIADORES', 'SERVICIOS']],
+      ['Agenda y clases', ['TURNOS', 'CLASES', 'PASES']],
+      ['Clínica', ['CLINICO', 'CONTINUIDAD']],
+    ]);
+    // Cada reporte en un solo grupo, y los nueve.
+    expect(todos.flatMap((g) => g.reportes).length).toBe(REPORTES.length);
+    const algunos = REPORTES.filter((r) => r.codigo === 'TURNOS' || r.codigo === 'CLINICO');
+    expect(agruparReportes(algunos).map((g) => g.nombre)).toEqual(['Agenda y clases', 'Clínica']);
   });
 
   it('dice lo que falta para ver una sección en una frase natural', () => {

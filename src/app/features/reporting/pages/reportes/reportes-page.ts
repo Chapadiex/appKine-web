@@ -49,6 +49,7 @@ import {
   CodigoDeReporte,
   MAXIMO_DIAS_DE_REPORTE,
   REPORTES,
+  agruparReportes,
   agrupacionDeSerie,
   diaCorto,
   esCodigoDeReporte,
@@ -272,6 +273,9 @@ export class ReportesPage {
       .map((codigo) => REPORTES.find((r) => r.codigo === codigo))
       .filter((r): r is (typeof REPORTES)[number] => r !== undefined);
   });
+
+  /** Los reportes ofrecidos, en los grupos del desplegable. */
+  protected readonly gruposDeOpciones = computed(() => agruparReportes(this.opciones()));
 
   /** Secciones del reporte elegido, de antemano, con el permiso que cada una pide. */
   protected readonly seccionesPrevistas = computed(() => {

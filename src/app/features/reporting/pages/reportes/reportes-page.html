@@ -80,10 +80,14 @@
       [value]="reporteElegido()"
       (change)="elegirReporte($any($event.target).value)"
     >
-      @for (opcion of opciones(); track opcion.codigo) {
-        <option [value]="opcion.codigo" [selected]="opcion.codigo === reporteElegido()">
-          {{ opcion.nombre }}
-        </option>
+      @for (grupo of gruposDeOpciones(); track grupo.nombre) {
+        <optgroup [label]="grupo.nombre">
+          @for (opcion of grupo.reportes; track opcion.codigo) {
+            <option [value]="opcion.codigo" [selected]="opcion.codigo === reporteElegido()">
+              {{ opcion.nombre }}
+            </option>
+          }
+        </optgroup>
       }
     </select>
   </div>
