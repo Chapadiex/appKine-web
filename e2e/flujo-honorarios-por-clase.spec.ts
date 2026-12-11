@@ -293,21 +293,38 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
 
     // El reporte de servicios lo resta de la rentabilidad de esa oferta.
     await navegar(page, '/reportes');
+    const hoy = fechaLocal(centro.timezone);
+    // El reporte se pide solo al elegirlo (con "Este mes"); el de hoy, con "Otro…" y "Aplicar".
+    // Se espera el pedido de hoy: si hoy es el 1, "Este mes" ya es ese pedido y no se repite.
+    const reporte = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return (
+        r.request().method() === 'GET' &&
+        /\/reportes\/SERVICIOS$/.test(url.pathname) &&
+        url.searchParams.get('desde') === hoy &&
+        url.searchParams.get('hasta') === hoy
+      );
+    });
     await page
       .getByLabel('Reporte', { exact: true })
       .selectOption({ label: 'Ingresos por servicio' });
-    const hoy = fechaLocal(centro.timezone);
+    await page.getByRole('button', { name: 'Otro…' }).click();
     await page.getByLabel('Desde', { exact: true }).fill(hoy);
     await page.getByLabel('Hasta', { exact: true }).fill(hoy);
-    const reporte = respuestaDe(page, 'GET', /\/reportes\/SERVICIOS$/);
-    await page.getByRole('button', { name: 'Generar reporte' }).click();
+    await page.getByRole('button', { name: 'Aplicar' }).click();
     expect((await reporte).status()).toBe(200);
-    const rentabilidad = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Rentabilidad por servicio', level: 2 }) });
+
+    await page.getByRole('tab', { name: 'Ganancia' }).click();
+    const rentabilidad = page.getByRole('region', {
+      name: 'Detalle de Ganancia por servicio',
+      exact: true,
+    });
     await expect(rentabilidad.getByRole('row').filter({ hasText: oferta.nombre })).toContainText(
       '2.000,00',
     );
-    await expect(page.getByRole('heading', { name: 'Caja por servicio', level: 2 })).toBeVisible();
+    await page.getByRole('tab', { name: 'Cobrado por servicio' }).click();
+    await expect(
+      page.getByRole('region', { name: 'Detalle de Cobrado por servicio', exact: true }),
+    ).toBeVisible();
   });
 });

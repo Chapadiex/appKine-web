@@ -70,6 +70,13 @@ test.describe('El dia de la sede, con el navegador en otra zona y cerca de media
     expect(await page.evaluate(() => new Date().getDate())).toBe(Number(hoyDelNavegador.slice(8)));
 
     await navegar(page, '/reportes');
+    // Al entrar el periodo es "Este mes", contado desde el hoy de la sede.
+    const [anio, mes, dia] = hoyDeLaSede.split('-');
+    await expect(page.locator('.reporte-contexto__rango')).toHaveText(
+      `01/${mes}/${anio} al ${dia}/${mes}/${anio}`,
+    );
+    // "Otro…" arranca con ese mismo periodo en Desde y Hasta.
+    await page.getByRole('button', { name: 'Otro…' }).click();
     await expect(page.getByLabel('Hasta')).toHaveValue(hoyDeLaSede);
     await expect(page.getByLabel('Desde')).toHaveValue(`${hoyDeLaSede.slice(0, 7)}-01`);
   });

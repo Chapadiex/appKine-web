@@ -38,31 +38,54 @@ test.describe('Reportes contra el backend real', () => {
     await cancelarTurno(api, centro, cancelado, 'El paciente aviso que no viene');
 
     await ingresar(page, centro);
-    await navegar(page, '/reportes');
+    // Turnos no tiene secciones clinicas: se genera solo, sin "Ver reporte".
+    await navegar(page, '/reportes?reporte=TURNOS');
     await expect(page.getByRole('heading', { name: 'Reportes', level: 1 })).toBeVisible();
-    await page.getByLabel('Reporte', { exact: true }).selectOption({ label: 'Turnos' });
+    await expect(page.getByLabel('Reporte', { exact: true })).toHaveValue('TURNOS');
+
+    // El dia a mano: "Otro…", las dos fechas y "Aplicar" (escribir no pide nada).
+    const generado = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return (
+        /\/reportes\/TURNOS$/.test(url.pathname) &&
+        url.searchParams.get('desde') === fecha &&
+        url.searchParams.get('hasta') === fecha &&
+        r.status() === 200
+      );
+    });
+    await page.getByRole('button', { name: 'Otro…' }).click();
     await page.getByLabel('Desde', { exact: true }).fill(fecha);
     await page.getByLabel('Hasta', { exact: true }).fill(fecha);
-
-    const generado = page.waitForResponse(
-      (r) => /\/reportes\/TURNOS$/.test(new URL(r.url()).pathname) && r.status() === 200,
-    );
-    await page.getByRole('button', { name: 'Generar reporte' }).click();
+    await page.getByRole('button', { name: 'Aplicar' }).click();
     await generado;
 
-    const indicador = (etiqueta: string) =>
-      page.locator('li.indicador').filter({
-        has: page.locator('.indicador__etiqueta', { hasText: new RegExp(`^${etiqueta}$`) }),
+    // Los numeros grandes de arriba.
+    const grande = (etiqueta: string) =>
+      page.locator('.grande').filter({
+        has: page.locator('.grande__etiqueta', { hasText: new RegExp(`^${etiqueta}$`) }),
       });
-    await expect(indicador('Turnos').locator('.indicador__valor')).toHaveText('2');
-    await expect(indicador('Reservados').locator('.indicador__valor')).toHaveText('1');
-    await expect(indicador('Cancelados').locator('.indicador__valor')).toHaveText('1');
-    // Cada numero dice de donde sale: fuente y fecha de corte, del servidor.
-    await expect(indicador('Turnos').getByText('Fuente')).toBeVisible();
-    await expect(indicador('Turnos').getByText('Fecha de corte')).toBeVisible();
+    await expect(grande('Turnos').locator('.grande__valor')).toHaveText('2');
+    await expect(grande('Reservados').locator('.grande__valor')).toHaveText('1');
+
+    // Los cancelados, en la pestaña "Por estado".
+    await page.getByRole('tab', { name: 'Por estado' }).click();
+    const panel = page.getByRole('tabpanel');
+    const numero = (etiqueta: string) =>
+      panel.locator('li.numero').filter({
+        has: page.locator('.numero__etiqueta', { hasText: new RegExp(`^${etiqueta}$`) }),
+      });
+    await expect(numero('Cancelados').locator('.numero__valor')).toHaveText('1');
+    // Cada numero dice de donde sale: la fuente y el criterio de fecha, del servidor.
+    await panel.getByText('¿De dónde sale cada número?').click();
+    const origen = panel.locator('dt', { hasText: /^Cancelados$/ }).first();
+    await expect(origen).toBeVisible();
+    await expect(origen.locator('xpath=following-sibling::dd[1]')).toHaveText(/\S/);
+
+    // El detalle dia por dia, con el estado en palabras.
+    await page.getByRole('tab', { name: 'Día por día' }).click();
     const detalle = page.getByRole('region', { name: /^Detalle de / });
-    await expect(detalle.getByRole('row').filter({ hasText: 'CANCELADO' })).toContainText('1');
-    await expect(detalle.getByRole('row').filter({ hasText: 'RESERVADO' })).toContainText('1');
+    await expect(detalle.getByRole('row').filter({ hasText: /cancelado/i })).toContainText('1');
+    await expect(detalle.getByRole('row').filter({ hasText: /reservado/i })).toContainText('1');
 
     // --- CSV con los mismos filtros ---------------------------------------------------------
     const descarga = page.waitForEvent('download');
