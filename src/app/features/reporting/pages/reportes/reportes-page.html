@@ -174,7 +174,8 @@
       <p class="alerta__acciones">
         @if (fallo.causa === 'sin-contexto') {
           <a class="boton" routerLink="/seleccionar-contexto">Elegir contexto</a>
-        } @else {
+        } @else if (fallo.causa === 'red' || fallo.causa === 'otro') {
+          <!-- Un 403 o un 404 no cambia por reintentar: solo se ofrece ante una falla. -->
           <button type="button" class="boton boton--secundario" (click)="reintentar()">
             Reintentar
           </button>

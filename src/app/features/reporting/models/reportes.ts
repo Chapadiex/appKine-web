@@ -244,20 +244,20 @@ function isoDia(fecha: Date): string {
  */
 export function problemaDelRango(desde: string, hasta: string): string | null {
   if (!desde || !hasta) {
-    return 'Elegí el primer y el último día del periodo.';
+    return 'Elegí el primer y el último día del período.';
   }
   const inicio = diaEnUtc(desde);
   const fin = diaEnUtc(hasta);
   if (inicio === null || fin === null) {
-    return 'Alguna de las fechas no es valida.';
+    return 'Alguna de las fechas no es válida.';
   }
   if (fin < inicio) {
-    return 'El periodo termina antes de empezar. Revisa las fechas.';
+    return 'El período termina antes de empezar. Revisá las fechas.';
   }
   const dias = Math.round((fin - inicio) / 86_400_000) + 1;
   if (dias > MAXIMO_DIAS_DE_REPORTE) {
     return (
-      `El periodo tiene ${dias} días y un reporte abarca como máximo ` +
+      `El período tiene ${dias} días y un reporte abarca como máximo ` +
       `${MAXIMO_DIAS_DE_REPORTE}. Acortalo.`
     );
   }
@@ -303,7 +303,11 @@ function valorSegunTipo(
   if (valor === undefined || valor === null || !Number.isFinite(valor)) {
     return '—';
   }
-  if (tipo === 'DINERO' && moneda) {
+  if (tipo === 'DINERO' && !moneda) {
+    // Plata sin moneda declarada: con centavos, como el resto de los importes.
+    return formatoDecimal(valor, 2);
+  }
+  if (tipo === 'DINERO') {
     try {
       return new Intl.NumberFormat('es-AR', {
         style: 'currency',
@@ -317,7 +321,7 @@ function valorSegunTipo(
     return `${formatoDecimal(valor, 2)} ${moneda}`;
   }
   if (tipo === 'PORCENTAJE') {
-    return `${formatoDecimal(valor, 1)} %`;
+    return porcentaje(valor);
   }
   return formatoDecimal(valor, 0);
 }
@@ -343,6 +347,14 @@ export function agrupacionDeSerie(desde: string, hasta: string): 'DIA' | 'SEMANA
 export function diaCorto(fecha: string | undefined): string {
   const partes = fecha ? /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha) : null;
   return partes ? `${partes[3]}/${partes[2]}` : (fecha ?? '');
+}
+
+/**
+ * Un porcentaje, igual en los numeros y en las tablas: un decimal siempre ("75,0 %"), asi una
+ * columna se lee alineada y el mismo dato no cambia de forma segun donde aparezca.
+ */
+function porcentaje(valor: number): string {
+  return `${formatoDecimal(valor, 1)} %`;
 }
 
 function formatoDecimal(valor: number, decimales: number): string {
@@ -449,7 +461,7 @@ export function celdaEnPalabras(
   const deColumna =
     tipo ?? (columna !== undefined && esColumnaDePorcentaje(columna) ? 'porcentaje' : 'texto');
   if (deColumna === 'porcentaje' && NUMERO_EN_CELDA.test(celda)) {
-    return `${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(Number(celda))} %`;
+    return porcentaje(Number(celda));
   }
   if (Object.hasOwn(CELDAS, celda)) {
     return CELDAS[celda];

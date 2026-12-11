@@ -30,7 +30,7 @@ describe('reportes', () => {
 
     it('rechaza extremos vacios, fechas imposibles, el periodo invertido y el demasiado ancho', () => {
       expect(problemaDelRango('', '2026-01-01')).toContain('primer y el último día');
-      expect(problemaDelRango('2026-02-30', '2026-03-01')).toContain('no es valida');
+      expect(problemaDelRango('2026-02-30', '2026-03-01')).toContain('no es válida');
       expect(problemaDelRango('2026-03-02', '2026-03-01')).toContain('termina antes de empezar');
       expect(problemaDelRango('2025-01-01', '2026-01-02')).toContain('367 días');
     });
@@ -40,6 +40,12 @@ describe('reportes', () => {
     expect(valorDeIndicador({ tipo: 'DINERO', valor: 4500.5, moneda: 'ARS' })).toMatch(/4\.500,50/);
     expect(valorDeIndicador({ tipo: 'DINERO', valor: 10, moneda: 'XX' })).toBe('10,00 XX');
     expect(valorDeIndicador({ tipo: 'PORCENTAJE', valor: 12.34 })).toBe('12,3 %');
+    // El mismo formato que la celda de una columna de porcentaje.
+    expect(valorDeIndicador({ tipo: 'PORCENTAJE', valor: 75 })).toBe(
+      celdaEnPalabras('75', 'Ocupacion %'),
+    );
+    // Plata sin moneda declarada: con centavos igual.
+    expect(valorDeIndicador({ tipo: 'DINERO', valor: 1500 })).toBe('1.500,00');
     expect(valorDeIndicador({ tipo: 'CONTEO', valor: 1234 })).toBe('1.234');
     expect(valorDeIndicador({ valor: 7 })).toBe('7');
     expect(valorDeIndicador({ clave: 'x' })).toBe('—');
@@ -227,7 +233,7 @@ describe('reportes', () => {
 
   describe('celdas del detalle', () => {
     it('una columna de porcentaje se lee "75 %", en es-AR', () => {
-      expect(celdaEnPalabras('75.00', 'Ocupacion %')).toBe('75 %');
+      expect(celdaEnPalabras('75.00', 'Ocupacion %')).toBe('75,0 %');
       expect(celdaEnPalabras('62.5', 'Ocupacion %')).toBe('62,5 %');
       expect(celdaEnPalabras('-', 'Ocupacion %')).toBe('-');
     });
@@ -249,7 +255,7 @@ describe('reportes', () => {
       expect(tipoDeColumna('Créditos vendidos', ['40', '0'])).toBe('texto');
       expect(celdaEnPalabras('0', 'Otro medio', 'plata')).toBe('0,00');
       expect(celdaEnPalabras('-180000', 'Resultado', 'plata')).toBe('-180.000,00');
-      expect(celdaEnPalabras('0', 'Ocupacion %', 'porcentaje')).toBe('0 %');
+      expect(celdaEnPalabras('0', 'Ocupacion %', 'porcentaje')).toBe('0,0 %');
       // Una cantidad no se toca.
       expect(celdaEnPalabras('0', 'Créditos vendidos', 'texto')).toBe('0');
       expect(celdaEnPalabras('(sin imputar)', 'Servicio', 'texto')).toBe('(sin servicio)');

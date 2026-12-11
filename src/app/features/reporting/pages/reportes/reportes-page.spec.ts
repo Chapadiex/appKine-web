@@ -471,7 +471,7 @@ describe('ReportesPage', () => {
     escribir(fixture, '#reporte-hasta', '2026-07-01');
     boton(fixture, 'Aplicar').click();
     await estabilizar(fixture);
-    expect(contenido(fixture)).toContain('El periodo termina antes de empezar');
+    expect(contenido(fixture)).toContain('El período termina antes de empezar');
     expect(html.querySelector('#reporte-desde')?.getAttribute('aria-describedby')).toContain(
       'error-rango',
     );
@@ -529,6 +529,30 @@ describe('ReportesPage', () => {
     httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
     await estabilizar(fixture);
     expect(contenido(fixture)).not.toContain('No se pudo generar el reporte');
+  });
+
+  it('un 403 no ofrece Reintentar: no cambia por volver a pedir', async () => {
+    const fixture = await montar();
+    httpMock
+      .expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`)
+      .flush({ type: 'about:blank' }, { status: 403, statusText: 'Forbidden' });
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('No se pudo generar el reporte');
+    expect(boton(fixture, 'Reintentar')).toBeUndefined();
+  });
+
+  it('el "?" no nombra secciones que el reporte no dibuja', async () => {
+    const fixture = await montar('SERVICIOS', false, {
+      catalogo: CATALOGO_REAL,
+      permisos: { permissions: ['cobro:register', 'clase:read', 'pase:read'] },
+    });
+    httpMock.expectOne(`${BASE}/SERVICIOS?${ESTE_MES}`);
+    const ayuda = (fixture.nativeElement as HTMLElement).querySelector('app-ayuda')!;
+    const previstas = [...ayuda.querySelectorAll('.previstas__lista li')].map((li) =>
+      (li.textContent ?? '').trim(),
+    );
+    expect(previstas.length).toBeGreaterThan(0);
+    expect(previstas).not.toContain('Clases');
   });
 
   it('anuncia la carga a los lectores de pantalla', async () => {

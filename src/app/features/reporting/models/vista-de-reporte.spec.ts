@@ -646,6 +646,9 @@ describe('armarVista', () => {
 describe('textos claros', () => {
   it('reemplaza la jerga conocida respetando la mayúscula', () => {
     expect(textoClaro('Devengado anulado')).toBe('Producido anulado');
+    // Concuerda en genero y numero, y "al" no queda "al presentación".
+    expect(textoClaro('prestaciones devengadas')).toBe('prestaciones producidas');
+    expect(textoClaro('Lo cobrado al lote')).toBe('Lo cobrado a la presentación');
     expect(textoClaro('Egresos sin imputar')).toBe('Gastos generales');
     expect(textoClaro('Cobrado imputado: Clases')).toBe('Cobrado aplicado: Clases');
     expect(textoClaro('Lotes cuyo período')).toBe('Presentaciones cuyo período');

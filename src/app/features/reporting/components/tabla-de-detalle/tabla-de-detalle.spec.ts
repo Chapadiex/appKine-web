@@ -74,7 +74,7 @@ describe('TablaDeDetalle', () => {
     const primera = [...html.querySelectorAll('tbody tr:first-child td')].map((td) =>
       td.textContent?.trim(),
     );
-    expect(primera).toEqual(['Pilates', '75 %']);
+    expect(primera).toEqual(['Pilates', '75,0 %']);
   });
 
   it('una columna con algún valor se muestra aunque las demás filas digan "-"', async () => {

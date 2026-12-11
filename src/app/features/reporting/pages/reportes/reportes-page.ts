@@ -341,19 +341,27 @@ export class ReportesPage {
   /** Los reportes ofrecidos, en los grupos del desplegable. */
   protected readonly gruposDeOpciones = computed(() => agruparReportes(this.opciones()));
 
-  /** Secciones del reporte elegido, de antemano, con el permiso que cada una pide. */
+  /**
+   * Secciones del reporte elegido, de antemano, con el permiso que cada una pide. Sin las que la
+   * pantalla no dibuja en ese reporte (`seccionesIgnoradas`): el "?" no nombra una pestaña que no
+   * existe.
+   */
   protected readonly seccionesPrevistas = computed(() => {
-    const elegido = this.catalogo().find((r) => r.reporte === this.reporteElegido());
+    const codigo = this.reporteElegido();
+    const elegido = this.catalogo().find((r) => r.reporte === codigo);
+    const ignoradas = seccionesIgnoradas(codigo ?? '');
     const lector = this.lector();
-    return (elegido?.secciones ?? []).map((s) => {
-      const falta = permisoQueFalta(s, lector);
-      return {
-        ...s,
-        titulo: tituloClaro(s.seccion, s.titulo),
-        faltaPermiso: falta !== null,
-        permisoQueFalta: falta,
-      };
-    });
+    return (elegido?.secciones ?? [])
+      .filter((s) => !ignoradas.has(s.seccion ?? ''))
+      .map((s) => {
+        const falta = permisoQueFalta(s, lector);
+        return {
+          ...s,
+          titulo: tituloClaro(s.seccion, s.titulo),
+          faltaPermiso: falta !== null,
+          permisoQueFalta: falta,
+        };
+      });
   });
 
   // --- El reporte -----------------------------------------------------------------------------
