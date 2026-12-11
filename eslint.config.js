@@ -160,6 +160,19 @@ module.exports = defineConfig([
       // Preferir el tipo explicito antes que any: el cliente generado ya nos da tipos,
       // desaprovecharlos anula la razon de generarlo.
       '@typescript-eslint/no-explicit-any': 'error',
+
+      // La CSP de la imagen (`style-src 'self' 'nonce-…'`, AKINE-09.02) bloquea los atributos
+      // style estaticos: Angular aplica `host: { style }` con setAttribute y el navegador lo
+      // ignora (D1, 10/12/2026). El estilo del host va en `styles` con `:host`.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "Property[key.name='host'] > ObjectExpression > Property[key.name='style'], Property[key.name='host'] > ObjectExpression > Property[key.value='style']",
+          message:
+            'La CSP bloquea `host: { style }`. Poné el estilo en `styles` con `:host`. Ver docs/imagen-docker.md.',
+        },
+      ],
     },
   },
   {
@@ -170,7 +183,14 @@ module.exports = defineConfig([
       // alt en imagenes, elementos interactivos alcanzables por teclado.
       angular.configs.templateAccessibility,
     ],
-    rules: {},
+    rules: {
+      // La CSP bloquea `style="…"` estatico (D1, 10/12/2026: el grafico de la landing salia sin
+      // barras). Los bindings `[style.x]` y `[ngStyle]` van por CSSOM y la CSP no los toca.
+      '@angular-eslint/template/no-inline-styles': [
+        'error',
+        { allowNgStyle: true, allowBindToStyle: true },
+      ],
+    },
   },
   {
     // Los E2E corren en Node y usan la API de Playwright, no la de Angular.

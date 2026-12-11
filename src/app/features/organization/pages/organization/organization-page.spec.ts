@@ -9,7 +9,12 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
-import { PERMISO_TENANT_UPDATE } from '../../../../core/models/permisos';
+import {
+  PERMISO_COLABORADOR_READ,
+  PERMISO_CONSULTORIO_MANAGE,
+  PERMISO_TENANT_READ,
+  PERMISO_TENANT_UPDATE,
+} from '../../../../core/models/permisos';
 import { MarcaStore } from '../../../../core/services/marca.store';
 
 const ORGANIZACION = {
@@ -146,10 +151,72 @@ describe('OrganizationPage', () => {
     httpMock.expectOne('/api/v1/organizations/1').flush(ORGANIZACION);
     await fixture.whenStable();
     fixture.detectChanges();
+    httpMock.expectOne('/api/v1/me/permissions').flush({ permissions: [PERMISO_COLABORADOR_READ] });
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('a[href="/espacios"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/horarios"]')).toBeTruthy();
     expect(texto(fixture)).toContain('horarios de los profesionales');
+  });
+
+  // Cada fila pide el permiso del guard de su pantalla: ofrecer una que termina en 403 confunde.
+  it('sin permisos solo ofrece las pantallas que se abren con el contexto', async () => {
+    tenantContext.select({ organizationId: 1, organizationName: 'Belgrano' });
+    const fixture = TestBed.createComponent(OrganizationPage);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/organizations/1').flush(ORGANIZACION);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/me/permissions').flush({ permissions: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(enlaces(fixture)).toEqual(['/organizacion/sedes', '/espacios']);
+  });
+
+  // La política de enmienda es del centro: `consultorio:manage` de una sede sola no la abre.
+  it('con consultorio:manage de una sola sede no ofrece la política de enmienda', async () => {
+    tenantContext.select({ organizationId: 1, organizationName: 'Belgrano' });
+    const fixture = TestBed.createComponent(OrganizationPage);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/organizations/1').flush(ORGANIZACION);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/me/permissions').flush({
+      permissions: [PERMISO_CONSULTORIO_MANAGE],
+      organizationScopedPermissions: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(enlaces(fixture)).not.toContain('/atencion/politica-de-enmienda');
+  });
+
+  it('ofrece suscripción, política de enmienda y horarios apenas el centro otorga sus permisos', async () => {
+    tenantContext.select({ organizationId: 1, organizationName: 'Belgrano' });
+    const fixture = TestBed.createComponent(OrganizationPage);
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/organizations/1').flush(ORGANIZACION);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    httpMock.expectOne('/api/v1/me/permissions').flush({
+      permissions: [PERMISO_TENANT_READ, PERMISO_CONSULTORIO_MANAGE, PERMISO_COLABORADOR_READ],
+      organizationScopedPermissions: [PERMISO_TENANT_READ, PERMISO_CONSULTORIO_MANAGE],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(enlaces(fixture)).toEqual([
+      '/organizacion/suscripcion',
+      '/organizacion/sedes',
+      '/atencion/politica-de-enmienda',
+      '/espacios',
+      '/horarios',
+    ]);
   });
 
   it('avisa cuando la organización esta dada de baja', async () => {
@@ -304,6 +371,13 @@ describe('OrganizationPage', () => {
     TIMEOUT_AXE,
   );
 });
+
+/** Destinos de las filas de Configuración, en orden. */
+function enlaces(fixture: { nativeElement: HTMLElement }): string[] {
+  return Array.from(
+    fixture.nativeElement.querySelectorAll<HTMLAnchorElement>('.configuracion a'),
+  ).map((enlace) => enlace.getAttribute('href') ?? '');
+}
 
 function texto(fixture: { nativeElement: HTMLElement }): string {
   return fixture.nativeElement.textContent ?? '';

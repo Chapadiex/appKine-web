@@ -16,6 +16,7 @@ import { ConsultorioResponse } from '../model/models';
 import { CreateConsultorioRequest } from '../model/models';
 import { DeactivateConsultorioRequest } from '../model/models';
 import { ProblemDetail } from '../model/models';
+import { UbicacionDeConsultorioResponse } from '../model/models';
 import { UpdateConsultorioRequest } from '../model/models';
 
 
@@ -41,6 +42,11 @@ export interface DeactivateConsultorioRequestParams {
 }
 
 export interface GetConsultorioRequestParams {
+    orgId: number;
+    consultorioId: number;
+}
+
+export interface GetUbicacionDeConsultorioRequestParams {
     orgId: number;
     consultorioId: number;
 }
@@ -87,6 +93,14 @@ export interface ConsultoriosServiceInterface {
 * @param requestParameters
      */
     getConsultorio(requestParameters: GetConsultorioRequestParams, extraHttpRequestParams?: any): Observable<ConsultorioResponse>;
+
+    /**
+     * Direccion, ubicacion y contacto de una sede
+     * Devuelve solo el nombre, la direccion fisica, el punto en el mapa y el contacto de la sede, con los mismos nombres de campo que getConsultorio. Es lo que necesita quien trabaja en la sede sin administrarla para ofrecer \&quot;Como llegar\&quot; en un turno.  Exige turno:read sobre ESA sede, no consultorio:manage: la recepcion y los profesionales leen la de su sede y no las demas (403). Una sede de otro tenant responde 404, igual que una inexistente. Una sede INACTIVA se lee con 200, igual que en getConsultorio.
+     * @endpoint get /api/v1/organizations/{orgId}/consultorios/{consultorioId}/ubicacion
+* @param requestParameters
+     */
+    getUbicacionDeConsultorio(requestParameters: GetUbicacionDeConsultorioRequestParams, extraHttpRequestParams?: any): Observable<UbicacionDeConsultorioResponse>;
 
     /**
      * Edicion de una sede

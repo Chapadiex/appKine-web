@@ -31,8 +31,9 @@ import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import {
   ETIQUETA_PESTANAS_DE_COLABORADORES,
-  PESTANAS_DE_COLABORADORES,
+  pestanasDeColaboradores,
 } from '../../models/pestanas-de-colaboradores';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { Icono } from '../../../../shared/components/icono/icono';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
@@ -111,7 +112,7 @@ type Otorgables =
   styleUrl: '../../organization.css',
 })
 export class CollaboratorsPage {
-  protected readonly pestanas = PESTANAS_DE_COLABORADORES;
+  protected readonly pestanas = pestanasDeColaboradores(inject(PermissionsStore));
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_COLABORADORES;
 
   private readonly diaDeLaSede = inject(DiaDeLaSede);

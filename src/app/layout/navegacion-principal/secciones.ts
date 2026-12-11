@@ -26,6 +26,7 @@ import {
   PERMISO_PACIENTE_READ,
   PERMISO_REPORTE_READ,
   PERMISO_SESION_REGISTER,
+  PERMISO_TENANT_READ,
   PERMISO_TENANT_UPDATE,
 } from '../../core/models/permisos';
 import { RUTA_CLASES } from '../../features/activity/models/rutas-de-clases';
@@ -318,7 +319,13 @@ export const GRUPOS: readonly GrupoDeSecciones[] = [
         contador: 'colaboradores',
       },
       { etiqueta: 'Catálogo clínico', ruta: '/catalogo', permisos: [PERMISO_CATALOGO_READ] },
-      { etiqueta: 'Suscripción', ruta: '/organizacion/suscripcion' },
+      // `GET .../subscription` exige `tenant:read` (requireOrgAdmin): sin él la pantalla era un 403.
+      // Si el centro se lo otorga a un rol por Permisos por rol, la entrada aparece.
+      {
+        etiqueta: 'Suscripción',
+        ruta: '/organizacion/suscripcion',
+        permisos: [PERMISO_TENANT_READ],
+      },
       {
         etiqueta: 'Inteligencia artificial',
         ruta: '/organizacion/inteligencia-artificial',

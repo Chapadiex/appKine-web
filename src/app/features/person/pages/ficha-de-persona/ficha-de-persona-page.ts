@@ -51,6 +51,7 @@ import { SECCION_COBERTURAS, coberturaDelResumen } from '../../models/etiquetas-
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
 import { CoberturasApi } from '../../services/coberturas-api';
+import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore, OpcionesDeAviso } from '../../../../core/services/avisos.store';
 
@@ -145,6 +146,15 @@ interface ConteoPorCategoria {
 export class FichaDePersonaPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly coberturasApi = inject(CoberturasApi);
+  private readonly contratacion = inject(ContratacionStore);
+
+  /**
+   * Coberturas son de KINESIOLOGIA: en un centro de solo actividades la API responde 409 a su
+   * lectura y su pantalla no existe, así que ni se pide el afiliado ni se muestra la tarjeta.
+   */
+  protected readonly conKinesiologia = computed(
+    () => this.contratacion.tiene('KINESIOLOGIA') || this.contratacion.enLectura('KINESIOLOGIA'),
+  );
 
   /**
    * El número de afiliado completo (05/12/2026). El resumen del 360 lo trae enmascarado; el
@@ -342,7 +352,7 @@ export class FichaDePersonaPage {
     if (!persona.fechaNacimiento) {
       lista.push({ texto: 'Falta la fecha de nacimiento', ...editar });
     }
-    if (this.coberturas().some((c) => c.credencialVencida)) {
+    if (this.conKinesiologia() && this.coberturas().some((c) => c.credencialVencida)) {
       lista.push({
         texto: 'Credencial de la obra social vencida',
         accion: 'Ver coberturas',
@@ -420,7 +430,7 @@ export class FichaDePersonaPage {
       next: (resumen) => {
         this.resumen.set(resumen);
         this.cargando.set(false);
-        if (resumen.persona?.esPaciente) {
+        if (resumen.persona?.esPaciente && this.conKinesiologia()) {
           this.leerAfiliado(id);
         }
       },

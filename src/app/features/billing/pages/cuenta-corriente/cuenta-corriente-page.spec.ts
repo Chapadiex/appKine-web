@@ -234,6 +234,40 @@ describe('CuentaCorrientePage', () => {
     await estabilizar(fixture);
   });
 
+  it('la clase de otra sede del centro se pide a la sede de su deuda, no a la activa', async () => {
+    const OTRA_SEDE = CONSULTORIO + 1;
+    const fixture = await montar([
+      {
+        ...PENDIENTE,
+        sesionId: undefined,
+        origen: 'ASISTENCIA_CLASE',
+        claseId: 92,
+        consultorioId: OTRA_SEDE,
+      },
+      {
+        ...PENDIENTE,
+        id: PENDIENTE.id + 1,
+        sesionId: undefined,
+        origen: 'ASISTENCIA_CLASE',
+        claseId: 93,
+        consultorioId: undefined,
+      },
+    ]);
+
+    httpMock
+      .expectOne(`/api/v1/consultorios/${OTRA_SEDE}/clases/92`)
+      .flush({ id: 92, inicio: '2026-10-21T15:00:00Z', fin: '2026-10-21T16:00:00Z' });
+    // Sin sede en la deuda, la activa.
+    httpMock
+      .expectOne(`/api/v1/consultorios/${CONSULTORIO}/clases/93`)
+      .flush({ id: 93, inicio: '2026-10-22T15:00:00Z', fin: '2026-10-22T16:00:00Z' });
+    await estabilizar(fixture);
+
+    expect(texto(fixture)).toContain('Clase del 21/10');
+    expect(texto(fixture)).toContain('Clase del 22/10');
+    expect(texto(fixture)).not.toContain('Clase asistida');
+  });
+
   it('si la clase no se puede leer, la deuda dice "Clase asistida" y la cuenta se ve igual', async () => {
     const fixture = await montar([
       { ...PENDIENTE, sesionId: undefined, origen: 'ASISTENCIA_CLASE', claseId: 91 },

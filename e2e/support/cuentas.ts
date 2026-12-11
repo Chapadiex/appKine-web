@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 import { APIResponse, Page, expect, request as fabricaDeRequest } from '@playwright/test';
 
-import { PASSWORD, campo, conReintentoPor429, esperarCupoDeRegistro } from './akine';
+import {
+  PASSWORD,
+  campo,
+  conReintentoPor429,
+  esperarCupoDeRegistro,
+  terminosAceptados,
+} from './akine';
 import { API, MAILPIT, activarPorMailpit } from './sembrado';
 
 /**
@@ -72,6 +78,7 @@ export async function registrarCuenta(
   const http = await fabricaDeRequest.newContext({ baseURL: API });
   try {
     const clave = randomUUID();
+    const terminos = await terminosAceptados(http);
     const respuesta = await conReintentoPor429(() =>
       http.post('/api/v1/auth/register', {
         headers: { 'Idempotency-Key': clave },
@@ -81,6 +88,7 @@ export async function registrarCuenta(
           email: datos.email,
           password,
           organizationName: datos.organizationName,
+          ...terminos,
         },
       }),
     );

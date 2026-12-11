@@ -15,7 +15,9 @@ import { DisponibilidadProfesionalService } from '../../api/generated/api/dispon
 import { FinanciadoresYPlanesService } from '../../api/generated/api/financiadores-y-planes.service';
 import { ServiciosYOfertasService } from '../../api/generated/api/servicios-y-ofertas.service';
 import { MembershipResponseRoleCodeEnum } from '../../api/generated/model/membership-response';
+import { PERMISO_TENANT_READ } from '../../core/models/permisos';
 import { ContratacionStore } from '../../core/services/contratacion.store';
+import { PermissionsStore } from '../../core/services/permissions.store';
 import { TenantContextStore } from '../../core/services/tenant-context.store';
 import { RUTA_HORARIOS } from '../../features/resource/models/rutas-de-horarios';
 
@@ -172,6 +174,7 @@ export class PuestaEnMarcha {
   private readonly disponibilidad = inject(DisponibilidadProfesionalService);
   private readonly ofertas = inject(ServiciosYOfertasService);
   private readonly financiadores = inject(FinanciadoresYPlanesService);
+  private readonly permisos = inject(PermissionsStore);
 
   /** La persona eligió un paso: la guía se cierra y la deja en esa pantalla. */
   readonly navega = output<void>();
@@ -229,12 +232,15 @@ export class PuestaEnMarcha {
           estado: obras,
         });
       }
-      pasos.push({
-        titulo: 'Suscripción',
-        falta: 'el pago del plan: el centro está en período de prueba',
-        ruta: '/organizacion/suscripcion',
-        estado: c === null ? null : Boolean(c.pagadoHasta),
-      });
+      // La suscripción exige `tenant:read`: quien administra solo la sede no la puede abrir.
+      if (this.permisos.tiene(PERMISO_TENANT_READ)) {
+        pasos.push({
+          titulo: 'Suscripción',
+          falta: 'el pago del plan: el centro está en período de prueba',
+          ruta: '/organizacion/suscripcion',
+          estado: c === null ? null : Boolean(c.pagadoHasta),
+        });
+      }
       this.pasos.set(pasos);
     });
   }

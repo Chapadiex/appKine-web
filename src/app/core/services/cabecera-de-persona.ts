@@ -7,6 +7,7 @@ import {
   migasDePersona,
   modeloDeCabeceraDePersona,
 } from '../models/cabecera-de-persona';
+import { ContratacionStore } from './contratacion.store';
 import { PermissionsStore } from './permissions.store';
 import { publicarMigas } from './migas.store';
 import { TenantContextStore } from './tenant-context.store';
@@ -44,6 +45,7 @@ export function cabeceraDePersona(
   publicar: () => boolean = () => true,
 ): Signal<ModeloDeCabeceraDeFicha> {
   const permisos = inject(PermissionsStore);
+  const contratacion = inject(ContratacionStore);
   const memoria = inject(UltimaPersonaDeCabecera).ultima;
   const epoca = inject(TenantContextStore).contextEpoch;
 
@@ -87,6 +89,10 @@ export function cabeceraDePersona(
   });
   return computed(() => {
     permisos.permisos();
-    return modeloDeCabeceraDePersona(completos(), (permiso) => permisos.tiene(permiso));
+    return modeloDeCabeceraDePersona(
+      completos(),
+      (permiso) => permisos.tiene(permiso),
+      (servicio) => contratacion.tiene(servicio) || contratacion.enLectura(servicio),
+    );
   });
 }

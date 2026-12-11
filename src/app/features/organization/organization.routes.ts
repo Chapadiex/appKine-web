@@ -5,9 +5,10 @@ import {
   PERMISO_COLABORADOR_MANAGE,
   PERMISO_COLABORADOR_READ,
   PERMISO_CONSULTORIO_MANAGE,
+  PERMISO_TENANT_READ,
   PERMISO_TENANT_UPDATE,
 } from '../../core/models/permisos';
-import { permissionGuard } from '../../core/guards/permission.guard';
+import { permisoEnTodoElCentroGuard, permissionGuard } from '../../core/guards/permission.guard';
 import { ANCHO_AMPLIO, DATA_ANCHO } from '../../core/models/ancho-de-contenido';
 
 /**
@@ -54,6 +55,8 @@ export const routes: Routes = [
   },
   {
     path: 'suscripcion',
+    // Lo mismo que exige `GET .../subscription` (requireOrgAdmin → `tenant:read`).
+    canActivate: [permissionGuard(PERMISO_TENANT_READ)],
     loadComponent: () =>
       import('./pages/subscription/subscription-page').then((m) => m.SubscriptionPage),
     title: 'AKINE - Suscripción',
@@ -93,10 +96,11 @@ export const routes: Routes = [
     data: { [DATA_ANCHO]: ANCHO_AMPLIO },
   },
   // Notificaciones que no salieron, con reintento por fila (RF-M26-005). Mismo permiso que el
-  // backend, `colaborador:manage`: se ven destinatarios (enmascarados) de correos del centro.
+  // backend, `colaborador:manage`: se ven destinatarios (enmascarados) de correos del centro. De
+  // todo el centro: la API lo evalua sin sede, y el de una sede sola terminaba en 403.
   {
     path: 'colaboradores/notificaciones',
-    canActivate: [permissionGuard(PERMISO_COLABORADOR_MANAGE)],
+    canActivate: [permisoEnTodoElCentroGuard(PERMISO_COLABORADOR_MANAGE)],
     loadComponent: () =>
       import('./pages/notificaciones/notificaciones-page').then((m) => m.NotificacionesPage),
     title: 'AKINE - Notificaciones',

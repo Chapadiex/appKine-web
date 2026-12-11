@@ -462,19 +462,21 @@ export class CuentaCorrientePage {
     });
   }
 
-  /** La fecha de cada clase asistida que genero deuda. Su fallo no voltea nada: ver BillingApi. */
+  /**
+   * La fecha de cada clase asistida que genero deuda, pedida a la sede de su obligacion (la
+   * clase puede ser de otra sede del centro); la sede activa solo si la obligacion no la trae.
+   * Su fallo no voltea nada: ver BillingApi.
+   */
   private cargarFechasDeClases(consultorioId: number, obligaciones: readonly Obligacion[]): void {
-    const claseIds = obligaciones
+    const clases = obligaciones
       .filter(esDeClase)
-      .map((o) => o.claseId)
-      .filter((id): id is number => id !== undefined);
+      .filter((o): o is Obligacion & { claseId: number } => o.claseId !== undefined)
+      .map((o) => ({ claseId: o.claseId, consultorioId: o.consultorioId ?? consultorioId }));
     this.inicioDeClases.set({});
-    if (claseIds.length === 0) {
+    if (clases.length === 0) {
       return;
     }
-    this.api
-      .inicioDeClases(consultorioId, claseIds)
-      .subscribe((inicios) => this.inicioDeClases.set(inicios));
+    this.api.inicioDeClases(clases).subscribe((inicios) => this.inicioDeClases.set(inicios));
   }
 
   // -------------------------------------------------------------------------------------

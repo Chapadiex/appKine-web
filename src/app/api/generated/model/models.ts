@@ -662,6 +662,7 @@ export * from './turno-omitido';
 export * from './turno-previo-request';
 export * from './turnos-de-persona';
 export * from './turnos-de-sede';
+export * from './ubicacion-de-consultorio-response';
 export * from './ubicacion-request';
 export * from './ubicacion-response';
 export * from './ultimo-error-de-ia';

@@ -26,6 +26,10 @@ export interface AuthorizedContextResponse {
      */
     lastSelected?: boolean;
     /**
+     * Por que el centro no se puede usar; solo viene con sinAcceso=true. FALTA_DE_PAGO: cerrado por falta de pago, quien tiene tenant:update lo puede elegir para pagar. CANCELADA: la suscripcion del centro esta cancelada; no se elige (POST /api/v1/auth/context responde 404) y va despues de los de falta de pago. Ausente cuando sinAcceso=false
+     */
+    motivoSinAcceso?: AuthorizedContextResponseMotivoSinAccesoEnum | null;
+    /**
      * Identificador de la organizacion
      */
     organizationId?: number;
@@ -34,8 +38,14 @@ export interface AuthorizedContextResponse {
      */
     organizationName?: string;
     /**
-     * true si el centro esta cerrado por falta de pago (suscripcion sin acceso): el contexto se muestra para explicar el motivo. Solo quien tiene tenant:update en el centro puede elegirlo, y ese contexto solo alcanza las operaciones de pago; para el resto responde 404. Estos elementos van al final y nunca traen lastSelected en true
+     * true si el centro esta cerrado por falta de pago (suscripcion sin acceso) o cancelado; motivoSinAcceso dice cual. El contexto se muestra para explicar el motivo. Con falta de pago, solo quien tiene tenant:update en el centro puede elegirlo, y ese contexto solo alcanza las operaciones de pago; para el resto responde 404; uno cancelado no se elige nunca. Estos elementos van al final y nunca traen lastSelected en true
      */
     sinAcceso?: boolean;
 }
+export enum AuthorizedContextResponseMotivoSinAccesoEnum {
+    FALTA_DE_PAGO = 'FALTA_DE_PAGO',
+    CANCELADA = 'CANCELADA'
+};
+
+
 

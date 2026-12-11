@@ -764,3 +764,77 @@
     grid-column: 1 / -1;
   }
 }
+
+/*
+ * Posiciones de los bloques de la agenda de ejemplo, el alto de las barras de EVA y el ancho de
+ * los cupos. Van como clases y no como `style="…"`: la CSP (`style-src 'self' 'nonce-…'`) bloquea
+ * los atributos style estaticos, y el grafico salia sin barras (D1, 10/12/2026). Este CSS viaja en
+ * un <style> con nonce.
+ */
+.b--p1 {
+  grid-area: 1 / 1 / 3 / 2;
+}
+
+.b--p2 {
+  grid-area: 3 / 1 / 4 / 2;
+}
+
+.b--p3 {
+  grid-area: 2 / 2 / 4 / 3;
+}
+
+.b--p4 {
+  grid-area: 4 / 2 / 5 / 3;
+}
+
+.b--p5 {
+  grid-area: 1 / 3 / 3 / 4;
+}
+
+.b--p6 {
+  grid-area: 3 / 3 / 5 / 4;
+}
+
+.b--p7 {
+  grid-area: 1 / 4 / 2 / 5;
+}
+
+.b--p8 {
+  grid-area: 2 / 4 / 4 / 5;
+}
+
+.b--p9 {
+  grid-area: 2 / 5 / 3 / 6;
+}
+
+.b--p10 {
+  grid-area: 4 / 5 / 5 / 6;
+}
+
+.mini-evo__barra--90 {
+  height: 90%;
+}
+
+.mini-evo__barra--75 {
+  height: 75%;
+}
+
+.mini-evo__barra--60 {
+  height: 60%;
+}
+
+.mini-evo__barra--40 {
+  height: 40%;
+}
+
+.mini-evo__barra--25 {
+  height: 25%;
+}
+
+.mini-cupos__lleno--80 {
+  width: 80%;
+}
+
+.mini-cupos__lleno--100 {
+  width: 100%;
+}

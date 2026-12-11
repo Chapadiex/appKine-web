@@ -37,6 +37,8 @@ export function pestanasDeOrganizacion(permisos: PermissionsStore): Signal<reado
   return computed(() => [
     DATOS,
     ...(permisos.tiene(PERMISO_TENANT_UPDATE) ? [MARCA, RECEPCION, ARCA, PERMISOS] : []),
-    ...(permisos.tiene(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
+    // La politica de enmienda es del centro: la API exige `consultorio:manage` de la organizacion,
+    // y el de una sede sola terminaba en 403.
+    ...(permisos.tieneEnTodoElCentro(PERMISO_CONSULTORIO_MANAGE) ? [ENMIENDA] : []),
   ]);
 }

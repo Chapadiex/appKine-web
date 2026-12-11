@@ -26,6 +26,30 @@ const etiquetas = (m: ReturnType<typeof modeloDeCabeceraDePersona>) =>
   m.pestanas.map((p) => p.etiqueta);
 
 describe('modeloDeCabeceraDePersona', () => {
+  // En un centro de solo actividades la API responde 409 a coberturas, órdenes y autorizaciones.
+  it('sin KINESIOLOGIA contratada ni en lectura no ofrece Coberturas', () => {
+    const soloActividades = modeloDeCabeceraDePersona(
+      { personaId: '7', persona: PACIENTE, actual: 'ficha' },
+      con(PERMISO_HC_READ, PERMISO_COBRO_REGISTER, PERMISO_PASE_READ),
+      (servicio) => servicio === 'ACTIVIDADES',
+    );
+    expect(etiquetas(soloActividades)).toEqual([
+      'Resumen',
+      'Datos',
+      'Historia clínica',
+      'Pagos',
+      'Documentos',
+    ]);
+    expect(soloActividades.subpestanas).toEqual([]);
+
+    const conKinesiologia = modeloDeCabeceraDePersona(
+      { personaId: '7', persona: PACIENTE, actual: 'ficha' },
+      con(PERMISO_HC_READ, PERMISO_COBRO_REGISTER, PERMISO_PASE_READ),
+      (servicio) => servicio === 'KINESIOLOGIA',
+    );
+    expect(etiquetas(conKinesiologia)).toContain('Coberturas');
+  });
+
   it('en la ficha, con todos los permisos, ofrece el hub completo y la persona arriba', () => {
     const m = modeloDeCabeceraDePersona(
       { personaId: '7', persona: PACIENTE, actual: 'ficha' },

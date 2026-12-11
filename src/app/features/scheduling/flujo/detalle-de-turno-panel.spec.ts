@@ -99,7 +99,9 @@ describe('DetalleDeTurnoPanel', () => {
     // La ficha de la sede (direccion y "Como llegar") se lee una vez por contexto al abrir el
     // panel: se responde sin direccion para que no cambie lo que cada caso espera.
     httpMock
-      .match((pedido) => /[/]organizations[/][0-9]+[/]consultorios[/][0-9]+$/.test(pedido.url))
+      .match((pedido) =>
+        /[/]organizations[/][0-9]+[/]consultorios[/][0-9]+[/]ubicacion$/.test(pedido.url),
+      )
       .forEach((pedido) => pedido.flush({ id: 3, name: 'Belgrano' }));
     // Las coberturas del paciente se leen siempre, para no mostrar Particular a quien tiene obra
     // social aunque el turno no la haya elegido: se responde sin coberturas.

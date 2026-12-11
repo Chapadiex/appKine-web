@@ -10,7 +10,7 @@ import {
   request as fabricaDeRequest,
 } from '@playwright/test';
 
-import { PASSWORD, conReintentoPor429, emailUnico, nonce } from './akine';
+import { PASSWORD, conReintentoPor429, emailUnico, nonce, terminosAceptados } from './akine';
 
 /**
  * Sembrado por la API REAL para los E2E de agenda, ciclo del turno y recepcion (AKINE E-2).
@@ -437,10 +437,11 @@ async function registrar(
   datos: { email: string; firstName: string; lastName: string; organizationName: string },
 ): Promise<void> {
   const clave = randomUUID();
+  const terminos = await terminosAceptados(http);
   const respuesta = await conReintentoPor429(() =>
     http.post('/api/v1/auth/register', {
       headers: { 'Idempotency-Key': clave },
-      data: { ...datos, password: PASSWORD },
+      data: { ...datos, password: PASSWORD, ...terminos },
     }),
   );
   expect(respuesta.status(), `alta de ${datos.email}: ${await respuesta.text()}`).toBe(202);

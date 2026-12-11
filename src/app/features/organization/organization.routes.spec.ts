@@ -50,7 +50,12 @@ describe('Rutas de /organizacion', () => {
         TERMINOS_AL_DIA,
         {
           provide: PermissionsStore,
-          useValue: { cargados: () => true, tieneAlguno: () => true, tiene: () => true },
+          useValue: {
+            cargados: () => true,
+            tieneAlguno: () => true,
+            tiene: () => true,
+            tieneEnTodoElCentro: () => true,
+          },
         },
       ],
     });

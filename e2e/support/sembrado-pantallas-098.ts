@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import { Page, expect, request as fabricaDeRequest } from '@playwright/test';
 
-import { conReintentoPor429, emailUnico, ingresarPorPantalla, nonce, PASSWORD } from './akine';
+import {
+  conReintentoPor429,
+  emailUnico,
+  ingresarPorPantalla,
+  nonce,
+  PASSWORD,
+  terminosAceptados,
+} from './akine';
 import {
   API,
   ApiAkine,
@@ -163,6 +170,7 @@ export async function colaboradoraActiva(
   const email = emailUnico('e2e.p098.administrativa');
   const http = await fabricaDeRequest.newContext({ baseURL: API });
   try {
+    const terminos = await terminosAceptados(http);
     const alta = await conReintentoPor429(() =>
       http.post('/api/v1/auth/register', {
         headers: { 'Idempotency-Key': randomUUID() },
@@ -172,6 +180,7 @@ export async function colaboradoraActiva(
           firstName: 'Ada',
           lastName: `Mostrador ${nonce()}`,
           organizationName: `Consultorio de la administrativa ${nonce()}`,
+          ...terminos,
         },
       }),
     );

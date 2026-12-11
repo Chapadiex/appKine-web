@@ -74,6 +74,35 @@ describe('PermissionsStore', () => {
     expect(store.soloPropio('turno:manage')).toBe(false);
   });
 
+  it('tieneEnTodoElCentro distingue el permiso del centro del de una sede (0.241.0)', () => {
+    expect(store.tieneEnTodoElCentro(PERMISO_COLABORADOR_MANAGE)).toBe(false);
+
+    tenant.select(ORG_A);
+    store.cargar().subscribe();
+    httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({
+      permissions: [PERMISO_COLABORADOR_MANAGE, 'consultorio:manage', 'turno:read'],
+      ownScopedPermissions: [],
+      organizationScopedPermissions: ['turno:read'],
+    });
+
+    // La administradora de una sede tiene colaborador:manage, pero no de todo el centro.
+    expect(store.tiene(PERMISO_COLABORADOR_MANAGE)).toBe(true);
+    expect(store.tieneEnTodoElCentro(PERMISO_COLABORADOR_MANAGE)).toBe(false);
+    expect(store.tieneEnTodoElCentro('turno:read')).toBe(true);
+
+    // Otro contexto lo invalida en el mismo tick.
+    tenant.select(ORG_B);
+    expect(store.tieneEnTodoElCentro('turno:read')).toBe(false);
+  });
+
+  it('una API sin organizationScopedPermissions no da nada por de todo el centro', () => {
+    tenant.select(ORG_A);
+    cargar([PERMISO_COLABORADOR_MANAGE]);
+
+    expect(store.tiene(PERMISO_COLABORADOR_MANAGE)).toBe(true);
+    expect(store.tieneEnTodoElCentro(PERMISO_COLABORADOR_MANAGE)).toBe(false);
+  });
+
   it('distingue "no tiene ninguno" de "todavía no cargaron"', () => {
     tenant.select(ORG_A);
     cargar([]);

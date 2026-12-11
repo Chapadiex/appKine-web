@@ -9,6 +9,7 @@ import {
   ingresarPorPantalla,
   nonce,
   PASSWORD,
+  terminosAceptados,
 } from './akine';
 import {
   API,
@@ -72,6 +73,7 @@ export async function vincularProfesional(api: ApiAkine, centro: Centro): Promis
   const http = await fabricaDeRequest.newContext({ baseURL: API });
   try {
     await esperarCupoDeRegistro();
+    const terminos = await terminosAceptados(http);
     const alta = await conReintentoPor429(() =>
       http.post('/api/v1/auth/register', {
         headers: { 'Idempotency-Key': randomUUID() },
@@ -81,6 +83,7 @@ export async function vincularProfesional(api: ApiAkine, centro: Centro): Promis
           firstName: 'Paula',
           lastName: `Horarios ${sufijo}`,
           organizationName: `Consultorio Horarios ${sufijo}`,
+          ...terminos,
         },
       }),
     );
