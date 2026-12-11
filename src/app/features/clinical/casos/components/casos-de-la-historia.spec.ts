@@ -172,10 +172,8 @@ describe('CasosDeLaHistoria', () => {
       CERRADO,
     ]);
     const filas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
-    expect(filas[0].querySelector('[data-rotulo="Zona"]')?.textContent).toContain(
-      'Rodilla · Izquierda',
-    );
-    expect(filas[1].querySelector('[data-rotulo="Zona"]')?.textContent).toContain('Sin zona');
+    expect(filas[0].querySelector('.casos__zona')?.textContent).toContain('Rodilla · Izquierda');
+    expect(filas[1].querySelector('.casos__zona')?.textContent).toContain('Sin zona');
 
     (
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>

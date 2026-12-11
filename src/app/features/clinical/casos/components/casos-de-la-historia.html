@@ -95,7 +95,6 @@
           <thead>
             <tr>
               <th scope="col" appOrdenable [tabla]="tabla" columna="caso">Caso</th>
-              <th scope="col" appOrdenable [tabla]="tabla" columna="zona">Zona</th>
               <th scope="col" appOrdenable [tabla]="tabla" columna="diagnostico">
                 Diagnóstico presuntivo
               </th>
@@ -120,10 +119,12 @@
                   <a class="enlace casos__titulo" [routerLink]="visita.rutaCaso(caso.id!)">
                     Caso {{ caso.numeroCaso }} · {{ nombreDeOferta(caso) }}
                   </a>
+                  <!-- La zona va debajo del caso: en una columna propia la tabla no entraba al
+                       lado de Sesiones y escondía el estado. -->
+                  <span class="casos__zona" [class.casos__sin-zona]="!caso.zona">
+                    {{ zonaDelCaso(caso) }}
+                  </span>
                 </th>
-                <td data-rotulo="Zona" [class.casos__sin-zona]="!caso.zona">
-                  {{ zonaDelCaso(caso) }}
-                </td>
                 <td
                   class="casos__diagnostico tabla__celda--ancha"
                   data-rotulo="Diagnóstico presuntivo"

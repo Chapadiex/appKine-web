@@ -26,6 +26,10 @@
 .historia__principal,
 .historia__lateral {
   display: grid;
+  /* Una sola pista que no crece con el contenido: sin esto, una tabla ancha (los casos, con la
+     columna Zona) estira la pista y la columna se mete debajo de la de Sesiones. La tabla
+     se desplaza dentro de su «tabla-scroll». */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-6);
   min-width: 0;
 }
@@ -264,7 +268,13 @@ button.timeline__boton:focus-visible {
   font-weight: var(--peso-semi);
 }
 
-/* Caso viejo sin zona cargada: «Sin zona», en gris. */
+/* La zona del caso, debajo de su nombre. Un caso viejo sin zona dice «Sin zona», en gris. */
+.casos__zona {
+  display: block;
+  margin-top: var(--esp-1);
+  font-weight: var(--peso-normal);
+}
+
 .casos__sin-zona {
   color: var(--color-texto-suave);
 }
