@@ -67,14 +67,13 @@ test.describe('Reportes contra el backend real', () => {
     await expect(grande('Turnos').locator('.grande__valor')).toHaveText('2');
     await expect(grande('Reservados').locator('.grande__valor')).toHaveText('1');
 
-    // Los cancelados, en la pestaña "Por estado".
+    // Los cancelados, en la pestaña "Por estado": van en la leyenda de la barra apilada (lo que
+    // ya esta en la barra no se repite como numero chico).
     await page.getByRole('tab', { name: 'Por estado' }).click();
     const panel = page.getByRole('tabpanel');
-    const numero = (etiqueta: string) =>
-      panel.locator('li.numero').filter({
-        has: page.locator('.numero__etiqueta', { hasText: new RegExp(`^${etiqueta}$`) }),
-      });
-    await expect(numero('Cancelados').locator('.numero__valor')).toHaveText('1');
+    const leyenda = (etiqueta: string) =>
+      panel.locator('.apilada__leyenda li').filter({ hasText: new RegExp(`^\\s*${etiqueta}:`) });
+    await expect(leyenda('Cancelados').locator('b')).toHaveText('1');
     // Cada numero dice de donde sale: la fuente y el criterio de fecha, del servidor.
     await panel.getByText('¿De dónde sale cada número?').click();
     const origen = panel.locator('dt', { hasText: /^Cancelados$/ }).first();
