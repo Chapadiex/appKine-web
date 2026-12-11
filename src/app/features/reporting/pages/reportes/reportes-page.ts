@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -57,6 +66,8 @@ import { Origen, armarVista } from '../../models/vista-de-reporte';
 type EstadoReporte =
   | { readonly tipo: 'inicial' }
   | { readonly tipo: 'cargando' }
+  /** Un reporte con datos clinicos espera el "Ver reporte": consultarlo queda auditado. */
+  | { readonly tipo: 'clinico' }
   | { readonly tipo: 'listo'; readonly reporte: ReporteResponse }
   | { readonly tipo: 'error'; readonly error: ErrorReporte };
 
@@ -66,6 +77,12 @@ type EstadoSerie =
   | { readonly tipo: 'cargando' }
   | { readonly tipo: 'lista'; readonly serie: SerieDeReporte }
   | { readonly tipo: 'error'; readonly error: ErrorReporte };
+
+/**
+ * Los reportes con secciones clinicas segun la api (sesiones, casos y continuidad declaran
+ * `esClinica()`): la respuesta de reserva mientras el catalogo de la sede no llego.
+ */
+const REPORTES_CLINICOS: ReadonlySet<string> = new Set(['OPERATIVO', 'CLINICO', 'CONTINUIDAD']);
 
 /** Un grafico de la pestaña Evolucion, ya armado. */
 interface GraficoDeEvolucion {
@@ -133,20 +150,49 @@ export class ReportesPage {
 
   // --- Lo elegido -----------------------------------------------------------------------------
 
+  /** `?reporte=CLINICO`: el reporte con que se abre la pantalla. Uno clinico espera igual. */
+  readonly reporte = input<string | undefined>();
+
   protected readonly catalogo = signal<readonly ReporteDisponible[]>([]);
-  protected readonly reporteElegido = signal<CodigoDeReporte>('OPERATIVO');
+  /**
+   * Al entrar, el Economico: no tiene secciones clinicas y pedirlo no deja rastro de auditoria. Si
+   * la ruta trae otro, se respeta (y si es clinico, espera el "Ver reporte").
+   */
+  protected readonly reporteElegido = linkedSignal<CodigoDeReporte>(() => {
+    const deLaRuta = this.reporte();
+    return esCodigoDeReporte(deLaRuta) ? deLaRuta : 'ECONOMICO';
+  });
   protected readonly atajo = signal<AtajoDePeriodo>('mes');
-  /** Las dos fechas de "Otro…". Se siembran con el periodo que estaba a la vista. */
-  protected readonly desdeOtro = signal('');
-  protected readonly hastaOtro = signal('');
+  /** Lo que se escribe en Desde y Hasta de "Otro…". No pide nada hasta "Aplicar". */
+  protected readonly borradorDesde = signal('');
+  protected readonly borradorHasta = signal('');
+  /** El periodo de "Otro…" ya aplicado. */
+  private readonly aplicado = signal({ desde: '', hasta: '' });
+  /** Lo que esta mal de las fechas escritas, al tocar "Aplicar". */
+  private readonly errorDeAplicar = signal<string | null>(null);
 
   /** El periodo pedido. Los atajos se cuentan desde el hoy de la sede, que puede corregirse solo. */
   protected readonly rango = computed(() => {
     const atajo = this.atajo();
-    return atajo === 'otro'
-      ? { desde: this.desdeOtro(), hasta: this.hastaOtro() }
-      : rangoDelAtajo(atajo, this.diaDeLaSede.hoy());
+    return atajo === 'otro' ? this.aplicado() : rangoDelAtajo(atajo, this.diaDeLaSede.hoy());
   });
+
+  /**
+   * Si el reporte elegido tiene alguna seccion clinica que el actor puede ver: generarlo escribe un
+   * evento de auditoria (AKINE-04.01), asi que no se pide solo. Lo dice el catalogo (`clinica` por
+   * seccion); mientras no llega, la lista conocida de la api.
+   */
+  protected readonly esClinico = computed(() => {
+    const codigo = this.reporteElegido();
+    const elegido = this.catalogo().find((r) => r.reporte === codigo);
+    if (elegido === undefined) {
+      return REPORTES_CLINICOS.has(codigo);
+    }
+    return this.seccionesPrevistas().some((s) => s.clinica && !s.faltaPermiso);
+  });
+
+  /** `epoca|reporte` del reporte clinico que se confirmo con "Ver reporte". */
+  private readonly clinicoConfirmado = signal<string | null>(null);
 
   /** Reportes que se ofrecen: los del catalogo de la sede si llego, si no los nueve. */
   protected readonly opciones = computed(() => {
@@ -175,7 +221,7 @@ export class ReportesPage {
   /** `epoca|reporte|desde|hasta` del ultimo pedido: el mismo no se repite. */
   private ultimoPedido: string | null = null;
 
-  protected readonly reporte = computed(() => {
+  protected readonly reporteListo = computed(() => {
     const actual = this.estado();
     return actual.tipo === 'listo' ? actual.reporte : null;
   });
@@ -184,23 +230,23 @@ export class ReportesPage {
     return actual.tipo === 'error' ? actual.error : null;
   });
   protected readonly vista = computed(() => {
-    const reporte = this.reporte();
+    const reporte = this.reporteListo();
     return reporte === null ? null : armarVista(reporte);
   });
 
   /** Lo que esta mal del periodo, se haya visto aca o lo haya rechazado el servidor (UX-12). */
   protected readonly errorDeRango = computed(() => {
-    const { desde, hasta } = this.rango();
     const delServidor = this.error();
     return (
-      problemaDelRango(desde, hasta) ??
+      this.errorDeAplicar() ??
       (delServidor?.causa === 'rango-invalido' ? delServidor.mensaje : null)
     );
   });
 
   protected readonly actividadPropia = computed(
     () =>
-      this.reporte()?.advertencias?.some((a) => a.codigo === ADVERTENCIA_ACTIVIDAD_PROPIA) ?? false,
+      this.reporteListo()?.advertencias?.some((a) => a.codigo === ADVERTENCIA_ACTIVIDAD_PROPIA) ??
+      false,
   );
 
   /** Lo que lee el lector de pantalla al cambiar el estado de la carga. */
@@ -209,7 +255,7 @@ export class ReportesPage {
       case 'cargando':
         return 'Calculando el reporte…';
       case 'listo':
-        return `Reporte ${nombreDeReporte(this.reporte()?.reporte)} listo.`;
+        return `Reporte ${nombreDeReporte(this.reporteListo()?.reporte)} listo.`;
       case 'error':
         return 'No se pudo generar el reporte.';
       default:
@@ -332,12 +378,23 @@ export class ReportesPage {
       });
     });
 
-    // El reporte se pide solo al cambiar la sede, el reporte o el periodo.
+    // El reporte se pide al cambiar la sede, el reporte o el periodo (un atajo o "Aplicar"). Uno
+    // con datos clinicos, solo despues de "Ver reporte" para ese reporte en esa sede.
     effect(() => {
       const epoca = this.tenantContext.contextEpoch();
       const reporte = this.reporteElegido();
       const { desde, hasta } = this.rango();
-      untracked(() => this.pedir(epoca, reporte, desde, hasta, false));
+      const esperaConfirmacion =
+        this.esClinico() && this.clinicoConfirmado() !== `${epoca}|${reporte}`;
+      untracked(() => {
+        if (esperaConfirmacion && this.tenantContext.consultorioId() !== null) {
+          this.cancelarPedidos();
+          this.ultimoPedido = null;
+          this.estado.set({ tipo: 'clinico' });
+          return;
+        }
+        this.pedir(epoca, reporte, desde, hasta, false);
+      });
     });
   }
 
@@ -346,6 +403,8 @@ export class ReportesPage {
   protected elegirReporte(codigo: string): void {
     if (esCodigoDeReporte(codigo)) {
       this.pestanaElegida.set('');
+      // Volver a un reporte clinico pide confirmar de nuevo: cada consulta queda registrada.
+      this.clinicoConfirmado.set(null);
       this.reporteElegido.set(codigo);
     }
   }
@@ -357,19 +416,30 @@ export class ReportesPage {
     }
     if (atajo === 'otro' && this.atajo() !== 'otro') {
       // "Otro…" arranca con el periodo que estaba a la vista: elegirlo no pide nada nuevo.
-      const { desde, hasta } = this.rango();
-      this.desdeOtro.set(desde);
-      this.hastaOtro.set(hasta);
+      const rango = this.rango();
+      this.aplicado.set(rango);
+      this.borradorDesde.set(rango.desde);
+      this.borradorHasta.set(rango.hasta);
     }
+    this.errorDeAplicar.set(null);
     this.atajo.set(atajo);
   }
 
-  protected cambiarDesde(valor: string): void {
-    this.desdeOtro.set(valor);
+  /** "Aplicar": las fechas escritas pasan a ser el periodo, si sirven. Escribir no pide nada. */
+  protected aplicarFechas(evento?: Event): void {
+    evento?.preventDefault();
+    const desde = this.borradorDesde();
+    const hasta = this.borradorHasta();
+    const problema = problemaDelRango(desde, hasta);
+    this.errorDeAplicar.set(problema);
+    if (problema === null) {
+      this.aplicado.set({ desde, hasta });
+    }
   }
 
-  protected cambiarHasta(valor: string): void {
-    this.hastaOtro.set(valor);
+  /** "Ver reporte": la persona acepta que consultar un reporte clinico queda registrado. */
+  protected verReporte(): void {
+    this.clinicoConfirmado.set(`${this.tenantContext.contextEpoch()}|${this.reporteElegido()}`);
   }
 
   /** Vuelve a pedir el reporte que esta elegido, aunque sea el mismo de recien. */
@@ -451,7 +521,7 @@ export class ReportesPage {
   /** Vuelve a pedir la serie del reporte en pantalla, con su mismo periodo. */
   protected reintentarSerie(): void {
     const consultorioId = this.tenantContext.consultorioId();
-    const actual = this.reporte();
+    const actual = this.reporteListo();
     if (consultorioId === null || actual === null || !esCodigoDeReporte(actual.reporte)) {
       return;
     }
@@ -461,7 +531,7 @@ export class ReportesPage {
   /** Descarga el CSV del reporte en pantalla, con el mismo periodo con que se genero. */
   protected exportar(): void {
     const consultorioId = this.tenantContext.consultorioId();
-    const actual = this.reporte();
+    const actual = this.reporteListo();
     if (consultorioId === null || actual === null || !esCodigoDeReporte(actual.reporte)) {
       return;
     }

@@ -79,13 +79,13 @@
       (valorChange)="elegirAtajo($event)"
     />
     @if (atajo() === 'otro') {
-      <div class="reporte-contexto__fechas">
+      <form class="reporte-contexto__fechas" (submit)="aplicarFechas($event)">
         <label for="reporte-desde">Desde</label>
         <input
           id="reporte-desde"
           type="date"
-          [value]="desdeOtro()"
-          (change)="cambiarDesde($any($event.target).value)"
+          [value]="borradorDesde()"
+          (input)="borradorDesde.set($any($event.target).value)"
           [attr.aria-invalid]="errorDeRango() ? 'true' : null"
           [attr.aria-describedby]="errorDeRango() ? 'ayuda-rango error-rango' : 'ayuda-rango'"
         />
@@ -93,15 +93,16 @@
         <input
           id="reporte-hasta"
           type="date"
-          [value]="hastaOtro()"
-          (change)="cambiarHasta($any($event.target).value)"
+          [value]="borradorHasta()"
+          (input)="borradorHasta.set($any($event.target).value)"
           [attr.aria-invalid]="errorDeRango() ? 'true' : null"
           [attr.aria-describedby]="errorDeRango() ? 'ayuda-rango error-rango' : 'ayuda-rango'"
         />
         <span id="ayuda-rango" class="visualmente-oculto"
           >Los dos días se incluyen. Como máximo {{ maximoDias }} días.</span
         >
-      </div>
+        <button type="submit" class="boton boton--secundario">Aplicar</button>
+      </form>
     } @else {
       <span class="reporte-contexto__rango">
         {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
@@ -114,7 +115,7 @@
       type="button"
       class="boton boton--secundario"
       (click)="exportar()"
-      [disabled]="exportando() || reporte() === null"
+      [disabled]="exportando() || reporteListo() === null"
     >
       {{ exportando() ? 'Preparando el archivo…' : 'Descargar CSV' }}
     </button>
@@ -127,6 +128,15 @@
 
 @if (errorDeRango(); as problema) {
   <p class="campo__error" id="error-rango" role="alert">{{ problema }}</p>
+}
+
+@if (estado().tipo === 'clinico') {
+  <div class="reporte-clinico">
+    <p>Este reporte incluye datos clínicos de pacientes: consultarlo queda registrado.</p>
+    <button type="button" class="boton boton--primario" (click)="verReporte()">Ver reporte</button>
+  </div>
+} @else if (esClinico()) {
+  <p class="reporte-registrado">Consultar este reporte queda registrado.</p>
 }
 
 @if (estado().tipo === 'cargando') {
@@ -152,7 +162,7 @@
 }
 
 @if (vista(); as v) {
-  @let r = reporte()!;
+  @let r = reporteListo()!;
 
   @if (actividadPropia()) {
     <p class="aviso" role="note">

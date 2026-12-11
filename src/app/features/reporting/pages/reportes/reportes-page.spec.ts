@@ -27,6 +27,18 @@ const CATALOGO = {
     },
     { reporte: 'TURNOS', secciones: [] },
     { reporte: 'FINANCIADORES', secciones: [] },
+    {
+      reporte: 'ECONOMICO',
+      secciones: [
+        { seccion: 'economia', titulo: 'Economía', permisoRequerido: 'cobro:read', clinica: false },
+      ],
+    },
+    {
+      reporte: 'CLINICO',
+      secciones: [
+        { seccion: 'casos', titulo: 'Casos clínicos', permisoRequerido: 'hc:read', clinica: true },
+      ],
+    },
   ],
 };
 
@@ -121,7 +133,9 @@ const SIN_SERIES = { ...SERIE, series: [] };
 
 /**
  * Reportes (M23), rediseño del 10/12/2026. Cubre lo que decide comportamiento: que se genere solo
- * al cambiar reporte o período (sin pedidos repetidos ni con un período inválido), los cuatro
+ * al cambiar reporte o atajo (sin pedidos repetidos ni con un período inválido), que entre con el
+ * Económico, que un reporte clínico espere "Ver reporte" (queda auditado) y que las fechas escritas
+ * esperen "Aplicar", los cuatro
  * números por clave, la marca de caja, las pestañas, lo omitido y el recorte propio, y el CSV.
  */
 describe('ReportesPage', () => {
@@ -310,7 +324,7 @@ describe('ReportesPage', () => {
     expect(contenido(fixture)).toContain('Obras sociales y prepagas');
   });
 
-  it('"Otro…" muestra las fechas sin pedir de nuevo, y un período inválido no se pide', async () => {
+  it('"Otro…": escribir las fechas no pide nada; recién "Aplicar", y solo un período válido', async () => {
     const fixture = await generado();
 
     boton(fixture, 'Otro…').click();
@@ -320,22 +334,31 @@ describe('ReportesPage', () => {
     expect(html.querySelector<HTMLInputElement>('#reporte-hasta')?.value).toBe('2026-09-15');
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
 
-    cambiar(fixture, '#reporte-hasta', '2026-08-01');
+    // Escribir una fecha válida no pide nada, ni aunque el campo dispare change.
+    escribir(fixture, '#reporte-desde', '2026-08-01');
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+
+    escribir(fixture, '#reporte-hasta', '2026-07-01');
+    boton(fixture, 'Aplicar').click();
     await estabilizar(fixture);
     expect(contenido(fixture)).toContain('El periodo termina antes de empezar');
     expect(html.querySelector('#reporte-desde')?.getAttribute('aria-describedby')).toContain(
       'error-rango',
     );
-    // El reporte de otro período no queda a la vista.
-    expect(html.querySelector('.grande')).toBeNull();
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
 
-    cambiar(fixture, '#reporte-desde', '2024-01-01');
-    cambiar(fixture, '#reporte-hasta', '2026-01-01');
+    escribir(fixture, '#reporte-desde', '2024-01-01');
+    escribir(fixture, '#reporte-hasta', '2026-01-01');
+    boton(fixture, 'Aplicar').click();
     await estabilizar(fixture);
     expect(contenido(fixture)).toContain('como máximo 366');
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
 
-    cambiar(fixture, '#reporte-desde', '2025-12-01');
+    escribir(fixture, '#reporte-desde', '2025-12-01');
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    boton(fixture, 'Aplicar').click();
     await estabilizar(fixture);
     httpMock
       .expectOne(`${BASE}/OPERATIVO?desde=2025-12-01&hasta=2026-01-01`)
@@ -343,6 +366,7 @@ describe('ReportesPage', () => {
     await estabilizar(fixture);
     httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
     await estabilizar(fixture);
+    expect(contenido(fixture)).not.toContain('como máximo 366');
     expect(html.querySelector('.grande')).not.toBeNull();
   });
 
@@ -445,6 +469,79 @@ describe('ReportesPage', () => {
     expect(boton(fixture, 'Descargar CSV').disabled).toBe(false);
   });
 
+  it('al entrar pide el Económico, que no es clínico, y nada de lo clínico', async () => {
+    const fixture = await montar(null);
+    httpMock
+      .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
+      .flush({ ...reporte(), reporte: 'ECONOMICO' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    for (const clinico of ['OPERATIVO', 'CLINICO', 'CONTINUIDAD']) {
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/${clinico}`));
+    }
+    expect(contenido(fixture)).not.toContain('queda registrado');
+  });
+
+  it('un reporte clínico no se pide hasta "Ver reporte"; después, el período lo vuelve a pedir con aviso', async () => {
+    const fixture = await montar(null);
+    httpMock
+      .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
+      .flush({ ...reporte(), reporte: 'ECONOMICO' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+
+    elegirReporte(fixture, 'CLINICO');
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/CLINICO`));
+    expect(contenido(fixture)).toContain(
+      'Este reporte incluye datos clínicos de pacientes: consultarlo queda registrado.',
+    );
+    // El reporte anterior no queda a la vista como si fuera este.
+    expect((fixture.nativeElement as HTMLElement).querySelector('.grande')).toBeNull();
+
+    // Un atajo tampoco lo pide solo.
+    boton(fixture, 'Mes pasado').click();
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/CLINICO`));
+
+    boton(fixture, 'Ver reporte').click();
+    await estabilizar(fixture);
+    httpMock
+      .expectOne(`${BASE}/CLINICO?desde=2026-08-01&hasta=2026-08-31`)
+      .flush({ ...reporte(), reporte: 'CLINICO' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/CLINICO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('Consultar este reporte queda registrado.');
+
+    // Ya confirmado, cambiar el período lo vuelve a pedir.
+    boton(fixture, 'Este mes').click();
+    await estabilizar(fixture);
+    httpMock.expectOne(`${BASE}/CLINICO?${ESTE_MES}`).flush({ ...reporte(), reporte: 'CLINICO' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/CLINICO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+
+    // Ir a otro reporte y volver pide confirmar de nuevo.
+    elegirReporte(fixture, 'TURNOS');
+    await estabilizar(fixture);
+    httpMock.expectOne(`${BASE}/TURNOS?${ESTE_MES}`).flush({ ...reporte(), reporte: 'TURNOS' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    elegirReporte(fixture, 'CLINICO');
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/CLINICO`));
+    expect(boton(fixture, 'Ver reporte')).toBeDefined();
+  });
+
+  it('el reporte clínico que trae la ruta también espera "Ver reporte"', async () => {
+    await montar('OPERATIVO', false);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+  });
+
   it('sin sede en el contexto no pide nada y manda al selector', async () => {
     const fixture = TestBed.createComponent(ReportesPage);
     fixture.detectChanges();
@@ -467,7 +564,14 @@ describe('ReportesPage', () => {
 
   // ------------------------------------------------------------------------------------
 
-  async function montar(): Promise<ComponentFixture<ReportesPage>> {
+  /**
+   * Monta la pantalla con `?reporte=` (por defecto OPERATIVO, el de los datos de prueba) y, si es
+   * clínico, toca "Ver reporte". `null` entra sin reporte en la ruta.
+   */
+  async function montar(
+    deLaRuta: string | null = 'OPERATIVO',
+    confirmar = true,
+  ): Promise<ComponentFixture<ReportesPage>> {
     tenantContext.select({
       organizationId: 1,
       organizationName: 'Centro Belgrano',
@@ -475,9 +579,17 @@ describe('ReportesPage', () => {
       consultorioName: 'Sede Centro',
     });
     const fixture = TestBed.createComponent(ReportesPage);
+    if (deLaRuta !== null) {
+      fixture.componentRef.setInput('reporte', deLaRuta);
+    }
     fixture.detectChanges();
     httpMock.expectOne(BASE).flush(CATALOGO);
     await estabilizar(fixture);
+    const verReporte = boton(fixture, 'Ver reporte');
+    if (confirmar && verReporte !== undefined) {
+      verReporte.click();
+      await estabilizar(fixture);
+    }
     return fixture;
   }
 
@@ -517,9 +629,11 @@ describe('ReportesPage', () => {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
-  function cambiar(fixture: ComponentFixture<ReportesPage>, selector: string, valor: string) {
+  /** Escribe en un campo como lo haría la persona: input y change, sin "Aplicar". */
+  function escribir(fixture: ComponentFixture<ReportesPage>, selector: string, valor: string) {
     const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(selector)!;
     campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
     campo.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
