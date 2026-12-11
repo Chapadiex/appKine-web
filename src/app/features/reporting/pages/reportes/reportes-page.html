@@ -125,11 +125,13 @@
     </form>
   }
   <p class="reporte-contexto__rango">
-    @if (reporteListo(); as listo) {
-      Mostrando del {{ fecha(listo.desde) }} al {{ fecha(listo.hasta) }}
-    } @else {
-      Del {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
-    }
+    <span class="reporte-contexto__fechas-vistas">
+      @if (reporteListo(); as listo) {
+        Mostrando del {{ fecha(listo.desde) }} al {{ fecha(listo.hasta) }}
+      } @else {
+        Del {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
+      }
+    </span>
     @if (sinAplicar()) {
       <span class="marca-estado marca-estado--suspendida">Sin aplicar</span>
     }
