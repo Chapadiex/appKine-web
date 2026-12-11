@@ -264,11 +264,12 @@ button.timeline__boton:focus-visible {
   font-weight: var(--peso-semi);
 }
 
-/* El diagnostico en la tabla de casos: texto clinico, con sus saltos de linea. */
+/* Caso viejo sin zona cargada: «Sin zona», en gris. */
 .casos__sin-zona {
   color: var(--color-texto-suave);
 }
 
+/* El diagnostico en la tabla de casos: texto clinico, con sus saltos de linea. */
 .casos__diagnostico {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
