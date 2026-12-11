@@ -77,14 +77,6 @@ export function esCodigoDeReporte(valor: string | undefined): valor is CodigoDeR
   return REPORTES.some((r) => r.codigo === valor);
 }
 
-/** El permiso en palabras, sin el codigo: "leer historia clínica". */
-export function permisoEnPalabras(codigo: string | undefined): string {
-  if (!codigo) {
-    return '';
-  }
-  return tareaDelPermiso(codigo) ?? 'un permiso que no tenés';
-}
-
 /**
  * Lo que falta para ver una seccion, en una frase: "hace falta poder registrar cobros". Un permiso
  * sin traduccion no se nombra ("hace falta un permiso que no tenés"): nunca "poder un permiso".
@@ -265,7 +257,7 @@ export function problemaDelRango(desde: string, hasta: string): string | null {
 }
 
 function diaEnUtc(fecha: string): number | null {
-  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  const partes = FECHA_EN_CELDA.exec(fecha);
   if (partes === null) {
     return null;
   }
@@ -275,9 +267,12 @@ function diaEnUtc(fecha: string): number | null {
   return vuelta.getUTCMonth() === mes - 1 && vuelta.getUTCDate() === dia ? instante : null;
 }
 
+/** Una fecha `YYYY-MM-DD` al principio del texto: la de una celda, un periodo o un punto. */
+const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})/;
+
 /** `2026-09-01` → `01/09/2026`. */
 export function fechaEnPalabras(fecha: string | undefined): string {
-  const partes = fecha ? /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha) : null;
+  const partes = fecha ? FECHA_ISO.exec(fecha) : null;
   return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : (fecha ?? '');
 }
 
@@ -345,7 +340,7 @@ export function agrupacionDeSerie(desde: string, hasta: string): 'DIA' | 'SEMANA
 
 /** `2026-09-05` → `05/09`, para el eje horizontal. */
 export function diaCorto(fecha: string | undefined): string {
-  const partes = fecha ? /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha) : null;
+  const partes = fecha ? FECHA_ISO.exec(fecha) : null;
   return partes ? `${partes[3]}/${partes[2]}` : (fecha ?? '');
 }
 
@@ -376,7 +371,7 @@ export function esImporteEnCelda(celda: string | undefined): boolean {
 }
 
 /** Una fecha sola en una celda, como la manda el backend: `2026-12-01`. */
-const FECHA_EN_CELDA = /^(\d{4})-(\d{2})-(\d{2})$/;
+const FECHA_EN_CELDA = new RegExp(`${FECHA_ISO.source}$`);
 
 /** Un valor de vocabulario del backend: `CANCELADO`, `EN_CURSO`. */
 const CODIGO_EN_CELDA = /^[A-Z]+(?:_[A-Z]+)*$/;
@@ -419,11 +414,6 @@ function codigoEnPalabras(codigo: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-/**
- * La celda como se lee: los importes con separadores de es-AR, las fechas como `01/12/2026` y, en
- * las columnas de vocabulario, el código en palabras. Lo demás, tal cual. El orden y el CSV siguen
- * usando el valor que mandó el backend.
- */
 /** Como se lee una columna entera del detalle. */
 export type TipoDeColumna = 'plata' | 'porcentaje' | 'texto';
 

@@ -936,6 +936,17 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
       }
     };
 
+    /** Una parte de una barra (apilada u horizontal): su palabra, su valor y su numero escrito. */
+    const parteDe = (clave: string) => {
+      const x = numero({ clave });
+      const ind = indicadores.get(clave)?.ind;
+      if (x === null || !ind) {
+        return null;
+      }
+      anotar(clave);
+      return { etiqueta: x.etiqueta, valor: ind.valor ?? 0, texto: x.valor };
+    };
+
     for (const b of p.bloques) {
       switch (b.tipo) {
         case 'numeros': {
@@ -950,35 +961,20 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
           break;
         }
         case 'apilada': {
-          const partes: ParteApilada[] = [];
-          for (const parte of b.partes) {
-            const x = numero({ clave: parte.clave });
-            const ind = indicadores.get(parte.clave)?.ind;
-            if (x !== null && ind) {
-              anotar(parte.clave);
-              partes.push({
-                etiqueta: x.etiqueta,
-                valor: ind.valor ?? 0,
-                texto: x.valor,
-                tono: parte.tono,
-              });
-            }
-          }
+          const partes: ParteApilada[] = b.partes.flatMap((parte) => {
+            const valor = parteDe(parte.clave);
+            return valor === null ? [] : [{ ...valor, tono: parte.tono }];
+          });
           if (partes.length > 0) {
             bloques.push({ tipo: 'apilada', titulo: b.titulo, partes, textoEnCero });
           }
           break;
         }
         case 'barras': {
-          const barras: BarraHorizontal[] = [];
-          for (const clave of b.claves) {
-            const x = numero({ clave });
-            const ind = indicadores.get(clave)?.ind;
-            if (x !== null && ind) {
-              anotar(clave);
-              barras.push({ etiqueta: x.etiqueta, valor: ind.valor ?? 0, texto: x.valor });
-            }
-          }
+          const barras: BarraHorizontal[] = b.claves.flatMap((clave) => {
+            const valor = parteDe(clave);
+            return valor === null ? [] : [valor];
+          });
           if (barras.length > 0) {
             bloques.push({ tipo: 'barras', titulo: b.titulo, barras, textoEnCero });
           }

@@ -212,7 +212,7 @@
   }
 
   @if (r.omitidas && r.omitidas.length > 0) {
-    <p class="aviso aviso--linea" role="note">
+    <p class="aviso" role="note">
       <b>No se muestra:</b>
       @for (o of r.omitidas; track o.seccion; let ultima = $last) {
         {{ tituloDeSeccion(o.seccion) }} ({{ faltaParaVer(o.permisoRequerido) }}){{
@@ -384,13 +384,13 @@
                     @for (g of graficosActivos(); track g.clave) {
                       <div class="evolucion__grafico">
                         <h3 class="evolucion__titulo">
-                          {{ g.etiqueta }} por {{ porSemana() ? 'semana' : 'día' }}
+                          {{ g.etiqueta }} por {{ g.unidad }}
                           <span class="evolucion__total">{{ g.total }} en el período</span>
                         </h3>
                         <app-grafico-de-barras
                           [barras]="g.barras"
                           [descripcion]="g.descripcion"
-                          [encabezadoPeriodo]="porSemana() ? 'Semana' : 'Día'"
+                          [encabezadoPeriodo]="g.unidad === 'semana' ? 'Semana' : 'Día'"
                           [encabezadoValor]="g.etiqueta"
                           textoSinValores="Sin movimiento en el período."
                         />

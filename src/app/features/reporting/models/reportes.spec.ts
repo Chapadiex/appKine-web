@@ -14,7 +14,6 @@ import {
   nombreDeArchivo,
   nombreDeReporte,
   REPORTES,
-  permisoEnPalabras,
   problemaDelRango,
   rangoDelAtajo,
   valorDeIndicador,
@@ -160,9 +159,7 @@ describe('reportes', () => {
     // El código FINANCIADORES no cambia; lo que se lee, sí.
     expect(nombreDeReporte('FINANCIADORES')).toBe('Obras sociales y prepagas');
     // El permiso en palabras, sin el código.
-    expect(permisoEnPalabras('hc:read')).toBe('leer historia clínica');
-    expect(permisoEnPalabras('x:y')).toBe('un permiso que no tenés');
-    expect(permisoEnPalabras(undefined)).toBe('');
+
     expect(nombreDeArchivo('ECONOMICO', '2026-09-01', '2026-09-30')).toBe(
       'reporte-economico-2026-09-01-a-2026-09-30.csv',
     );

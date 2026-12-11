@@ -103,6 +103,8 @@ function esDeEvolucion(pestana: { readonly bloques: readonly { readonly tipo: st
 interface GraficoDeEvolucion {
   readonly clave: string;
   readonly etiqueta: string;
+  /** "día" o "semana", segun la agrupacion de la serie. */
+  readonly unidad: string;
   readonly total: string;
   readonly barras: readonly BarraDeGrafico[];
   readonly descripcion: string;
@@ -495,11 +497,6 @@ export class ReportesPage {
     return actual.tipo === 'error' ? actual.error : null;
   });
 
-  protected readonly porSemana = computed(() => {
-    const actual = this.estadoSerie();
-    return actual.tipo === 'lista' && actual.serie.agrupacion === 'SEMANA';
-  });
-
   /** Los graficos de una pestaña Evolucion: uno por clave que la serie trae con puntos. */
   private graficos(claves: readonly string[]): GraficoDeEvolucion[] {
     const actual = this.estadoSerie();
@@ -536,6 +533,7 @@ export class ReportesPage {
         return {
           clave: serie.clave ?? '',
           etiqueta,
+          unidad,
           total: valorDeSerie(serie.total, serie),
           barras,
           descripcion: `${partes.join('; ')}.`,
@@ -581,19 +579,15 @@ export class ReportesPage {
       untracked(() => {
         if (reporte === null) {
           // Todavia no se sabe que reporte abrir: nada se pide "por las dudas".
-          this.cancelarPedidos();
-          this.ultimoPedido = null;
-          if (this.tenantContext.consultorioId() === null) {
-            this.estado.set({ tipo: 'error', error: errorSinContexto() });
-          } else {
-            this.estado.set({ tipo: 'inicial' });
-          }
+          this.limpiar(
+            this.tenantContext.consultorioId() === null
+              ? { tipo: 'error', error: errorSinContexto() }
+              : { tipo: 'inicial' },
+          );
           return;
         }
         if (esperaConfirmacion && this.tenantContext.consultorioId() !== null) {
-          this.cancelarPedidos();
-          this.ultimoPedido = null;
-          this.estado.set({ tipo: 'clinico' });
+          this.limpiar({ tipo: 'clinico' });
           return;
         }
         this.pedir(epoca, reporte, desde, hasta, false);
@@ -686,17 +680,13 @@ export class ReportesPage {
   ): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null) {
-      this.cancelarPedidos();
-      this.ultimoPedido = null;
-      this.estado.set({ tipo: 'error', error: errorSinContexto() });
+      this.limpiar({ tipo: 'error', error: errorSinContexto() });
       return;
     }
     if (problemaDelRango(desde, hasta) !== null) {
       // Defensa: hoy no se llega (los atajos dan un periodo valido y "Aplicar" solo aplica uno
       // valido). Si se llegara, no se pide, y el reporte de otro periodo no queda a la vista.
-      this.cancelarPedidos();
-      this.ultimoPedido = null;
-      this.estado.set({ tipo: 'inicial' });
+      this.limpiar({ tipo: 'inicial' });
       return;
     }
     const clave = `${epoca}|${reporte}|${desde}|${hasta}`;
@@ -717,6 +707,13 @@ export class ReportesPage {
           this.estado.set({ tipo: 'error', error: traducirErrorReporte(error) });
         },
       });
+  }
+
+  /** Nada en vuelo, nada "ya pedido" y la pantalla en `estado`. */
+  private limpiar(estado: EstadoReporte): void {
+    this.cancelarPedidos();
+    this.ultimoPedido = null;
+    this.estado.set(estado);
   }
 
   /** Un pedido en vuelo, del reporte o del grafico, no puede pisar al que sigue. */
