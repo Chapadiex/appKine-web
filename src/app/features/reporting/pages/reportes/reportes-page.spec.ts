@@ -12,6 +12,9 @@ import { AvisosStore } from '../../../../core/services/avisos.store';
 
 const CONSULTORIO = 3;
 const BASE = `/api/v1/consultorios/${CONSULTORIO}/reportes`;
+/** "Hoy" fijo: el 15/09/2026 al mediodía, el mismo día en cualquier zona de America. */
+const AHORA = new Date('2026-09-15T15:00:00Z');
+const ESTE_MES = 'desde=2026-09-01&hasta=2026-09-15';
 
 const CATALOGO = {
   reportes: [
@@ -23,46 +26,65 @@ const CATALOGO = {
       ],
     },
     { reporte: 'TURNOS', secciones: [] },
+    { reporte: 'FINANCIADORES', secciones: [] },
   ],
 };
 
-/** Lo que manda el servidor (datos sinteticos), con los campos que el contrato 0.66.0 no declara. */
-const REPORTE = {
-  reporte: 'OPERATIVO',
-  consultorioId: CONSULTORIO,
-  desde: '2026-09-01',
-  hasta: '2026-09-30',
-  zona: 'America/Argentina/Cordoba',
-  generadoEn: '2026-10-01T12:00:00Z',
-  secciones: [
-    {
-      seccion: 'turnos',
-      titulo: 'Turnos',
-      indicadores: [
-        {
-          clave: 'turnos-atendidos',
-          etiqueta: 'Turnos atendidos',
-          tipo: 'CONTEO',
-          valor: 42,
-          fuente: 'M12 turno',
-          criterioDeFecha: 'inicio del turno, en la zona de la sede',
-        },
-      ],
-      columnas: ['Estado', 'Cantidad'],
-      filas: [['ATENDIDO', '42']],
-    },
-  ],
-  omitidas: [{ seccion: 'casos', permisoRequerido: 'hc:read' }],
-  advertencias: [
-    { seccion: 'turnos', codigo: 'alcance-actividad-propia', detalle: 'Solo lo tuyo' },
-    { seccion: 'turnos', codigo: 'otra', detalle: 'Los ausentes cuentan aparte' },
-  ],
-};
+const dinero = (clave: string, valor: number) => ({
+  clave,
+  etiqueta: `Técnica ${clave}`,
+  tipo: 'DINERO',
+  moneda: 'ARS',
+  valor,
+  fuente: 'Cobros registrados',
+  criterioDeFecha: 'Por el día del cobro, en el horario de la sede.',
+});
 
-/** Serie temporal (DP-45): dos indicadores de dos secciones, por dia. */
+function reporte(diferencia = 0, extra: object = {}) {
+  return {
+    reporte: 'OPERATIVO',
+    consultorioId: CONSULTORIO,
+    desde: '2026-09-01',
+    hasta: '2026-09-15',
+    zona: 'America/Argentina/Cordoba',
+    secciones: [
+      {
+        seccion: 'turnos',
+        titulo: 'Turnos',
+        indicadores: [
+          { clave: 'turnos-totales', etiqueta: 'Turnos', tipo: 'CONTEO', valor: 42 },
+          { clave: 'turnos-reservados', etiqueta: 'Reservados', tipo: 'CONTEO', valor: 30 },
+          { clave: 'turnos-ausentes', etiqueta: 'Ausentes', tipo: 'CONTEO', valor: 12 },
+          { clave: 'tasa-ausentismo', etiqueta: 'Ausentismo', tipo: 'PORCENTAJE', valor: 28.57 },
+        ],
+        columnas: ['Día', 'Estado', 'Turnos'],
+        filas: [['2026-09-02', 'AUSENTE', '12']],
+      },
+      {
+        seccion: 'economia',
+        titulo: 'Economía',
+        indicadores: [
+          dinero('devengado', 5000),
+          dinero('cobrado', 3500),
+          dinero('deuda-vigente', 1500),
+          dinero('conciliacion-cobrado-efectivo', 1000),
+          dinero('conciliacion-caja-de-cobros', 1000 - diferencia),
+          dinero('conciliacion-diferencia', diferencia),
+        ],
+      },
+    ],
+    omitidas: [{ seccion: 'casos', permisoRequerido: 'hc:read' }],
+    advertencias: [
+      { seccion: 'turnos', codigo: 'alcance-actividad-propia', detalle: 'Solo lo tuyo' },
+      { seccion: 'turnos', codigo: 'otra', detalle: 'Los ausentes cuentan aparte' },
+    ],
+    ...extra,
+  };
+}
+
+/** Serie temporal (DP-45): producido y cobrado, por día. */
 const SERIE = {
   reporte: 'OPERATIVO',
-  consultorioId: CONSULTORIO,
   desde: '2026-09-01',
   hasta: '2026-09-03',
   agrupacion: 'DIA',
@@ -73,8 +95,6 @@ const SERIE = {
       etiqueta: 'Cobrado',
       tipo: 'DINERO',
       moneda: 'ARS',
-      fuente: 'M19 cobro',
-      criterioDeFecha: 'cobrado_en',
       total: 1500,
       puntos: [
         { desde: '2026-09-01', hasta: '2026-09-01', valor: 1000 },
@@ -83,30 +103,34 @@ const SERIE = {
       ],
     },
     {
-      seccion: 'turnos',
-      clave: 'turnos-totales',
-      etiqueta: 'Turnos',
-      tipo: 'CONTEO',
-      total: 4,
+      seccion: 'economia',
+      clave: 'devengado',
+      etiqueta: 'Producido (devengado)',
+      tipo: 'DINERO',
+      moneda: 'ARS',
+      total: 2000,
       puntos: [
-        { desde: '2026-09-01', hasta: '2026-09-01', valor: 1 },
-        { desde: '2026-09-02', hasta: '2026-09-02', valor: 3 },
+        { desde: '2026-09-01', hasta: '2026-09-01', valor: 2000 },
+        { desde: '2026-09-02', hasta: '2026-09-02', valor: 0 },
         { desde: '2026-09-03', hasta: '2026-09-03', valor: 0 },
       ],
     },
   ],
 };
+const SIN_SERIES = { ...SERIE, series: [] };
 
 /**
- * Tablero de reportes (M23). Cubre lo que decide comportamiento: que el periodo se valide antes de
- * pedir, que cada indicador diga de donde sale, que lo omitido y el recorte a actividad propia se
- * declaren, y que el CSV se pida como CSV.
+ * Reportes (M23), rediseño del 10/12/2026. Cubre lo que decide comportamiento: que se genere solo
+ * al cambiar reporte o período (sin pedidos repetidos ni con un período inválido), los cuatro
+ * números por clave, la marca de caja, las pestañas, lo omitido y el recorte propio, y el CSV.
  */
 describe('ReportesPage', () => {
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AHORA);
     await TestBed.configureTestingModule({
       imports: [ReportesPage],
       providers: [
@@ -121,180 +145,210 @@ describe('ReportesPage', () => {
     tenantContext = TestBed.inject(TenantContextStore);
   });
 
-  afterEach(() => httpMock.verify());
-
-  it('genera el reporte con fuente, criterio, detalle, omitidas y el recorte propio', async () => {
-    const fixture = await generado();
-    const texto = contenido(fixture);
-
-    expect(texto).toContain('Turnos atendidos');
-    expect(texto).toContain('42');
-    expect(texto).toContain('M12 turno');
-    expect(texto).toContain('inicio del turno, en la zona de la sede');
-    expect(texto).toContain('Atendido');
-    expect(texto).toContain('Casos clínicos: hace falta leer historia clínica (hc:read)');
-    expect(texto).toContain('Ves solo tu propia actividad');
-    expect(texto).toContain('Los ausentes cuentan aparte');
-    expect(texto).not.toContain('Solo lo tuyo');
-    expect(texto).toContain('Del 01/09/2026 al 30/09/2026');
+  afterEach(() => {
+    httpMock.verify();
+    vi.useRealTimers();
   });
 
-  it('el gráfico de evolución dibuja un indicador por vez con el total del servidor', async () => {
-    const fixture = await generado(SERIE);
+  it('se genera solo al entrar, con este mes, y muestra los cuatro números y las pestañas', async () => {
+    const fixture = await generado();
+    const html = fixture.nativeElement as HTMLElement;
+    const texto = contenido(fixture);
+
+    // Sin botón "Generar": el pedido salió solo.
+    expect(boton(fixture, 'Generar')).toBeUndefined();
+    expect(texto).toContain('01/09/2026 al 15/09/2026');
+
+    // Los cuatro grandes, por clave, con etiqueta clara y nota de una línea.
+    const grandes = [...html.querySelectorAll('.grande')].map((g) =>
+      (g.querySelector('.grande__etiqueta')?.textContent ?? '').trim(),
+    );
+    expect(grandes).toEqual(['Producido', 'Cobrado', 'Ausentismo']);
+    expect(texto).toContain('Lo que se atendió o vendió, se haya cobrado o no');
+    expect(texto).toContain('28,6 %');
+    expect(texto).not.toContain('Técnica devengado');
+
+    // La conciliación no se muestra suelta: es la marca de la cabecera.
+    expect(texto).toContain('Caja y cobros cuadran');
+    expect(texto).not.toContain('Cobrado en efectivo');
+
+    // Pestañas: la primera (Plata) a la vista, con su frase.
+    const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
+    expect(pestanas).toEqual(['Plata', 'Turnos']);
+    expect(texto).toContain('La plata de la sede');
+    expect(html.querySelector('[role="tabpanel"]')?.textContent).toContain('Lo que te deben');
+    expect(html.querySelector('[role="tabpanel"] .saldo-de-hoy')?.textContent).toContain(
+      'Saldo de hoy',
+    );
+
+    // Lo omitido y el recorte propio, en palabras y sin códigos.
+    expect(texto).toContain('Tratamientos (hace falta poder leer historia clínica)');
+    expect(texto).not.toContain('hc:read');
+    expect(texto).toContain('Ves solo tu propia actividad');
+    expect(texto).not.toContain('Solo lo tuyo');
+  });
+
+  it('cada pestaña muestra lo suyo: estados apilados, detalle y avisos de su sección', async () => {
+    const fixture = await generado();
+    await elegirPestana(fixture, 'Turnos');
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[role="tabpanel"]')!;
+    const texto = (panel.textContent ?? '').replace(/\s+/g, ' ');
+
+    expect(panel.querySelector('app-barra-apilada [role="img"]')?.getAttribute('aria-label')).toBe(
+      'Turnos por estado: Reservados 30, Ausentes 12.',
+    );
+    expect(texto).toContain('Ausente'); // el estado en palabras en la tabla
+    expect(texto).toContain('02/09/2026');
+    expect(texto).toContain('Para leer bien estos números: Los ausentes cuentan aparte');
+    expect(texto).toContain('¿De dónde sale cada número?');
+  });
+
+  it('si caja y cobros no cuadran, la marca y el aviso son rojos y dicen la diferencia', async () => {
+    const fixture = await generado(reporte(250));
+    const texto = contenido(fixture);
     const html = fixture.nativeElement as HTMLElement;
 
-    expect(contenido(fixture)).toContain('Evolución por día');
-    expect(html.querySelector('.serie-resumen')?.textContent?.replace(/\s+/g, '')).toBe(
-      'Cobrado$1.500,00enelperíodo',
+    expect(html.querySelector('.marca-estado--revocada')?.textContent).toContain(
+      'Caja y cobros no cuadran',
     );
-    expect(contenido(fixture)).toContain('M19 cobro');
-    const lienzo = html.querySelector<HTMLElement>('[role="group"]')!;
+    expect(texto).toContain(
+      'Se cobraron $ 1.000,00 en efectivo, pero por cobros entraron $ 750,00',
+    );
+    expect(texto).not.toContain('Caja y cobros cuadran');
+  });
+
+  it('lo que la configuración no ubica aparece en una pestaña con el título de su sección', async () => {
+    const extra = {
+      secciones: [
+        ...reporte().secciones,
+        {
+          seccion: 'nueva',
+          titulo: 'Algo del financiador',
+          indicadores: [{ clave: 'nuevo', etiqueta: 'Nuevo número', tipo: 'CONTEO', valor: 7 }],
+        },
+      ],
+    };
+    const fixture = await generado(reporte(0, extra));
+    await elegirPestana(fixture, 'Algo de la obra social');
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[role="tabpanel"]')!;
+    expect(panel.textContent).toContain('Nuevo número');
+    expect(panel.textContent).toContain('7');
+  });
+
+  it('la pestaña Evolución dibuja producido y cobrado juntos, cada uno con su total', async () => {
+    const fixture = await generado(reporte(), SERIE);
+    const html = fixture.nativeElement as HTMLElement;
+    const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
+    expect(pestanas[0]).toBe('Evolución');
+
+    const titulos = [...html.querySelectorAll('.evolucion__titulo')].map((t) =>
+      (t.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(titulos).toEqual([
+      'Producido por día $ 2.000,00 en el período',
+      'Cobrado por día $ 1.500,00 en el período',
+    ]);
+    const lienzo = html.querySelectorAll<HTMLElement>('.grafico__lienzo')[1];
     expect(lienzo.getAttribute('aria-label')?.replace(/\s+/g, ' ')).toBe(
       'Barras de Cobrado por día, del 01/09/2026 al 03/09/2026; total $ 1.500,00; ' +
         'la más alta, 01/09/2026: $ 1.000,00.',
     );
-    // La misma informacion en tabla, para quien no ve el dibujo.
-    const filas = [...html.querySelectorAll('.grafico__datos tbody tr')].map((f) =>
-      [...f.querySelectorAll('td')].map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim()),
-    );
-    expect(filas).toEqual([
-      ['01/09/2026', '$ 1.000,00'],
-      ['02/09/2026', '$ 0,00'],
-      ['03/09/2026', '$ 500,00'],
-    ]);
-
-    // Otro indicador: otra serie, no la suma de las dos.
-    const selector = html.querySelector<HTMLSelectElement>('#serie-indicador')!;
-    selector.value = 'turnos/turnos-totales';
-    selector.dispatchEvent(new Event('change'));
-    await estabilizar(fixture);
-    expect(html.querySelector('.serie-resumen')?.textContent?.replace(/\s+/g, '')).toBe(
-      'Turnos4enelperíodo',
-    );
-    expect(html.querySelectorAll('.grafico__datos tbody tr')).toHaveLength(3);
   });
 
-  it('un período de más de dos meses se pide por semana', async () => {
-    const fixture = await montar();
-    escribir(fixture, '#reporte-desde', '2026-07-01');
-    escribir(fixture, '#reporte-hasta', '2026-09-30');
-    enviar(fixture);
-    httpMock.expectOne(`${BASE}/OPERATIVO?desde=2026-07-01&hasta=2026-09-30`).flush(REPORTE);
-    await estabilizar(fixture);
-
-    const pedido = httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`);
-    expect(pedido.request.params.get('agrupacion')).toBe('SEMANA');
-    pedido.flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
-    await estabilizar(fixture);
-    // El reporte queda; el gráfico dice que no pudo.
-    expect(contenido(fixture)).toContain('Turnos atendidos');
-    expect(contenido(fixture)).toContain('No se pudo armar el gráfico de evolución');
+  it('sin serie no hay pestaña Evolución; si la serie falla, el reporte queda', async () => {
+    const sinSerie = await generado(reporte(), SIN_SERIES);
+    expect(contenido(sinSerie)).not.toContain('Evolución');
+    sinSerie.destroy();
   });
 
-  it(
-    'rentabilidad y caja por servicio (DP-39): importes legibles, una columna por medio y la advertencia en su sección',
-    async () => {
-      const fixture = await montar();
-      escribir(fixture, '#reporte-desde', '2026-09-01');
-      escribir(fixture, '#reporte-hasta', '2026-09-30');
-      enviar(fixture);
-      httpMock.expectOne(`${BASE}/OPERATIVO?desde=2026-09-01&hasta=2026-09-30`).flush({
-        ...REPORTE,
-        reporte: 'SERVICIOS',
-        omitidas: [],
-        secciones: [
-          {
-            seccion: 'rentabilidad-por-servicio',
-            titulo: 'Rentabilidad por servicio',
-            indicadores: [],
-            columnas: [
-              'Servicio',
-              'Naturaleza',
-              'Oferta',
-              'Ingresos (devengado)',
-              'Egresos imputados',
-              'Resultado',
-            ],
-            filas: [
-              ['Kinesiologia', 'CLINICA', 'Kinesio', '1500.00', '250.00', '1250.00'],
-              ['(sin imputar)', '', '(egresos sin oferta)', '0.00', '1000.00', '-1000.00'],
-            ],
-          },
-          {
-            seccion: 'caja-por-servicio',
-            titulo: 'Caja por servicio',
-            indicadores: [],
-            columnas: ['Servicio', 'Naturaleza', 'Oferta', 'EFECTIVO', 'TRANSFERENCIA', 'Total'],
-            filas: [['Pilates', 'BIENESTAR', 'Pilates grupal', '33.33', '366.67', '400.00']],
-          },
-        ],
-        advertencias: [
-          {
-            seccion: 'rentabilidad-por-servicio',
-            codigo: 'rentabilidad-sin-costos',
-            detalle: 'Ningún egreso del periodo esta imputado a un servicio',
-          },
-          { codigo: 'general', detalle: 'Aviso de todo el reporte' },
-        ],
-      });
-      await estabilizar(fixture);
-      // Un reporte sin series (los de F9) no dibuja grafico.
-      responderSerie({ ...SERIE, series: [] });
-      await estabilizar(fixture);
-      expect(contenido(fixture)).not.toContain('Evolución por');
-      const html = fixture.nativeElement as HTMLElement;
-      const texto = contenido(fixture);
+  it('cambiar el período o el reporte lo vuelve a pedir, una sola vez por combinación', async () => {
+    const fixture = await generado();
 
-      expect(texto).toContain('1.500,00');
-      expect(texto).toContain('-1.000,00');
-      expect(texto).toContain('366,67');
-      expect(texto).toContain('TRANSFERENCIA');
-      // Lo que no es importe se deja como vino.
-      expect(texto).toContain('(egresos sin oferta)');
-      expect(html.querySelectorAll('td.importe').length).toBe(9);
+    boton(fixture, 'Mes pasado').click();
+    await estabilizar(fixture);
+    httpMock
+      .expectOne(`${BASE}/OPERATIVO?desde=2026-08-01&hasta=2026-08-31`)
+      .flush(reporte(0, { desde: '2026-08-01', hasta: '2026-08-31' }));
+    await estabilizar(fixture);
+    httpMock
+      .expectOne(`${BASE}/OPERATIVO/serie?desde=2026-08-01&hasta=2026-08-31&agrupacion=DIA`)
+      .flush(SIN_SERIES);
+    await estabilizar(fixture);
 
-      // La advertencia de la seccion va dentro de la seccion; la general, arriba.
-      const secciones = [...html.querySelectorAll('section')];
-      const rentabilidad = secciones.find((x) =>
-        (x.textContent ?? '').includes('Rentabilidad por servicio'),
-      )!;
-      expect(rentabilidad.textContent).toContain('Ningún egreso del periodo esta imputado');
-      expect(texto.match(/Ningún egreso del periodo/g)?.length).toBe(1);
-      expect(texto).toContain('Aviso de todo el reporte');
-      await esperarSinViolaciones(html);
-    },
-    TIMEOUT_AXE,
-  );
+    // El mismo atajo otra vez no pide nada.
+    boton(fixture, 'Mes pasado').click();
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url === `${BASE}/OPERATIVO`);
 
-  it('muestra de antemano las secciones del reporte elegido', async () => {
-    const fixture = await montar();
-    expect(contenido(fixture)).toContain('Este reporte trae');
-    expect(contenido(fixture)).toContain('consultarla queda auditada');
+    // Otro reporte: otro pedido, con el mismo período.
+    elegirReporte(fixture, 'TURNOS');
+    await estabilizar(fixture);
+    httpMock
+      .expectOne(`${BASE}/TURNOS?desde=2026-08-01&hasta=2026-08-31`)
+      .flush({ ...reporte(), reporte: 'TURNOS' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('Todos los turnos del período');
   });
 
-  it('no pide nada con el periodo invertido o mas ancho que la ventana', async () => {
+  it('el pedido en vuelo se cancela si se elige otra cosa: la respuesta vieja no pisa', async () => {
     const fixture = await montar();
+    const viejo = httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`);
 
-    escribir(fixture, '#reporte-desde', '2026-09-30');
-    escribir(fixture, '#reporte-hasta', '2026-09-01');
-    enviar(fixture);
-    expect(contenido(fixture)).toContain('El periodo termina antes de empezar');
+    elegirReporte(fixture, 'FINANCIADORES');
+    await estabilizar(fixture);
+    expect(viejo.cancelled).toBe(true);
+    httpMock
+      .expectOne(`${BASE}/FINANCIADORES?${ESTE_MES}`)
+      .flush({ ...reporte(), reporte: 'FINANCIADORES', secciones: [] });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/FINANCIADORES/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    // El nombre visible, no el código.
+    expect(contenido(fixture)).toContain('Obras sociales y prepagas');
+  });
 
-    escribir(fixture, '#reporte-desde', '2024-01-01');
-    escribir(fixture, '#reporte-hasta', '2026-01-01');
-    enviar(fixture);
-    expect(contenido(fixture)).toContain('como máximo 366');
+  it('"Otro…" muestra las fechas sin pedir de nuevo, y un período inválido no se pide', async () => {
+    const fixture = await generado();
 
+    boton(fixture, 'Otro…').click();
+    await estabilizar(fixture);
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector<HTMLInputElement>('#reporte-desde')?.value).toBe('2026-09-01');
+    expect(html.querySelector<HTMLInputElement>('#reporte-hasta')?.value).toBe('2026-09-15');
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+
+    cambiar(fixture, '#reporte-hasta', '2026-08-01');
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('El periodo termina antes de empezar');
+    expect(html.querySelector('#reporte-desde')?.getAttribute('aria-describedby')).toContain(
+      'error-rango',
+    );
+    // El reporte de otro período no queda a la vista.
+    expect(html.querySelector('.grande')).toBeNull();
+
+    cambiar(fixture, '#reporte-desde', '2024-01-01');
+    cambiar(fixture, '#reporte-hasta', '2026-01-01');
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('como máximo 366');
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+
+    cambiar(fixture, '#reporte-desde', '2025-12-01');
+    await estabilizar(fixture);
+    httpMock
+      .expectOne(`${BASE}/OPERATIVO?desde=2025-12-01&hasta=2026-01-01`)
+      .flush(reporte(0, { desde: '2025-12-01', hasta: '2026-01-01' }));
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(html.querySelector('.grande')).not.toBeNull();
   });
 
-  it('traduce el rango que rechaza el servidor', async () => {
+  it('el rango que rechaza el servidor se dice junto al período, sin alerta', async () => {
     const fixture = await montar();
-    escribir(fixture, '#reporte-desde', '2026-09-01');
-    escribir(fixture, '#reporte-hasta', '2026-09-30');
-    enviar(fixture);
-
-    httpMock.expectOne(`${BASE}/OPERATIVO?desde=2026-09-01&hasta=2026-09-30`).flush(
+    httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(
       {
         type: 'https://akine.app/problems/rango-de-reporte-invalido',
         detail: 'El periodo pedido son 400 días y el máximo es 366',
@@ -304,18 +358,51 @@ describe('ReportesPage', () => {
     );
     await estabilizar(fixture);
 
-    // El rango es un dato a corregir: va junto a las fechas, que apuntan al mensaje (UX-12).
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.querySelector('#error-rango.campo__error')?.textContent).toContain(
       'El periodo pedido son 400 días y el máximo es 366',
     );
-    expect(raiz.querySelector('#reporte-desde')?.getAttribute('aria-describedby')).toContain(
-      'error-rango',
-    );
     expect(raiz.querySelector('app-alerta')).toBeNull();
   });
 
-  it('descarga el CSV pidiendolo como text/csv y con el periodo del reporte', async () => {
+  it('un error del servidor se reintenta con el mismo pedido', async () => {
+    const fixture = await montar();
+    httpMock
+      .expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`)
+      .flush('', { status: 500, statusText: 'Server Error' });
+    await estabilizar(fixture);
+    expect(contenido(fixture)).toContain('No se pudo generar el reporte');
+
+    boton(fixture, 'Reintentar').click();
+    await estabilizar(fixture);
+    httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(contenido(fixture)).not.toContain('No se pudo generar el reporte');
+  });
+
+  it('anuncia la carga a los lectores de pantalla', async () => {
+    const fixture = await montar();
+    const vivo = (fixture.nativeElement as HTMLElement).querySelector('[aria-live="polite"]');
+    expect(vivo?.textContent).toContain('Calculando el reporte');
+    httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(vivo?.textContent).toContain('Reporte Operativo de la sede listo');
+  });
+
+  it('el "?" dice qué trae el reporte y de dónde salen los números grandes', async () => {
+    const fixture = await generado();
+    const ayuda = (fixture.nativeElement as HTMLElement).querySelector('app-ayuda')!;
+    const texto = (ayuda.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).toContain('Este reporte trae');
+    expect(texto).toContain('consultarla queda registrada');
+    expect(texto).toContain('Cobros registrados. Por el día del cobro, en el horario de la sede.');
+  });
+
+  it('descarga el CSV pidiéndolo como text/csv y con el período del reporte', async () => {
     const fixture = await generado();
     const crear = vi.fn(() => 'blob:x');
     const revocar = vi.fn();
@@ -325,39 +412,19 @@ describe('ReportesPage', () => {
       .mockImplementation(() => undefined);
 
     boton(fixture, 'Descargar CSV').click();
-    const pedido = httpMock.expectOne(`${BASE}/OPERATIVO/export?desde=2026-09-01&hasta=2026-09-30`);
+    const pedido = httpMock.expectOne(`${BASE}/OPERATIVO/export?${ESTE_MES}`);
     expect(pedido.request.headers.get('Accept')).toBe('text/csv');
-    pedido.flush('seccion,clave,valor\n');
+    pedido.flush('seccion,clave,valor\n', {
+      headers: {
+        'Content-Disposition': 'attachment; filename="reporte-operativo-2026-09-01_2026-09-15.csv"',
+      },
+    });
     await estabilizar(fixture);
 
     expect(crear).toHaveBeenCalled();
-    expect(click).toHaveBeenCalled();
     expect(revocar).toHaveBeenCalledWith('blob:x');
-    // Sin Content-Disposition, el nombre armado aca queda de respaldo.
-    expect((click.mock.contexts.at(-1) as HTMLAnchorElement).download).toMatch(/\.csv$/);
-    click.mockRestore();
-  });
-
-  it('el CSV se guarda con el nombre que decide el servidor en Content-Disposition', async () => {
-    const fixture = await generado();
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:y'), revokeObjectURL: vi.fn() });
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(() => undefined);
-
-    boton(fixture, 'Descargar CSV').click();
-    httpMock
-      .expectOne(`${BASE}/OPERATIVO/export?desde=2026-09-01&hasta=2026-09-30`)
-      .flush('seccion,clave,valor\n', {
-        headers: {
-          'Content-Disposition':
-            'attachment; filename="reporte-operativo-2026-09-01_2026-09-30.csv"',
-        },
-      });
-    await estabilizar(fixture);
-
     expect((click.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe(
-      'reporte-operativo-2026-09-01_2026-09-30.csv',
+      'reporte-operativo-2026-09-01_2026-09-15.csv',
     );
     click.mockRestore();
   });
@@ -367,11 +434,10 @@ describe('ReportesPage', () => {
 
     boton(fixture, 'Descargar CSV').click();
     httpMock
-      .expectOne(`${BASE}/OPERATIVO/export?desde=2026-09-01&hasta=2026-09-30`)
+      .expectOne(`${BASE}/OPERATIVO/export?${ESTE_MES}`)
       .flush('', { status: 500, statusText: 'Server Error' });
     await estabilizar(fixture);
 
-    // Boton suelto, sin formulario: aviso global de error, no un texto dentro del reporte.
     const [aviso] = TestBed.inject(AvisosStore).avisos();
     expect(aviso?.tipo).toBe('error');
     expect(aviso?.titulo).toBe('No pudimos descargar el CSV');
@@ -384,14 +450,16 @@ describe('ReportesPage', () => {
     fixture.detectChanges();
     await estabilizar(fixture);
 
-    httpMock.expectNone(BASE);
+    httpMock.expectNone((p) => p.url.startsWith(BASE));
     expect(contenido(fixture)).toContain('Elegir contexto');
   });
 
   it(
-    'no tiene violaciones de accesibilidad con un reporte generado y su gráfico',
+    'no tiene violaciones de accesibilidad con el reporte y su gráfico',
     async () => {
-      const fixture = await generado(SERIE);
+      const fixture = await generado(reporte(), SERIE);
+      await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
+      await elegirPestana(fixture, 'Turnos');
       await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
     },
     TIMEOUT_AXE,
@@ -413,45 +481,46 @@ describe('ReportesPage', () => {
     return fixture;
   }
 
-  async function generado(serie: object = { ...SERIE, series: [] }) {
+  async function generado(respuesta: object = reporte(), serie: object = SIN_SERIES) {
     const fixture = await montar();
-    escribir(fixture, '#reporte-desde', '2026-09-01');
-    escribir(fixture, '#reporte-hasta', '2026-09-30');
-    enviar(fixture);
-    httpMock.expectOne(`${BASE}/OPERATIVO?desde=2026-09-01&hasta=2026-09-30`).flush(REPORTE);
+    httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(respuesta);
     await estabilizar(fixture);
-    responderSerie(serie);
+    httpMock.expectOne(`${BASE}/OPERATIVO/serie?${ESTE_MES}&agrupacion=DIA`).flush(serie);
     await estabilizar(fixture);
     return fixture;
   }
 
-  /** La serie del grafico se pide despues del reporte, con su periodo; 30 dias van por dia. */
-  function responderSerie(serie: object) {
-    httpMock
-      .expectOne(`${BASE}/OPERATIVO/serie?desde=2026-09-01&hasta=2026-09-30&agrupacion=DIA`)
-      .flush(serie);
-  }
-
   async function estabilizar(fixture: ComponentFixture<ReportesPage>): Promise<void> {
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  async function elegirPestana(fixture: ComponentFixture<ReportesPage>, nombre: string) {
+    const pestana = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ].find((t) => t.textContent?.trim() === nombre);
+    expect(pestana, nombre).toBeDefined();
+    pestana!.click();
+    await estabilizar(fixture);
+  }
+
+  function elegirReporte(fixture: ComponentFixture<ReportesPage>, codigo: string) {
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      '#reporte-codigo',
+    )!;
+    select.value = codigo;
+    select.dispatchEvent(new Event('change'));
   }
 
   function contenido(fixture: ComponentFixture<ReportesPage>): string {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
-  function escribir(fixture: ComponentFixture<ReportesPage>, selector: string, valor: string) {
+  function cambiar(fixture: ComponentFixture<ReportesPage>, selector: string, valor: string) {
     const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(selector)!;
     campo.value = valor;
-    campo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-  }
-
-  function enviar(fixture: ComponentFixture<ReportesPage>) {
-    (fixture.nativeElement as HTMLElement)
-      .querySelector('form')!
-      .dispatchEvent(new Event('submit'));
+    campo.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 

@@ -1,49 +1,58 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ReporteResponse } from '../../../../api/generated/model/reporte-response';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { ReporteDisponible } from '../../../../api/generated/model/reporte-disponible';
+import { ReporteResponse } from '../../../../api/generated/model/reporte-response';
+import { SerieDeIndicadorDeReporte } from '../../../../api/generated/model/serie-de-indicador-de-reporte';
+import { SerieDeReporte } from '../../../../api/generated/model/serie-de-reporte';
+import { AvisosStore } from '../../../../core/services/avisos.store';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { Alerta } from '../../../../shared/components/alerta/alerta';
+import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
+import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
+import { FiltrosRapidos } from '../../../../shared/components/filtros-rapidos/filtros-rapidos';
+import {
+  BarraDeGrafico,
+  GraficoDeBarras,
+} from '../../../../shared/components/grafico-de-barras/grafico-de-barras';
+import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
+import {
+  PestanaInterna,
+  PestanasInternas,
+} from '../../../../shared/components/pestanas-internas/pestanas-internas';
+import { guardarComoArchivo, nombreDelEncabezado } from '../../../../shared/utils/descarga';
+import { BarraApilada } from '../../components/barra-apilada/barra-apilada';
+import { BarrasHorizontales } from '../../components/barras-horizontales/barras-horizontales';
+import { TablaDeDetalle } from '../../components/tabla-de-detalle/tabla-de-detalle';
+import { ReportesApi } from '../../services/reportes-api';
+import {
+  ETIQUETA_PESTANAS_DE_ECONOMIA,
+  pestanasDeEconomia,
+} from '../../models/pestanas-de-economia';
 import { ErrorReporte, errorSinContexto, traducirErrorReporte } from '../../models/reporte-errors';
 import {
   ADVERTENCIA_ACTIVIDAD_PROPIA,
+  ATAJOS_DE_PERIODO,
+  AtajoDePeriodo,
   CodigoDeReporte,
-  agrupacionDeSerie,
-  diaCorto,
-  valorDeSerie,
   MAXIMO_DIAS_DE_REPORTE,
   REPORTES,
+  agrupacionDeSerie,
+  diaCorto,
   esCodigoDeReporte,
   fechaEnPalabras,
   nombreDeArchivo,
   nombreDeReporte,
   permisoEnPalabras,
   problemaDelRango,
-  valorDeIndicador,
+  rangoDelAtajo,
+  valorDeSerie,
 } from '../../models/reportes';
-import { ReportesApi } from '../../services/reportes-api';
-import { TablaDeDetalle } from '../../components/tabla-de-detalle/tabla-de-detalle';
-import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
-import { guardarComoArchivo, nombreDelEncabezado } from '../../../../shared/utils/descarga';
-import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
-import { Alerta } from '../../../../shared/components/alerta/alerta';
-import { AvisosStore } from '../../../../core/services/avisos.store';
-import {
-  BarraDeGrafico,
-  GraficoDeBarras,
-} from '../../../../shared/components/grafico-de-barras/grafico-de-barras';
-import { SerieDeReporte } from '../../../../api/generated/model/serie-de-reporte';
-import { SerieDeIndicadorDeReporte } from '../../../../api/generated/model/serie-de-indicador-de-reporte';
-import { Subscription } from 'rxjs';
-import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
-import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
-import {
-  ETIQUETA_PESTANAS_DE_ECONOMIA,
-  pestanasDeEconomia,
-} from '../../models/pestanas-de-economia';
+import { etiquetaClara, tituloClaro } from '../../models/textos-claros';
+import { Origen, armarVista } from '../../models/vista-de-reporte';
 
 type EstadoReporte =
   | { readonly tipo: 'inicial' }
@@ -58,36 +67,46 @@ type EstadoSerie =
   | { readonly tipo: 'lista'; readonly serie: SerieDeReporte }
   | { readonly tipo: 'error'; readonly error: ErrorReporte };
 
+/** Un grafico de la pestaña Evolucion, ya armado. */
+interface GraficoDeEvolucion {
+  readonly clave: string;
+  readonly etiqueta: string;
+  readonly total: string;
+  readonly barras: readonly BarraDeGrafico[];
+  readonly descripcion: string;
+}
+
 /**
- * Tablero de reportes de la sede (M23, RF-M23-001 a 006, AKINE-07.06 y G-1).
+ * Reportes de la sede (M23, RF-M23-001 a 010), rediseñada el 10/12/2026 sobre el mockup aprobado
+ * (`local/rediseno-reportes/diseno-reportes.dc.html`).
  *
- * <p>Tres cosas que la pantalla no puede callar, porque el contrato las trae a proposito:
- * <ul>
- *   <li><b>De donde sale cada numero.</b> Cada indicador muestra su fuente y su criterio de fecha
- *       como texto visible, no en un tooltip: deuda, cobro, caja, presentacion y egreso son cinco
- *       conceptos, y sin esa linea el primero que vea dos numeros parecidos los va a sumar.</li>
- *   <li><b>Lo que no se puede ver.</b> `omitidas` llega en vez de un 403; se lista con el permiso
- *       que falta.</li>
- *   <li><b>El recorte a la actividad propia</b> (DP-15): un profesional ve "12 turnos" y tiene que
- *       saber que son los suyos, no los de la sede.</li>
- * </ul>
+ * <p><b>Una sola pantalla, sin boton "Generar".</b> Se elige el reporte y un periodo (atajos o
+ * "Otro…" con las dos fechas) y el reporte se pide solo. Un pedido se manda una vez por
+ * combinacion de sede, reporte y periodo (`ultimoPedido`), nunca con un periodo invalido, y el que
+ * queda en vuelo se cancela al pedir otro: la respuesta vieja no puede pisar a la nueva.
  *
- * <p>No hay totales ni graficos que crucen indicadores: la pantalla no suma nada que el backend no
- * haya sumado.
+ * <p><b>Arriba, cuatro numeros grandes; abajo, una pestaña por tema</b>, segun la configuracion por
+ * clave de `vista-de-reporte.ts`. Lo que la configuracion no ubica cae en una pestaña con el titulo
+ * de su seccion: ningun numero de la api se pierde.
  *
- * <p><b>El grafico de evolucion</b> (DP-45) dibuja UN indicador por vez, abierto por dia o por
- * semana segun el ancho del periodo: dos indicadores en un mismo grafico serian dos escalas, o la
- * suma de una deuda y un cobro. El total que muestra es el `total` del servidor, que coincide con
- * el indicador del reporte; aca solo se elige el maximo para el eje.
+ * <p>Lo que la pantalla no puede callar, igual que antes: lo omitido por permiso (`omitidas` llega
+ * en vez de un 403), el recorte a la actividad propia (DP-15) y de donde sale cada numero —en el
+ * "?" para los cuatro grandes y en "¿De dónde sale cada número?" al pie de cada pestaña—.
+ *
+ * <p>No hay totales ni porcentajes armados aca: la pantalla no suma nada que el backend no haya
+ * sumado. El grafico de evolucion dibuja cada indicador en su propio lienzo.
  */
 @Component({
   selector: 'app-reportes-page',
   imports: [
     Pestanas,
+    PestanasInternas,
     CabeceraDePagina,
     Ayuda,
+    FiltrosRapidos,
     GraficoDeBarras,
-    ReactiveFormsModule,
+    BarraApilada,
+    BarrasHorizontales,
     RouterLink,
     Alerta,
     TablaDeDetalle,
@@ -96,7 +115,7 @@ type EstadoSerie =
   styleUrl: '../../reporting.css',
 })
 export class ReportesPage {
-  protected readonly pestanas = pestanasDeEconomia(inject(PermissionsStore));
+  protected readonly pestanasDeEconomia = pestanasDeEconomia(inject(PermissionsStore));
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_ECONOMIA;
 
   private readonly api = inject(ReportesApi);
@@ -104,27 +123,32 @@ export class ReportesPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly permisos = inject(PermissionsStore);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly maximoDias = MAXIMO_DIAS_DE_REPORTE;
-  protected readonly valor = valorDeIndicador;
+  protected readonly atajos = ATAJOS_DE_PERIODO;
   protected readonly fecha = fechaEnPalabras;
   protected readonly permisoEnPalabras = permisoEnPalabras;
   protected readonly nombreDeReporte = nombreDeReporte;
+  protected readonly tituloDeSeccion = tituloClaro;
 
-  protected readonly filtro = this.fb.group({
-    reporte: ['OPERATIVO'],
-    desde: [primerDiaDelMes(this.diaDeLaSede.hoy())],
-    hasta: [this.diaDeLaSede.hoy()],
-  });
+  // --- Lo elegido -----------------------------------------------------------------------------
 
   protected readonly catalogo = signal<readonly ReporteDisponible[]>([]);
-  protected readonly reporteElegido = signal<string>('OPERATIVO');
-  protected readonly estado = signal<EstadoReporte>({ tipo: 'inicial' });
-  protected readonly problemaDeRango = signal<string | null>(null);
-  protected readonly exportando = signal(false);
+  protected readonly reporteElegido = signal<CodigoDeReporte>('OPERATIVO');
+  protected readonly atajo = signal<AtajoDePeriodo>('mes');
+  /** Las dos fechas de "Otro…". Se siembran con el periodo que estaba a la vista. */
+  protected readonly desdeOtro = signal('');
+  protected readonly hastaOtro = signal('');
 
-  /** Reportes que se ofrecen: los del catalogo de la sede si llego, si no los cinco del MVP. */
+  /** El periodo pedido. Los atajos se cuentan desde el hoy de la sede, que puede corregirse solo. */
+  protected readonly rango = computed(() => {
+    const atajo = this.atajo();
+    return atajo === 'otro'
+      ? { desde: this.desdeOtro(), hasta: this.hastaOtro() }
+      : rangoDelAtajo(atajo, this.diaDeLaSede.hoy());
+  });
+
+  /** Reportes que se ofrecen: los del catalogo de la sede si llego, si no los nueve. */
   protected readonly opciones = computed(() => {
     const codigos = this.catalogo()
       .map((r) => r.reporte)
@@ -138,9 +162,18 @@ export class ReportesPage {
     const cargados = this.permisos.cargados();
     return (elegido?.secciones ?? []).map((s) => ({
       ...s,
+      titulo: tituloClaro(s.seccion, s.titulo),
       faltaPermiso: cargados && !!s.permisoRequerido && !this.permisos.tiene(s.permisoRequerido),
     }));
   });
+
+  // --- El reporte -----------------------------------------------------------------------------
+
+  protected readonly estado = signal<EstadoReporte>({ tipo: 'inicial' });
+  protected readonly exportando = signal(false);
+  private pedidoDeReporte: Subscription | null = null;
+  /** `epoca|reporte|desde|hasta` del ultimo pedido: el mismo no se repite. */
+  private ultimoPedido: string | null = null;
 
   protected readonly reporte = computed(() => {
     const actual = this.estado();
@@ -150,15 +183,17 @@ export class ReportesPage {
     const actual = this.estado();
     return actual.tipo === 'error' ? actual.error : null;
   });
+  protected readonly vista = computed(() => {
+    const reporte = this.reporte();
+    return reporte === null ? null : armarVista(reporte);
+  });
 
-  /**
-   * Lo que esta mal del periodo, se haya visto aca o lo haya rechazado el servidor: es un dato a
-   * corregir y se dice junto a las fechas (UX-12), no en el lugar del resultado.
-   */
+  /** Lo que esta mal del periodo, se haya visto aca o lo haya rechazado el servidor (UX-12). */
   protected readonly errorDeRango = computed(() => {
+    const { desde, hasta } = this.rango();
     const delServidor = this.error();
     return (
-      this.problemaDeRango() ??
+      problemaDelRango(desde, hasta) ??
       (delServidor?.causa === 'rango-invalido' ? delServidor.mensaje : null)
     );
   });
@@ -167,59 +202,72 @@ export class ReportesPage {
     () =>
       this.reporte()?.advertencias?.some((a) => a.codigo === ADVERTENCIA_ACTIVIDAD_PROPIA) ?? false,
   );
-  /**
-   * Las advertencias que no son de una seccion en pantalla van arriba. Las de una seccion visible
-   * se leen junto a sus numeros —`rentabilidad-sin-costos` (DP-39) dice que el "resultado" de esa
-   * tabla es en realidad la facturacion—: arriba quedaria lejos de la tabla que corrige.
-   */
-  protected readonly advertencias = computed(() => {
-    const visibles = new Set((this.reporte()?.secciones ?? []).map((s) => s.seccion));
-    return (
-      this.reporte()?.advertencias?.filter(
-        (a) =>
-          a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA &&
-          (a.seccion === undefined || !visibles.has(a.seccion)),
-      ) ?? []
-    );
+
+  /** Lo que lee el lector de pantalla al cambiar el estado de la carga. */
+  protected readonly anuncio = computed(() => {
+    switch (this.estado().tipo) {
+      case 'cargando':
+        return 'Calculando el reporte…';
+      case 'listo':
+        return `Reporte ${nombreDeReporte(this.reporte()?.reporte)} listo.`;
+      case 'error':
+        return 'No se pudo generar el reporte.';
+      default:
+        return '';
+    }
   });
-  protected readonly valorDeSerie = valorDeSerie;
 
-  // --- Grafico de evolucion (DP-45) ---------------------------------------------------------
+  // --- Pestañas -------------------------------------------------------------------------------
 
-  protected readonly estadoSerie = signal<EstadoSerie>({ tipo: 'nada' });
-  /** `seccion/clave` de la serie elegida; `null` es la primera. */
-  private readonly serieElegida = signal<string | null>(null);
-  private pedidoDeSerie: Subscription | null = null;
+  private readonly pestanaElegida = signal('');
 
-  /** Las series con algo para dibujar, agrupadas por seccion para el selector. */
-  protected readonly gruposDeSeries = computed(() => {
-    const actual = this.estadoSerie();
-    if (actual.tipo !== 'lista') {
+  /** Las pestañas del reporte; Evolucion se va si la serie llego sin nada que dibujar. */
+  protected readonly pestanas = computed(() => {
+    const vista = this.vista();
+    if (vista === null) {
       return [];
     }
-    const grupos = new Map<string, SerieDeIndicadorDeReporte[]>();
-    for (const serie of actual.serie.series ?? []) {
-      if ((serie.puntos?.length ?? 0) === 0) {
-        continue;
-      }
-      const seccion = serie.seccion ?? '';
-      grupos.set(seccion, [...(grupos.get(seccion) ?? []), serie]);
-    }
-    return [...grupos.entries()].map(([seccion, series]) => ({
-      titulo: this.tituloDeSeccion(seccion),
-      series,
-    }));
+    const serie = this.estadoSerie();
+    return vista.pestanas.filter(
+      (p) =>
+        !p.bloques.every((b) => b.tipo === 'evolucion') ||
+        serie.tipo !== 'lista' ||
+        p.bloques.some((b) => b.tipo === 'evolucion' && this.graficos(b.series).length > 0),
+    );
   });
 
-  protected readonly cantidadDeSeries = computed(() =>
-    this.gruposDeSeries().reduce((total, grupo) => total + grupo.series.length, 0),
+  protected readonly opcionesDePestanas = computed<readonly PestanaInterna[]>(() =>
+    this.pestanas().map((p) => ({ id: p.id, etiqueta: p.etiqueta })),
   );
 
-  protected readonly serieMostrada = computed(() => {
-    const todas = this.gruposDeSeries().flatMap((g) => g.series);
-    const elegida = this.serieElegida();
-    return todas.find((s) => claveDeSerie(s) === elegida) ?? todas[0] ?? null;
+  protected readonly pestanaActiva = computed(() => {
+    const todas = this.pestanas();
+    return todas.find((p) => p.id === this.pestanaElegida()) ?? todas[0] ?? null;
   });
+
+  /** Los graficos de la pestaña Evolucion a la vista. */
+  protected readonly graficosActivos = computed(() => {
+    const bloque = this.pestanaActiva()?.bloques.find((b) => b.tipo === 'evolucion');
+    return bloque?.tipo === 'evolucion' ? this.graficos(bloque.series) : [];
+  });
+
+  /** "Cobros registrados. Por el día del cobro…": la fuente y el criterio en una frase. */
+  protected textoDeOrigen(origen: Origen): string {
+    return [origen.fuente, origen.criterio]
+      .map((t) => t.trim().replace(/\.$/, ''))
+      .filter((t) => t.length > 0)
+      .join('. ')
+      .concat('.');
+  }
+
+  protected elegirPestana(id: string): void {
+    this.pestanaElegida.set(id);
+  }
+
+  // --- Evolucion (DP-45) ----------------------------------------------------------------------
+
+  protected readonly estadoSerie = signal<EstadoSerie>({ tipo: 'nada' });
+  private pedidoDeSerie: Subscription | null = null;
 
   protected readonly errorDeSerie = computed(() => {
     const actual = this.estadoSerie();
@@ -231,127 +279,158 @@ export class ReportesPage {
     return actual.tipo === 'lista' && actual.serie.agrupacion === 'SEMANA';
   });
 
-  protected readonly barras = computed<readonly BarraDeGrafico[]>(() => {
-    const serie = this.serieMostrada();
-    const semanal = this.porSemana();
-    return (serie?.puntos ?? []).map((punto) => ({
-      etiqueta: diaCorto(punto.desde),
-      detalle: semanal
-        ? `Semana del ${fechaEnPalabras(punto.desde)} al ${fechaEnPalabras(punto.hasta)}`
-        : fechaEnPalabras(punto.desde),
-      valor: punto.valor ?? 0,
-      texto: valorDeSerie(punto.valor, serie ?? {}),
-    }));
-  });
-
-  /** Nombre accesible del grafico: que es, el periodo, el total del servidor y la barra mas alta. */
-  protected readonly descripcionDelGrafico = computed(() => {
-    const serie = this.serieMostrada();
+  /** Los graficos de una pestaña Evolucion: uno por clave que la serie trae con puntos. */
+  private graficos(claves: readonly string[]): GraficoDeEvolucion[] {
     const actual = this.estadoSerie();
-    if (serie === null || actual.tipo !== 'lista') {
-      return '';
+    if (actual.tipo !== 'lista') {
+      return [];
     }
-    const barras = this.barras();
-    const mayor = barras.reduce<BarraDeGrafico | null>(
-      (max, b) => (max === null || b.valor > max.valor ? b : max),
-      null,
-    );
-    const unidad = this.porSemana() ? 'semana' : 'día';
-    const partes = [
-      `Barras de ${serie.etiqueta ?? serie.clave} por ${unidad}, ` +
-        `del ${fechaEnPalabras(actual.serie.desde)} al ${fechaEnPalabras(actual.serie.hasta)}`,
-      `total ${valorDeSerie(serie.total, serie)}`,
-    ];
-    if (mayor !== null && mayor.valor > 0) {
-      partes.push(`la más alta, ${mayor.detalle}: ${mayor.texto}`);
-    }
-    return `${partes.join('; ')}.`;
-  });
-
-  protected claveDeSerie = claveDeSerie;
-
-  protected elegirSerie(clave: string): void {
-    this.serieElegida.set(clave);
+    const semanal = actual.serie.agrupacion === 'SEMANA';
+    const unidad = semanal ? 'semana' : 'día';
+    return claves
+      .map((clave) => actual.serie.series?.find((s) => s.clave === clave))
+      .filter((s): s is SerieDeIndicadorDeReporte => !!s && (s.puntos?.length ?? 0) > 0)
+      .map((serie) => {
+        const etiqueta = etiquetaClara(serie.clave, serie.etiqueta);
+        const barras = (serie.puntos ?? []).map((punto) => ({
+          etiqueta: diaCorto(punto.desde),
+          detalle: semanal
+            ? `Semana del ${fechaEnPalabras(punto.desde)} al ${fechaEnPalabras(punto.hasta)}`
+            : fechaEnPalabras(punto.desde),
+          valor: punto.valor ?? 0,
+          texto: valorDeSerie(punto.valor, serie),
+        }));
+        const mayor = barras.reduce<BarraDeGrafico | null>(
+          (max, b) => (max === null || b.valor > max.valor ? b : max),
+          null,
+        );
+        const partes = [
+          `Barras de ${etiqueta} por ${unidad}, del ${fechaEnPalabras(actual.serie.desde)} ` +
+            `al ${fechaEnPalabras(actual.serie.hasta)}`,
+          `total ${valorDeSerie(serie.total, serie)}`,
+        ];
+        if (mayor !== null && mayor.valor > 0) {
+          partes.push(`la más alta, ${mayor.detalle}: ${mayor.texto}`);
+        }
+        return {
+          clave: serie.clave ?? '',
+          etiqueta,
+          total: valorDeSerie(serie.total, serie),
+          barras,
+          descripcion: `${partes.join('; ')}.`,
+        };
+      });
   }
 
   constructor() {
-    // Fechas por defecto tomadas antes de conocer la zona de la sede: se corrigen al llegar.
-    const { desde, hasta } = this.filtro.controls;
-    this.diaDeLaSede.alinear(
-      () => desde.value,
-      (hoy) => desde.setValue(primerDiaDelMes(hoy)),
-    );
-    this.diaDeLaSede.alinear(
-      () => hasta.value,
-      (hoy) => hasta.setValue(hoy),
-    );
-
+    // Cambiar de sede no puede dejar en pantalla el catalogo ni los numeros de la anterior.
     effect(() => {
       this.tenantContext.contextEpoch();
       untracked(() => {
-        // Cambiar de sede no puede dejar en pantalla los numeros de la anterior.
         this.catalogo.set([]);
-        this.estado.set({ tipo: 'inicial' });
-        this.descartarSerie();
         this.cargarCatalogo();
       });
     });
-    this.filtro.controls.reporte.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((codigo) => this.reporteElegido.set(codigo));
+
+    // El reporte se pide solo al cambiar la sede, el reporte o el periodo.
+    effect(() => {
+      const epoca = this.tenantContext.contextEpoch();
+      const reporte = this.reporteElegido();
+      const { desde, hasta } = this.rango();
+      untracked(() => this.pedir(epoca, reporte, desde, hasta, false));
+    });
   }
 
-  /** Las advertencias de una seccion visible, para mostrarlas dentro de ella. */
-  protected advertenciasDe(seccion: string | undefined) {
-    return (
-      this.reporte()?.advertencias?.filter(
-        (a) => a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA && a.seccion === seccion,
-      ) ?? []
-    );
-  }
+  // --- Acciones -------------------------------------------------------------------------------
 
-  /** Titulo legible de una seccion, segun el catalogo; si no, su nombre estable. */
-  protected tituloDeSeccion(seccion: string | undefined, titulo?: string): string {
-    if (titulo) {
-      return titulo;
+  protected elegirReporte(codigo: string): void {
+    if (esCodigoDeReporte(codigo)) {
+      this.pestanaElegida.set('');
+      this.reporteElegido.set(codigo);
     }
-    for (const reporte of this.catalogo()) {
-      const encontrada = reporte.secciones?.find((s) => s.seccion === seccion);
-      if (encontrada?.titulo) {
-        return encontrada.titulo;
-      }
-    }
-    return seccion ?? '';
   }
 
-  protected generar(): void {
+  protected elegirAtajo(valor: string): void {
+    const atajo = ATAJOS_DE_PERIODO.find((a) => a.valor === valor)?.valor;
+    if (atajo === undefined) {
+      return;
+    }
+    if (atajo === 'otro' && this.atajo() !== 'otro') {
+      // "Otro…" arranca con el periodo que estaba a la vista: elegirlo no pide nada nuevo.
+      const { desde, hasta } = this.rango();
+      this.desdeOtro.set(desde);
+      this.hastaOtro.set(hasta);
+    }
+    this.atajo.set(atajo);
+  }
+
+  protected cambiarDesde(valor: string): void {
+    this.desdeOtro.set(valor);
+  }
+
+  protected cambiarHasta(valor: string): void {
+    this.hastaOtro.set(valor);
+  }
+
+  /** Vuelve a pedir el reporte que esta elegido, aunque sea el mismo de recien. */
+  protected reintentar(): void {
+    const { desde, hasta } = this.rango();
+    this.pedir(this.tenantContext.contextEpoch(), this.reporteElegido(), desde, hasta, true);
+  }
+
+  private pedir(
+    epoca: number,
+    reporte: CodigoDeReporte,
+    desde: string,
+    hasta: string,
+    forzar: boolean,
+  ): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null) {
+      this.cancelarPedidos();
+      this.ultimoPedido = null;
       this.estado.set({ tipo: 'error', error: errorSinContexto() });
       return;
     }
-    const { reporte, desde, hasta } = this.filtro.getRawValue();
-    const problema = problemaDelRango(desde, hasta);
-    this.problemaDeRango.set(problema);
-    if (problema !== null || !esCodigoDeReporte(reporte)) {
+    if (problemaDelRango(desde, hasta) !== null) {
+      // Un periodo invalido no se pide, y el reporte de otro periodo no queda a la vista.
+      this.cancelarPedidos();
+      this.ultimoPedido = null;
+      this.estado.set({ tipo: 'inicial' });
       return;
     }
-
+    const clave = `${epoca}|${reporte}|${desde}|${hasta}`;
+    if (!forzar && clave === this.ultimoPedido) {
+      return;
+    }
+    this.ultimoPedido = clave;
+    this.cancelarPedidos();
     this.estado.set({ tipo: 'cargando' });
-    this.descartarSerie();
-    this.api.generar(consultorioId, reporte, desde, hasta).subscribe({
+    this.pedidoDeReporte = this.api.generar(consultorioId, reporte, desde, hasta).subscribe({
       next: (resultado) => {
         this.estado.set({ tipo: 'listo', reporte: resultado });
         this.cargarSerie(consultorioId, reporte, desde, hasta);
       },
-      error: (error: unknown) =>
-        this.estado.set({ tipo: 'error', error: traducirErrorReporte(error) }),
+      error: (error: unknown) => {
+        // Un rechazo no queda como "ya pedido": volver al mismo periodo lo pide de nuevo.
+        this.ultimoPedido = null;
+        this.estado.set({ tipo: 'error', error: traducirErrorReporte(error) });
+      },
     });
   }
 
+  /** Un pedido en vuelo, del reporte o del grafico, no puede pisar al que sigue. */
+  private cancelarPedidos(): void {
+    this.pedidoDeReporte?.unsubscribe();
+    this.pedidoDeReporte = null;
+    this.pedidoDeSerie?.unsubscribe();
+    this.pedidoDeSerie = null;
+    this.estadoSerie.set({ tipo: 'nada' });
+  }
+
   /**
-   * La serie va despues del reporte, con el mismo periodo: sin reporte en pantalla no hay grafico
-   * que mostrar, y un reporte sin series (los de F9 hoy) responde vacio y no dibuja nada.
+   * La serie va despues del reporte, con el mismo periodo: un reporte sin series (los de F9 hoy)
+   * responde vacio y no tiene pestaña Evolucion.
    */
   private cargarSerie(
     consultorioId: number,
@@ -379,15 +458,7 @@ export class ReportesPage {
     this.cargarSerie(consultorioId, actual.reporte, actual.desde ?? '', actual.hasta ?? '');
   }
 
-  /** Un grafico viejo, o una respuesta en vuelo, no puede quedar al lado de otro reporte. */
-  private descartarSerie(): void {
-    this.pedidoDeSerie?.unsubscribe();
-    this.pedidoDeSerie = null;
-    this.serieElegida.set(null);
-    this.estadoSerie.set({ tipo: 'nada' });
-  }
-
-  /** Descarga el CSV del reporte en pantalla, con los mismos filtros con que se genero. */
+  /** Descarga el CSV del reporte en pantalla, con el mismo periodo con que se genero. */
   protected exportar(): void {
     const consultorioId = this.tenantContext.consultorioId();
     const actual = this.reporte();
@@ -421,23 +492,12 @@ export class ReportesPage {
   private cargarCatalogo(): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null) {
-      this.estado.set({ tipo: 'error', error: errorSinContexto() });
       return;
     }
     this.api.catalogo(consultorioId).subscribe({
       next: (catalogo) => this.catalogo.set(catalogo.reportes ?? []),
-      // El catalogo es una ayuda: sin el se ofrecen los cinco reportes y el servidor decide.
+      // El catalogo es una ayuda: sin el se ofrecen los nueve reportes y el servidor decide.
       error: () => this.catalogo.set([]),
     });
   }
-}
-
-/** Identifica una serie en el selector: la clave sola podria repetirse entre secciones. */
-function claveDeSerie(serie: SerieDeIndicadorDeReporte): string {
-  return `${serie.seccion ?? ''}/${serie.clave ?? ''}`;
-}
-
-/** El primero del mes de `hoy` (`YYYY-MM-DD`), que ya viene en la zona de la sede. */
-function primerDiaDelMes(hoy: string): string {
-  return `${hoy.slice(0, 8)}01`;
 }

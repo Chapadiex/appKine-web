@@ -1,36 +1,140 @@
 /*
- * Estilos de la feature `reporting` (M23), con el aspecto del lienzo de diseno (UX-01). Los
- * tokens salen de `design-system.css`; cero colores literales.
+ * Reportes (M23), rediseño del 10/12/2026: cabecera con el reporte y el periodo, cuatro numeros
+ * grandes y una tarjeta con pestañas que desplaza su propio contenido. Los tokens salen de
+ * `design-system.css`; cero colores literales.
  */
 
-.previstas {
-  margin: var(--esp-5) 0 0;
-  padding: var(--esp-5) var(--esp-6);
-  border: var(--borde-fino) solid var(--color-borde-sutil);
-  border-radius: var(--radio-md);
-  background: var(--color-superficie-secundaria);
-  font-size: var(--tipo-xs);
+/* --- Cabecera ------------------------------------------------------------------------------ */
+
+/*
+ * El reporte, los atajos y el periodo van en la region de contexto, que aca ocupa el hueco del
+ * medio y se parte en dos lineas antes que desbordar. Las pantallas hermanas bajan a su fila, como
+ * en Caja. Desde 48rem para abajo manda la cabecera compartida.
+ */
+@container cabecera-pagina (min-width: 48.01rem) {
+  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
+    grid-template-columns: minmax(min(12rem, 30%), max-content) minmax(0, 1fr) minmax(
+        0,
+        max-content
+      );
+    grid-template-areas:
+      'titulo contexto principal'
+      'pestanas pestanas pestanas';
+  }
+
+  :host ::ng-deep .cabecera-pagina__contexto {
+    min-width: 0;
+    margin-left: var(--esp-7);
+  }
+
+  :host ::ng-deep .cabecera-pagina__pestanas {
+    justify-content: flex-start;
+    margin: var(--esp-3) 0 0;
+  }
 }
 
-.previstas__titulo,
-.aviso__titulo {
-  font-size: var(--tipo-xs);
-  font-weight: var(--peso-medio);
-  margin: 0 0 var(--esp-2);
+/*
+ * Angosta: la regla compartida "con contexto" de 72rem es mas especifica que la de telefono y
+ * dejaba el titulo en 0 px con el "?" encima de los atajos. Aca se repone el orden de telefono:
+ * titulo y accion arriba, el reporte y el periodo abajo a todo el ancho, despues las pestañas.
+ */
+@container cabecera-pagina (max-width: 48rem) {
+  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
+    grid-template-columns: minmax(min(10rem, 50%), 1fr) minmax(0, max-content);
+    grid-template-areas:
+      'titulo principal'
+      'contexto contexto'
+      'pestanas pestanas';
+  }
+
+  :host ::ng-deep .cabecera-pagina__contexto {
+    margin: var(--esp-4) 0 0;
+  }
 }
 
-.previstas__titulo {
+@container cabecera-pagina (max-width: 30rem) {
+  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'titulo'
+      'principal'
+      'contexto'
+      'pestanas';
+  }
+}
+
+.reporte-contexto {
+  min-width: 0;
+}
+
+.reporte-contexto__campo,
+.reporte-contexto__fechas {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.reporte-contexto__campo label,
+.reporte-contexto__fechas label {
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.reporte-contexto__campo select {
+  min-width: 14rem;
+  max-width: 100%;
+}
+
+.reporte-contexto__fechas input {
+  width: auto;
+}
+
+.reporte-contexto__rango {
   color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Ayuda ---------------------------------------------------------------------------------- */
+
+.ayuda__subtitulo {
+  margin: var(--esp-6) 0 var(--esp-2);
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-semi);
+}
+
+.glosario,
+.origenes__lista {
+  margin: var(--esp-4) 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--esp-5);
+  row-gap: var(--esp-2);
+  font-size: var(--tipo-xs);
+}
+
+.glosario dt,
+.origenes__lista dt {
+  font-weight: var(--peso-semi);
+}
+
+.glosario dd,
+.origenes__lista dd {
+  margin: 0;
 }
 
 .previstas__lista {
   margin: 0;
   padding-left: var(--esp-7);
+  font-size: var(--tipo-xs);
 }
+
+/* --- Avisos ----------------------------------------------------------------------------------- */
 
 /*
  * Aviso de recorte u omision. Borde lateral y fondo de aviso: el mensaje se lee por su
- * contenido, no por un color (WCAG 1.4.1). Texto con el token de texto de aviso.
+ * contenido, no por un color (WCAG 1.4.1).
  */
 .aviso {
   border-left: var(--borde-acento) solid var(--color-aviso);
@@ -38,154 +142,244 @@
   background: var(--color-aviso-fondo);
   color: var(--color-aviso-texto);
   padding: var(--esp-4) var(--esp-5);
-  margin: var(--esp-5) 0;
+  margin: 0 0 var(--esp-5);
   font-size: var(--tipo-xs);
 }
 
 .aviso ul {
-  margin: 0;
+  margin: var(--esp-3) 0 0;
   padding-left: var(--esp-7);
 }
 
-/* Cada seccion del reporte: titulo, franja de indicadores y tabla de detalle. */
-.tarjeta--seccion h2 {
-  font-size: var(--tipo-base);
-  font-weight: var(--peso-fuerte);
+.aviso--plegable summary {
+  cursor: pointer;
+  font-weight: var(--peso-semi);
+  width: fit-content;
 }
 
-/*
- * Indicadores: franja de cifras como en el lienzo, una celda por numero, separadas por una linea
- * fina. El valor va en tinta de texto, nunca en un color de serie.
- */
-.indicadores {
-  list-style: none;
-  margin: 0 0 var(--esp-5);
-  padding: 0;
+app-alerta {
+  display: block;
+  margin-bottom: var(--esp-5);
+}
+
+/* --- Numeros grandes -------------------------------------------------------------------------- */
+
+.grandes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  border: var(--borde-fino) solid var(--color-borde);
-  border-radius: var(--radio-md);
-  overflow: hidden;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-5);
+  margin-bottom: var(--esp-5);
 }
 
-.indicador {
-  padding: var(--esp-4) var(--esp-5);
+.grande {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-1);
-  border-right: var(--borde-fino) solid var(--color-borde-sutil);
-  border-bottom: var(--borde-fino) solid var(--color-borde-sutil);
+  gap: var(--esp-2);
   min-width: 0;
+  padding: var(--esp-5) var(--esp-6);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
 }
 
-.indicador__etiqueta {
-  font-size: var(--tipo-2xs);
+.grande__etiqueta,
+.numero__etiqueta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
   color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
 }
 
-.indicador__valor {
+.grande__valor {
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-2xl);
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.grande__nota {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-2xs);
+}
+
+.saldo-de-hoy {
+  padding: 0 var(--esp-4);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie-secundaria);
+  color: var(--color-texto);
+  font-size: var(--tipo-2xs);
+  white-space: nowrap;
+}
+
+/* Un negativo (diferencias de caja, resultado) en rojo; el signo ya esta escrito (WCAG 1.4.1). */
+.valor--negativo {
+  color: var(--color-peligro-texto);
+}
+
+/* --- Tarjeta con pestañas ---------------------------------------------------------------------- */
+
+.reporte-detalle {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.reporte-detalle app-pestanas-internas {
+  padding: 0 var(--esp-6);
+}
+
+.reporte-detalle__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  padding: var(--esp-6) var(--esp-7);
+}
+
+.pestana__frase {
+  margin: 0;
+  color: var(--color-texto);
+  font-size: var(--tipo-sm);
+}
+
+.reporte-detalle__panel .aviso {
+  margin: 0;
+}
+
+/* Numeros chicos: grilla de cuatro, una celda por numero. */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+  padding: var(--esp-5) var(--esp-6);
+  border: var(--borde-fino) solid var(--color-borde-sutil);
+  border-radius: var(--radio-md);
+}
+
+.numero__valor {
   font-size: var(--tipo-xl);
   font-weight: var(--peso-fuerte);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.indicador__origen {
-  margin: var(--esp-2) 0 0;
-  font-size: var(--tipo-2xs);
-  color: var(--color-texto-suave);
+/* Evolucion: uno o dos graficos, cada uno con su escala. */
+.evolucion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-7);
 }
 
-.indicador__origen summary {
+.evolucion--doble {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.evolucion__grafico {
+  min-width: 0;
+}
+
+.evolucion__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2) var(--esp-5);
+  margin: 0 0 var(--esp-4);
+  font-size: var(--tipo-md);
+  font-weight: var(--peso-semi);
+}
+
+.evolucion__total {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* De donde sale cada numero: plegado al pie de la pestaña (regla del "?"). */
+.origenes {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.origenes summary {
   cursor: pointer;
   width: fit-content;
 }
 
-.indicador__origen dl {
-  margin: var(--esp-2) 0 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--esp-3);
-  row-gap: var(--esp-1);
+/* --- Una sola pantalla (como Caja, UX-15) ----------------------------------------------------- */
+
+@media (min-width: 48rem) and (min-height: 36rem) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - var(--alto-barra-superior) - var(--borde-fino) - var(--esp-6) - var(--esp-5)
+    );
+    /*
+     * El shell reserva abajo el espacio del asistente (`--espacio-del-asistente`, 4,5rem): sin
+     * descontarlo la pagina desplazaba 40 px en 1440x900. Queda un margen de 12 px.
+     */
+    margin-bottom: calc(var(--esp-5) - var(--espacio-del-asistente, var(--esp-9)));
+  }
+
+  :host > * {
+    flex: none;
+  }
+
+  app-cabecera-de-pagina {
+    margin-bottom: var(--esp-5);
+  }
+
+  /* La tarjeta toma el alto que queda; lo largo se desplaza dentro del panel. */
+  :host > .reporte-detalle {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    margin-bottom: 0;
+  }
+
+  .reporte-detalle__panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
 }
 
-.indicador__origen dt {
-  font-weight: var(--peso-medio);
+@media (max-width: 64rem) {
+  .grandes,
+  .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .evolucion--doble {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.indicador__origen dd {
-  margin: 0;
-}
+@media (max-width: 30rem) {
+  .reporte-contexto__campo,
+  .reporte-contexto__fechas {
+    flex-wrap: wrap;
+  }
 
-/*
- * Filtros del reporte en una fila: reporte, desde, hasta y el boton. No usa la grilla de 12: con
- * el menu lateral abierto el formulario mide menos de 52rem y la grilla duplica cada campo, asi que
- * "Hasta" y el boton bajaban a otro renglon. Con flex cada uno toma lo que necesita y la fila se
- * parte recien cuando no entran (telefono: reporte arriba, las dos fechas juntas, el boton abajo).
- */
-.filtro-reporte {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--esp-4) var(--esp-6);
-}
+  .reporte-contexto__campo select {
+    min-width: 0;
+    width: 100%;
+  }
 
-.filtro-reporte > * {
-  flex: 1 1 100%;
+  .reporte-detalle__panel {
+    padding: var(--esp-5);
+  }
 }
-
-.filtro-reporte > .campo {
-  flex: 1 1 9rem;
-  min-width: 0;
-}
-
-.filtro-reporte > .campo--reporte {
-  flex: 2 1 14rem;
-}
-
-.filtro-reporte > .acciones--filtro {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-3);
-  margin: 0;
-  padding: 0;
-}
-
-/* Fecha del reporte y avisos: datos en una linea compacta antes de las secciones. */
-.tarjeta--seccion .indicadores {
-  margin-top: var(--esp-5);
-}
-
-.tarjeta--seccion .indicador:last-child {
-  border-right: 0;
-}
-
-/* Grafico de evolucion (DP-45): selector del indicador y su total, en tinta de texto. */
-.campo--serie {
-  max-width: 28rem;
-}
-
-.serie-resumen {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--esp-2) var(--esp-4);
-  margin: 0;
-}
-
-.serie-resumen__etiqueta {
-  font-size: var(--tipo-xs);
-  color: var(--color-texto-suave);
-}
-
-.serie-resumen__total {
-  font-size: var(--tipo-xl);
-  font-weight: var(--peso-fuerte);
-}
-
-.serie-resumen .ayuda {
-  margin: 0;
-}
-
-/* La tabla de detalle de cada seccion vive en `app-tabla-de-detalle`, con sus propios estilos. */

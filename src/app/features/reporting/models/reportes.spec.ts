@@ -9,6 +9,7 @@ import {
   nombreDeReporte,
   permisoEnPalabras,
   problemaDelRango,
+  rangoDelAtajo,
   valorDeIndicador,
 } from './reportes';
 
@@ -40,12 +41,50 @@ describe('reportes', () => {
   it('nombra reportes, permisos y el archivo', () => {
     expect(nombreDeReporte('TURNOS')).toBe('Turnos');
     expect(nombreDeReporte('OTRO')).toBe('OTRO');
-    expect(permisoEnPalabras('hc:read')).toBe('leer historia clínica (hc:read)');
-    expect(permisoEnPalabras('x:y')).toBe('x:y');
+    // El código FINANCIADORES no cambia; lo que se lee, sí.
+    expect(nombreDeReporte('FINANCIADORES')).toBe('Obras sociales y prepagas');
+    // El permiso en palabras, sin el código.
+    expect(permisoEnPalabras('hc:read')).toBe('leer historia clínica');
+    expect(permisoEnPalabras('x:y')).toBe('un permiso que no tenés');
     expect(permisoEnPalabras(undefined)).toBe('');
     expect(nombreDeArchivo('ECONOMICO', '2026-09-01', '2026-09-30')).toBe(
       'reporte-economico-2026-09-01-a-2026-09-30.csv',
     );
+  });
+
+  describe('atajos de período', () => {
+    it('cuenta cada atajo desde el hoy de la sede, con los dos extremos incluidos', () => {
+      expect(rangoDelAtajo('mes', '2026-12-10')).toEqual({
+        desde: '2026-12-01',
+        hasta: '2026-12-10',
+      });
+      expect(rangoDelAtajo('mes-pasado', '2026-12-10')).toEqual({
+        desde: '2026-11-01',
+        hasta: '2026-11-30',
+      });
+      expect(rangoDelAtajo('ultimos-30', '2026-12-10')).toEqual({
+        desde: '2026-11-11',
+        hasta: '2026-12-10',
+      });
+      expect(rangoDelAtajo('anio', '2026-12-10')).toEqual({
+        desde: '2026-01-01',
+        hasta: '2026-12-10',
+      });
+    });
+
+    it('cruza el año y febrero sin salirse del máximo', () => {
+      expect(rangoDelAtajo('mes-pasado', '2026-01-15')).toEqual({
+        desde: '2025-12-01',
+        hasta: '2025-12-31',
+      });
+      expect(rangoDelAtajo('mes-pasado', '2024-03-31')).toEqual({
+        desde: '2024-02-01',
+        hasta: '2024-02-29',
+      });
+      expect(rangoDelAtajo('ultimos-30', '2026-03-01').desde).toBe('2026-01-31');
+      const { desde, hasta } = rangoDelAtajo('anio', '2024-12-31');
+      expect(problemaDelRango(desde, hasta)).toBeNull();
+    });
   });
 
   describe('traducirErrorReporte', () => {
@@ -94,6 +133,9 @@ describe('reportes', () => {
       expect(celdaEnPalabras('OSDE')).toBe('OSDE');
       expect(celdaEnPalabras('Kinesio')).toBe('Kinesio');
       expect(celdaEnPalabras(undefined)).toBe('');
+      // Las filas que no son de un servicio, en claro.
+      expect(celdaEnPalabras('(egresos sin oferta)', 'Oferta')).toBe('(gastos generales)');
+      expect(celdaEnPalabras('(sin imputar)', 'Servicio')).toBe('(sin servicio)');
       expect(esImporteEnCelda('0.00')).toBe(true);
       expect(esImporteEnCelda(undefined)).toBe(false);
     });

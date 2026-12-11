@@ -1,0 +1,292 @@
+import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
+import { ReporteResponse } from '../../../api/generated/model/reporte-response';
+import { CONFIGURACION, Numero, armarVista } from './vista-de-reporte';
+import { REPORTES } from './reportes';
+import { advertenciaClara, textoClaro } from './textos-claros';
+
+const dinero = (clave: string, valor: number, extra: Partial<IndicadorDeReporteResponse> = {}) => ({
+  clave,
+  etiqueta: `Etiqueta técnica de ${clave}`,
+  tipo: 'DINERO',
+  moneda: 'ARS',
+  valor,
+  fuente: 'Deudas de pacientes y financiadores',
+  criterioDeFecha: 'Por el día del lote.',
+  ...extra,
+});
+const conteo = (clave: string, valor: number) => ({
+  clave,
+  etiqueta: clave,
+  tipo: 'CONTEO',
+  valor,
+});
+
+const ECONOMIA = {
+  seccion: 'economia',
+  titulo: 'Economía',
+  indicadores: [
+    dinero('devengado', 5096000),
+    dinero('cobrado', 3522400),
+    dinero('deuda-vigente', 2370200),
+    dinero('devengado-anulado', 0),
+    dinero('caja-ingresos-efectivo', 1033400),
+    dinero('caja-egresos-efectivo', 5000),
+    dinero('caja-diferencias-de-arqueo', -1000),
+    dinero('egresos-confirmados', 2595000),
+    dinero('egresos-saldo-pendiente', 0),
+    dinero('conciliacion-cobrado-efectivo', 1000),
+    dinero('conciliacion-caja-de-cobros', 1000),
+    dinero('conciliacion-diferencia', 0),
+  ],
+};
+
+function economico(diferencia = 0): ReporteResponse {
+  return {
+    reporte: 'ECONOMICO',
+    secciones: [
+      {
+        ...ECONOMIA,
+        indicadores: ECONOMIA.indicadores.map((i) =>
+          i.clave === 'conciliacion-diferencia'
+            ? { ...i, valor: diferencia }
+            : i.clave === 'conciliacion-caja-de-cobros'
+              ? { ...i, valor: 1000 - diferencia }
+              : i,
+        ),
+      },
+    ],
+  };
+}
+
+function numerosDe(vista: ReturnType<typeof armarVista>, pestana: string): Numero[] {
+  return (vista.pestanas.find((p) => p.id === pestana)?.bloques ?? []).flatMap((b) =>
+    b.tipo === 'numeros' ? b.numeros : [],
+  );
+}
+
+/**
+ * Como se arma la pantalla de cada reporte: por clave de indicador, sin perder nada de la api y
+ * sin mostrar sueltos los indicadores de control.
+ */
+describe('armarVista', () => {
+  it('hay una configuración para cada uno de los nueve reportes', () => {
+    for (const { codigo } of REPORTES) {
+      expect(CONFIGURACION[codigo]?.grandes.length, codigo).toBe(4);
+      expect(CONFIGURACION[codigo]?.pestanas.length, codigo).toBeGreaterThan(0);
+    }
+  });
+
+  it('elige los cuatro números grandes por clave, con su nota y el saldo de hoy', () => {
+    const vista = armarVista(economico());
+
+    expect(vista.grandes.map((g) => g.clave)).toEqual([
+      'devengado',
+      'cobrado',
+      'deuda-vigente',
+      'egresos-confirmados',
+    ]);
+    const [producido, , deuda] = vista.grandes;
+    // La etiqueta es la clara, no la técnica de la api.
+    expect(producido.etiqueta).toBe('Producido');
+    expect(producido.valor).toMatch(/5\.096\.000,00/);
+    expect(producido.nota).toBe('Lo que se atendió o vendió, se haya cobrado o no');
+    expect(producido.hoy).toBe(false);
+    expect(deuda.hoy).toBe(true);
+    // De dónde sale, sin jerga.
+    expect(producido.origen.fuente).toBe('Deudas de pacientes y obras sociales y prepagas');
+    expect(producido.origen.criterio).toBe('Por el día de la presentación.');
+  });
+
+  it('la configuración no depende del orden ni de la etiqueta que mande la api', () => {
+    const base = economico();
+    const vista = armarVista({
+      ...base,
+      secciones: [
+        {
+          ...base.secciones![0],
+          indicadores: [...base.secciones![0].indicadores!]
+            .reverse()
+            .map((i) => ({ ...i, etiqueta: 'Otra cosa' })),
+        },
+      ],
+    });
+    expect(vista.grandes.map((g) => g.etiqueta)).toEqual([
+      'Producido',
+      'Cobrado',
+      'Lo que te deben',
+      'Gastos',
+    ]);
+  });
+
+  it('los indicadores de control no se muestran sueltos: deciden si caja y cobros cuadran', () => {
+    const cuadra = armarVista(economico(0));
+    expect(cuadra.control?.cuadra).toBe(true);
+    const todas = cuadra.pestanas
+      .flatMap((p) => p.bloques)
+      .flatMap((b) => (b.tipo === 'numeros' ? b.numeros.map((x) => x.clave) : []));
+    expect(todas.some((c) => c.startsWith('conciliacion-'))).toBe(false);
+    expect(cuadra.pestanas.some((p) => p.id.startsWith('seccion-'))).toBe(false);
+
+    const noCuadra = armarVista(economico(250));
+    expect(noCuadra.control).toMatchObject({ cuadra: false });
+    expect(noCuadra.control?.diferencia).toMatch(/250,00/);
+    expect(noCuadra.control?.cajaDeCobros).toMatch(/750,00/);
+  });
+
+  it('sin la sección de economía no hay marca de caja', () => {
+    expect(armarVista({ reporte: 'TURNOS', secciones: [] }).control).toBeNull();
+  });
+
+  it('un negativo marcado con signo se pinta como negativo', () => {
+    const caja = numerosDe(armarVista(economico()), 'caja');
+    expect(caja.find((x) => x.clave === 'caja-diferencias-de-arqueo')?.negativo).toBe(true);
+    expect(caja.find((x) => x.clave === 'caja-ingresos-efectivo')?.negativo).toBe(false);
+  });
+
+  it('lo que la configuración no ubica va a una pestaña con el título de su sección', () => {
+    const base = economico();
+    const vista = armarVista({
+      ...base,
+      secciones: [
+        {
+          ...base.secciones![0],
+          indicadores: [...base.secciones![0].indicadores!, dinero('nuevo-de-la-api', 7)],
+        },
+        {
+          seccion: 'otra-cosa',
+          titulo: 'Algo nuevo del devengado',
+          indicadores: [conteo('otro-numero', 3)],
+          columnas: ['Financiador', 'Total'],
+          filas: [['OSDE', '1.00']],
+        },
+      ],
+    });
+
+    const economia = vista.pestanas.find((p) => p.id === 'seccion-economia');
+    expect(economia?.etiqueta).toBe('Plata del período');
+    expect(numerosDe(vista, 'seccion-economia').map((x) => x.clave)).toEqual(['nuevo-de-la-api']);
+
+    const nueva = vista.pestanas.find((p) => p.id === 'seccion-otra-cosa');
+    // El título de la api, sin jerga.
+    expect(nueva?.etiqueta).toBe('Algo nuevo del producido');
+    expect(nueva?.bloques.map((b) => b.tipo)).toEqual(['numeros', 'tabla']);
+    const tabla = nueva?.bloques.find((b) => b.tipo === 'tabla');
+    expect(tabla?.tipo === 'tabla' && tabla.encabezados).toEqual([
+      'Obra social o prepaga',
+      'Total',
+    ]);
+    expect(tabla?.tipo === 'tabla' && tabla.columnas).toEqual(['Financiador', 'Total']);
+  });
+
+  it('una pestaña sin nada que mostrar no aparece', () => {
+    const vista = armarVista({
+      reporte: 'OPERATIVO',
+      secciones: [{ seccion: 'turnos', indicadores: [conteo('turnos-totales', 4)], columnas: [] }],
+    });
+    expect(vista.pestanas.map((p) => p.id)).toEqual(['evolucion', 'turnos']);
+    expect(vista.grandes.map((g) => g.clave)).toEqual([]);
+  });
+
+  it('obras sociales: quién debe, en barras ordenadas desde la tabla', () => {
+    const vista = armarVista({
+      reporte: 'FINANCIADORES',
+      secciones: [
+        {
+          seccion: 'financiadores',
+          indicadores: [dinero('pendiente', 2010200), dinero('prestado', 1633400)],
+          columnas: [
+            'Financiador',
+            'Prestado',
+            'Presentado',
+            'Facturado',
+            'Debitado',
+            'Cobrado',
+            'Pendiente',
+          ],
+          filas: [
+            ['Prepaga Demo Plus', '0.00', '0.00', '0.00', '0.00', '0.00', '718000.00'],
+            ['Obra Social Demo Salud', '0.00', '0.00', '0.00', '0.00', '0.00', '1292200.00'],
+          ],
+        },
+      ],
+    });
+    const quienDebe = vista.pestanas.find((p) => p.id === 'quien-debe');
+    expect(quienDebe?.frase).toBe('Cuánto te debe cada obra social y prepaga.');
+    const barras = quienDebe?.bloques[0];
+    expect(barras?.tipo).toBe('barras');
+    if (barras?.tipo === 'barras') {
+      expect(barras.barras.map((b) => b.etiqueta)).toEqual([
+        'Obra Social Demo Salud',
+        'Prepaga Demo Plus',
+      ]);
+      expect(barras.barras[0].texto).toMatch(/1\.292\.200,00/);
+    }
+    expect(vista.grandes.find((g) => g.clave === 'pendiente')?.hoy).toBe(true);
+    expect(vista.grandes.find((g) => g.clave === 'pendiente')?.etiqueta).toBe('Falta cobrar');
+  });
+
+  it('clases: "29 de 34" y la asistencia apilada en tramos disjuntos', () => {
+    const vista = armarVista({
+      reporte: 'CLASES',
+      secciones: [
+        {
+          seccion: 'clases',
+          indicadores: [conteo('clases-dictadas', 29), conteo('clases-programadas', 34)],
+        },
+        {
+          seccion: 'participacion',
+          indicadores: [
+            conteo('participacion-presentes', 140),
+            conteo('participacion-presentes-tarde', 8),
+            conteo('participacion-ausentes', 16),
+          ],
+        },
+      ],
+    });
+    expect(vista.grandes[0]).toMatchObject({ etiqueta: 'Clases dictadas', valor: '29 de 34' });
+    const apilada = vista.pestanas.find((p) => p.id === 'asistencia')?.bloques[0];
+    expect(apilada?.tipo === 'apilada' && apilada.partes.map((x) => [x.etiqueta, x.valor])).toEqual(
+      [
+        ['Vinieron a horario', 140],
+        ['Vinieron tarde', 8],
+        ['Faltaron', 16],
+      ],
+    );
+  });
+
+  it('las advertencias van a la pestaña de su sección; la de pases es un aviso de control', () => {
+    const vista = armarVista({
+      reporte: 'PASES',
+      secciones: [{ seccion: 'pases', indicadores: [conteo('pases-creditos-vendidos', 3)] }],
+      advertencias: [
+        { seccion: 'pases', codigo: 'saldo-de-pase-no-reconcilia', detalle: '2 pases de la sede…' },
+        { seccion: 'pases', codigo: 'otra', detalle: 'Los lotes del financiador' },
+        { codigo: 'general', detalle: 'Aviso de todo el reporte' },
+        { codigo: 'alcance-actividad-propia', detalle: 'Solo lo tuyo' },
+      ],
+    });
+    expect(vista.avisoDeControl).toContain('2 pases de la sede tienen un saldo de créditos');
+    expect(vista.pestanas.find((p) => p.id === 'creditos')?.avisos).toEqual([
+      'Las presentaciones de la obra social',
+    ]);
+    expect(vista.avisosGenerales).toEqual(['Aviso de todo el reporte']);
+  });
+});
+
+describe('textos claros', () => {
+  it('reemplaza la jerga conocida respetando la mayúscula', () => {
+    expect(textoClaro('Devengado anulado')).toBe('Producido anulado');
+    expect(textoClaro('Egresos sin imputar')).toBe('Gastos generales');
+    expect(textoClaro('Cobrado imputado: Clases')).toBe('Cobrado aplicado: Clases');
+    expect(textoClaro('Lotes cuyo período')).toBe('Presentaciones cuyo período');
+  });
+
+  it('las advertencias conocidas, en palabras', () => {
+    expect(advertenciaClara('rentabilidad-sin-costos', 'Ningun egreso…')).toContain(
+      'Ningún gasto del período está asignado a un servicio',
+    );
+    expect(advertenciaClara('saldo-de-pase-no-reconcilia', '1 pase de la sede')).toMatch(
+      /^1 pase /,
+    );
+  });
+});

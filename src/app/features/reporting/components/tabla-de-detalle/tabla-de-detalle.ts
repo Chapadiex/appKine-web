@@ -30,7 +30,7 @@ type Fila = readonly string[];
           <tr>
             @for (columna of columnas(); track $index) {
               <th scope="col" appOrdenable [tabla]="tabla" [columna]="'' + $index">
-                {{ columna }}
+                {{ encabezados()?.[$index] ?? columna }}
               </th>
             }
           </tr>
@@ -66,6 +66,11 @@ type Fila = readonly string[];
 export class TablaDeDetalle {
   readonly columnas = input.required<readonly string[]>();
   readonly filas = input.required<readonly Fila[]>();
+  /**
+   * Los encabezados como se leen, en el mismo orden que `columnas`. `columnas` sigue siendo el
+   * titulo de la api, que decide que celdas son un codigo a pasar a palabras.
+   */
+  readonly encabezados = input<readonly string[] | undefined>(undefined);
   /** Nombre de la tabla para el lector: "Detalle de Cobros". */
   readonly etiqueta = input.required<string>();
 

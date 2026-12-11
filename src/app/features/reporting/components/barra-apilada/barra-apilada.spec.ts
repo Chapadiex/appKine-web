@@ -1,0 +1,42 @@
+import { TestBed } from '@angular/core/testing';
+
+import { BarraApilada } from './barra-apilada';
+
+/** La barra apilada: el ancho de cada tramo es su parte del total y la leyenda dice los números. */
+describe('BarraApilada', () => {
+  async function montar(partes: { etiqueta: string; valor: number; texto: string }[]) {
+    await TestBed.configureTestingModule({ imports: [BarraApilada] }).compileComponents();
+    const fixture = TestBed.createComponent(BarraApilada);
+    fixture.componentRef.setInput('titulo', 'Turnos por estado');
+    fixture.componentRef.setInput(
+      'partes',
+      partes.map((p) => ({ ...p, tono: 'exito' as const })),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('reparte el ancho por partes y nombra cada tramo con su número', async () => {
+    const html = await montar([
+      { etiqueta: 'Reservados', valor: 3, texto: '3' },
+      { etiqueta: 'Ausentes', valor: 1, texto: '1' },
+      { etiqueta: 'Confirmados', valor: 0, texto: '0' },
+    ]);
+    const anchos = [...html.querySelectorAll<HTMLElement>('.apilada > span')].map(
+      (t) => t.style.width,
+    );
+    // Un tramo en cero no se dibuja, pero sigue en la leyenda.
+    expect(anchos).toEqual(['75%', '25%']);
+    expect(html.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      'Turnos por estado: Reservados 3, Ausentes 1, Confirmados 0.',
+    );
+    expect(html.querySelectorAll('.apilada__leyenda li')).toHaveLength(3);
+  });
+
+  it('todo en cero dice que no hubo movimiento', async () => {
+    const html = await montar([{ etiqueta: 'Reservados', valor: 0, texto: '0' }]);
+    expect(html.querySelector('[role="img"]')).toBeNull();
+    expect(html.textContent).toContain('Sin movimiento en el período.');
+  });
+});

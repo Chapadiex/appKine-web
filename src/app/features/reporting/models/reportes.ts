@@ -2,6 +2,7 @@ import { GenerarReporteRequestParams } from '../../../api/generated/api/reportes
 import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
 import { SerieDeIndicadorDeReporte } from '../../../api/generated/model/serie-de-indicador-de-reporte';
 import { tareaDelPermiso } from '../../../core/models/permisos';
+import { CELDAS } from './textos-claros';
 
 /** Codigo de reporte tal como lo tipa el cliente generado. */
 export type CodigoDeReporte = GenerarReporteRequestParams['reporte'];
@@ -21,17 +22,20 @@ export const MAXIMO_DIAS_DE_REPORTE = 366;
  */
 export const ADVERTENCIA_ACTIVIDAD_PROPIA = 'alcance-actividad-propia';
 
-/** Los nueve reportes (M23), en el orden en que se ofrecen. Uno por RF. */
+/**
+ * Los nueve reportes (M23), en el orden en que se ofrecen. Uno por RF. El codigo es contrato; el
+ * nombre es el que se lee ("Financiadores" se dice "Obras sociales y prepagas", 10/12/2026).
+ */
 export const REPORTES: readonly { readonly codigo: CodigoDeReporte; readonly nombre: string }[] = [
   { codigo: 'OPERATIVO', nombre: 'Operativo de la sede' },
   { codigo: 'TURNOS', nombre: 'Turnos' },
   { codigo: 'CLINICO', nombre: 'Actividad clínica' },
   { codigo: 'ECONOMICO', nombre: 'Económico' },
-  { codigo: 'FINANCIADORES', nombre: 'Financiadores' },
+  { codigo: 'FINANCIADORES', nombre: 'Obras sociales y prepagas' },
   { codigo: 'CLASES', nombre: 'Clases' },
   { codigo: 'CONTINUIDAD', nombre: 'Continuidad del circuito de salud' },
   { codigo: 'SERVICIOS', nombre: 'Ingresos por servicio' },
-  { codigo: 'PASES', nombre: 'Pases' },
+  { codigo: 'PASES', nombre: 'Pases y abonos' },
 ];
 
 export function nombreDeReporte(codigo: string | undefined): string {
@@ -42,12 +46,53 @@ export function esCodigoDeReporte(valor: string | undefined): valor is CodigoDeR
   return REPORTES.some((r) => r.codigo === valor);
 }
 
+/** El permiso en palabras, sin el codigo: "leer historia clínica". */
 export function permisoEnPalabras(codigo: string | undefined): string {
   if (!codigo) {
     return '';
   }
-  const palabras = tareaDelPermiso(codigo);
-  return palabras ? `${palabras} (${codigo})` : codigo;
+  return tareaDelPermiso(codigo) ?? 'un permiso que no tenés';
+}
+
+/** Los atajos de periodo de la cabecera, en el orden en que se ofrecen. */
+export type AtajoDePeriodo = 'mes' | 'mes-pasado' | 'ultimos-30' | 'anio' | 'otro';
+
+export const ATAJOS_DE_PERIODO: readonly {
+  readonly valor: AtajoDePeriodo;
+  readonly etiqueta: string;
+}[] = [
+  { valor: 'mes', etiqueta: 'Este mes' },
+  { valor: 'mes-pasado', etiqueta: 'Mes pasado' },
+  { valor: 'ultimos-30', etiqueta: 'Últimos 30 días' },
+  { valor: 'anio', etiqueta: 'Este año' },
+  { valor: 'otro', etiqueta: 'Otro…' },
+];
+
+/**
+ * El periodo de un atajo, contado desde `hoy` (`YYYY-MM-DD`, ya en la zona de la sede). "Este año"
+ * va del 1 de enero a hoy: nunca pasa de 366 dias. `otro` no tiene periodo propio.
+ */
+export function rangoDelAtajo(
+  atajo: Exclude<AtajoDePeriodo, 'otro'>,
+  hoy: string,
+): { desde: string; hasta: string } {
+  const [anio, mes, dia] = hoy.split('-').map(Number);
+  switch (atajo) {
+    case 'mes':
+      return { desde: `${hoy.slice(0, 8)}01`, hasta: hoy };
+    case 'mes-pasado': {
+      const ultimo = new Date(Date.UTC(anio, mes - 1, 0));
+      return { desde: `${isoDia(ultimo).slice(0, 8)}01`, hasta: isoDia(ultimo) };
+    }
+    case 'ultimos-30':
+      return { desde: isoDia(new Date(Date.UTC(anio, mes - 1, dia - 29))), hasta: hoy };
+    case 'anio':
+      return { desde: `${hoy.slice(0, 4)}-01-01`, hasta: hoy };
+  }
+}
+
+function isoDia(fecha: Date): string {
+  return fecha.toISOString().slice(0, 10);
 }
 
 /**
@@ -214,6 +259,9 @@ function codigoEnPalabras(codigo: string): string {
 export function celdaEnPalabras(celda: string | undefined, columna?: string): string {
   if (celda === undefined) {
     return '';
+  }
+  if (Object.hasOwn(CELDAS, celda)) {
+    return CELDAS[celda];
   }
   if (esImporteEnCelda(celda)) {
     return formatoDecimal(Number(celda), 2);

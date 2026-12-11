@@ -1,0 +1,916 @@
+import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
+import { ReporteResponse } from '../../../api/generated/model/reporte-response';
+import { SeccionDeReporteResponse } from '../../../api/generated/model/seccion-de-reporte-response';
+import { ADVERTENCIA_ACTIVIDAD_PROPIA, esImporteEnCelda, valorDeIndicador } from './reportes';
+import {
+  advertenciaClara,
+  columnaClara,
+  etiquetaClara,
+  origenClaro,
+  tituloClaro,
+} from './textos-claros';
+
+/*
+ * Como se presenta cada reporte (rediseño del 10/12/2026, mockup `diseno-reportes.dc.html`): los
+ * cuatro numeros grandes, las pestañas y que va en cada una. Todo por `clave` de indicador y por
+ * nombre estable de seccion, nunca por etiqueta.
+ *
+ * Reglas que sostiene este archivo:
+ * - **Ningun numero se pierde.** Lo que la configuracion no ubica cae en una pestaña con el
+ *   titulo de su seccion (`armarVista`, "fallback").
+ * - **Ningun numero cruza conceptos.** Las notas dicen que es cada numero; no hay porcentajes
+ *   armados aca ni sumas: el unico calculo es el ancho de una barra, relativo a las demas.
+ * - **Los indicadores de control** (los que deberian dar cero) no se muestran sueltos: alimentan
+ *   la marca "Caja y cobros cuadran" o un aviso rojo.
+ */
+
+/** Tono de una parte de una barra apilada. Siempre va con su palabra y su numero al lado. */
+export type Tono = 'exito' | 'info' | 'aviso' | 'peligro' | 'neutro';
+
+interface NumeroConfig {
+  readonly clave: string;
+  /** Si la api lo declara como un saldo de hoy y no del periodo. */
+  readonly hoy?: boolean;
+  /** Un negativo se pinta en rojo (el signo ya esta escrito). */
+  readonly signo?: boolean;
+}
+
+interface GrandeConfig extends NumeroConfig {
+  /** Una linea que dice QUE es el numero, no de donde sale. */
+  readonly nota: string;
+  /** "29 de 34": el total contra el que se lee, otro indicador de la api. */
+  readonly de?: string;
+  /** Etiqueta propia del numero grande, si difiere de la del indicador. */
+  readonly etiqueta?: string;
+}
+
+type BloqueConfig =
+  | { readonly tipo: 'numeros'; readonly numeros: readonly NumeroConfig[] }
+  | {
+      readonly tipo: 'apilada';
+      readonly titulo: string;
+      readonly partes: readonly { readonly clave: string; readonly tono: Tono }[];
+    }
+  | { readonly tipo: 'barras'; readonly titulo: string; readonly claves: readonly string[] }
+  | {
+      readonly tipo: 'barras-de-tabla';
+      readonly titulo: string;
+      readonly seccion: string;
+      readonly columnaEtiqueta: string;
+      readonly columnaValor: string;
+    }
+  | { readonly tipo: 'tabla'; readonly seccion: string }
+  | { readonly tipo: 'evolucion'; readonly series: readonly string[] };
+
+interface PestanaConfig {
+  readonly id: string;
+  readonly etiqueta: string;
+  /** La frase con que empieza la pestaña: que muestra. */
+  readonly frase: string;
+  readonly bloques: readonly BloqueConfig[];
+}
+
+interface ReporteConfig {
+  readonly grandes: readonly GrandeConfig[];
+  readonly pestanas: readonly PestanaConfig[];
+}
+
+/**
+ * Indicadores de control: dos numeros que tienen que coincidir y su resta, que deberia ser cero.
+ * Son los de la conciliacion de `EconomiaEnElReporte` (cobrado en efectivo contra lo que entro a
+ * la caja por cobros). No se muestran sueltos: la resta decide la marca de la cabecera.
+ */
+export const CLAVE_DE_CONTROL = 'conciliacion-diferencia';
+export const CLAVES_DE_CONTROL: readonly string[] = [
+  'conciliacion-cobrado-efectivo',
+  'conciliacion-caja-de-cobros',
+  CLAVE_DE_CONTROL,
+];
+
+/**
+ * Advertencia de control de pases: si la api la manda, el saldo de creditos no cuadra. No tiene
+ * marca verde (no hay un numero que lo confirme): solo el aviso rojo cuando aparece.
+ */
+export const ADVERTENCIA_DE_CONTROL_PASES = 'saldo-de-pase-no-reconcilia';
+
+const n = (clave: string, extra: Omit<NumeroConfig, 'clave'> = {}): NumeroConfig => ({
+  clave,
+  ...extra,
+});
+const numeros = (...lista: (string | NumeroConfig)[]): BloqueConfig => ({
+  tipo: 'numeros',
+  numeros: lista.map((x) => (typeof x === 'string' ? { clave: x } : x)),
+});
+const tabla = (seccion: string): BloqueConfig => ({ tipo: 'tabla', seccion });
+const evolucion = (...series: string[]): PestanaConfig => ({
+  id: 'evolucion',
+  etiqueta: 'Evolución',
+  frase:
+    series.length > 1
+      ? 'Cómo fueron cambiando estos números a lo largo del período.'
+      : 'Cómo fue cambiando este número a lo largo del período.',
+  bloques: [{ tipo: 'evolucion', series }],
+});
+
+const PRODUCIDO: GrandeConfig = {
+  clave: 'devengado',
+  nota: 'Lo que se atendió o vendió, se haya cobrado o no',
+};
+const COBRADO: GrandeConfig = {
+  clave: 'cobrado',
+  nota: 'Los pagos que se registraron, por cualquier medio',
+};
+
+const ESTADOS_DE_TURNOS: BloqueConfig = {
+  tipo: 'apilada',
+  titulo: 'Turnos por estado',
+  partes: [
+    { clave: 'turnos-reservados', tono: 'info' },
+    { clave: 'turnos-confirmados', tono: 'exito' },
+    { clave: 'turnos-cancelados', tono: 'neutro' },
+    { clave: 'turnos-ausentes', tono: 'peligro' },
+  ],
+};
+
+const SESIONES: PestanaConfig = {
+  id: 'sesiones',
+  etiqueta: 'Sesiones',
+  frase: 'Las sesiones atendidas en el período y cuántas sesiones tuvo cada tratamiento.',
+  bloques: [
+    numeros(
+      'sesiones-con-caso',
+      'sesiones-sin-caso',
+      'asistencia-presente',
+      'asistencia-ausente',
+      'sesiones-en-borrador',
+    ),
+    tabla('sesiones'),
+  ],
+};
+
+/** La configuracion de cada reporte, por su codigo. */
+export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
+  OPERATIVO: {
+    grandes: [
+      PRODUCIDO,
+      COBRADO,
+      { clave: 'sesiones-cerradas', nota: 'Sesiones terminadas y cerradas en el período' },
+      { clave: 'tasa-ausentismo', nota: 'Turnos en que el paciente faltó, de los no cancelados' },
+    ],
+    pestanas: [
+      evolucion('devengado', 'cobrado'),
+      {
+        id: 'plata',
+        etiqueta: 'Plata',
+        frase: 'La plata de la sede: lo que te deben, la caja en efectivo y los gastos.',
+        bloques: [
+          numeros(
+            n('deuda-vigente', { hoy: true }),
+            'egresos-confirmados',
+            n('egresos-saldo-pendiente', { hoy: true }),
+            'caja-ingresos-efectivo',
+            'caja-egresos-efectivo',
+            n('caja-diferencias-de-arqueo', { signo: true }),
+            'devengado-anulado',
+          ),
+        ],
+      },
+      SESIONES,
+      {
+        id: 'turnos',
+        etiqueta: 'Turnos',
+        frase: 'Cómo terminaron los turnos del período, día por día.',
+        bloques: [
+          ESTADOS_DE_TURNOS,
+          numeros('turnos-totales', 'turnos-en-espera', 'turnos-reprogramados'),
+          tabla('turnos'),
+        ],
+      },
+    ],
+  },
+  TURNOS: {
+    grandes: [
+      { clave: 'turnos-totales', nota: 'Todos los turnos del período, sin los borrados' },
+      { clave: 'turnos-reservados', nota: 'Turnos dados que no se cancelaron ni faltaron' },
+      { clave: 'turnos-ausentes', nota: 'Turnos en que el paciente no vino' },
+      { clave: 'tasa-ausentismo', nota: 'Turnos en que el paciente faltó, de los no cancelados' },
+    ],
+    pestanas: [
+      evolucion('turnos-totales', 'turnos-ausentes'),
+      {
+        id: 'estados',
+        etiqueta: 'Por estado',
+        frase: 'Cuántos turnos quedaron en cada estado.',
+        bloques: [
+          ESTADOS_DE_TURNOS,
+          numeros(
+            'turnos-confirmados',
+            'turnos-en-espera',
+            'turnos-reprogramados',
+            'turnos-cancelados',
+          ),
+        ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Día por día',
+        frase: 'Los turnos de cada día, por estado.',
+        bloques: [tabla('turnos')],
+      },
+    ],
+  },
+  CLINICO: {
+    grandes: [
+      { clave: 'casos-activos-al-corte', hoy: true, nota: 'Tratamientos que siguen abiertos hoy' },
+      { clave: 'casos-abiertos-en-el-periodo', nota: 'Tratamientos que empezaron en el período' },
+      { clave: 'casos-cerrados-en-el-periodo', nota: 'Tratamientos que terminaron en el período' },
+      { clave: 'sesiones-cerradas', nota: 'Sesiones terminadas y cerradas en el período' },
+    ],
+    pestanas: [evolucion('sesiones-cerradas'), SESIONES],
+  },
+  ECONOMICO: {
+    grandes: [
+      PRODUCIDO,
+      COBRADO,
+      { clave: 'deuda-vigente', hoy: true, nota: 'Lo que pacientes y obras sociales deben hoy' },
+      { clave: 'egresos-confirmados', nota: 'Los gastos de la sede registrados en el período' },
+    ],
+    pestanas: [
+      evolucion('devengado', 'cobrado'),
+      {
+        id: 'caja',
+        etiqueta: 'Caja',
+        frase: 'El efectivo que entró y salió de la caja, y lo que faltó o sobró al contarla.',
+        bloques: [
+          numeros(
+            'caja-ingresos-efectivo',
+            'caja-egresos-efectivo',
+            n('caja-diferencias-de-arqueo', { signo: true }),
+          ),
+        ],
+      },
+      {
+        id: 'deudas',
+        etiqueta: 'Deudas y gastos',
+        frase: 'Lo que te deben, lo que falta pagar de los gastos y lo producido que se anuló.',
+        bloques: [
+          numeros(
+            n('deuda-vigente', { hoy: true }),
+            n('egresos-saldo-pendiente', { hoy: true }),
+            'devengado-anulado',
+          ),
+        ],
+      },
+    ],
+  },
+  FINANCIADORES: {
+    grandes: [
+      { clave: 'prestado', nota: 'Lo atendido a cargo de obras sociales y prepagas' },
+      { clave: 'facturado', nota: 'Lo que ya se les facturó' },
+      { clave: 'cobrado-de-financiadores', nota: 'Lo que pagaron dentro del período' },
+      { clave: 'pendiente', hoy: true, nota: 'Lo que todavía no pagaron de lo presentado' },
+    ],
+    pestanas: [
+      {
+        id: 'quien-debe',
+        etiqueta: 'Quién debe',
+        frase: 'Cuánto te debe cada obra social y prepaga.',
+        bloques: [
+          {
+            tipo: 'barras-de-tabla',
+            titulo: 'Falta cobrar, por obra social o prepaga',
+            seccion: 'financiadores',
+            columnaEtiqueta: 'Financiador',
+            columnaValor: 'Pendiente',
+          },
+        ],
+      },
+      {
+        id: 'recorrido',
+        etiqueta: 'De la atención al cobro',
+        frase:
+          'Cada paso, de lo atendido a lo cobrado: se presenta, se factura, la obra social ' +
+          'puede descontar algo y después paga.',
+        bloques: [
+          numeros(
+            'prestado',
+            'presentado',
+            'facturado',
+            'debitado',
+            'cobrado-de-lotes-del-periodo',
+            n('pendiente', { hoy: true }),
+          ),
+        ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Detalle',
+        frase: 'Los mismos pasos, para cada obra social y prepaga.',
+        bloques: [tabla('financiadores')],
+      },
+    ],
+  },
+  CLASES: {
+    grandes: [
+      {
+        clave: 'clases-dictadas',
+        de: 'clases-programadas',
+        etiqueta: 'Clases dictadas',
+        nota: 'Clases ya dadas, de las programadas en el período',
+      },
+      { clave: 'clases-ocupacion', nota: 'Lugares ocupados, de los lugares que había' },
+      {
+        clave: 'participacion-tasa-asistencia',
+        nota: 'Alumnos que vinieron, de las asistencias tomadas',
+      },
+      { clave: 'participacion-inscripciones', nota: 'Anotaciones a clases del período' },
+    ],
+    pestanas: [
+      {
+        id: 'clases',
+        etiqueta: 'Clases',
+        frase: 'Las clases del período, cuántas se dieron y cuánto se llenaron.',
+        bloques: [
+          numeros(
+            'clases-programadas',
+            'clases-dictadas',
+            'clases-por-dictar',
+            'clases-en-curso',
+            'clases-canceladas',
+            'clases-capacidad-ofrecida',
+            'clases-lugares-ocupados',
+          ),
+          tabla('clases'),
+        ],
+      },
+      {
+        id: 'asistencia',
+        etiqueta: 'Asistencia',
+        frase: 'Quiénes vinieron a las clases y cómo se movieron las inscripciones.',
+        bloques: [
+          {
+            tipo: 'apilada',
+            titulo: 'Asistencias tomadas',
+            partes: [
+              { clave: 'participacion-presentes', tono: 'exito' },
+              { clave: 'participacion-presentes-tarde', tono: 'aviso' },
+              { clave: 'participacion-ausentes', tono: 'peligro' },
+            ],
+          },
+          numeros(
+            'participacion-asistencias',
+            'participacion-asistencias-corregidas',
+            'participacion-inscriptos',
+            'participacion-confirmadas',
+            'participacion-canceladas',
+            'participacion-en-espera',
+            'participacion-promovidas',
+          ),
+        ],
+      },
+    ],
+  },
+  PASES: {
+    grandes: [
+      { clave: 'pases-packs-vendidos', nota: 'Packs de clases o sesiones vendidos en el período' },
+      { clave: 'pases-abonos-vendidos', nota: 'Abonos mensuales vendidos en el período' },
+      {
+        clave: 'pases-creditos-disponibles',
+        hoy: true,
+        nota: 'Clases o sesiones pagas que quedan por usar',
+      },
+      {
+        clave: 'pases-creditos-vencidos',
+        nota: 'Clases o sesiones pagas que vencieron sin usarse',
+      },
+    ],
+    pestanas: [
+      {
+        id: 'creditos',
+        etiqueta: 'Créditos',
+        frase:
+          'Un crédito es una clase o sesión incluida en un pack o abono. Así se movieron en el ' +
+          'período.',
+        bloques: [
+          {
+            tipo: 'barras',
+            titulo: 'Créditos en el período',
+            claves: [
+              'pases-creditos-vendidos',
+              'pases-creditos-consumidos',
+              'pases-creditos-vencidos',
+              'pases-creditos-devueltos',
+            ],
+          },
+          numeros('pases-creditos-ajustados'),
+        ],
+      },
+      {
+        id: 'vigentes',
+        etiqueta: 'Vigentes y vencidos',
+        frase: 'Los packs y abonos que siguen vigentes hoy y los que vencieron o se anularon.',
+        bloques: [
+          numeros(
+            n('pases-packs-vigentes', { hoy: true }),
+            n('pases-abonos-vigentes', { hoy: true }),
+            'pases-packs-vencidos',
+            'pases-abonos-vencidos',
+            'pases-packs-anulados',
+            'pases-abonos-anulados',
+            'pases-abonos-renovados',
+          ),
+        ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Detalle',
+        frase: 'Los movimientos de cada pack y abono.',
+        bloques: [tabla('pases')],
+      },
+    ],
+  },
+  CONTINUIDAD: {
+    grandes: [
+      { clave: 'continuidad-altas', nota: 'Altas que se dieron en el período' },
+      { clave: 'continuidad-personas-con-alta', nota: 'Personas distintas que recibieron el alta' },
+      {
+        clave: 'continuidad-a-preventivo',
+        nota: 'Personas con alta que siguieron en algo preventivo',
+      },
+      {
+        clave: 'continuidad-tasa-preventivo',
+        nota: 'De las personas con alta, las que siguieron en algo preventivo',
+      },
+    ],
+    pestanas: [
+      {
+        id: 'adonde',
+        etiqueta: 'Adónde van',
+        frase: 'Qué hicieron después las personas que recibieron el alta.',
+        bloques: [
+          {
+            tipo: 'barras',
+            titulo: 'Personas con alta que siguen en otro servicio',
+            claves: [
+              'continuidad-a-clinico',
+              'continuidad-a-terapeutico',
+              'continuidad-a-preventivo',
+              'continuidad-a-bienestar',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Detalle',
+        frase: 'Cuántas personas con alta siguieron en cada servicio.',
+        bloques: [tabla('continuidad')],
+      },
+    ],
+  },
+  SERVICIOS: {
+    grandes: [
+      { clave: 'rentabilidad-ingresos', nota: 'Lo que se atendió o vendió, se haya cobrado o no' },
+      {
+        clave: 'servicios-caja-cobrado',
+        nota: 'Los pagos que se registraron, por cualquier medio',
+      },
+      { clave: 'rentabilidad-resultado', nota: 'Lo producido menos todos los gastos' },
+      {
+        clave: 'servicios-creditos-consumidos',
+        nota: 'Clases o sesiones de packs y abonos que se usaron',
+      },
+    ],
+    pestanas: [
+      {
+        id: 'por-tipo',
+        etiqueta: 'Por tipo',
+        frase: 'Lo producido y lo cobrado de cada tipo de servicio.',
+        bloques: [
+          {
+            tipo: 'barras',
+            titulo: 'Producido por tipo de servicio',
+            claves: [
+              'servicios-devengado-prestaciones',
+              'servicios-devengado-clases',
+              'servicios-devengado-packs',
+              'servicios-devengado-abonos',
+            ],
+          },
+          numeros(
+            'servicios-cobrado-prestaciones',
+            'servicios-cobrado-clases',
+            'servicios-cobrado-packs',
+            'servicios-cobrado-abonos',
+            n('servicios-anticipos-sin-imputar', { hoy: true }),
+          ),
+          tabla('ingresos-por-servicio'),
+        ],
+      },
+      {
+        id: 'ganancia',
+        etiqueta: 'Ganancia',
+        frase: 'Lo producido por cada servicio menos sus gastos.',
+        bloques: [
+          numeros(
+            'rentabilidad-egresos-imputados',
+            'rentabilidad-egresos-sin-imputar',
+            'rentabilidad-margen-de-servicios',
+            n('rentabilidad-resultado', { signo: true }),
+          ),
+          tabla('rentabilidad-por-servicio'),
+        ],
+      },
+      {
+        id: 'cobrado',
+        etiqueta: 'Cobrado por servicio',
+        frase: 'Lo cobrado en el período, repartido por servicio y por medio de pago.',
+        bloques: [
+          numeros('servicios-caja-imputado', 'servicios-caja-sin-imputar'),
+          tabla('caja-por-servicio'),
+        ],
+      },
+      {
+        id: 'creditos',
+        etiqueta: 'Créditos',
+        frase:
+          'Clases o sesiones de packs y abonos, por servicio. Usar un crédito no es plata nueva: ' +
+          'se cobró al vender el pack o el abono.',
+        bloques: [
+          numeros('servicios-creditos-vendidos', 'servicios-creditos-devueltos'),
+          tabla('creditos-por-servicio'),
+        ],
+      },
+    ],
+  },
+};
+
+// --- Lo que se dibuja ----------------------------------------------------------------------
+
+/** De donde sale un numero, ya en claro. */
+export interface Origen {
+  readonly etiqueta: string;
+  readonly fuente: string;
+  readonly criterio: string;
+}
+
+export interface Numero {
+  readonly clave: string;
+  readonly etiqueta: string;
+  readonly valor: string;
+  readonly hoy: boolean;
+  readonly negativo: boolean;
+  readonly origen: Origen;
+}
+
+export interface NumeroGrande extends Numero {
+  readonly nota: string;
+}
+
+export interface ParteApilada {
+  readonly etiqueta: string;
+  readonly valor: number;
+  readonly texto: string;
+  readonly tono: Tono;
+}
+
+export interface BarraHorizontal {
+  readonly etiqueta: string;
+  readonly valor: number;
+  readonly texto: string;
+}
+
+export type Bloque =
+  | { readonly tipo: 'numeros'; readonly numeros: readonly Numero[] }
+  | { readonly tipo: 'apilada'; readonly titulo: string; readonly partes: readonly ParteApilada[] }
+  | {
+      readonly tipo: 'barras';
+      readonly titulo: string;
+      readonly barras: readonly BarraHorizontal[];
+    }
+  | {
+      readonly tipo: 'tabla';
+      readonly titulo: string;
+      readonly columnas: readonly string[];
+      readonly encabezados: readonly string[];
+      readonly filas: readonly (readonly string[])[];
+    }
+  | { readonly tipo: 'evolucion'; readonly series: readonly string[] };
+
+export interface PestanaDeReporte {
+  readonly id: string;
+  readonly etiqueta: string;
+  readonly frase: string;
+  readonly bloques: readonly Bloque[];
+  /** Advertencias de las secciones que esta pestaña muestra, ya en claro. */
+  readonly avisos: readonly string[];
+  /** De donde sale cada numero de la pestaña. */
+  readonly origenes: readonly Origen[];
+}
+
+/** El resultado del control de la caja: cuadra o no, y los dos numeros que se comparan. */
+export interface Control {
+  readonly cuadra: boolean;
+  readonly diferencia: string;
+  readonly cobradoEfectivo: string;
+  readonly cajaDeCobros: string;
+}
+
+export interface VistaDeReporte {
+  readonly grandes: readonly NumeroGrande[];
+  readonly control: Control | null;
+  /** Aviso rojo de pases cuyo saldo de creditos no cuadra, si la api lo manda. */
+  readonly avisoDeControl: string | null;
+  readonly pestanas: readonly PestanaDeReporte[];
+  /** Advertencias que no son de ninguna pestaña visible, ya en claro. */
+  readonly avisosGenerales: readonly string[];
+}
+
+/**
+ * Arma lo que se dibuja a partir de la respuesta de la api y la configuracion del reporte. Pura:
+ * no formatea nada que `valorDeIndicador` no formatee y no suma ni resta numeros.
+ */
+export function armarVista(reporte: ReporteResponse): VistaDeReporte {
+  const config = CONFIGURACION[reporte.reporte ?? ''] ?? { grandes: [], pestanas: [] };
+  const secciones = reporte.secciones ?? [];
+  const indicadores = new Map<string, { ind: IndicadorDeReporteResponse; seccion: string }>();
+  for (const s of secciones) {
+    for (const ind of s.indicadores ?? []) {
+      if (ind.clave && !indicadores.has(ind.clave)) {
+        indicadores.set(ind.clave, { ind, seccion: s.seccion ?? '' });
+      }
+    }
+  }
+  const porSeccion = new Map(secciones.map((s) => [s.seccion ?? '', s]));
+  const usados = new Set<string>(CLAVES_DE_CONTROL);
+  const tablasUsadas = new Set<string>();
+
+  const numero = (c: NumeroConfig): Numero | null => {
+    const encontrado = indicadores.get(c.clave);
+    if (!encontrado) {
+      return null;
+    }
+    usados.add(c.clave);
+    const { ind } = encontrado;
+    return {
+      clave: c.clave,
+      etiqueta: etiquetaClara(ind.clave, ind.etiqueta),
+      valor: valorDeIndicador(ind),
+      hoy: c.hoy ?? false,
+      negativo: (c.signo ?? false) && (ind.valor ?? 0) < 0,
+      origen: origenDe(ind),
+    };
+  };
+
+  const grandes: NumeroGrande[] = [];
+  for (const g of config.grandes) {
+    const base = numero(g);
+    if (base === null) {
+      continue;
+    }
+    const total = g.de ? numero({ clave: g.de }) : null;
+    grandes.push({
+      ...base,
+      etiqueta: g.etiqueta ?? base.etiqueta,
+      valor: total ? `${base.valor} de ${total.valor}` : base.valor,
+      nota: g.nota,
+    });
+  }
+
+  const pestanas: PestanaDeReporte[] = [];
+  for (const p of config.pestanas) {
+    const bloques: Bloque[] = [];
+    const seccionesDeLaPestana = new Set<string>();
+    const origenes: Origen[] = [];
+    const anotar = (clave: string) => {
+      const encontrado = indicadores.get(clave);
+      if (encontrado) {
+        seccionesDeLaPestana.add(encontrado.seccion);
+        origenes.push(origenDe(encontrado.ind));
+      }
+    };
+
+    for (const b of p.bloques) {
+      switch (b.tipo) {
+        case 'numeros': {
+          const lista = b.numeros.map(numero).filter((x): x is Numero => x !== null);
+          lista.forEach((x) => anotar(x.clave));
+          if (lista.length > 0) {
+            bloques.push({ tipo: 'numeros', numeros: lista });
+          }
+          break;
+        }
+        case 'apilada': {
+          const partes: ParteApilada[] = [];
+          for (const parte of b.partes) {
+            const x = numero({ clave: parte.clave });
+            const ind = indicadores.get(parte.clave)?.ind;
+            if (x !== null && ind) {
+              anotar(parte.clave);
+              partes.push({
+                etiqueta: x.etiqueta,
+                valor: ind.valor ?? 0,
+                texto: x.valor,
+                tono: parte.tono,
+              });
+            }
+          }
+          if (partes.length > 0) {
+            bloques.push({ tipo: 'apilada', titulo: b.titulo, partes });
+          }
+          break;
+        }
+        case 'barras': {
+          const barras: BarraHorizontal[] = [];
+          for (const clave of b.claves) {
+            const x = numero({ clave });
+            const ind = indicadores.get(clave)?.ind;
+            if (x !== null && ind) {
+              anotar(clave);
+              barras.push({ etiqueta: x.etiqueta, valor: ind.valor ?? 0, texto: x.valor });
+            }
+          }
+          if (barras.length > 0) {
+            bloques.push({ tipo: 'barras', titulo: b.titulo, barras });
+          }
+          break;
+        }
+        case 'barras-de-tabla': {
+          const seccion = porSeccion.get(b.seccion);
+          const barras = barrasDeTabla(seccion, b.columnaEtiqueta, b.columnaValor);
+          if (seccion) {
+            seccionesDeLaPestana.add(b.seccion);
+          }
+          if (barras !== null) {
+            bloques.push({ tipo: 'barras', titulo: b.titulo, barras });
+          }
+          break;
+        }
+        case 'tabla': {
+          const seccion = porSeccion.get(b.seccion);
+          const bloque = seccion ? bloqueDeTabla(seccion) : null;
+          if (seccion) {
+            seccionesDeLaPestana.add(b.seccion);
+          }
+          if (bloque !== null) {
+            tablasUsadas.add(b.seccion);
+            bloques.push(bloque);
+          }
+          break;
+        }
+        case 'evolucion':
+          // La serie llega aparte (DP-45): la pagina decide si la pestaña queda.
+          bloques.push({ tipo: 'evolucion', series: b.series });
+          break;
+      }
+    }
+
+    if (bloques.length > 0) {
+      pestanas.push({
+        id: p.id,
+        etiqueta: p.etiqueta,
+        frase: p.frase,
+        bloques,
+        avisos: avisosDe(reporte, seccionesDeLaPestana),
+        origenes,
+      });
+    }
+  }
+
+  // Fallback: lo que la configuracion no ubico, en una pestaña con el titulo de su seccion.
+  for (const s of secciones) {
+    const nombre = s.seccion ?? '';
+    const sueltos = (s.indicadores ?? []).filter((ind) => ind.clave && !usados.has(ind.clave));
+    const tablaSuelta = tablasUsadas.has(nombre) ? null : bloqueDeTabla(s);
+    if (sueltos.length === 0 && tablaSuelta === null) {
+      continue;
+    }
+    const bloques: Bloque[] = [];
+    if (sueltos.length > 0) {
+      bloques.push({
+        tipo: 'numeros',
+        numeros: sueltos.map((ind) => ({
+          clave: ind.clave ?? '',
+          etiqueta: etiquetaClara(ind.clave, ind.etiqueta),
+          valor: valorDeIndicador(ind),
+          hoy: false,
+          negativo: false,
+          origen: origenDe(ind),
+        })),
+      });
+    }
+    if (tablaSuelta !== null) {
+      bloques.push(tablaSuelta);
+    }
+    const titulo = tituloClaro(nombre, s.titulo);
+    pestanas.push({
+      id: `seccion-${nombre}`,
+      etiqueta: titulo,
+      frase: `Otros números de ${titulo.toLowerCase()} en este período.`,
+      bloques,
+      avisos: avisosDe(reporte, new Set([nombre])),
+      origenes: sueltos.map(origenDe),
+    });
+  }
+
+  const avisosEnPestanas = new Set(pestanas.flatMap((p) => p.avisos));
+
+  return {
+    grandes,
+    control: controlDe(indicadores.get(CLAVE_DE_CONTROL)?.ind, indicadores),
+    avisoDeControl: avisoDePases(reporte),
+    pestanas,
+    avisosGenerales: (reporte.advertencias ?? [])
+      .filter(
+        (a) =>
+          a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA && a.codigo !== ADVERTENCIA_DE_CONTROL_PASES,
+      )
+      .map((a) => advertenciaClara(a.codigo, a.detalle))
+      .filter((texto) => !avisosEnPestanas.has(texto)),
+  };
+}
+
+function origenDe(ind: IndicadorDeReporteResponse): Origen {
+  return {
+    etiqueta: etiquetaClara(ind.clave, ind.etiqueta),
+    ...origenClaro(ind.clave, ind.fuente, ind.criterioDeFecha),
+  };
+}
+
+function avisosDe(reporte: ReporteResponse, secciones: ReadonlySet<string>): string[] {
+  return (reporte.advertencias ?? [])
+    .filter(
+      (a) =>
+        a.seccion !== undefined &&
+        secciones.has(a.seccion) &&
+        a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA &&
+        a.codigo !== ADVERTENCIA_DE_CONTROL_PASES,
+    )
+    .map((a) => advertenciaClara(a.codigo, a.detalle));
+}
+
+function bloqueDeTabla(seccion: SeccionDeReporteResponse): Bloque | null {
+  const columnas = seccion.columnas ?? [];
+  if (columnas.length === 0) {
+    return null;
+  }
+  return {
+    tipo: 'tabla',
+    titulo: tituloClaro(seccion.seccion, seccion.titulo),
+    columnas,
+    encabezados: columnas.map(columnaClara),
+    filas: seccion.filas ?? [],
+  };
+}
+
+/** Barras horizontales desde dos columnas de una tabla: un nombre y un importe por fila. */
+function barrasDeTabla(
+  seccion: SeccionDeReporteResponse | undefined,
+  columnaEtiqueta: string,
+  columnaValor: string,
+): BarraHorizontal[] | null {
+  const columnas = seccion?.columnas ?? [];
+  const iEtiqueta = columnas.indexOf(columnaEtiqueta);
+  const iValor = columnas.indexOf(columnaValor);
+  if (!seccion || iEtiqueta < 0 || iValor < 0) {
+    return null;
+  }
+  const moneda = seccion.indicadores?.find((i) => i.tipo === 'DINERO')?.moneda ?? 'ARS';
+  return (seccion.filas ?? [])
+    .map((fila) => {
+      const celda = fila[iValor] ?? '';
+      const valor = Number(celda);
+      return {
+        etiqueta: fila[iEtiqueta] ?? '',
+        valor: Number.isFinite(valor) ? valor : 0,
+        texto: esImporteEnCelda(celda)
+          ? valorDeIndicador({ tipo: 'DINERO', moneda, valor })
+          : celda,
+      };
+    })
+    .sort((a, b) => b.valor - a.valor);
+}
+
+function controlDe(
+  diferencia: IndicadorDeReporteResponse | undefined,
+  indicadores: ReadonlyMap<string, { ind: IndicadorDeReporteResponse }>,
+): Control | null {
+  if (diferencia === undefined) {
+    return null;
+  }
+  const texto = (clave: string) => {
+    const ind = indicadores.get(clave)?.ind;
+    return ind ? valorDeIndicador(ind) : '—';
+  };
+  return {
+    cuadra: (diferencia.valor ?? 0) === 0,
+    diferencia: valorDeIndicador(diferencia),
+    cobradoEfectivo: texto('conciliacion-cobrado-efectivo'),
+    cajaDeCobros: texto('conciliacion-caja-de-cobros'),
+  };
+}
+
+function avisoDePases(reporte: ReporteResponse): string | null {
+  const advertencia = reporte.advertencias?.find((a) => a.codigo === ADVERTENCIA_DE_CONTROL_PASES);
+  return advertencia ? advertenciaClara(advertencia.codigo, advertencia.detalle) : null;
+}
