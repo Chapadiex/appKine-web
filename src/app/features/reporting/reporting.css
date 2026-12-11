@@ -138,6 +138,18 @@
   font-size: var(--tipo-xs);
 }
 
+/*
+ * Icono de los avisos y de la confirmacion clinica (norma: color + texto + icono), como el de
+ * `.marca-estado`: un glifo con texto alternativo vacio, la frase ya lo dice.
+ */
+.aviso:not(.aviso--plegable)::before,
+.aviso--plegable summary::before,
+.reporte-clinico::before {
+  content: '!' / '';
+  margin-right: var(--esp-3);
+  font-weight: var(--peso-fuerte);
+}
+
 .aviso ul {
   margin: var(--esp-3) 0 0;
   padding-left: var(--esp-7);
@@ -288,7 +300,8 @@ app-alerta {
   font-size: var(--tipo-xl);
   font-weight: var(--peso-fuerte);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  /* Un monto no se parte a la mitad ("$ 1.234.5" / "67,00"), igual que los grandes. */
+  white-space: nowrap;
 }
 
 /* Evolucion: un grafico; dos series van juntas en barras agrupadas con la misma escala. */

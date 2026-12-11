@@ -847,7 +847,10 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     }
   }
   const porSeccion = new Map(secciones.map((s) => [s.seccion ?? '', s]));
-  const usados = new Set<string>(CLAVES_DE_CONTROL);
+  // Los importes de control se leen en la marca de caja; sin una diferencia con valor no hay
+  // marca, y entonces se muestran como cualquier otro numero (no se pierden).
+  const control = controlDe(indicadores.get(CLAVE_DE_CONTROL)?.ind, indicadores);
+  const usados = new Set<string>(control !== null ? CLAVES_DE_CONTROL : []);
   const tablasUsadas = new Set<string>();
 
   const numero = (c: NumeroConfig): Numero | null => {
@@ -1079,7 +1082,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
   return {
     frasePrincipal,
     grandes,
-    control: controlDe(indicadores.get(CLAVE_DE_CONTROL)?.ind, indicadores),
+    control,
     avisoDeControl: avisoDePases(reporte),
     pestanas,
     avisosGenerales: (reporte.advertencias ?? [])
@@ -1194,7 +1197,9 @@ function controlDe(
   diferencia: IndicadorDeReporteResponse | undefined,
   indicadores: ReadonlyMap<string, { ind: IndicadorDeReporteResponse }>,
 ): Control | null {
-  if (diferencia === undefined) {
+  const valor = diferencia?.valor;
+  if (diferencia === undefined || valor === undefined || valor === null) {
+    // Sin el dato no se dice que cuadra ni que no cuadra.
     return null;
   }
   const texto = (clave: string) => {
@@ -1202,7 +1207,7 @@ function controlDe(
     return ind ? valorDeIndicador(ind) : '—';
   };
   return {
-    cuadra: (diferencia.valor ?? 0) === 0,
+    cuadra: valor === 0,
     diferencia: valorDeIndicador(diferencia),
     cobradoEfectivo: texto('conciliacion-cobrado-efectivo'),
     cajaDeCobros: texto('conciliacion-caja-de-cobros'),

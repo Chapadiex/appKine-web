@@ -286,9 +286,11 @@ describe('ReportesPage', () => {
     const panel = (fixture.nativeElement as HTMLElement).querySelector('[role="tabpanel"]')!;
     const texto = (panel.textContent ?? '').replace(/\s+/g, ' ');
 
-    expect(panel.querySelector('app-barra-apilada [role="img"]')?.getAttribute('aria-label')).toBe(
-      'Turnos por estado: Reservados 30, Ausentes 12.',
-    );
+    expect(
+      [...panel.querySelectorAll('app-barra-apilada .apilada__leyenda li')].map((li) =>
+        (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Reservados: 30', 'Ausentes: 12']);
     expect(texto).toContain('Ausente'); // el estado en palabras en la tabla
     expect(texto).toContain('02/09/2026');
     expect(texto).toContain('Para leer bien estos números: Los ausentes cuentan aparte');

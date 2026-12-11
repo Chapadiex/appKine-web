@@ -28,15 +28,18 @@ describe('BarraApilada', () => {
     );
     // Un tramo en cero no se dibuja, pero sigue en la leyenda.
     expect(anchos).toEqual(['75%', '25%']);
-    expect(html.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-      'Turnos por estado: Reservados 3, Ausentes 1, Confirmados 0.',
-    );
-    expect(html.querySelectorAll('.apilada__leyenda li')).toHaveLength(3);
+    // La barra no se lee: lo dice la leyenda, una sola vez.
+    expect(html.querySelector('.apilada')?.getAttribute('aria-hidden')).toBe('true');
+    expect(
+      [...html.querySelectorAll('.apilada__leyenda li')].map((li) =>
+        (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Reservados: 3', 'Ausentes: 1', 'Confirmados: 0']);
   });
 
   it('todo en cero no dibuja la barra ni la leyenda: dice el texto genérico', async () => {
     const html = await montar([{ etiqueta: 'Reservados', valor: 0, texto: '0' }]);
-    expect(html.querySelector('[role="img"]')).toBeNull();
+    expect(html.querySelector('.apilada')).toBeNull();
     expect(html.querySelector('.apilada__leyenda')).toBeNull();
     expect(html.textContent).toContain('En este período no hubo movimientos para mostrar acá.');
   });

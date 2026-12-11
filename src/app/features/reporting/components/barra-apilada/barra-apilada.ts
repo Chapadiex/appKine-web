@@ -7,8 +7,8 @@ import { ParteApilada, TEXTO_EN_CERO } from '../../models/vista-de-reporte';
  *
  * <p>El ancho de cada tramo es su parte sobre la suma de las partes que manda la api: es la unica
  * cuenta y solo dibuja. Cada tramo tiene su palabra y su numero en la leyenda, que es lo que se
- * lee; el color acompaña (WCAG 1.4.1). Para el lector de pantalla la barra es una imagen con un
- * nombre que dice lo mismo que la leyenda.
+ * lee; el color acompaña (WCAG 1.4.1). El lector de pantalla lee solo la leyenda: la barra dice lo
+ * mismo y esta oculta para no leerlo dos veces.
  */
 @Component({
   selector: 'app-barra-apilada',
@@ -18,7 +18,7 @@ import { ParteApilada, TEXTO_EN_CERO } from '../../models/vista-de-reporte';
     @if (total() === 0) {
       <p class="estado estado--vacio">{{ textoEnCero() }}</p>
     } @else {
-      <div class="apilada" role="img" [attr.aria-label]="descripcion()">
+      <div class="apilada" aria-hidden="true">
         @for (parte of tramos(); track parte.etiqueta) {
           @if (parte.valor > 0) {
             <span
@@ -129,11 +129,4 @@ export class BarraApilada {
     const total = this.total() || 1;
     return this.partes().map((p) => ({ ...p, ancho: (Math.max(0, p.valor) / total) * 100 }));
   });
-
-  protected readonly descripcion = computed(
-    () =>
-      `${this.titulo()}: ${this.partes()
-        .map((p) => `${p.etiqueta} ${p.texto}`)
-        .join(', ')}.`,
-  );
 }

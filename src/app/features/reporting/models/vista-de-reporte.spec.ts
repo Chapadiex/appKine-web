@@ -139,6 +139,21 @@ describe('armarVista', () => {
     expect(noCuadra.control?.cajaDeCobros).toMatch(/750,00/);
   });
 
+  it('sin el valor de la diferencia no hay marca de caja, y los importes se muestran', () => {
+    const sinValor = economico(0);
+    const diferencia = sinValor.secciones
+      ?.flatMap((s) => s.indicadores ?? [])
+      .find((i) => i.clave === 'conciliacion-diferencia');
+    delete diferencia!.valor;
+    const vista = armarVista(sinValor);
+    expect(vista.control).toBeNull();
+    const todas = vista.pestanas
+      .flatMap((p) => p.bloques)
+      .flatMap((b) => (b.tipo === 'numeros' ? b.numeros.map((x) => x.clave) : []));
+    expect(todas).toContain('conciliacion-cobrado-efectivo');
+    expect(todas).toContain('conciliacion-caja-de-cobros');
+  });
+
   it('sin la sección de economía no hay marca de caja', () => {
     expect(armarVista({ reporte: 'TURNOS', secciones: [] }).control).toBeNull();
   });
