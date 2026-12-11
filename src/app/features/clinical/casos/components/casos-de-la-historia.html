@@ -116,7 +116,11 @@
             @for (caso of tabla.visibles(); track caso.id) {
               <tr>
                 <th scope="row">
-                  <a class="enlace casos__titulo" [routerLink]="visita.rutaCaso(caso.id!)">
+                  <a
+                    class="enlace casos__titulo"
+                    [routerLink]="visita.rutaCaso(caso.id!)"
+                    [state]="origen()"
+                  >
                     Caso {{ caso.numeroCaso }} · {{ nombreDeOferta(caso) }}
                   </a>
                   <!-- La zona va debajo del caso: en una columna propia la tabla no entraba al
@@ -182,7 +186,11 @@
                 <ul>
                   @for (candidato of candidatos(); track candidato.id) {
                     <li>
-                      <a class="enlace" [routerLink]="visita.rutaCaso(candidato.id!)">
+                      <a
+                        class="enlace"
+                        [routerLink]="visita.rutaCaso(candidato.id!)"
+                        [state]="origen()"
+                      >
                         Ver el caso {{ candidato.numeroCaso }}
                       </a>
                     </li>

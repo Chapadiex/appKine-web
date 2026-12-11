@@ -33,6 +33,7 @@ import {
   DatosDeclaradosApi,
   DatosDeclaradosResponse,
 } from '../datos-declarados/datos-declarados.api';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -63,6 +64,7 @@ type Estado =
 @Component({
   selector: 'app-historia-clinica-page',
   imports: [
+    VolverAlOrigen,
     Chips,
     NumeroConPasos,
     TextoOpcional,

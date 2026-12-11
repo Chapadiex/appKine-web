@@ -1,0 +1,73 @@
+:host {
+  grid-area: hoy;
+  align-self: start;
+  min-width: 0;
+}
+
+.tarjeta {
+  margin-bottom: 0;
+}
+
+.para-hoy__vacio {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.para-hoy__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.para-hoy__lista li + li {
+  border-top: var(--borde-fino) solid var(--color-borde-sutil);
+}
+
+.para-hoy__renglon {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-5);
+  padding: var(--esp-5) var(--esp-3);
+  color: inherit;
+  font-size: var(--tipo-sm);
+  text-decoration: none;
+  border-radius: var(--radio-md);
+}
+
+.para-hoy__renglon:hover {
+  background: var(--color-superficie-sutil);
+}
+
+.para-hoy__renglon--accion {
+  color: var(--color-aviso-texto);
+}
+
+.para-hoy__punto,
+.para-hoy__icono {
+  flex: none;
+  margin-top: 0.3rem;
+}
+
+.para-hoy__punto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-borde-control);
+}
+
+.para-hoy__icono {
+  color: var(--color-aviso);
+  margin-top: 0.1rem;
+}
+
+.para-hoy__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.para-hoy__ir {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-texto-suave);
+}

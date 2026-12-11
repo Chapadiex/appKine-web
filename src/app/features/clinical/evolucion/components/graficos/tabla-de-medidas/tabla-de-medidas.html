@@ -26,6 +26,7 @@
             <button
               type="button"
               class="medidas__boton"
+              [attr.data-medida]="fila.medida.clave"
               [attr.aria-expanded]="abierta"
               [attr.aria-controls]="abierta ? fila.idDetalle : null"
               (click)="alternar(fila.medida.clave)"

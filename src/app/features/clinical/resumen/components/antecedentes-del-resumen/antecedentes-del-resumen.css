@@ -1,0 +1,25 @@
+:host {
+  grid-area: antecedentes;
+  align-self: start;
+  min-width: 0;
+}
+
+.tarjeta {
+  margin-bottom: 0;
+}
+
+.antecedentes__lista {
+  margin: 0;
+  padding-left: var(--esp-7);
+  font-size: var(--tipo-sm);
+}
+
+.antecedentes__lista li + li {
+  margin-top: var(--esp-3);
+}
+
+.antecedentes__vacio {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

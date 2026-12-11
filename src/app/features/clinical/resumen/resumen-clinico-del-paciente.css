@@ -1,0 +1,76 @@
+:host {
+  display: contents;
+}
+
+.resumen__caso {
+  grid-area: caso;
+  align-self: start;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.resumen__caso h2 {
+  margin-bottom: 0;
+}
+
+.resumen__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-4);
+}
+
+.resumen__nota,
+.resumen__aviso {
+  margin: var(--esp-3) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.resumen__caso > .estado {
+  margin-top: var(--esp-5);
+}
+
+.resumen__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--esp-5) var(--esp-8);
+  margin: var(--esp-6) 0 0;
+}
+
+.resumen__cifra {
+  min-width: 0;
+}
+
+.resumen__cifra dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.resumen__cifra dd {
+  margin: 0;
+}
+
+.resumen__valor {
+  margin-top: var(--esp-2);
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-semi);
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.resumen__ultima {
+  margin: var(--esp-6) 0 0;
+  overflow: hidden;
+  font-size: var(--tipo-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resumen__cobertura {
+  margin: var(--esp-3) 0 0;
+}

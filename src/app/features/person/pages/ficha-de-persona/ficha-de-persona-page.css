@@ -1,0 +1,68 @@
+/*
+ * Resumen del profesional (maqueta del 11/12/2026). La ficha define la grilla y pone la tarjeta del
+ * turno en su área; el componente clínico tiene `display: contents` y ubica sus cuatro tarjetas en
+ * «caso», «hoy», «antecedentes» y «casos». Una columna en el celular, en el orden de la maqueta.
+ */
+.ficha-resumen--profesional {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'caso caso hoy'
+    'turno antecedentes casos'
+    'portal . .';
+}
+
+.ficha-resumen--profesional > .ficha-resumen__turno {
+  grid-area: turno;
+}
+
+.ficha-resumen--profesional > .ficha-resumen__portal {
+  grid-area: portal;
+}
+
+.ficha-resumen__estado {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+}
+
+/* Las tarjetas del portal y del resto de la grilla no llevan margen propio: lo da el `gap`. */
+.ficha-resumen ::ng-deep .tarjeta {
+  margin: 0;
+}
+
+/* El pie con varias acciones las deja juntas, y baja de renglón si no entran. */
+.ficha-dato__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+@media (max-width: 64rem) {
+  .ficha-resumen--profesional {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'caso caso'
+      'hoy turno'
+      'antecedentes casos'
+      'portal portal';
+  }
+}
+
+@media (max-width: 40rem) {
+  .ficha-resumen--profesional {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'caso'
+      'hoy'
+      'turno'
+      'antecedentes'
+      'casos'
+      'portal';
+  }
+}
+
+/* «Sesión de kinesiología · Olmedo, Omar · Sede Centro» baja de renglón en vez de cortarse. */
+.ficha-dato__detalle--libre {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

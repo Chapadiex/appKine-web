@@ -16,6 +16,8 @@
   </app-ayuda>
 </app-cabecera-de-ficha>
 
+<app-volver-al-origen />
+
 @switch (estado().tipo) {
   @case ('cargando') {
     <p class="estado estado--cargando" role="status">Cargando la evolución…</p>
@@ -30,7 +32,9 @@
       titulo="Todavía no tiene historia clínica"
       texto="La evolución se arma con las sesiones de sus casos. Se abre sola con la primera sesión."
     >
-      <a class="boton boton--secundario" [routerLink]="rutaHistoria()">Ir a la historia clínica</a>
+      <a class="boton boton--secundario" [routerLink]="rutaHistoria()" [state]="origenEvolucion()"
+        >Ir a la historia clínica</a
+      >
     </app-estado-vacio>
   }
 
@@ -40,7 +44,9 @@
       titulo="La evolución no está habilitada en este centro."
       texto="La historia clínica y sus casos se siguen viendo como siempre."
     >
-      <a class="boton boton--secundario" [routerLink]="rutaHistoria()">Ir a la historia clínica</a>
+      <a class="boton boton--secundario" [routerLink]="rutaHistoria()" [state]="origenEvolucion()"
+        >Ir a la historia clínica</a
+      >
     </app-estado-vacio>
   }
 
@@ -63,7 +69,11 @@
         titulo="Todavía no tiene casos clínicos"
         texto="La evolución se arma con las sesiones de cada caso. Abrí un caso desde la historia clínica."
       >
-        <a class="boton boton--secundario" [routerLink]="rutaHistoria()">
+        <a
+          class="boton boton--secundario"
+          [routerLink]="rutaHistoria()"
+          [state]="origenEvolucion()"
+        >
           Ir a la historia clínica
         </a>
       </app-estado-vacio>
@@ -133,7 +143,7 @@
               }
 
               <section class="tarjeta" aria-labelledby="sesion-por-sesion-titulo">
-                <h2 id="sesion-por-sesion-titulo">Sesión por sesión</h2>
+                <h2 id="sesion-por-sesion-titulo" tabindex="-1">Sesión por sesión</h2>
                 <app-sesion-por-sesion
                   [sesiones]="sesionesDelGrafico()"
                   [tratamientos]="tratamientos()"
@@ -144,7 +154,11 @@
                 />
               </section>
 
-              <details class="tarjeta evolucion__todas">
+              <details
+                class="tarjeta evolucion__todas"
+                [open]="todasAbiertas()"
+                (toggle)="todasAbiertas.set($any($event.target).open)"
+              >
                 <summary>
                   <span class="evolucion__todas-titulo">Todas las medidas</span>
                   <span class="evolucion__todas-resumen">
@@ -158,6 +172,7 @@
                     [huecos]="huecos()"
                     [primeraSesion]="primeraSesion()"
                     [ultimaSesion]="ultimaSesion()"
+                    [abrir]="medidaPedida()"
                   />
                 } @else {
                   <p class="estado estado--vacio">Todavía no hay dolor ni medidas registradas.</p>
