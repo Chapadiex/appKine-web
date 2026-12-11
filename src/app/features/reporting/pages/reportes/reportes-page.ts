@@ -34,6 +34,7 @@ import {
 } from '../../../../shared/components/pestanas-internas/pestanas-internas';
 import { guardarComoArchivo, nombreDelEncabezado } from '../../../../shared/utils/descarga';
 import { BarraApilada } from '../../components/barra-apilada/barra-apilada';
+import { GraficoDeBarrasAgrupadas } from '../../components/grafico-de-barras-agrupadas/grafico-de-barras-agrupadas';
 import { BarrasHorizontales } from '../../components/barras-horizontales/barras-horizontales';
 import { TablaDeDetalle } from '../../components/tabla-de-detalle/tabla-de-detalle';
 import { ReportesApi } from '../../services/reportes-api';
@@ -66,6 +67,7 @@ import {
 } from '../../models/reportes';
 import { etiquetaClara, tituloClaro } from '../../models/textos-claros';
 import { Origen, armarVista, seccionesIgnoradas } from '../../models/vista-de-reporte';
+import { combinarSeries } from '../../models/evolucion';
 
 type EstadoReporte =
   | { readonly tipo: 'inicial' }
@@ -126,6 +128,7 @@ interface GraficoDeEvolucion {
     Ayuda,
     FiltrosRapidos,
     GraficoDeBarras,
+    GraficoDeBarrasAgrupadas,
     BarraApilada,
     BarrasHorizontales,
     RouterLink,
@@ -373,10 +376,24 @@ export class ReportesPage {
     return todas.find((p) => p.id === this.pestanaElegida()) ?? todas[0] ?? null;
   });
 
-  /** Los graficos de la pestaña Evolucion a la vista. */
+  /**
+   * Las dos series de la pestaña Evolucion en un solo grafico, con la misma escala (Producido y
+   * Cobrado, Turnos y Ausentes). `null` si la pestaña tiene una sola serie con puntos.
+   */
+  protected readonly evolucionCombinada = computed(() => {
+    const bloque = this.pestanaActiva()?.bloques.find((b) => b.tipo === 'evolucion');
+    const actual = this.estadoSerie();
+    return bloque?.tipo === 'evolucion' && actual.tipo === 'lista'
+      ? combinarSeries(actual.serie, bloque.series)
+      : null;
+  });
+
+  /** Los graficos de una serie de la pestaña Evolucion, cuando no van combinados. */
   protected readonly graficosActivos = computed(() => {
     const bloque = this.pestanaActiva()?.bloques.find((b) => b.tipo === 'evolucion');
-    return bloque?.tipo === 'evolucion' ? this.graficos(bloque.series) : [];
+    return bloque?.tipo === 'evolucion' && this.evolucionCombinada() === null
+      ? this.graficos(bloque.series)
+      : [];
   });
 
   /** "Cobros registrados. Por el día del cobro…": la fuente y el criterio en una frase. */

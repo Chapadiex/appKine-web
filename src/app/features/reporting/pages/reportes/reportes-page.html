@@ -342,23 +342,45 @@
                     </p>
                   </app-alerta>
                 }
-                <div class="evolucion" [class.evolucion--doble]="graficosActivos().length > 1">
-                  @for (g of graficosActivos(); track g.clave) {
+                @if (evolucionCombinada(); as c) {
+                  <div class="evolucion">
                     <div class="evolucion__grafico">
                       <h3 class="evolucion__titulo">
-                        {{ g.etiqueta }} por {{ porSemana() ? 'semana' : 'día' }}
-                        <span class="evolucion__total">{{ g.total }} en el período</span>
+                        @for (serie of c.series; track serie.clave; let ultima = $last) {
+                          {{ $first ? serie.etiqueta : serie.etiqueta.toLowerCase()
+                          }}{{ ultima ? '' : $index === c.series.length - 2 ? ' y ' : ', ' }}
+                        }
+                        por {{ c.unidad }}
                       </h3>
-                      <app-grafico-de-barras
-                        [barras]="g.barras"
-                        [descripcion]="g.descripcion"
-                        [encabezadoPeriodo]="porSemana() ? 'Semana' : 'Día'"
-                        [encabezadoValor]="g.etiqueta"
-                        textoSinValores="Sin movimiento en el período."
+                      <app-grafico-de-barras-agrupadas
+                        [series]="c.series"
+                        [grupos]="c.grupos"
+                        [descripcion]="c.descripcion"
+                        [encabezadoPeriodo]="
+                          c.unidad === 'día' ? 'Día' : c.unidad === 'semana' ? 'Semana' : 'Mes'
+                        "
                       />
                     </div>
-                  }
-                </div>
+                  </div>
+                } @else {
+                  <div class="evolucion">
+                    @for (g of graficosActivos(); track g.clave) {
+                      <div class="evolucion__grafico">
+                        <h3 class="evolucion__titulo">
+                          {{ g.etiqueta }} por {{ porSemana() ? 'semana' : 'día' }}
+                          <span class="evolucion__total">{{ g.total }} en el período</span>
+                        </h3>
+                        <app-grafico-de-barras
+                          [barras]="g.barras"
+                          [descripcion]="g.descripcion"
+                          [encabezadoPeriodo]="porSemana() ? 'Semana' : 'Día'"
+                          [encabezadoValor]="g.etiqueta"
+                          textoSinValores="Sin movimiento en el período."
+                        />
+                      </div>
+                    }
+                  </div>
+                }
               }
             }
           }

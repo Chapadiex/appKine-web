@@ -320,7 +320,7 @@ describe('ReportesPage', () => {
     expect(panel.textContent).toContain('7');
   });
 
-  it('la pestaña Evolución dibuja producido y cobrado juntos, cada uno con su total', async () => {
+  it('la pestaña Evolución dibuja producido y cobrado en un solo gráfico, con sus totales', async () => {
     const fixture = await generado(reporte(), SERIE);
     const html = fixture.nativeElement as HTMLElement;
     const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
@@ -329,15 +329,26 @@ describe('ReportesPage', () => {
     const titulos = [...html.querySelectorAll('.evolucion__titulo')].map((t) =>
       (t.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
-    expect(titulos).toEqual([
-      'Producido por día $ 2.000,00 en el período',
-      'Cobrado por día $ 1.500,00 en el período',
-    ]);
-    const lienzo = html.querySelectorAll<HTMLElement>('.grafico__lienzo')[1];
-    expect(lienzo.getAttribute('aria-label')?.replace(/\s+/g, ' ')).toBe(
-      'Barras de Cobrado por día, del 01/09/2026 al 03/09/2026; total $ 1.500,00; ' +
-        'la más alta, 01/09/2026: $ 1.000,00.',
+    expect(titulos).toEqual(['Producido y cobrado por día']);
+    // Un solo lienzo, con el orden de la configuración (producido primero) y la misma escala.
+    const lienzos = html.querySelectorAll<HTMLElement>('.grafico__lienzo');
+    expect(lienzos).toHaveLength(1);
+    expect(lienzos[0].getAttribute('aria-label')?.replace(/\s+/g, ' ')).toBe(
+      'Barras agrupadas por día, del 01/09/2026 al 03/09/2026: Producido, total $ 2.000,00; ' +
+        'Cobrado, total $ 1.500,00.',
     );
+    const leyenda = [...html.querySelectorAll('.grafico__serie')].map((l) =>
+      (l.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(leyenda).toEqual([
+      'Producido $ 2.000,00 en el período',
+      'Cobrado $ 1.500,00 en el período',
+    ]);
+    // La tabla de los datos tiene las dos series.
+    const encabezados = [...html.querySelectorAll('.grafico__datos thead th')].map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(encabezados).toEqual(['Día', 'Producido', 'Cobrado']);
   });
 
   it('sin serie no hay pestaña Evolución; si la serie falla, el reporte queda', async () => {

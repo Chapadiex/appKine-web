@@ -291,15 +291,11 @@ app-alerta {
   overflow-wrap: anywhere;
 }
 
-/* Evolucion: uno o dos graficos, cada uno con su escala. */
+/* Evolucion: un grafico; dos series van juntas en barras agrupadas con la misma escala. */
 .evolucion {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--esp-7);
-}
-
-.evolucion--doble {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .evolucion__grafico {
@@ -387,10 +383,6 @@ app-alerta {
   .grandes,
   .numeros {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .evolucion--doble {
-    grid-template-columns: minmax(0, 1fr);
   }
   .grande__valor {
     font-size: clamp(var(--tipo-lg), 3.6vw, var(--tipo-2xl));

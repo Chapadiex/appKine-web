@@ -1,0 +1,125 @@
+@if (sinValores()) {
+  <p class="estado estado--vacio">{{ textoSinValores() }}</p>
+} @else {
+  <ul class="grafico__leyenda" aria-label="Series del gráfico">
+    @for (serie of series(); track serie.clave; let i = $index) {
+      <li class="grafico__serie">
+        <span [class]="'grafico__muestra serie-' + (i + 1)"></span>
+        {{ serie.etiqueta }}
+        <span class="grafico__total">{{ serie.total }} en el período</span>
+      </li>
+    }
+  </ul>
+
+  <div class="grafico">
+    <div class="grafico__eje-y" aria-hidden="true">
+      @for (marca of marcas(); track marca.valor) {
+        <span class="grafico__marca" [style.bottom.%]="marca.alto">{{ marca.texto }}</span>
+      }
+    </div>
+
+    <div class="grafico__marco">
+      <div
+        class="grafico__lienzo"
+        role="group"
+        tabindex="0"
+        [attr.aria-label]="descripcion()"
+        [attr.aria-describedby]="id + '-lectura'"
+        (focus)="enfocar()"
+        (blur)="soltar()"
+        (keydown)="teclear($event)"
+        (pointerleave)="soltar()"
+      >
+        <div class="grafico__plano">
+          @for (marca of marcas(); track marca.valor) {
+            <div
+              class="grafico__guia"
+              [class.grafico__guia--base]="marca.valor === 0"
+              [style.bottom.%]="marca.alto"
+            ></div>
+          }
+          <div
+            class="grafico__columnas"
+            [style.grid-template-columns]="'repeat(' + columnas().length + ', minmax(0, 1fr))'"
+          >
+            @for (columna of columnas(); track $index) {
+              <div
+                class="grafico__columna"
+                [class.grafico__columna--activa]="activo() === $index"
+                (pointerenter)="activar($index)"
+              >
+                @for (alto of columna.altos; track $index) {
+                  <div
+                    [class]="'grafico__barra serie-' + ($index + 1)"
+                    [class.grafico__barra--minima]="columna.valores[$index] > 0"
+                    [style.height.%]="alto"
+                  ></div>
+                }
+              </div>
+            }
+          </div>
+          @if (globo(); as g) {
+            <div
+              class="grafico__globo"
+              aria-hidden="true"
+              [style.left.%]="g.izquierda"
+              [style.transform]="'translateX(' + g.corrimiento + ')'"
+            >
+              <span>{{ g.grupo.detalle }}</span>
+              @for (serie of series(); track serie.clave; let i = $index) {
+                <span class="grafico__globo-valor">
+                  <span [class]="'grafico__muestra serie-' + (i + 1)"></span>
+                  {{ serie.etiqueta }} <strong>{{ g.grupo.textos[i] }}</strong>
+                </span>
+              }
+            </div>
+          }
+        </div>
+        <div class="grafico__eje-x" aria-hidden="true">
+          @for (rotulo of rotulos(); track rotulo.izquierda) {
+            <span
+              class="grafico__rotulo"
+              [class.grafico__rotulo--inicio]="rotulo.alineacion === 'inicio'"
+              [class.grafico__rotulo--fin]="rotulo.alineacion === 'fin'"
+              [style.left.%]="rotulo.izquierda"
+              >{{ rotulo.texto }}</span
+            >
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="visualmente-oculto" aria-live="polite" [id]="id + '-lectura'">{{ lectura() }}</p>
+
+  <details class="grafico__datos">
+    <summary>Ver los datos del gráfico</summary>
+    <div
+      class="tabla-scroll"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'Datos: ' + descripcion()"
+    >
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">{{ encabezadoPeriodo() }}</th>
+            @for (serie of series(); track serie.clave) {
+              <th scope="col" class="grafico__valor">{{ serie.etiqueta }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (grupo of grupos(); track $index) {
+            <tr>
+              <th scope="row">{{ grupo.detalle }}</th>
+              @for (texto of grupo.textos; track $index) {
+                <td class="grafico__valor">{{ texto }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+}
