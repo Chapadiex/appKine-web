@@ -265,7 +265,8 @@ describe('ReportesPage', () => {
 
     // Pestañas: la primera (Plata) a la vista, con su frase.
     const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
-    expect(pestanas).toEqual(['Caja y deudas', 'Turnos']);
+    // Evolucion va segunda en un reporte clinico: abrirla pide la serie, que queda auditada.
+    expect(pestanas).toEqual(['Caja y deudas', 'Evolución', 'Turnos']);
     expect(texto).toContain('La plata de la sede');
     expect(html.querySelector('[role="tabpanel"]')?.textContent).toContain('Lo que te deben');
     expect(html.querySelector('[role="tabpanel"] .saldo-de-hoy')?.textContent).toContain(
@@ -330,8 +331,9 @@ describe('ReportesPage', () => {
   it('la pestaña Evolución dibuja producido y cobrado en un solo gráfico, con sus totales', async () => {
     const fixture = await generado(reporte(), SERIE);
     const html = fixture.nativeElement as HTMLElement;
-    const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
-    expect(pestanas[0]).toBe('Evolución');
+    expect(html.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe(
+      'Evolución',
+    );
 
     const titulos = [...html.querySelectorAll('.evolucion__titulo')].map((t) =>
       (t.textContent ?? '').replace(/\s+/g, ' ').trim(),
@@ -358,10 +360,47 @@ describe('ReportesPage', () => {
     expect(encabezados).toEqual(['Día', 'Producido', 'Cobrado']);
   });
 
-  it('sin serie no hay pestaña Evolución; si la serie falla, el reporte queda', async () => {
+  it('sin serie, Evolución se queda y lo dice; si la serie falla, el reporte queda', async () => {
     const sinSerie = await generado(reporte(), SIN_SERIES);
-    expect(contenido(sinSerie)).not.toContain('Evolución');
+    const panel = () => (sinSerie.nativeElement as HTMLElement).querySelector('[role="tabpanel"]');
+    expect(panel()?.textContent).toContain('Sin movimiento en el período.');
+    expect(boton(sinSerie, 'Evolución')?.getAttribute('aria-selected')).toBe('true');
     sinSerie.destroy();
+
+    const conFalla = await generado(reporte(), 'falla');
+    expect(contenido(conFalla)).toContain('No se pudo armar el gráfico');
+    expect((conFalla.nativeElement as HTMLElement).querySelector('.grande')).not.toBeNull();
+    // Reintentar pide la misma serie.
+    boton(conFalla, 'Reintentar').click();
+    httpMock.expectOne(`${BASE}/OPERATIVO/serie?${ESTE_MES}&agrupacion=DIA`).flush(SERIE);
+    await estabilizar(conFalla);
+    expect(contenido(conFalla)).not.toContain('No se pudo armar el gráfico');
+    expect(
+      (conFalla.nativeElement as HTMLElement).querySelector('.grafico__lienzo'),
+    ).not.toBeNull();
+  });
+
+  it('la serie de un reporte clínico se pide solo al abrir Evolución, una vez', async () => {
+    const fixture = await generado();
+    await elegirPestana(fixture, 'Turnos');
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/OPERATIVO/serie`));
+    await elegirPestana(fixture, 'Evolución');
+    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    await elegirPestana(fixture, 'Turnos');
+    await elegirPestana(fixture, 'Evolución');
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/OPERATIVO/serie`));
+  });
+
+  it('cambiar de reporte cancela la serie en vuelo', async () => {
+    const fixture = await montar('TURNOS', false);
+    httpMock.expectOne(`${BASE}/TURNOS?${ESTE_MES}`).flush({ ...reporte(), reporte: 'TURNOS' });
+    await estabilizar(fixture);
+    const serie = httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`);
+    elegirReporte(fixture, 'FINANCIADORES');
+    await estabilizar(fixture);
+    expect(serie.cancelled).toBe(true);
+    httpMock.expectOne(`${BASE}/FINANCIADORES?${ESTE_MES}`);
   });
 
   it('cambiar el período o el reporte lo vuelve a pedir, una sola vez por combinación', async () => {
@@ -372,10 +411,6 @@ describe('ReportesPage', () => {
     httpMock
       .expectOne(`${BASE}/OPERATIVO?desde=2026-08-01&hasta=2026-08-31`)
       .flush(reporte(0, { desde: '2026-08-01', hasta: '2026-08-31' }));
-    await estabilizar(fixture);
-    httpMock
-      .expectOne(`${BASE}/OPERATIVO/serie?desde=2026-08-01&hasta=2026-08-31&agrupacion=DIA`)
-      .flush(SIN_SERIES);
     await estabilizar(fixture);
 
     // El mismo atajo otra vez no pide nada.
@@ -458,8 +493,6 @@ describe('ReportesPage', () => {
       .expectOne(`${BASE}/OPERATIVO?desde=2025-12-01&hasta=2026-01-01`)
       .flush(reporte(0, { desde: '2025-12-01', hasta: '2026-01-01' }));
     await estabilizar(fixture);
-    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
-    await estabilizar(fixture);
     expect(contenido(fixture)).not.toContain('como máximo 366');
     expect(html.querySelector('.grande')).not.toBeNull();
   });
@@ -495,8 +528,6 @@ describe('ReportesPage', () => {
     await estabilizar(fixture);
     httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
     await estabilizar(fixture);
-    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
-    await estabilizar(fixture);
     expect(contenido(fixture)).not.toContain('No se pudo generar el reporte');
   });
 
@@ -505,8 +536,6 @@ describe('ReportesPage', () => {
     const vivo = (fixture.nativeElement as HTMLElement).querySelector('[aria-live="polite"]');
     expect(vivo?.textContent).toContain('Calculando el reporte');
     httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
-    await estabilizar(fixture);
-    httpMock.expectOne((p) => p.url === `${BASE}/OPERATIVO/serie`).flush(SIN_SERIES);
     await estabilizar(fixture);
     expect(vivo?.textContent).toContain('Reporte Operativo de la sede listo');
   });
@@ -728,16 +757,12 @@ describe('ReportesPage', () => {
       .expectOne(`${BASE}/CLINICO?desde=2026-08-01&hasta=2026-08-31`)
       .flush({ ...reporte(), reporte: 'CLINICO' });
     await estabilizar(fixture);
-    httpMock.expectOne((p) => p.url === `${BASE}/CLINICO/serie`).flush(SIN_SERIES);
-    await estabilizar(fixture);
     expect(contenido(fixture)).toContain('Consultar este reporte queda registrado.');
 
     // Ya confirmado, cambiar el período lo vuelve a pedir.
     boton(fixture, 'Este mes').click();
     await estabilizar(fixture);
     httpMock.expectOne(`${BASE}/CLINICO?${ESTE_MES}`).flush({ ...reporte(), reporte: 'CLINICO' });
-    await estabilizar(fixture);
-    httpMock.expectOne((p) => p.url === `${BASE}/CLINICO/serie`).flush(SIN_SERIES);
     await estabilizar(fixture);
 
     // Ir a otro reporte y volver pide confirmar de nuevo.
@@ -940,12 +965,20 @@ describe('ReportesPage', () => {
     }
   }
 
-  async function generado(respuesta: object = reporte(), serie: object = SIN_SERIES) {
+  /**
+   * El Operativo ya confirmado y generado. Es clinico: su serie no se pide hasta abrir Evolucion;
+   * con `serie`, se abre y se responde con ella.
+   */
+  async function generado(respuesta: object = reporte(), serie?: Respuesta) {
     const fixture = await montar();
     httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(respuesta);
     await estabilizar(fixture);
-    httpMock.expectOne(`${BASE}/OPERATIVO/serie?${ESTE_MES}&agrupacion=DIA`).flush(serie);
-    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/OPERATIVO/serie`));
+    if (serie !== undefined) {
+      await elegirPestana(fixture, 'Evolución');
+      responder(httpMock.expectOne(`${BASE}/OPERATIVO/serie?${ESTE_MES}&agrupacion=DIA`), serie);
+      await estabilizar(fixture);
+    }
     return fixture;
   }
 

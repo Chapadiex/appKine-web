@@ -366,6 +366,8 @@
                       />
                     </div>
                   </div>
+                } @else if (estadoSerie().tipo === 'lista' && graficosActivos().length === 0) {
+                  <p class="estado estado--vacio">Sin movimiento en el período.</p>
                 } @else {
                   <div class="evolucion">
                     @for (g of graficosActivos(); track g.clave) {

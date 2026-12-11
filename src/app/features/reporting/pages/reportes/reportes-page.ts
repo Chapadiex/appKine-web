@@ -92,6 +92,11 @@ type EstadoSerie =
  */
 const REPORTES_CLINICOS: ReadonlySet<string> = new Set(['OPERATIVO', 'CLINICO', 'CONTINUIDAD']);
 
+/** Una pestaña que es solo el grafico de evolucion. */
+function esDeEvolucion(pestana: { readonly bloques: readonly { readonly tipo: string }[] }) {
+  return pestana.bloques.every((b) => b.tipo === 'evolucion');
+}
+
 /** Un grafico de la pestaña Evolucion, ya armado. */
 interface GraficoDeEvolucion {
   readonly clave: string;
@@ -381,19 +386,24 @@ export class ReportesPage {
 
   private readonly pestanaElegida = signal('');
 
-  /** Las pestañas del reporte; Evolucion se va si la serie llego sin nada que dibujar. */
+  /**
+   * Las pestañas del reporte. Son las mismas antes y despues de que llegue la serie: Evolucion no
+   * aparece ni desaparece sola (si no hay nada que dibujar, lo dice). En un reporte clinico va
+   * segunda: abrirla pide la serie, que la api audita aparte, y no se abre sola.
+   */
   protected readonly pestanas = computed(() => {
     const vista = this.vista();
-    if (vista === null) {
+    const todas = vista?.pestanas ?? [];
+    const soloEvolucion = todas.filter(esDeEvolucion);
+    const resto = todas.filter((p) => !esDeEvolucion(p));
+    if (resto.length === 0 && (vista?.grandes.length ?? 0) === 0) {
+      // Sin ninguna seccion a la vista tampoco hay serie que mostrar: la api omite lo mismo.
       return [];
     }
-    const serie = this.estadoSerie();
-    return vista.pestanas.filter(
-      (p) =>
-        !p.bloques.every((b) => b.tipo === 'evolucion') ||
-        serie.tipo !== 'lista' ||
-        p.bloques.some((b) => b.tipo === 'evolucion' && this.graficos(b.series).length > 0),
-    );
+    if (!this.esClinico() || soloEvolucion.length === 0 || resto.length === 0) {
+      return todas;
+    }
+    return [resto[0], ...soloEvolucion, ...resto.slice(1)];
   });
 
   protected readonly opcionesDePestanas = computed<readonly PestanaInterna[]>(() =>
@@ -509,6 +519,19 @@ export class ReportesPage {
         this.cargarCatalogo();
         this.cargarPermisos();
       });
+    });
+
+    // La serie, cuando el reporte ya esta: la de uno clinico, solo con la pestaña Evolucion abierta.
+    effect(() => {
+      // El reporte en pantalla tiene que ser el elegido: recien elegido otro, el viejo sigue a la
+      // vista hasta que sale el pedido nuevo, y no puede pedir su serie con la compuerta del nuevo.
+      const listo = this.reporteListo()?.reporte === this.reporteElegido();
+      const enEvolucion = this.pestanaActiva()?.bloques.some((b) => b.tipo === 'evolucion');
+      const pedir =
+        listo && this.estadoSerie().tipo === 'nada' && (!this.esClinico() || enEvolucion);
+      if (pedir) {
+        untracked(() => this.cargarSerie());
+      }
     });
 
     // El reporte se pide al cambiar la sede, el reporte o el periodo (un atajo o "Aplicar"). Uno
@@ -633,10 +656,7 @@ export class ReportesPage {
       .generar(consultorioId, reporte, desde, hasta)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (resultado) => {
-          this.estado.set({ tipo: 'listo', reporte: resultado });
-          this.cargarSerie(consultorioId, reporte, desde, hasta);
-        },
+        next: (resultado) => this.estado.set({ tipo: 'listo', reporte: resultado }),
         error: (error: unknown) => {
           // Un rechazo no queda como "ya pedido": volver al mismo periodo lo pide de nuevo.
           this.ultimoPedido = null;
@@ -654,19 +674,40 @@ export class ReportesPage {
     this.estadoSerie.set({ tipo: 'nada' });
   }
 
+  /** El reporte que esta en pantalla, con la sede y el periodo con que se genero. */
+  private reporteEnPantalla(): {
+    consultorioId: number;
+    codigo: CodigoDeReporte;
+    desde: string;
+    hasta: string;
+  } | null {
+    const consultorioId = this.tenantContext.consultorioId();
+    const actual = this.reporteListo();
+    if (consultorioId === null || actual === null || !esCodigoDeReporte(actual.reporte)) {
+      return null;
+    }
+    return {
+      consultorioId,
+      codigo: actual.reporte,
+      desde: actual.desde ?? '',
+      hasta: actual.hasta ?? '',
+    };
+  }
+
   /**
    * La serie va despues del reporte, con el mismo periodo: un reporte sin series (los de F9 hoy)
-   * responde vacio y no tiene pestaña Evolucion.
+   * responde vacio. La de un reporte clinico se pide recien al abrir la pestaña Evolucion: la api
+   * audita la serie aparte del reporte, y asi una consulta deja un solo registro.
    */
-  private cargarSerie(
-    consultorioId: number,
-    reporte: CodigoDeReporte,
-    desde: string,
-    hasta: string,
-  ): void {
+  private cargarSerie(): void {
+    const enPantalla = this.reporteEnPantalla();
+    if (enPantalla === null) {
+      return;
+    }
+    const { consultorioId, codigo, desde, hasta } = enPantalla;
     this.estadoSerie.set({ tipo: 'cargando' });
     this.pedidoDeSerie = this.api
-      .serie(consultorioId, reporte, desde, hasta, agrupacionDeSerie(desde, hasta))
+      .serie(consultorioId, codigo, desde, hasta, agrupacionDeSerie(desde, hasta))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (serie) => this.estadoSerie.set({ tipo: 'lista', serie }),
@@ -677,26 +718,19 @@ export class ReportesPage {
 
   /** Vuelve a pedir la serie del reporte en pantalla, con su mismo periodo. */
   protected reintentarSerie(): void {
-    const consultorioId = this.tenantContext.consultorioId();
-    const actual = this.reporteListo();
-    if (consultorioId === null || actual === null || !esCodigoDeReporte(actual.reporte)) {
-      return;
-    }
-    this.cargarSerie(consultorioId, actual.reporte, actual.desde ?? '', actual.hasta ?? '');
+    this.cargarSerie();
   }
 
   /** Descarga el CSV del reporte en pantalla, con el mismo periodo con que se genero. */
   protected exportar(): void {
-    const consultorioId = this.tenantContext.consultorioId();
-    const actual = this.reporteListo();
-    if (consultorioId === null || actual === null || !esCodigoDeReporte(actual.reporte)) {
+    const enPantalla = this.reporteEnPantalla();
+    if (enPantalla === null) {
       return;
     }
-    const desde = actual.desde ?? '';
-    const hasta = actual.hasta ?? '';
+    const { consultorioId, codigo, desde, hasta } = enPantalla;
     this.exportando.set(true);
     this.api
-      .exportar(consultorioId, actual.reporte, desde, hasta)
+      .exportar(consultorioId, codigo, desde, hasta)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (respuesta) => {
@@ -705,7 +739,7 @@ export class ReportesPage {
           guardarComoArchivo(
             new Blob([respuesta.body ?? ''], { type: 'text/csv;charset=utf-8' }),
             nombreDelEncabezado(respuesta.headers.get('Content-Disposition')) ??
-              nombreDeArchivo(actual.reporte ?? 'reporte', desde, hasta),
+              nombreDeArchivo(codigo, desde, hasta),
           );
         },
         // Boton suelto, sin formulario: el rechazo va al aviso global, con Reintentar (UX-12).
