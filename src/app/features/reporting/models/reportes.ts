@@ -181,13 +181,19 @@ const PREFERIDOS: readonly CodigoDeReporte[] = ['ECONOMICO', 'TURNOS', 'CLASES']
 /**
  * El reporte con que se abre la pantalla: el primero visible y no clinico (Economico, Turnos,
  * Clases y despues el orden del catalogo); si todos los visibles son clinicos, el primero visible
- * (con su "Ver reporte"); sin ninguno visible, el Economico, que dira que no hay nada para ver.
+ * (con su "Ver reporte"). Con un catalogo vacio, el Economico, y el servidor decide; con reportes
+ * pero ninguno visible, `null`: no hay nada que pedir.
  */
-export function reporteInicial(alcance: readonly ReporteAlAlcance[]): CodigoDeReporte {
+export function reporteInicial(alcance: readonly ReporteAlAlcance[]): CodigoDeReporte | null {
   const visibles = alcance.filter((r) => r.visible);
   const noClinicos = visibles.filter((r) => !r.clinico);
   const preferido = PREFERIDOS.find((c) => noClinicos.some((r) => r.codigo === c));
-  return preferido ?? noClinicos[0]?.codigo ?? visibles[0]?.codigo ?? 'ECONOMICO';
+  return (
+    preferido ??
+    noClinicos[0]?.codigo ??
+    visibles[0]?.codigo ??
+    (alcance.length === 0 ? 'ECONOMICO' : null)
+  );
 }
 
 /** Los atajos de periodo de la cabecera, en el orden en que se ofrecen. */

@@ -142,6 +142,9 @@ describe('reportes', () => {
           { codigo: 'CLINICO', visible: true, clinico: true },
         ]),
       ).toBe('PASES');
+      // Con reportes pero ninguno visible no hay nada que pedir; sin catalogo, el Economico.
+      expect(reporteInicial([{ codigo: 'CLINICO', visible: false, clinico: false }])).toBeNull();
+      expect(reporteInicial([])).toBe('ECONOMICO');
     });
   });
 

@@ -1,5 +1,9 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -9,6 +13,9 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+
+/** Lo que responde la api en el armado: el cuerpo, o `'falla'` para un 500. */
+type Respuesta = object | 'falla';
 
 const CONSULTORIO = 3;
 const BASE = `/api/v1/consultorios/${CONSULTORIO}/reportes`;
@@ -557,21 +564,104 @@ describe('ReportesPage', () => {
   });
 
   it('al entrar pide el Económico, que no es clínico, y nada de lo clínico', async () => {
-    const fixture = await montar(null);
+    const fixture = await montar(null, false);
     httpMock
       .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
       .flush({ ...reporte(), reporte: 'ECONOMICO' });
     await estabilizar(fixture);
     httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
     await estabilizar(fixture);
-    for (const clinico of ['OPERATIVO', 'CLINICO', 'CONTINUIDAD']) {
-      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/${clinico}`));
-    }
+    sinPedidosClinicos();
     expect(contenido(fixture)).not.toContain('queda registrado');
   });
 
+  describe('la compuerta clínica no depende de lo que el front deduce', () => {
+    /** Elige cada reporte clinico y comprueba que espera "Ver reporte" sin pedir nada. */
+    async function cadaClinicoEspera(fixture: ComponentFixture<ReportesPage>) {
+      for (const clinico of ['OPERATIVO', 'CLINICO', 'CONTINUIDAD']) {
+        elegirReporte(fixture, clinico);
+        await estabilizar(fixture);
+        sinPedidosClinicos();
+        expect(boton(fixture, 'Ver reporte'), clinico).toBeDefined();
+        expect((fixture.nativeElement as HTMLElement).querySelector('.grande')).toBeNull();
+      }
+    }
+
+    it('con el catálogo caído, los tres clínicos esperan "Ver reporte"', async () => {
+      const fixture = await montar(null, false, { catalogo: 'falla' });
+      httpMock
+        .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
+        .flush({ ...reporte(), reporte: 'ECONOMICO' });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+      await cadaClinicoEspera(fixture);
+    });
+
+    it('con un catálogo sin secciones, los tres clínicos esperan "Ver reporte"', async () => {
+      const sinSecciones = {
+        reportes: CATALOGO_REAL.reportes.map((r) => ({ reporte: r.reporte })),
+      };
+      const fixture = await montar(null, false, { catalogo: sinSecciones });
+      httpMock
+        .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
+        .flush({ ...reporte(), reporte: 'ECONOMICO' });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+      await cadaClinicoEspera(fixture);
+    });
+
+    it('con los permisos caídos, la sección clínica cuenta como visible', async () => {
+      const fixture = await montar('CLINICO', false, { permisos: 'falla' });
+      sinPedidosClinicos();
+      expect(boton(fixture, 'Ver reporte')).toBeDefined();
+      // Se ofrece todo lo del catalogo y el servidor decide.
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('#reporte-codigo option'),
+      ).toHaveLength(CATALOGO.reportes.length);
+    });
+
+    it('cambiar de sede con un clínico confirmado vuelve a pedir "Ver reporte"', async () => {
+      const fixture = await montar('CLINICO');
+      httpMock.expectOne(`${BASE}/CLINICO?${ESTE_MES}`).flush({ ...reporte(), reporte: 'CLINICO' });
+      await estabilizar(fixture);
+      httpMock.match((p) => p.url === `${BASE}/CLINICO/serie`).forEach((p) => p.flush(SIN_SERIES));
+      await estabilizar(fixture);
+      expect(contenido(fixture)).toContain('Consultar este reporte queda registrado.');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.reporte-detalle, .grande'),
+      ).not.toBeNull();
+
+      tenantContext.select({
+        organizationId: 1,
+        organizationName: 'Centro Belgrano',
+        consultorioId: 4,
+        consultorioName: 'Sede Norte',
+      });
+      await estabilizar(fixture);
+      const otra = '/api/v1/consultorios/4/reportes';
+      await leerCatalogoYPermisos(fixture, otra, CATALOGO, ADMIN);
+      sinPedidosClinicos(otra);
+      expect(boton(fixture, 'Ver reporte')).toBeDefined();
+      // Los numeros de la sede anterior no quedan a la vista.
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.reporte-detalle, .grande'),
+      ).toBeNull();
+    });
+
+    it('sin ningún reporte visible no pide nada y lo dice', async () => {
+      const fixture = await montar(null, false, {
+        catalogo: CATALOGO_REAL,
+        permisos: { permissions: [], ownScopedPermissions: [] },
+      });
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+      expect(contenido(fixture)).toContain('No tenés reportes para ver en esta sede.');
+    });
+  });
+
   it('un reporte clínico no se pide hasta "Ver reporte"; después, el período lo vuelve a pedir con aviso', async () => {
-    const fixture = await montar(null);
+    const fixture = await montar(null, false);
     httpMock
       .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
       .flush({ ...reporte(), reporte: 'ECONOMICO' });
@@ -758,7 +848,7 @@ describe('ReportesPage', () => {
   async function montar(
     deLaRuta: string | null = 'OPERATIVO',
     confirmar = true,
-    { catalogo = CATALOGO, permisos = ADMIN }: { catalogo?: object; permisos?: object } = {},
+    { catalogo = CATALOGO, permisos = ADMIN }: { catalogo?: Respuesta; permisos?: Respuesta } = {},
   ): Promise<ComponentFixture<ReportesPage>> {
     tenantContext.select({
       organizationId: 1,
@@ -771,19 +861,44 @@ describe('ReportesPage', () => {
       fixture.componentRef.setInput('reporte', deLaRuta);
     }
     fixture.detectChanges();
-    // Hasta tener el catalogo y los permisos no se pide ningun reporte.
-    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
-    httpMock.expectOne(BASE).flush(catalogo);
-    await estabilizar(fixture);
-    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
-    httpMock.expectOne('/api/v1/me/permissions').flush(permisos);
-    await estabilizar(fixture);
-    const verReporte = boton(fixture, 'Ver reporte');
-    if (confirmar && verReporte !== undefined) {
+    await leerCatalogoYPermisos(fixture, BASE, catalogo, permisos);
+    if (confirmar) {
+      const verReporte = boton(fixture, 'Ver reporte');
+      expect(verReporte, 'montar() pidió confirmar y no hay "Ver reporte"').toBeDefined();
       verReporte.click();
       await estabilizar(fixture);
     }
     return fixture;
+  }
+
+  /** Hasta tener el catalogo y los permisos de la sede no se pide ningun reporte. */
+  async function leerCatalogoYPermisos(
+    fixture: ComponentFixture<ReportesPage>,
+    base: string,
+    catalogo: Respuesta,
+    permisos: Respuesta,
+  ): Promise<void> {
+    httpMock.expectNone((p) => p.url.startsWith(`${base}/`));
+    responder(httpMock.expectOne(base), catalogo);
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${base}/`));
+    responder(httpMock.expectOne('/api/v1/me/permissions'), permisos);
+    await estabilizar(fixture);
+  }
+
+  function responder(pedido: TestRequest, respuesta: Respuesta): void {
+    if (respuesta === 'falla') {
+      pedido.flush('', { status: 500, statusText: 'Server Error' });
+    } else {
+      pedido.flush(respuesta);
+    }
+  }
+
+  /** Ninguna de las tres rutas de un reporte clinico salio hacia la api. */
+  function sinPedidosClinicos(base = BASE): void {
+    for (const clinico of ['OPERATIVO', 'CLINICO', 'CONTINUIDAD']) {
+      httpMock.expectNone((p) => p.url.startsWith(`${base}/${clinico}`));
+    }
   }
 
   async function generado(respuesta: object = reporte(), serie: object = SIN_SERIES) {

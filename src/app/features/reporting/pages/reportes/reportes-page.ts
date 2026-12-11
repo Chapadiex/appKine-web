@@ -163,12 +163,16 @@ export class ReportesPage {
   protected readonly catalogo = signal<readonly ReporteDisponible[]>([]);
   /** El catalogo de la sede: hasta que llega no se elige ni se pide ningun reporte. */
   private readonly estadoDelCatalogo = signal<'cargando' | 'listo' | 'fallo'>('cargando');
-  /** Los permisos no se pudieron leer: se ofrece todo y el servidor decide. */
-  private readonly permisosFallaron = signal(false);
+  /**
+   * Los permisos se vuelven a leer al abrir la pantalla y al cambiar de sede: un permiso que se
+   * otorgo despues de la primera carga tiene que contar para la compuerta clinica. Si no se
+   * pudieron leer, se ofrece todo, cada seccion clinica cuenta como visible y el servidor decide.
+   */
+  private readonly permisosLeidos = signal<'cargando' | 'listos' | 'fallo'>('cargando');
 
   /** Lo que la pantalla sabe de los permisos, para decidir que reportes y secciones se ven. */
   private readonly lector = computed(() => {
-    const cargados = this.permisos.cargados();
+    const cargados = this.permisosLeidos() === 'listos' && this.permisos.cargados();
     this.permisos.permisos();
     return {
       cargados,
@@ -188,20 +192,26 @@ export class ReportesPage {
     ),
   );
 
+  /** El catalogo y los permisos ya se leyeron (o fallaron): se puede elegir el reporte. */
+  private readonly listoParaElegir = computed(
+    () => this.estadoDelCatalogo() !== 'cargando' && this.permisosLeidos() !== 'cargando',
+  );
+
   /**
-   * El reporte con que se abre, o `null` mientras no se sabe (sin catalogo, o sin permisos). Sin
-   * catalogo, el Economico, para no dejar la pantalla vacia.
+   * El reporte con que se abre, o `null` mientras no se sabe (sin catalogo, o sin permisos) o si
+   * no hay ninguno visible. Sin catalogo, el Economico, para no dejar la pantalla vacia.
    */
   private readonly inicial = computed<CodigoDeReporte | null>(() => {
-    const estado = this.estadoDelCatalogo();
-    if (estado === 'fallo') {
-      return 'ECONOMICO';
-    }
-    if (estado === 'cargando' || !(this.permisos.cargados() || this.permisosFallaron())) {
+    if (!this.listoParaElegir()) {
       return null;
     }
-    return reporteInicial(this.alcance());
+    return this.estadoDelCatalogo() === 'fallo' ? 'ECONOMICO' : reporteInicial(this.alcance());
   });
+
+  /** El catalogo llego y el actor no puede ver ninguno de sus reportes: no se pide nada. */
+  protected readonly ningunoVisible = computed(
+    () => this.estadoDelCatalogo() === 'listo' && this.listoParaElegir() && this.inicial() === null,
+  );
 
   /** `?reporte=` trae uno que el actor no puede ver: se abre el inicial y se avisa. */
   protected readonly rutaSinPermiso = computed(() => {
@@ -243,20 +253,35 @@ export class ReportesPage {
 
   /**
    * Si el reporte elegido tiene alguna seccion clinica que el actor puede ver: generarlo escribe un
-   * evento de auditoria (AKINE-04.01), asi que no se pide solo. Lo dice el catalogo (`clinica` por
-   * seccion); mientras no llega, la lista conocida de la api.
+   * evento de auditoria (AKINE-04.01), asi que no se pide solo.
+   *
+   * <p>Es la compuerta, y es conservadora. Lo clinico lo dice el catalogo (`clinica` por seccion) y
+   * una seccion solo deja de contar si el catalogo le pide un `permisoRequerido` que los permisos
+   * recien leidos no tienen. No cuenta la inferencia de la actividad propia
+   * (`SECCIONES_CON_ACTIVIDAD_PROPIA`), que sirve para ofrecer reportes pero no es de la api. Sin
+   * catalogo, sin secciones declaradas o sin permisos leidos, la lista conocida de la api.
    */
   protected readonly esClinico = computed(() => {
     const codigo = this.reporteElegido();
     if (codigo === null) {
       return false;
     }
-    const elegido = this.catalogo().find((r) => r.reporte === codigo);
-    if (elegido === undefined) {
+    const secciones = this.catalogo().find((r) => r.reporte === codigo)?.secciones ?? [];
+    if (secciones.length === 0) {
       return REPORTES_CLINICOS.has(codigo);
     }
-    return this.seccionesPrevistas().some((s) => s.clinica && !s.faltaPermiso);
+    const lector = this.lector();
+    return secciones.some(
+      (s) =>
+        s.clinica === true &&
+        !(lector.cargados && s.permisoRequerido && !lector.tiene(s.permisoRequerido)),
+    );
   });
+
+  /** El reporte elegido espera "Ver reporte" en esta sede. */
+  private esperaConfirmacion(epoca: number, reporte: CodigoDeReporte | null): boolean {
+    return this.esClinico() && this.clinicoConfirmado() !== `${epoca}|${reporte}`;
+  }
 
   /** `epoca|reporte` del reporte clinico que se confirmo con "Ver reporte". */
   private readonly clinicoConfirmado = signal<string | null>(null);
@@ -474,7 +499,7 @@ export class ReportesPage {
       untracked(() => {
         this.catalogo.set([]);
         this.estadoDelCatalogo.set('cargando');
-        this.permisosFallaron.set(false);
+        this.permisosLeidos.set('cargando');
         this.cargarCatalogo();
         this.cargarPermisos();
       });
@@ -486,8 +511,7 @@ export class ReportesPage {
       const epoca = this.tenantContext.contextEpoch();
       const reporte = this.reporteElegido();
       const { desde, hasta } = this.rango();
-      const esperaConfirmacion =
-        this.esClinico() && this.clinicoConfirmado() !== `${epoca}|${reporte}`;
+      const esperaConfirmacion = this.esperaConfirmacion(epoca, reporte);
       untracked(() => {
         if (reporte === null) {
           // Todavia no se sabe que reporte abrir: nada se pide "por las dudas".
@@ -558,12 +582,16 @@ export class ReportesPage {
     }
   }
 
-  /** Vuelve a pedir el reporte que esta elegido, aunque sea el mismo de recien. */
+  /**
+   * Vuelve a pedir el reporte que esta elegido, aunque sea el mismo de recien. Pasa por la misma
+   * compuerta: un reporte clinico sin "Ver reporte" no se pide.
+   */
   protected reintentar(): void {
     const { desde, hasta } = this.rango();
     const reporte = this.reporteElegido();
-    if (reporte !== null) {
-      this.pedir(this.tenantContext.contextEpoch(), reporte, desde, hasta, true);
+    const epoca = this.tenantContext.contextEpoch();
+    if (reporte !== null && !this.esperaConfirmacion(epoca, reporte)) {
+      this.pedir(epoca, reporte, desde, hasta, true);
     }
   }
 
@@ -696,11 +724,17 @@ export class ReportesPage {
     });
   }
 
-  /** Los permisos deciden que reportes se ofrecen; si no llegan, se ofrece todo. */
+  /**
+   * Los permisos deciden que reportes se ofrecen y si uno es clinico. Se leen siempre de nuevo: el
+   * cache del store puede ser de antes de que le dieran un permiso a la persona.
+   */
   private cargarPermisos(): void {
-    if (this.tenantContext.consultorioId() === null || this.permisos.cargados()) {
+    if (this.tenantContext.consultorioId() === null) {
       return;
     }
-    this.permisos.cargar().subscribe({ error: () => this.permisosFallaron.set(true) });
+    this.permisos.cargar().subscribe({
+      next: () => this.permisosLeidos.set('listos'),
+      error: () => this.permisosLeidos.set('fallo'),
+    });
   }
 }

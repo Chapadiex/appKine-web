@@ -139,6 +139,10 @@
   <p class="campo__error" id="error-rango" role="alert">{{ problema }}</p>
 }
 
+@if (ningunoVisible()) {
+  <p class="estado estado--vacio">No tenés reportes para ver en esta sede.</p>
+}
+
 @if (estado().tipo === 'clinico') {
   <div class="reporte-clinico">
     <p>Este reporte incluye datos clínicos de pacientes: consultarlo queda registrado.</p>
