@@ -15,7 +15,7 @@ import { PrepagoDeRecepcion } from './prepago-de-recepcion';
  */
 export interface Recepcion { 
     /**
-     * Cuando se anulo, se cerro o la persona se retiro.
+     * Cuando se anulo, se cerro, la persona se retiro o paso a la atencion.
      */
     cerradaEn?: string;
     /**
@@ -28,7 +28,7 @@ export interface Recepcion {
     convenioId?: number;
     enEsperaDesde?: string;
     /**
-     * `LLEGO` (sin validar), `VALIDADA` (se sabe como se atiende), `OBSERVADA` (la validacion encontro algo: advierte, no bloquea), `EN_ESPERA`, `LLAMADA`, `ANULADA` (check-in por error), `RETIRADO` (se retiro sin ser atendido; la llegada consta) o `CERRADA` (el turno se cancelo con la persona presente; la llegada consta).
+     * `LLEGO` (sin validar), `VALIDADA` (se sabe como se atiende), `OBSERVADA` (la validacion encontro algo: advierte, no bloquea), `EN_ESPERA`, `LLAMADA`, `ANULADA` (check-in por error), `RETIRADO` (se retiro sin ser atendido; la llegada consta), `CERRADA` (el turno se cancelo con la persona presente; la llegada consta) o `PASO_A_ATENCION` (desde 0.240.0: el profesional inicio la atencion del turno; terminal, la llegada consta. No prueba que la prestacion ocurrio: eso lo dice la Sesion cerrada). Una `PASO_A_ATENCION` sin `modalidad` quedo **pendiente de validar**: el mostrador todavia puede validarla o resolverla como Particular, y el estado no cambia.
      */
     estado?: RecepcionEstadoEnum;
     id?: number;
@@ -58,6 +58,10 @@ export interface Recepcion {
      */
     observacion?: string;
     /**
+     * Desde 0.240.0. `MOSTRADOR`: check-in. `AL_INICIAR_ATENCION`: nadie marco la llegada y la registro el inicio de la atencion; `llegadaEn` es la hora del inicio y `llegadaPorCuentaId` quien inicio. **Las implicitas no cuentan para tiempos de espera ni puntualidad.**
+     */
+    origenLlegada?: RecepcionOrigenLlegadaEnum;
+    /**
      * Practica con la que se valido (principal de la oferta).
      */
     practicaId?: number;
@@ -80,11 +84,16 @@ export enum RecepcionEstadoEnum {
     LLAMADA = 'LLAMADA',
     ANULADA = 'ANULADA',
     CERRADA = 'CERRADA',
-    RETIRADO = 'RETIRADO'
+    RETIRADO = 'RETIRADO',
+    PASO_A_ATENCION = 'PASO_A_ATENCION'
 };
 export enum RecepcionModalidadEnum {
     COBERTURA = 'COBERTURA',
     PARTICULAR = 'PARTICULAR'
+};
+export enum RecepcionOrigenLlegadaEnum {
+    MOSTRADOR = 'MOSTRADOR',
+    AL_INICIAR_ATENCION = 'AL_INICIAR_ATENCION'
 };
 
 

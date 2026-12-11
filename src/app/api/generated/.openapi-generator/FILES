@@ -248,6 +248,7 @@ model/autorizacion-response.ts
 model/avance-de-item.ts
 model/avance-del-plan.ts
 model/aviso-al-paciente.ts
+model/aviso-de-atencion.ts
 model/baja-de-adjunto-clinico-request.ts
 model/baja-de-adjunto-request.ts
 model/baja-de-antecedente-request.ts
