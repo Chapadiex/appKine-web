@@ -457,6 +457,23 @@
   }
 }
 
+<!--
+  Avisos del inicio (contrato 0.240.0): no bloquean, la atencion ya esta abierta. Arriba del editor
+  para que se lean al entrar; los guardados no los repiten.
+-->
+@if (avisosDeInicio().length > 0) {
+  <app-alerta tipo="advertencia" titulo="Aviso al iniciar la atención">
+    @for (aviso of avisosDeInicio(); track $index) {
+      <p>{{ aviso }}</p>
+    }
+    <p class="alerta__acciones">
+      <button type="button" class="boton boton--secundario" (click)="avisosDeInicio.set([])">
+        Entendido
+      </button>
+    </p>
+  </app-alerta>
+}
+
 @if (notasDelServidor() !== null) {
   <section class="tarjeta" aria-labelledby="titulo-comparacion">
     <h2 id="titulo-comparacion">Lo que guardó la otra pestaña</h2>

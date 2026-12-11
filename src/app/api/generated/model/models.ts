@@ -63,6 +63,7 @@ export * from './autorizacion-response';
 export * from './avance-de-item';
 export * from './avance-del-plan';
 export * from './aviso-al-paciente';
+export * from './aviso-de-atencion';
 export * from './baja-de-adjunto-clinico-request';
 export * from './baja-de-adjunto-request';
 export * from './baja-de-antecedente-request';

@@ -7,6 +7,7 @@ import {
   Recepcion,
   RecepcionEstadoEnum,
   RecepcionModalidadEnum,
+  RecepcionOrigenLlegadaEnum,
 } from '../../../api/generated/model/recepcion';
 
 /**
@@ -31,6 +32,8 @@ const TEXTOS_DE_RECEPCION: Readonly<Record<RecepcionEstadoEnum, string>> = {
   [RecepcionEstadoEnum.CERRADA]: 'Cerrada — el turno se canceló con la persona presente',
   [RecepcionEstadoEnum.RETIRADO]:
     'Se retiró — se fue sin ser atendido; la llegada consta y el turno ya no admite otro check-in',
+  [RecepcionEstadoEnum.PASO_A_ATENCION]:
+    'Pasó a la atención — el profesional inició la atención; la llegada consta',
 };
 
 /** Lo que significa el estado de la recepcion, sin el nombre; vacio si no hay explicacion. */
@@ -48,6 +51,8 @@ const TEXTOS_DE_EVENTO: Readonly<Record<EventoDeRecepcionTipoEnum, string>> = {
   [EventoDeRecepcionTipoEnum.ANULACION]: 'Llegada anulada',
   [EventoDeRecepcionTipoEnum.CIERRE_POR_CANCELACION]: 'Cerrada porque el turno se cancelo',
   [EventoDeRecepcionTipoEnum.RETIRO]: 'Se retiro sin ser atendido',
+  [EventoDeRecepcionTipoEnum.LLEGADA_AL_INICIAR]: 'Llegada registrada al iniciar la atención',
+  [EventoDeRecepcionTipoEnum.INICIO_DE_ATENCION]: 'Pasó a la atención',
 };
 
 /** Texto de un evento del historial de la recepcion, o el codigo crudo si es uno nuevo. */
@@ -68,6 +73,7 @@ const CERRADOS: ReadonlySet<string> = new Set<string>([
   RecepcionEstadoEnum.ANULADA,
   RecepcionEstadoEnum.CERRADA,
   RecepcionEstadoEnum.RETIRADO,
+  RecepcionEstadoEnum.PASO_A_ATENCION,
 ]);
 
 /** Texto del estado, o el codigo crudo si el contrato sumo uno que este cliente no conoce. */
@@ -117,13 +123,36 @@ export function recepcionRetirada(recepcion: Recepcion | undefined): boolean {
  * admite otro check-in y si el prepago se lee "antes de la llegada".
  */
 export function llegadaVigente(recepcion: Recepcion | undefined): boolean {
-  return recepcionAbierta(recepcion) || recepcionRetirada(recepcion);
+  return (
+    recepcionAbierta(recepcion) ||
+    recepcionRetirada(recepcion) ||
+    recepcion?.estado === RecepcionEstadoEnum.PASO_A_ATENCION
+  );
+}
+
+/**
+ * `true` cuando la atencion empezo sin que nadie resolviera la cobertura (contrato 0.240.0): una
+ * `PASO_A_ATENCION` sin `modalidad`. El mostrador todavia puede validarla o resolverla como
+ * Particular, y el estado no cambia.
+ */
+export function pendienteDeValidar(recepcion: Recepcion | undefined): boolean {
+  return (
+    recepcion?.estado === RecepcionEstadoEnum.PASO_A_ATENCION && recepcion.modalidad === undefined
+  );
+}
+
+/**
+ * `true` cuando nadie marco la llegada en el mostrador y la registro el inicio de la atencion
+ * (contrato 0.240.0). Su hora es la del inicio: no sirve para medir esperas ni puntualidad.
+ */
+export function llegadaAlIniciar(recepcion: Recepcion | undefined): boolean {
+  return recepcion?.origenLlegada === RecepcionOrigenLlegadaEnum.AL_INICIAR_ATENCION;
 }
 
 /**
  * `true` cuando la recepcion admite "Atender como Particular" (RF-M13-005, U-21): desde `LLEGO` u
- * `OBSERVADA`, y desde `EN_ESPERA` salvo que ya se atienda como Particular (repetirla pisaria el
- * motivo que consta: 409).
+ * `OBSERVADA`, desde `EN_ESPERA` salvo que ya se atienda como Particular (repetirla pisaria el
+ * motivo que consta: 409), y desde una `PASO_A_ATENCION` pendiente de validar (0.240.0).
  */
 export function admiteParticular(recepcion: Recepcion | undefined): boolean {
   switch (recepcion?.estado) {
@@ -132,6 +161,8 @@ export function admiteParticular(recepcion: Recepcion | undefined): boolean {
       return true;
     case RecepcionEstadoEnum.EN_ESPERA:
       return recepcion.modalidad !== RecepcionModalidadEnum.PARTICULAR;
+    case RecepcionEstadoEnum.PASO_A_ATENCION:
+      return pendienteDeValidar(recepcion);
     default:
       return false;
   }
@@ -162,6 +193,8 @@ export interface ContextoDePrepago {
   readonly turnoCaido?: boolean;
   /** Ya paso a la sala de espera (o lo llamaron): el cobro obligatorio no lo freno. */
   readonly yaPasoAEspera?: boolean;
+  /** Ya esta en atencion (`PASO_A_ATENCION`): la sala de espera quedo atras, falta cobrarle. */
+  readonly enAtencion?: boolean;
 }
 
 /**
@@ -260,9 +293,11 @@ export function cobroDeRecepcion(
         return {
           estado: 'obligatorio',
           marca,
-          detalle: contexto.yaPasoAEspera
-            ? 'Pasó sin cobrar: todavía falta cobrarle.'
-            : 'Cobro obligatorio: sin cobrar no pasa a la sala de espera.',
+          detalle: contexto.enAtencion
+            ? 'Falta cobrar: el paciente ya está en atención.'
+            : contexto.yaPasoAEspera
+              ? 'Pasó sin cobrar: todavía falta cobrarle.'
+              : 'Cobro obligatorio: sin cobrar no pasa a la sala de espera.',
         };
       }
       return {

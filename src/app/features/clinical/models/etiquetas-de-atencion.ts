@@ -4,6 +4,11 @@ import {
   CerrarSesionProximaConductaEnum,
   CerrarSesionToleranciaEnum,
 } from '../../../api/generated/model/cerrar-sesion';
+import {
+  AvisoDeAtencion,
+  AvisoDeAtencionCodigoEnum,
+  AvisoDeAtencionConceptoEnum,
+} from '../../../api/generated/model/aviso-de-atencion';
 import { CasoAdministrativoResponse } from '../../../api/generated/model/caso-administrativo-response';
 import { EvaluacionPrevia } from '../../../api/generated/model/evaluacion-previa';
 import {
@@ -267,4 +272,44 @@ function parteDelInstante(
     return '';
   }
   return new Intl.DateTimeFormat('es-AR', formato).format(fecha);
+}
+
+/**
+ * Lo que el profesional lee de un aviso de `iniciarSesion` (contrato 0.240.0). Nunca bloquea: la
+ * atencion ya esta abierta.
+ *
+ * <p>`FALTA_COBRAR_PREPAGO` se arma aca con el concepto y el importe ("Falta cobrar el coseguro de
+ * $ 3.500. Avisale a recepción."): quien cobra es la recepcion, no el profesional. Un codigo que
+ * este cliente no conoce muestra el `mensaje` del servidor, que viene listo para leer.
+ */
+export function textoDeAvisoDeAtencion(aviso: AvisoDeAtencion): string {
+  if (aviso.codigo !== AvisoDeAtencionCodigoEnum.FALTA_COBRAR_PREPAGO) {
+    return aviso.mensaje ?? '';
+  }
+  const concepto =
+    aviso.concepto === AvisoDeAtencionConceptoEnum.COSEGURO
+      ? 'el coseguro'
+      : aviso.concepto === AvisoDeAtencionConceptoEnum.PARTICULAR
+        ? 'la atención particular'
+        : 'la atención';
+  const importe = importeDeAviso(aviso.importe, aviso.moneda);
+  return `Falta cobrar ${concepto}${importe === '' ? '' : ` de ${importe}`}. Avisale a recepción.`;
+}
+
+/** "$ 3.500" si es redondo, "$ 3.500,50" si no; vacío si no vino. */
+function importeDeAviso(valor: number | undefined, moneda: string | undefined): string {
+  if (valor === undefined || !Number.isFinite(valor)) {
+    return '';
+  }
+  const decimales = Number.isInteger(valor) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: moneda || 'ARS',
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+    }).format(valor);
+  } catch {
+    return `${valor.toFixed(decimales)} ${moneda}`;
+  }
 }

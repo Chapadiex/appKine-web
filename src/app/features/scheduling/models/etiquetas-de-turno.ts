@@ -53,6 +53,29 @@ const TEXTOS_DE_EVENTO: Readonly<Record<EventoDeTurnoTipoEnum, string>> = {
   [EventoDeTurnoTipoEnum.PRACTICA_CAMBIADA]: 'Práctica cambiada',
 };
 
+/**
+ * La atencion vista desde la reserva (`OperativoDeTurno`, que deriva el backend). No son estados del
+ * turno: la reserva sigue como estaba y la atencion es de la Sesion (DP-05). Se muestran en lugar
+ * del estado de la reserva porque "Reservado" para un paciente que ya esta en el box es mentira.
+ */
+const TEXTOS_DE_ATENCION: Readonly<Record<string, string>> = {
+  EN_ATENCION: 'En atención — la sesión empezó y todavía no se cerró',
+  ATENDIDO: 'Atendido — la sesión del turno se cerró',
+};
+
+/**
+ * El estado que dice la fila: el de la atencion si ya empezo (`EN_ATENCION`, `ATENDIDO`), si no el
+ * de la reserva. Cancelado, ausente o presente siguen diciendo el de la reserva.
+ */
+export function estadoVisibleDelTurno(
+  estado: string | undefined,
+  estadoOperativo: string | undefined,
+): string | undefined {
+  return estadoOperativo !== undefined && estadoOperativo in TEXTOS_DE_ATENCION
+    ? estadoOperativo
+    : estado;
+}
+
 /** Estados desde los que ya no hay ninguna transicion posible. */
 const TERMINALES: ReadonlySet<string> = new Set<string>([
   TurnoEstadoEnum.CANCELADO,
@@ -69,7 +92,7 @@ export function textoDeEstado(estado: string | undefined): string {
   if (estado === undefined || estado === '') {
     return 'Estado desconocido';
   }
-  return TEXTOS_DE_ESTADO[estado] ?? estado;
+  return TEXTOS_DE_ESTADO[estado] ?? TEXTOS_DE_ATENCION[estado] ?? estado;
 }
 
 /**

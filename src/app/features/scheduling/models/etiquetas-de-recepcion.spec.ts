@@ -5,14 +5,17 @@ import {
 import {
   RecepcionEstadoEnum,
   RecepcionModalidadEnum,
+  RecepcionOrigenLlegadaEnum,
 } from '../../../api/generated/model/recepcion';
 import {
   admiteParticular,
   cobroDeRecepcion,
   importeCorto,
   admiteRetiro,
+  llegadaAlIniciar,
   llegadaVigente,
   nombreDeEstadoDeRecepcion,
+  pendienteDeValidar,
   recepcionAbierta,
   recepcionRetirada,
   textoDeEventoDeRecepcion,
@@ -22,6 +25,60 @@ import {
 import { textoDeEstado } from './etiquetas-de-turno';
 
 describe('etiquetas de recepción', () => {
+  describe('la atención registró la llegada (contrato 0.240.0)', () => {
+    const PASO = { estado: RecepcionEstadoEnum.PASO_A_ATENCION };
+
+    it('el estado y los eventos nuevos tienen texto, no el código crudo', () => {
+      expect(nombreDeEstadoDeRecepcion('PASO_A_ATENCION')).toBe('Pasó a la atención');
+      expect(textoDeEventoDeRecepcion('LLEGADA_AL_INICIAR')).toBe(
+        'Llegada registrada al iniciar la atención',
+      );
+      expect(textoDeEventoDeRecepcion('INICIO_DE_ATENCION')).toBe('Pasó a la atención');
+    });
+
+    it('la llegada consta: no está abierta, pero no admite otro check-in', () => {
+      expect(recepcionAbierta(PASO)).toBe(false);
+      expect(llegadaVigente(PASO)).toBe(true);
+    });
+
+    it('sin modalidad queda pendiente de validar y admite Particular; resuelta, no', () => {
+      expect(pendienteDeValidar(PASO)).toBe(true);
+      expect(admiteParticular(PASO)).toBe(true);
+      const resuelta = { ...PASO, modalidad: RecepcionModalidadEnum.COBERTURA };
+      expect(pendienteDeValidar(resuelta)).toBe(false);
+      expect(admiteParticular(resuelta)).toBe(false);
+      expect(pendienteDeValidar({ estado: RecepcionEstadoEnum.LLEGO })).toBe(false);
+    });
+
+    it('distingue la llegada implícita de la del mostrador', () => {
+      expect(
+        llegadaAlIniciar({
+          ...PASO,
+          origenLlegada: RecepcionOrigenLlegadaEnum.AL_INICIAR_ATENCION,
+        }),
+      ).toBe(true);
+      expect(
+        llegadaAlIniciar({ ...PASO, origenLlegada: RecepcionOrigenLlegadaEnum.MOSTRADOR }),
+      ).toBe(false);
+      expect(llegadaAlIniciar(undefined)).toBe(false);
+    });
+
+    it('con el paciente en atención, el cobro obligatorio ya no habla de la sala de espera', () => {
+      const cobro = cobroDeRecepcion(
+        {
+          estado: PrepagoDeRecepcionEstadoEnum.PENDIENTE,
+          concepto: PrepagoDeRecepcionConceptoEnum.COSEGURO,
+          obligatorio: true,
+          importeSugerido: 2500,
+          moneda: 'ARS',
+        },
+        { enAtencion: true },
+      );
+      expect(cobro?.estado).toBe('obligatorio');
+      expect(cobro?.detalle).toBe('Falta cobrar: el paciente ya está en atención.');
+    });
+  });
+
   it('ningún estado dice que el paciente fue atendido', () => {
     for (const estado of ['LLEGO', 'VALIDADA', 'OBSERVADA', 'EN_ESPERA', 'LLAMADA']) {
       expect(textoDeRecepcion(estado)).not.toMatch(/atendido|atendiendo/);

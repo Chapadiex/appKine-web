@@ -9,6 +9,7 @@
  */
 import { CierreDeSesion } from './cierre-de-sesion';
 import { EvaluacionPrevia } from './evaluacion-previa';
+import { AvisoDeAtencion } from './aviso-de-atencion';
 import { EvaluacionBase } from './evaluacion-base';
 
 
@@ -16,6 +17,10 @@ import { EvaluacionBase } from './evaluacion-base';
  * Atencion real, con su borrador y su version de autosave
  */
 export interface Sesion { 
+    /**
+     * Contrato 0.240.0. Lo que el profesional tiene que saber al iniciar la atencion. **Solo lo llena `iniciarSesion`** (tambien en el inicio idempotente); en las demas respuestas viaja vacio. **Nunca bloquea**: la atencion ya esta abierta.
+     */
+    avisos?: Array<AvisoDeAtencion>;
     /**
      * Contenido opaco tal como se guardo. Ausente si todavia no se guardo nada.
      */

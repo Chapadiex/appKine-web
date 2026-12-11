@@ -173,6 +173,43 @@ describe('AtencionPage', () => {
     }
   });
 
+  it('el cobro pendiente que avisa el inicio se muestra, no bloquea y no se va con un guardado', async () => {
+    const fixture = await montar({
+      ...ABIERTA,
+      avisos: [
+        {
+          codigo: 'FALTA_COBRAR_PREPAGO',
+          concepto: 'COSEGURO',
+          importe: 3500,
+          moneda: 'ARS',
+          mensaje: 'Falta cobrar el coseguro (3500.00 ARS)',
+        },
+      ],
+    });
+
+    expect(texto(fixture)).toContain('Aviso al iniciar la atención');
+    expect(texto(fixture)).toMatch(
+      /Falta cobrar el coseguro de \$\s3\.500\. Avisale a recepción\./,
+    );
+    expect(notas(fixture).disabled).toBe(false);
+
+    // Los guardados responden con `avisos` vacio: el aviso no se borra ni se repite.
+    escribirNotas(fixture, 'Paciente refiere dolor.');
+    guardarAhora(fixture);
+    httpMock.expectOne(esBorrador()).flush({ ...ABIERTA, version: 4, avisos: [] });
+    await estabilizar(fixture);
+    expect(texto(fixture).match(/Falta cobrar el coseguro/g)).toHaveLength(1);
+
+    apretar(fixture, 'Entendido');
+    await estabilizar(fixture);
+    expect(texto(fixture)).not.toContain('Falta cobrar el coseguro');
+  });
+
+  it('sin avisos al iniciar no muestra el cartel', async () => {
+    const fixture = await montar();
+    expect(texto(fixture)).not.toContain('Aviso al iniciar la atención');
+  });
+
   it('al releer muestra lo del servidor AL LADO, conserva lo tipeado y guarda con la versión nueva', async () => {
     const fixture = await montar();
 
