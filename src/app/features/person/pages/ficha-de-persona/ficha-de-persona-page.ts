@@ -287,6 +287,15 @@ export class FichaDePersonaPage {
   );
 
   protected readonly omitidas = computed(() => this.resumen()?.seccionesOmitidas ?? []);
+  /**
+   * El profesional no ve saldo, cobertura ni documentos en su Resumen: avisarle que no tiene
+   * permiso para una sección que su vista no muestra es ruido. Solo queda el aviso del turno.
+   */
+  protected readonly omitidasVisibles = computed(() =>
+    this.vistaProfesional()
+      ? this.omitidas().filter((o) => o.seccion === this.seccionTurnos)
+      : this.omitidas(),
+  );
 
   protected readonly totalDeAdjuntos = computed(() => this.resumen()?.adjuntosTotal ?? 0);
 

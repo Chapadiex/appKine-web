@@ -120,9 +120,7 @@ describe('ResumenClinicoDelPaciente', () => {
     );
     const html = raiz(fixture);
     const titulo = html.querySelector('#resumen-caso-titulo')!;
-    expect(titulo.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'En tratamiento Rodilla derecha · Gonalgia, recaída',
-    );
+    expect(titulo.textContent?.replace(/\s+/g, ' ').trim()).toBe('En tratamiento Rodilla derecha');
     const enlace = html.querySelector<HTMLAnchorElement>('a[href$="/casos/40"]')!;
     expect(enlace.textContent?.trim()).toBe('Abrir el caso');
     const t = texto(fixture);
@@ -162,7 +160,7 @@ describe('ResumenClinicoDelPaciente', () => {
   it('paciente con un solo caso: sin casos anteriores ni cobertura', async () => {
     const fixture = await conDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
     const t = texto(fixture);
-    expect(t).toContain('Tobillo izquierdo · Esguince de tobillo grado II');
+    expect(t).toContain('Tobillo izquierdo');
     expect(t).not.toContain('Cubre');
     expect(raiz(fixture).querySelector('app-casos-anteriores-del-resumen li')).toBeNull();
   });

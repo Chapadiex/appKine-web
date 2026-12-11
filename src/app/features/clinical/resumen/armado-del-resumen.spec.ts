@@ -38,7 +38,8 @@ describe('armado del resumen clínico', () => {
 
   it('la tarjeta del caso: título, nota, sesiones del plan, dolor y meta', () => {
     const caso = casoActivoDelResumen(PERSONA_MARTA.casos![0], EVOLUCION_MARTA, [], PERSONA);
-    expect(caso.titulo).toBe('Rodilla derecha · Gonalgia, recaída');
+    expect(caso.titulo).toBe('Rodilla derecha');
+    // El diagnóstico es texto libre y suele ser largo: va en la página del caso, no en el título.
     expect(caso.nota).toBe('Caso 4 · desde 05/10/2026 · Lic. Gómez');
     expect(caso.ruta).toEqual(['/historia-clinica', 'personas', PERSONA, 'casos', 40]);
     expect(caso.sesiones).toEqual({

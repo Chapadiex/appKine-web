@@ -258,7 +258,7 @@ export function casoActivoDelResumen(
   personaId: number,
 ): CasoActivoDelResumen {
   const casoId = caso.casoId as number;
-  const titulo = [caso.problema?.trim(), caso.diagnostico?.trim()].filter(Boolean).join(' · ');
+  const titulo = caso.problema?.trim() || caso.diagnostico?.trim() || '';
   return {
     casoId,
     titulo: titulo || `Caso ${caso.numeroCaso ?? ''}`.trim(),
