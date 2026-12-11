@@ -131,6 +131,13 @@
   font-size: var(--tipo-xs);
 }
 
+/* La misma acción que la barra de la línea de tiempo: abre el problema del caso. */
+.historial__item-accion {
+  color: var(--color-enlace);
+  font-size: var(--tipo-xs);
+  text-decoration: underline;
+}
+
 @media (max-width: 39.99rem) {
   .historial__desplazable {
     display: none;

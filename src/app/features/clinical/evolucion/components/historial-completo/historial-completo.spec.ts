@@ -254,9 +254,9 @@ describe('HistorialCompleto', () => {
       );
       expect(items).toHaveLength(4);
       expect(items[0]).toMatch(
-        /^2026 Rodilla derecha Caso 4 · Gonalgia, recaída \d+ sesiones · en tratamiento$/,
+        /^2026 Rodilla derecha Caso 4 · Gonalgia, recaída \d+ sesiones · en tratamiento Abrir este problema$/,
       );
-      expect(items.at(-1)).toMatch(/ · cerrado$/);
+      expect(items.at(-1)).toMatch(/ · cerrado Abrir este problema$/);
     });
 
     it('tocar un caso de la lista abre su problema', () => {
@@ -267,6 +267,28 @@ describe('HistorialCompleto', () => {
         .querySelector<HTMLButtonElement>('.historial__lista .historial__item')!
         .click();
       expect(abiertos).toEqual(['p:rodilla derecha']);
+    });
+
+    it('cada ítem ofrece «Abrir este problema», como la barra, y se abre con el teclado', () => {
+      const fixture = montar(PERSONA_MARTA);
+      const html = fixture.nativeElement as HTMLElement;
+      const abiertos: string[] = [];
+      fixture.componentInstance.abrir.subscribe((clave) => abiertos.push(clave));
+      const botones = [
+        ...html.querySelectorAll<HTMLButtonElement>('.historial__lista button.historial__item'),
+      ];
+      expect(botones).toHaveLength(4);
+      for (const boton of botones) {
+        expect(boton.type).toBe('button');
+        expect(boton.tabIndex).toBe(0);
+        expect(boton.querySelector('.historial__item-accion')?.textContent?.trim()).toBe(
+          'Abrir este problema',
+        );
+        expect(boton.textContent).toContain('Abrir este problema');
+      }
+      // Es un <button> nativo enfocable: Enter y Espacio lo activan con un clic.
+      botones.at(-1)!.click();
+      expect(abiertos).toEqual(['p:columna lumbar']);
     });
   });
 });
