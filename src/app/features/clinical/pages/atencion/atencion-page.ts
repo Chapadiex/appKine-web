@@ -81,6 +81,7 @@ import {
   rotuloDeCaso,
   fechaDeCaso,
   horaDeCaso,
+  textoDeAvisoDeAtencion,
 } from '../../models/etiquetas-de-atencion';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -312,6 +313,12 @@ export class AtencionPage {
   protected readonly casoElegido = signal<number | null>(null);
   /** La atencion ya existia con otro caso: la idempotencia manda sobre lo elegido. */
   protected readonly casoIgnorado = signal(false);
+  /**
+   * Lo que `iniciarSesion` avisa al abrir (contrato 0.240.0), ya en texto: hoy, que falta cobrar el
+   * prepago. Solo lo trae el inicio, asi que vive aparte de `sesion`: los guardados responden con
+   * `avisos` vacio y no lo borran ni lo repiten. Se cierra con "Entendido".
+   */
+  protected readonly avisosDeInicio = signal<readonly string[]>([]);
   /** Lo elegido en el selector de la atencion abierta. `null` es "sin caso". */
   protected readonly casoNuevo = signal<number | null>(null);
   /** `true` mientras el cambio de caso viaja con la version de la sesion. */
@@ -656,6 +663,7 @@ export class AtencionPage {
     this.eligiendoCaso.set(false);
     this.casoElegido.set(null);
     this.casoIgnorado.set(false);
+    this.avisosDeInicio.set([]);
     this.requiereCaso.set(false);
     this.ofertaConsultada = null;
     this.creandoCaso.set(false);
@@ -881,6 +889,9 @@ export class AtencionPage {
       next: (sesion) => {
         this.abriendo.set(false);
         this.casoIgnorado.set(casoId !== undefined && sesion.casoId !== casoId);
+        this.avisosDeInicio.set(
+          (sesion.avisos ?? []).map(textoDeAvisoDeAtencion).filter((texto) => texto !== ''),
+        );
         this.adoptar(sesion);
       },
       error: (error: unknown) => {
