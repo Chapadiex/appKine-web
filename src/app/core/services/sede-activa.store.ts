@@ -8,7 +8,7 @@ import { TenantContextStore } from './tenant-context.store';
 /**
  * La sede del contexto activo: nombre, direccion, punto en el mapa y contacto.
  *
- * <p>Lee la ubicacion liviana (`GET .../consultorios/{id}/ubicacion`, contrato 0.236.0), que pide
+ * <p>Lee la ubicacion liviana (`GET .../consultorios/{id}/ubicacion`, contrato 0.241.0), que pide
  * `turno:read` sobre la sede. La ficha completa exigia "abrir, editar y cerrar sedes", y la
  * recepcion y los profesionales —que son quienes muestran "Cómo llegar"— recibian 403.
  *

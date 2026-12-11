@@ -95,7 +95,7 @@ export class PermissionsStore {
 
   /**
    * `true` si el permiso vale para <b>todo el centro</b> y no solo para la sede del contexto
-   * (`organizationScopedPermissions`, contrato 0.236.0). Las pantallas del centro entero
+   * (`organizationScopedPermissions`, contrato 0.241.0). Las pantallas del centro entero
    * —notificaciones, politica de enmienda— la API las autoriza sin sede: un `colaborador:manage` o
    * un `consultorio:manage` de una sede no alcanza y terminaban en 403. Una API vieja no trae el
    * campo: se toma como vacio. Falso mientras no hayan cargado.

@@ -154,7 +154,7 @@ export class ContextSelectorPage {
 
   /**
    * Centros sin acceso (`sinAcceso`): por falta de pago o con la suscripción cancelada (contrato
-   * 0.236.0, `motivoSinAcceso`). Se muestran con el motivo, sin elegirse.
+   * 0.241.0, `motivoSinAcceso`). Se muestran con el motivo, sin elegirse.
    */
   protected readonly sinAcceso = signal<
     readonly { id: number; nombre: string; cancelado: boolean; contexto: TenantContext | null }[]

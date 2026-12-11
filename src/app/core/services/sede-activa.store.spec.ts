@@ -9,7 +9,7 @@ import { TenantContextStore } from './tenant-context.store';
 const UBICACION = '/api/v1/organizations/1/consultorios/10/ubicacion';
 
 /**
- * La sede activa sale de la lectura liviana de ubicación (contrato 0.236.0), que pide `turno:read`
+ * La sede activa sale de la lectura liviana de ubicación (contrato 0.241.0), que pide `turno:read`
  * sobre la sede: la recepción y los profesionales ven la dirección y "Cómo llegar". La ficha
  * completa (`GET .../consultorios/{id}`) exigía `consultorio:manage` y les daba 403.
  */

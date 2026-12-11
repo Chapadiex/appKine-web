@@ -101,7 +101,11 @@ export async function instalarApiDp43(
     if (camino === '/api/v1/me/platform-role') {
       return json({ platformAdmin: opciones.plataforma === true });
     }
-    if (camino === '/api/v1/me/permissions') return json({ permissions: PERMISOS_DP43 });
+    // Administra el centro entero: las pantallas del centro (politica de enmienda, financiadores)
+    // piden el permiso en todo el centro, no solo en la sede del contexto (contrato 0.241.0).
+    if (camino === '/api/v1/me/permissions') {
+      return json({ permissions: PERMISOS_DP43, organizationScopedPermissions: PERMISOS_DP43 });
+    }
     if (camino === '/api/v1/platform/catalogo-financiadores') {
       return json(ENTRADAS.map((e) => ({ ...e, financiadorAdoptadoId: undefined })));
     }

@@ -130,7 +130,7 @@ describe('permissionGuard', () => {
     expect(urlDe(correr(permissionGuard(), '/organizacion/1/equipo'))).toContain('/sin-permiso');
   });
 
-  // Notificaciones y politica de enmienda: la API las autoriza sin sede (0.236.0).
+  // Notificaciones y politica de enmienda: la API las autoriza sin sede (0.241.0).
   it('permisoEnTodoElCentroGuard no deja pasar con el permiso de una sede sola', () => {
     autenticar('context');
     store.cargar().subscribe();

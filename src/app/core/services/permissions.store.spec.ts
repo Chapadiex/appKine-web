@@ -74,7 +74,7 @@ describe('PermissionsStore', () => {
     expect(store.soloPropio('turno:manage')).toBe(false);
   });
 
-  it('tieneEnTodoElCentro distingue el permiso del centro del de una sede (0.236.0)', () => {
+  it('tieneEnTodoElCentro distingue el permiso del centro del de una sede (0.241.0)', () => {
     expect(store.tieneEnTodoElCentro(PERMISO_COLABORADOR_MANAGE)).toBe(false);
 
     tenant.select(ORG_A);
