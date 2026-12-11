@@ -1,10 +1,14 @@
 :host {
   grid-area: antecedentes;
-  align-self: start;
+  /* Todas las tarjetas de una fila miden lo mismo (pedido del 11/12/2026). */
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .tarjeta {
+  flex: 1;
   margin-bottom: 0;
 }
 

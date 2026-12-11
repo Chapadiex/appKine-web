@@ -37,19 +37,20 @@ describe('ParaHoyDelResumen', () => {
     expect(html.querySelector('ul')).toBeNull();
   });
 
-  it('un ítem de acción: ícono, aviso para lector de pantalla y destino con query', () => {
+  it('un ítem de acción: punto ámbar, aviso para lector de pantalla y destino con query', () => {
     const html = montar([ACCION]);
     const a = html.querySelector('a')!;
     expect(a.getAttribute('href')).toBe('/pacientes/7/evolucion?seccion=sesiones');
-    expect(a.querySelector('app-icono')).not.toBeNull();
+    expect(a.querySelector('.para-hoy__punto--accion')).not.toBeNull();
+    expect(a.querySelector('app-icono')).toBeNull();
     expect(a.querySelector('.visualmente-oculto')?.textContent).toContain('Pide hacer algo');
-    expect(a.querySelector('.para-hoy__punto')).toBeNull();
     expect(a.textContent).toContain('›');
   });
 
-  it('un ítem neutro: punto sin ícono', () => {
+  it('un ítem neutro: punto gris', () => {
     const a = montar([NEUTRO]).querySelector('a')!;
     expect(a.querySelector('.para-hoy__punto')).not.toBeNull();
+    expect(a.querySelector('.para-hoy__punto--accion')).toBeNull();
     expect(a.querySelector('app-icono')).toBeNull();
     expect(a.querySelector('.visualmente-oculto')).toBeNull();
   });

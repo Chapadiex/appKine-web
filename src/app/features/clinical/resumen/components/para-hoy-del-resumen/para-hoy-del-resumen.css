@@ -1,10 +1,14 @@
 :host {
   grid-area: hoy;
-  align-self: start;
+  /* Todas las tarjetas de una fila miden lo mismo (pedido del 11/12/2026). */
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .tarjeta {
+  flex: 1;
   margin-bottom: 0;
 }
 
@@ -39,14 +43,9 @@
   background: var(--color-superficie-sutil);
 }
 
-.para-hoy__renglon--accion {
-  color: var(--color-aviso-texto);
-}
-
-.para-hoy__punto,
-.para-hoy__icono {
+.para-hoy__punto {
   flex: none;
-  margin-top: 0.3rem;
+  margin-top: 0.4rem;
 }
 
 .para-hoy__punto {
@@ -56,9 +55,8 @@
   background: var(--color-borde-control);
 }
 
-.para-hoy__icono {
-  color: var(--color-aviso);
-  margin-top: 0.1rem;
+.para-hoy__punto--accion {
+  background: var(--color-aviso);
 }
 
 .para-hoy__texto {

@@ -1,19 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { Icono } from '../../../../../shared/components/icono/icono';
 import { conOrigen } from '../../../../../shared/navegacion/origen';
 import { ItemParaHoyDelResumen } from '../../modelos-del-resumen';
 
 /**
  * «Para hoy» del Resumen (maqueta 11/12/2026): cada pendiente es un renglón-enlace completo a su
- * destino, con «Volver al Resumen». En ámbar y con ícono lo que pide hacer algo; el resto, punto
- * neutro. La tarjeta termina donde termina su contenido.
+ * destino, con «Volver al Resumen». Un punto ámbar marca lo que pide hacer algo; uno gris, lo
+ * demás. La tarjeta termina donde termina su contenido.
  */
 @Component({
   selector: 'app-para-hoy-del-resumen',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icono],
+  imports: [RouterLink],
   styleUrl: './para-hoy-del-resumen.css',
   template: `
     <section class="tarjeta" aria-labelledby="resumen-para-hoy">
@@ -31,11 +30,14 @@ import { ItemParaHoyDelResumen } from '../../modelos-del-resumen';
                 [queryParams]="item.query"
                 [state]="estado()"
               >
+                <!-- Un punto, como en la maqueta: ámbar si pide hacer algo, gris si es un dato. -->
+                <span
+                  class="para-hoy__punto"
+                  [class.para-hoy__punto--accion]="item.requiereAccion"
+                  aria-hidden="true"
+                ></span>
                 @if (item.requiereAccion) {
-                  <app-icono class="para-hoy__icono" nombre="advertencia" />
                   <span class="visualmente-oculto">Pide hacer algo: </span>
-                } @else {
-                  <span class="para-hoy__punto" aria-hidden="true"></span>
                 }
                 <span class="para-hoy__texto">{{ item.texto }}</span>
                 <span class="para-hoy__ir" aria-hidden="true">›</span>
