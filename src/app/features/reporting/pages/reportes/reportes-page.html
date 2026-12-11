@@ -94,7 +94,7 @@
     (valorChange)="elegirAtajo($event)"
   />
   @if (atajo() === 'otro') {
-    <form class="reporte-contexto__fechas" (submit)="aplicarFechas($event)">
+    <form class="reporte-contexto__fechas formulario--libre" (submit)="aplicarFechas($event)">
       <label for="reporte-desde">Desde</label>
       <input
         id="reporte-desde"

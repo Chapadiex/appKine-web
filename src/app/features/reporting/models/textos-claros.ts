@@ -203,6 +203,42 @@ export const COLUMNAS: Readonly<Record<string, string>> = {
   'Tarjeta de credito': 'Tarjeta de crédito',
 };
 
+/**
+ * Codigos que la api manda en una columna cuyo nombre no dice que sea vocabulario. "Producto" en
+ * Creditos por servicio es el tipo del pase (`TipoProducto`: PACK, ABONO); en Pases y abonos es el
+ * nombre que cargo el centro, que no esta en este mapa y se deja como viene.
+ */
+export const CODIGOS_POR_COLUMNA: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  Producto: { PACK: 'Pack', ABONO: 'Abono' },
+};
+
+/**
+ * Columnas de plata por el titulo que manda la api. Hace falta el titulo y no solo la celda: la api
+ * manda `BigDecimal.ZERO.toPlainString()`, que es "0" y no "0.00", y una columna toda en cero no
+ * tiene ninguna celda que la delate.
+ */
+export const COLUMNAS_DE_PLATA: ReadonlySet<string> = new Set([
+  // Obras sociales y prepagas
+  'Prestado',
+  'Presentado',
+  'Facturado',
+  'Debitado',
+  'Cobrado',
+  'Pendiente',
+  // Producido, cobrado y ganancia por servicio
+  'Devengado',
+  'Cobrado imputado',
+  'Ingresos (devengado)',
+  'Egresos imputados',
+  'Resultado',
+  'Total',
+  'Efectivo',
+  'Transferencia',
+  'Tarjeta de debito',
+  'Tarjeta de credito',
+  'Otro medio',
+]);
+
 /** Celdas que la api escribe entre parentesis para filas que no son de un servicio. */
 export const CELDAS: Readonly<Record<string, string>> = {
   '(sin imputar)': '(sin servicio)',

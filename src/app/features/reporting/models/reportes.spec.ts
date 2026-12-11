@@ -9,6 +9,7 @@ import {
   permisoQueFalta,
   reporteInicial,
   reportesAlAlcance,
+  tipoDeColumna,
   nombreDeArchivo,
   nombreDeReporte,
   permisoEnPalabras,
@@ -217,6 +218,34 @@ describe('reportes', () => {
       expect(celdaEnPalabras('-35.50')).toBe('-35,50');
       expect(celdaEnPalabras('2026')).toBe('2026');
       expect(celdaEnPalabras('12.5')).toBe('12.5');
+    });
+
+    it('formatea una columna entera igual: los ceros de plata y los porcentajes', () => {
+      // La api manda BigDecimal.ZERO como "0": en una columna de plata se lee "0,00".
+      expect(tipoDeColumna('Otro medio', ['0', '0'])).toBe('plata');
+      expect(tipoDeColumna('Egresos imputados', ['0', '180000.00'])).toBe('plata');
+      // Una columna sin titulo conocido es de plata si alguna celda es un importe.
+      expect(tipoDeColumna('Saldo', ['0', '35.50'])).toBe('plata');
+      expect(tipoDeColumna('Ocupacion %', ['75.00', ''])).toBe('porcentaje');
+      expect(tipoDeColumna('Créditos vendidos', ['40', '0'])).toBe('texto');
+      expect(celdaEnPalabras('0', 'Otro medio', 'plata')).toBe('0,00');
+      expect(celdaEnPalabras('-180000', 'Resultado', 'plata')).toBe('-180.000,00');
+      expect(celdaEnPalabras('0', 'Ocupacion %', 'porcentaje')).toBe('0 %');
+      // Una cantidad no se toca.
+      expect(celdaEnPalabras('0', 'Créditos vendidos', 'texto')).toBe('0');
+      expect(celdaEnPalabras('(sin imputar)', 'Servicio', 'texto')).toBe('(sin servicio)');
+    });
+
+    it('pasa a palabras el tipo de pase de Créditos por servicio', () => {
+      expect(celdaEnPalabras('PACK', 'Producto')).toBe('Pack');
+      expect(celdaEnPalabras('ABONO', 'Producto')).toBe('Abono');
+      // En Pases y abonos "Producto" es el nombre que cargó el centro: se deja.
+      expect(celdaEnPalabras('PILATES 10', 'Producto')).toBe('PILATES 10');
+      expect(celdaEnPalabras('PACK', 'Tipo')).toBe('Pack');
+      expect(celdaEnPalabras('VENCIMIENTO', 'Movimiento')).toBe('Vencimiento');
+      expect(celdaEnPalabras('DEVOLUCION', 'Movimiento')).toBe('Devolución');
+      expect(celdaEnPalabras('REALIZADA', 'Estado')).toBe('Realizada');
+      expect(celdaEnPalabras('TERAPEUTICO', 'Naturaleza')).toBe('Terapéutico');
     });
 
     it('pone las fechas como se leen y el vocabulario en palabras, solo en sus columnas', () => {

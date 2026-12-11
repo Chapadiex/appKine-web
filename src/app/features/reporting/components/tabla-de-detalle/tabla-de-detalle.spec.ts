@@ -7,10 +7,13 @@ import { TablaDeDetalle } from './tabla-de-detalle';
  * como numero- y pagina de a 10 con el pie estandar.
  */
 describe('TablaDeDetalle', () => {
-  async function montar(filas: readonly (readonly string[])[]) {
+  async function montar(
+    filas: readonly (readonly string[])[],
+    columnas: readonly string[] = ['Servicio', 'Cobrado'],
+  ) {
     await TestBed.configureTestingModule({ imports: [TablaDeDetalle] }).compileComponents();
     const fixture = TestBed.createComponent(TablaDeDetalle);
-    fixture.componentRef.setInput('columnas', ['Servicio', 'Cobrado']);
+    fixture.componentRef.setInput('columnas', columnas);
     fixture.componentRef.setInput('filas', filas);
     fixture.componentRef.setInput('etiqueta', 'Detalle de Cobros');
     fixture.detectChanges();
@@ -31,6 +34,27 @@ describe('TablaDeDetalle', () => {
     [...botones].find((b) => b.textContent?.includes(columna))?.click();
     fixture.detectChanges();
   }
+
+  it('una columna de plata se lee entera en pesos, los ceros incluidos, y se alinea', async () => {
+    const fixture = await montar(
+      [
+        ['Kinesiología', '1250000.00', '0', '40'],
+        ['Pilates', '0', '0', '0'],
+      ],
+      ['Servicio', 'Total', 'Otro medio', 'Créditos vendidos'],
+    );
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map(
+      (fila) => [...fila.querySelectorAll('td')].map((td) => td.textContent?.trim()),
+    );
+    expect(filas).toEqual([
+      ['Kinesiología', '1.250.000,00', '0,00', '40'],
+      ['Pilates', '0,00', '0,00', '0'],
+    ]);
+    const alineadas = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr:first-child td'),
+    ].map((td) => td.classList.contains('importe'));
+    expect(alineadas).toEqual([false, true, true, false]);
+  });
 
   it('oculta la columna que es "-", "—" o vacía en todas las filas y escribe el porcentaje', async () => {
     await TestBed.configureTestingModule({ imports: [TablaDeDetalle] }).compileComponents();

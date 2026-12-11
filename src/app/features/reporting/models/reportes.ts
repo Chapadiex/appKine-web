@@ -2,7 +2,7 @@ import { GenerarReporteRequestParams } from '../../../api/generated/api/reportes
 import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
 import { SerieDeIndicadorDeReporte } from '../../../api/generated/model/serie-de-indicador-de-reporte';
 import { PERMISO_REPORTE_READ, tareaDelPermiso } from '../../../core/models/permisos';
-import { CELDAS } from './textos-claros';
+import { CELDAS, CODIGOS_POR_COLUMNA, COLUMNAS_DE_PLATA } from './textos-claros';
 
 /** Codigo de reporte tal como lo tipa el cliente generado. */
 export type CodigoDeReporte = GenerarReporteRequestParams['reporte'];
@@ -375,22 +375,58 @@ function codigoEnPalabras(codigo: string): string {
  * las columnas de vocabulario, el código en palabras. Lo demás, tal cual. El orden y el CSV siguen
  * usando el valor que mandó el backend.
  */
-export function celdaEnPalabras(celda: string | undefined, columna?: string): string {
+/** Como se lee una columna entera del detalle. */
+export type TipoDeColumna = 'plata' | 'porcentaje' | 'texto';
+
+/**
+ * El tipo de una columna, para formatear todas sus celdas igual: de plata si el titulo es de
+ * plata o si alguna celda es un importe ("1200.00"); de porcentaje si el titulo termina en "%".
+ * Asi un "0" en una columna de plata se lee "0,00" como sus vecinos.
+ */
+export function tipoDeColumna(
+  columna: string,
+  celdas: readonly (string | undefined)[],
+): TipoDeColumna {
+  if (esColumnaDePorcentaje(columna)) {
+    return 'porcentaje';
+  }
+  if (COLUMNAS_DE_PLATA.has(columna) || celdas.some((c) => esImporteEnCelda(c))) {
+    return 'plata';
+  }
+  return 'texto';
+}
+
+/**
+ * Una celda del detalle como se lee: importes en formato es-AR, fechas dd/mm/aaaa, porcentajes
+ * con "%" y los codigos del vocabulario (`EN_CURSO`) en palabras. `tipo` es el de la columna
+ * entera ({@link tipoDeColumna}); sin el, se decide por la celda sola.
+ */
+export function celdaEnPalabras(
+  celda: string | undefined,
+  columna?: string,
+  tipo?: TipoDeColumna,
+): string {
   if (celda === undefined) {
     return '';
   }
-  if (columna !== undefined && esColumnaDePorcentaje(columna) && NUMERO_EN_CELDA.test(celda)) {
+  const deColumna =
+    tipo ?? (columna !== undefined && esColumnaDePorcentaje(columna) ? 'porcentaje' : 'texto');
+  if (deColumna === 'porcentaje' && NUMERO_EN_CELDA.test(celda)) {
     return `${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(Number(celda))} %`;
   }
   if (Object.hasOwn(CELDAS, celda)) {
     return CELDAS[celda];
   }
-  if (esImporteEnCelda(celda)) {
+  if (esImporteEnCelda(celda) || (deColumna === 'plata' && NUMERO_EN_CELDA.test(celda))) {
     return formatoDecimal(Number(celda), 2);
   }
   const fecha = FECHA_EN_CELDA.exec(celda);
   if (fecha) {
     return `${fecha[3]}/${fecha[2]}/${fecha[1]}`;
+  }
+  const propios = columna !== undefined ? CODIGOS_POR_COLUMNA[columna] : undefined;
+  if (propios && Object.hasOwn(propios, celda)) {
+    return propios[celda];
   }
   if (columna !== undefined && COLUMNAS_DE_CODIGO.has(columna) && CODIGO_EN_CELDA.test(celda)) {
     return codigoEnPalabras(celda);

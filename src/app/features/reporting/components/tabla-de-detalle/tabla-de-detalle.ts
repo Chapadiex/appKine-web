@@ -3,12 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { ValorOrdenable, tablaLocal } from '../../../../shared/components/tabla/tabla-local';
-import {
-  celdaEnPalabras,
-  esCeldaVacia,
-  esColumnaDePorcentaje,
-  esImporteEnCelda,
-} from '../../models/reportes';
+import { TipoDeColumna, celdaEnPalabras, esCeldaVacia, tipoDeColumna } from '../../models/reportes';
 
 type Fila = readonly string[];
 
@@ -44,8 +39,8 @@ type Fila = readonly string[];
           @for (fila of tabla.visibles(); track $index) {
             <tr>
               @for (i of visibles(); track i) {
-                <td [class.importe]="esImporte(fila[i]) || esPorcentaje(columnas()[i])">
-                  {{ celda(fila[i], columnas()[i]) }}
+                <td [class.importe]="tipos()[i] !== 'texto'">
+                  {{ celda(fila[i], columnas()[i], tipos()[i]) }}
                 </td>
               }
             </tr>
@@ -80,8 +75,17 @@ export class TablaDeDetalle {
   readonly etiqueta = input.required<string>();
 
   protected readonly celda = celdaEnPalabras;
-  protected readonly esImporte = esImporteEnCelda;
-  protected readonly esPorcentaje = esColumnaDePorcentaje;
+
+  /** El tipo de cada columna, decidido con todas sus celdas: una columna se formatea entera igual. */
+  protected readonly tipos = computed<readonly TipoDeColumna[]>(() => {
+    const filas = this.filas();
+    return this.columnas().map((columna, i) =>
+      tipoDeColumna(
+        columna,
+        filas.map((fila) => fila[i]),
+      ),
+    );
+  });
 
   /**
    * Las posiciones de las columnas que se muestran: una columna vacia, "-" o "—" en todas las
@@ -103,16 +107,20 @@ export class TablaDeDetalle {
   private readonly lectores: Readonly<Record<string, (fila: Fila) => ValorOrdenable>> = new Proxy(
     {},
     {
-      get: (_destino, clave) => (fila: Fila) => valorParaOrdenar(fila[Number(String(clave))]),
+      get: (_destino, clave) => {
+        const i = Number(String(clave));
+        return (fila: Fila) => valorParaOrdenar(fila[i], this.tipos()[i]);
+      },
     },
   );
 
   protected readonly tabla = tablaLocal(this.filasLeidas, { columnas: this.lectores });
 }
 
-function valorParaOrdenar(celda: string | undefined): ValorOrdenable {
+function valorParaOrdenar(celda: string | undefined, tipo: TipoDeColumna): ValorOrdenable {
   if (celda === undefined) {
     return null;
   }
-  return esImporteEnCelda(celda) ? Number(celda) : celda;
+  const numero = Number(celda);
+  return tipo !== 'texto' && celda.trim() !== '' && Number.isFinite(numero) ? numero : celda;
 }

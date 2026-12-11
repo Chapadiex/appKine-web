@@ -43,7 +43,20 @@
 }
 
 .reporte-contexto__fechas {
+  /*
+   * Desde, Hasta y Aplicar envuelven entre si, y el formulario entero baja a su propia fila si no
+   * entra al lado de los chips. Es `.formulario--libre`: el `form` del sistema es una grilla con
+   * `container-type: inline-size`, que le da ancho intrinseco cero y lo hacia desbordar la fila.
+   */
+  flex-wrap: wrap;
+  max-width: 100%;
   margin: 0;
+}
+
+/* Los chips del periodo envuelven dentro de su fila: nunca ensanchan la pagina. */
+.reporte-contexto app-filtros-rapidos {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Un reporte clinico espera el "Ver reporte": consultarlo queda registrado. */
@@ -177,7 +190,8 @@ app-alerta {
   font-weight: var(--peso-fuerte);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  /* Un numero no se parte nunca ("$ 5.083.000" / ",00"): en una tarjeta angosta se achica. */
+  white-space: nowrap;
 }
 
 .grande__nota {
@@ -208,6 +222,8 @@ app-alerta {
 }
 
 .reporte-detalle app-pestanas-internas {
+  /* La tira de pestañas no se achica: cuando falta alto, desplaza el panel y no las pestañas. */
+  flex: none;
   padding: 0 var(--esp-6);
 }
 
@@ -356,9 +372,21 @@ app-alerta {
   .evolucion--doble {
     grid-template-columns: minmax(0, 1fr);
   }
+  .grande__valor {
+    font-size: clamp(var(--tipo-lg), 3.6vw, var(--tipo-2xl));
+  }
 }
 
 @media (max-width: 30rem) {
+  /* En celular, un numero grande por fila: de a dos, un monto en millones no entra entero. */
+  .grandes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grande__valor {
+    font-size: clamp(var(--tipo-lg), 7vw, var(--tipo-2xl));
+  }
+
   .reporte-contexto__campo,
   .reporte-contexto__fechas {
     flex-wrap: wrap;

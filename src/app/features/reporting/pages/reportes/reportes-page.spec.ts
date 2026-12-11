@@ -403,6 +403,12 @@ describe('ReportesPage', () => {
     expect(html.querySelector<HTMLInputElement>('#reporte-desde')?.value).toBe('2026-09-01');
     expect(html.querySelector<HTMLInputElement>('#reporte-hasta')?.value).toBe('2026-09-15');
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    // Fuera de la grilla del sistema (`container-type` le daba ancho cero y desbordaba la fila
+    // en tablet) y "Aplicar" con la clase de botón.
+    expect(html.querySelector('form.reporte-contexto__fechas')?.classList).toContain(
+      'formulario--libre',
+    );
+    expect(boton(fixture, 'Aplicar')?.classList).toContain('boton');
 
     // Escribir una fecha válida no pide nada, ni aunque el campo dispare change.
     escribir(fixture, '#reporte-desde', '2026-08-01');
