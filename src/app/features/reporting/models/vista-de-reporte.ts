@@ -47,6 +47,11 @@ interface GrandeConfig extends NumeroConfig {
   readonly de?: string;
   /** Etiqueta propia del numero grande, si difiere de la del indicador. */
   readonly etiqueta?: string;
+  /**
+   * Numeros que lo reemplazan si vale cero, en orden: el primero con dato que no este ya en la
+   * franja ({@link armarVista}, regla de la franja).
+   */
+  readonly alternativas?: readonly GrandeConfig[];
 }
 
 type BloqueConfig =
@@ -119,7 +124,30 @@ interface ReporteConfig {
    * las que repiten otro reporte entero.
    */
   readonly ignorar?: readonly string[];
+  /**
+   * La frase que reemplaza a la franja cuando casi todo da cero, con los numeros reales. Sin
+   * frase propia va {@link FRASE_EN_CERO}.
+   */
+  readonly frase?: (valor: (clave: string) => number | undefined) => string;
+  /**
+   * Desde cuantos ceros va la frase, si no es {@link CEROS_PARA_FRASE}. Continuidad usa 2: sus
+   * altas y personas casi nunca dan cero, asi que tres ceros no llegarian nunca.
+   */
+  readonly cerosParaFrase?: number;
 }
+
+/**
+ * La franja de numeros grandes no muestra ceros si puede evitarlo (paquete final, 10/12/2026):
+ * 1. Un numero que vale 0 se reemplaza por su primera alternativa con dato (`alternativas`, por
+ *    reporte en la configuracion) que no este ya en la franja.
+ * 2. Si aun asi quedan {@link CEROS_PARA_FRASE} o mas ceros (o los `cerosParaFrase` del
+ *    reporte), la franja no dice nada: va una frase principal (la del reporte o
+ *    {@link FRASE_EN_CERO}) y solo las tarjetas que tienen dato.
+ * Las pestañas no cambian: ahi el cero es un dato.
+ */
+export const CEROS_PARA_FRASE = 3;
+export const FRASE_EN_CERO =
+  'En este período casi no hubo movimiento: los números principales dan cero.';
 
 /**
  * Indicadores de control: dos numeros que tienen que coincidir y su resta, que deberia ser cero.
@@ -198,13 +226,53 @@ const SESIONES: PestanaConfig = {
   ],
 };
 
+const NATURALEZAS_EN_PALABRAS: readonly (readonly [string, string])[] = [
+  ['continuidad-a-preventivo', 'en algo preventivo'],
+  ['continuidad-a-clinico', 'en un servicio clínico'],
+  ['continuidad-a-terapeutico', 'en un servicio terapéutico'],
+  ['continuidad-a-bienestar', 'en un servicio de bienestar'],
+];
+
+/**
+ * "De 18 personas con alta, 4 siguieron en algo preventivo y 2 en un servicio clínico." No suma
+ * los destinos: una persona puede seguir en dos tipos de servicio y la api la cuenta en los dos.
+ */
+export function fraseDeContinuidad(valor: (clave: string) => number | undefined): string {
+  const conAlta = valor('continuidad-personas-con-alta') ?? 0;
+  if (conAlta === 0) {
+    return 'En este período nadie recibió el alta.';
+  }
+  const de = conAlta === 1 ? 'De 1 persona con alta' : `De ${conAlta} personas con alta`;
+  const destinos = NATURALEZAS_EN_PALABRAS.map(
+    ([clave, donde]) => [valor(clave) ?? 0, donde] as const,
+  )
+    .filter(([cuantas]) => cuantas > 0)
+    .map(([cuantas, donde], i) =>
+      i === 0
+        ? `${cuantas} ${cuantas === 1 ? 'siguió' : 'siguieron'} ${donde}`
+        : `${cuantas} ${donde}`,
+    );
+  if (destinos.length === 0) {
+    return `${de}, ${conAlta === 1 ? 'no siguió' : 'ninguna siguió'} en otro servicio.`;
+  }
+  const lista =
+    destinos.length === 1
+      ? destinos[0]
+      : `${destinos.slice(0, -1).join(', ')} y ${destinos[destinos.length - 1]}`;
+  return `${de}, ${lista}.`;
+}
+
 /** La configuracion de cada reporte, por su codigo. */
 export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
   OPERATIVO: {
     grandes: [
       PRODUCIDO,
       COBRADO,
-      { clave: 'sesiones-cerradas', nota: 'Sesiones terminadas y cerradas en el período' },
+      {
+        clave: 'sesiones-cerradas',
+        nota: 'Sesiones terminadas y cerradas en el período',
+        alternativas: [{ clave: 'turnos-totales', nota: 'Todos los turnos del período' }],
+      },
       { clave: 'tasa-ausentismo', nota: 'Turnos en que el paciente faltó, de los no cancelados' },
     ],
     pestanas: [
@@ -284,7 +352,13 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
       PRODUCIDO,
       COBRADO,
       { clave: 'deuda-vigente', hoy: true, nota: 'Lo que pacientes y obras sociales deben hoy' },
-      { clave: 'egresos-confirmados', nota: 'Los gastos de la sede registrados en el período' },
+      {
+        clave: 'egresos-confirmados',
+        nota: 'Los gastos de la sede registrados en el período',
+        alternativas: [
+          { clave: 'caja-ingresos-efectivo', nota: 'El efectivo que entró a la caja' },
+        ],
+      },
     ],
     pestanas: [
       evolucion('devengado', 'cobrado'),
@@ -317,7 +391,11 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
   FINANCIADORES: {
     grandes: [
       { clave: 'prestado', nota: 'Lo atendido a cargo de obras sociales y prepagas' },
-      { clave: 'facturado', nota: 'Lo que ya se les facturó' },
+      {
+        clave: 'facturado',
+        nota: 'Lo que ya se les facturó',
+        alternativas: [{ clave: 'presentado', nota: 'Lo que se les presentó para cobrar' }],
+      },
       { clave: 'cobrado-de-financiadores', nota: 'Lo que pagaron dentro del período' },
       {
         clave: 'pendiente',
@@ -433,8 +511,20 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
   },
   PASES: {
     grandes: [
-      { clave: 'pases-packs-vendidos', nota: 'Packs de clases o sesiones vendidos en el período' },
-      { clave: 'pases-abonos-vendidos', nota: 'Abonos mensuales vendidos en el período' },
+      {
+        clave: 'pases-packs-vendidos',
+        nota: 'Packs de clases o sesiones vendidos en el período',
+        alternativas: [
+          { clave: 'pases-packs-vigentes', hoy: true, nota: 'Packs que siguen vigentes' },
+        ],
+      },
+      {
+        clave: 'pases-abonos-vendidos',
+        nota: 'Abonos mensuales vendidos en el período',
+        alternativas: [
+          { clave: 'pases-abonos-vigentes', hoy: true, nota: 'Abonos que siguen vigentes' },
+        ],
+      },
       {
         clave: 'pases-creditos-disponibles',
         hoy: true,
@@ -443,6 +533,9 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
       {
         clave: 'pases-creditos-vencidos',
         nota: 'Clases o sesiones pagas que vencieron sin usarse',
+        alternativas: [
+          { clave: 'pases-creditos-consumidos', nota: 'Clases o sesiones pagas que se usaron' },
+        ],
       },
     ],
     pestanas: [
@@ -491,12 +584,28 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
     ],
   },
   CONTINUIDAD: {
+    frase: fraseDeContinuidad,
+    cerosParaFrase: 2,
     grandes: [
       { clave: 'continuidad-altas', nota: 'Altas que se dieron en el período' },
       { clave: 'continuidad-personas-con-alta', nota: 'Personas distintas que recibieron el alta' },
       {
         clave: 'continuidad-a-preventivo',
         nota: 'Personas con alta que siguieron en algo preventivo',
+        alternativas: [
+          {
+            clave: 'continuidad-a-terapeutico',
+            nota: 'Personas con alta que siguieron en un servicio terapéutico',
+          },
+          {
+            clave: 'continuidad-a-clinico',
+            nota: 'Personas con alta que siguieron en un servicio clínico',
+          },
+          {
+            clave: 'continuidad-a-bienestar',
+            nota: 'Personas con alta que siguieron en un servicio de bienestar',
+          },
+        ],
       },
       {
         clave: 'continuidad-tasa-preventivo',
@@ -543,6 +652,12 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
       {
         clave: 'servicios-creditos-consumidos',
         nota: 'Clases o sesiones de packs y abonos que se usaron',
+        alternativas: [
+          {
+            clave: 'servicios-creditos-vendidos',
+            nota: 'Clases o sesiones de packs y abonos que se vendieron',
+          },
+        ],
       },
     ],
     pestanas: [
@@ -701,6 +816,8 @@ export interface Control {
 }
 
 export interface VistaDeReporte {
+  /** La frase que reemplaza a la franja cuando casi todo da cero; si no, null. */
+  readonly frasePrincipal: string | null;
   readonly grandes: readonly NumeroGrande[];
   readonly control: Control | null;
   /** Aviso rojo de pases cuyo saldo de creditos no cuadra, si la api lo manda. */
@@ -750,8 +867,37 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     };
   };
 
+  const valorDe = (clave: string) => indicadores.get(clave)?.ind.valor;
+  const enLaFranja = new Set(config.grandes.map((g) => g.clave));
+  const elegidos = config.grandes.map((g) => {
+    if ((valorDe(g.clave) ?? 0) !== 0 || !indicadores.has(g.clave)) {
+      return g;
+    }
+    const alternativa = (g.alternativas ?? []).find(
+      (a) => !enLaFranja.has(a.clave) && (valorDe(a.clave) ?? 0) !== 0,
+    );
+    if (alternativa) {
+      enLaFranja.add(alternativa.clave);
+    }
+    return alternativa ?? g;
+  });
+  const ceros = elegidos.filter(
+    (g) => indicadores.has(g.clave) && (valorDe(g.clave) ?? 0) === 0,
+  ).length;
+  const frasePrincipal =
+    ceros >= (config.cerosParaFrase ?? CEROS_PARA_FRASE)
+      ? (config.frase?.(valorDe) ?? FRASE_EN_CERO)
+      : null;
+
+  // Un numero de la franja que se reemplazo o se saco por cero ya se leyo (en la frase o en su
+  // lugar): no cae en una pestaña de respaldo.
+  config.grandes.forEach((g) => usados.add(g.clave));
   const grandes: NumeroGrande[] = [];
-  for (const g of config.grandes) {
+  for (const g of elegidos) {
+    usados.add(g.clave);
+    if (frasePrincipal !== null && (valorDe(g.clave) ?? 0) === 0) {
+      continue;
+    }
     const base = numero(g);
     if (base === null) {
       continue;
@@ -931,6 +1077,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
   const avisosEnPestanas = new Set(pestanas.flatMap((p) => p.avisos));
 
   return {
+    frasePrincipal,
     grandes,
     control: controlDe(indicadores.get(CLAVE_DE_CONTROL)?.ind, indicadores),
     avisoDeControl: avisoDePases(reporte),

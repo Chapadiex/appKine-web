@@ -1,6 +1,12 @@
 import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
 import { ReporteResponse } from '../../../api/generated/model/reporte-response';
-import { CONFIGURACION, Numero, armarVista } from './vista-de-reporte';
+import {
+  CONFIGURACION,
+  FRASE_EN_CERO,
+  Numero,
+  armarVista,
+  fraseDeContinuidad,
+} from './vista-de-reporte';
 import { REPORTES } from './reportes';
 import { advertenciaClara, textoClaro } from './textos-claros';
 
@@ -423,6 +429,127 @@ describe('armarVista', () => {
       const vista = armarVista({ reporte: 'SERVICIOS', secciones: [rentabilidad(200)] });
       expect(ganancia(vista)?.avisoPrincipal).toBeNull();
       expect(tablaDe(vista)).toMatchObject({ plegada: false });
+    });
+  });
+
+  describe('la franja de números grandes sin ceros', () => {
+    const continuidad = (valores: Record<string, number>) =>
+      armarVista({
+        reporte: 'CONTINUIDAD',
+        secciones: [
+          {
+            seccion: 'continuidad',
+            indicadores: [
+              conteo('continuidad-altas', valores['altas'] ?? 0),
+              conteo('continuidad-personas-con-alta', valores['personas'] ?? 0),
+              conteo('continuidad-a-clinico', valores['clinico'] ?? 0),
+              conteo('continuidad-a-terapeutico', valores['terapeutico'] ?? 0),
+              conteo('continuidad-a-preventivo', valores['preventivo'] ?? 0),
+              conteo('continuidad-a-bienestar', valores['bienestar'] ?? 0),
+              {
+                clave: 'continuidad-tasa-preventivo',
+                tipo: 'PORCENTAJE',
+                valor: valores['tasa'] ?? 0,
+              },
+            ],
+          },
+        ],
+      });
+
+    it('Continuidad casi en cero: una frase con los números reales y solo lo que tiene dato', () => {
+      const vista = continuidad({ altas: 20, personas: 18, terapeutico: 4 });
+      // preventivo vale 0: lo reemplaza terapeutico (alternativa con dato); la tasa sigue en 0,
+      // y con altas y personas suman 1 cero: no hay frase todavía.
+      expect(vista.grandes.map((g) => g.clave)).toEqual([
+        'continuidad-altas',
+        'continuidad-personas-con-alta',
+        'continuidad-a-terapeutico',
+        'continuidad-tasa-preventivo',
+      ]);
+      expect(vista.frasePrincipal).toBeNull();
+
+      // Con altas y personas, preventivo y la tasa en cero (y nadie en otro servicio): dos
+      // ceros alcanzan en Continuidad.
+      const sinDestino = continuidad({ altas: 20, personas: 18 });
+      expect(sinDestino.frasePrincipal).toBe(
+        'De 18 personas con alta, ninguna siguió en otro servicio.',
+      );
+      expect(sinDestino.grandes.map((g) => g.clave)).toEqual([
+        'continuidad-altas',
+        'continuidad-personas-con-alta',
+      ]);
+      // Lo que la frase reemplazó no aparece en una pestaña de respaldo.
+      expect(sinDestino.pestanas.map((p) => p.id)).toEqual(['adonde']);
+
+      const casiNada = continuidad({ personas: 18 });
+      expect(casiNada.frasePrincipal).toBe(
+        'De 18 personas con alta, ninguna siguió en otro servicio.',
+      );
+      expect(casiNada.grandes.map((g) => g.clave)).toEqual(['continuidad-personas-con-alta']);
+    });
+
+    it('la frase de Continuidad nombra cada destino sin sumarlos', () => {
+      const valores: Record<string, number> = {
+        'continuidad-personas-con-alta': 18,
+        'continuidad-a-preventivo': 4,
+        'continuidad-a-clinico': 2,
+      };
+      expect(fraseDeContinuidad((c) => valores[c])).toBe(
+        'De 18 personas con alta, 4 siguieron en algo preventivo y 2 en un servicio clínico.',
+      );
+      expect(
+        fraseDeContinuidad((c) =>
+          c === 'continuidad-personas-con-alta' ? 1 : c === 'continuidad-a-bienestar' ? 1 : 0,
+        ),
+      ).toBe('De 1 persona con alta, 1 siguió en un servicio de bienestar.');
+      expect(fraseDeContinuidad(() => 0)).toBe('En este período nadie recibió el alta.');
+    });
+
+    it('tres ceros o más sin frase propia: la frase genérica y solo las tarjetas con dato', () => {
+      const vista = armarVista({
+        reporte: 'ECONOMICO',
+        secciones: [
+          {
+            seccion: 'economia',
+            indicadores: [
+              dinero('devengado', 0),
+              dinero('cobrado', 1500),
+              dinero('deuda-vigente', 0),
+              dinero('egresos-confirmados', 0),
+              dinero('caja-ingresos-efectivo', 0),
+            ],
+          },
+        ],
+      });
+      expect(vista.frasePrincipal).toBe(FRASE_EN_CERO);
+      expect(vista.grandes.map((g) => g.clave)).toEqual(['cobrado']);
+    });
+
+    it('un cero con alternativa con dato se reemplaza; dos ceros sin alternativa se ven', () => {
+      const vista = armarVista({
+        reporte: 'ECONOMICO',
+        secciones: [
+          {
+            seccion: 'economia',
+            indicadores: [
+              dinero('devengado', 0),
+              dinero('cobrado', 0),
+              dinero('deuda-vigente', 300),
+              dinero('egresos-confirmados', 0),
+              dinero('caja-ingresos-efectivo', 900),
+            ],
+          },
+        ],
+      });
+      expect(vista.frasePrincipal).toBeNull();
+      // El reemplazado (gastos) no cae en una pestaña de respaldo.
+      expect(vista.pestanas.some((p) => p.id.startsWith('seccion-'))).toBe(false);
+      expect(vista.grandes.map((g) => [g.clave, g.nota])).toEqual([
+        ['devengado', 'Lo que se atendió o vendió, se haya cobrado o no'],
+        ['cobrado', 'Los pagos que se registraron, por cualquier medio'],
+        ['deuda-vigente', 'Lo que pacientes y obras sociales deben hoy'],
+        ['caja-ingresos-efectivo', 'El efectivo que entró a la caja'],
+      ]);
     });
   });
 

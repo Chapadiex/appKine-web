@@ -218,6 +218,10 @@
     </details>
   }
 
+  @if (v.frasePrincipal; as frase) {
+    <p class="frase-principal">{{ frase }}</p>
+  }
+
   @if (v.grandes.length > 0) {
     <section class="grandes" aria-labelledby="titulo-grandes">
       <h2 id="titulo-grandes" class="visualmente-oculto">Lo principal del período</h2>

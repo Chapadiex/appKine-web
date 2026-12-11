@@ -156,6 +156,14 @@ app-alerta {
 
 /* --- Numeros grandes -------------------------------------------------------------------------- */
 
+/* Cuando casi todo da cero, una frase con los numeros reales en lugar de tarjetas vacias. */
+.frase-principal {
+  margin: 0 0 var(--esp-5);
+  color: var(--color-texto-fuerte);
+  font-size: var(--tipo-lg);
+  font-weight: var(--peso-semi);
+}
+
 .grandes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
