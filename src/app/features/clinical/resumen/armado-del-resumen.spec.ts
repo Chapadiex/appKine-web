@@ -134,11 +134,23 @@ describe('armado del resumen clínico', () => {
         texto: 'Fuerza de prensión medida hace 1 sesión',
         requiereAccion: true,
         ruta: ['/historia-clinica', 'personas', PERSONA, 'evolucion'],
-        // No se la reconoce entre las mediciones: viaja el nombre.
-        query: { medida: 'Fuerza de prensión' },
+        // No se la reconoce entre las mediciones: abre Evolución sin fila elegida.
       },
     ]);
     expect(itemsParaHoy(null, PERSONA)).toEqual([]);
+  });
+
+  it('reconoce la medida atrasada cuando el servidor le agrega el lado al nombre', () => {
+    const evolucion = {
+      ...EVOLUCION_MARTA,
+      paraHoy: { items: [] },
+      desdeLaUltimaSesion: {
+        medidasAtrasadas: [{ nombre: 'Perímetro de rodilla derecha', sesionesDesde: 4 }],
+      },
+    };
+    expect(itemsParaHoy(evolucion, PERSONA)[0].query).toEqual({
+      medida: 'PERIMETRO_RODILLA-DERECHA',
+    });
   });
 
   it('los antecedentes vigentes, con el tipo con mayúscula y el año entre paréntesis', () => {

@@ -278,17 +278,30 @@ export function casoActivoDelResumen(
 }
 
 /** Lo que `?medida=` entiende: «código-lateralidad» o, si no se reconoce la medida, su nombre. */
-function claveDeLaMedida(evolucion: EvolucionDelCasoResponse, nombre: string): string {
-  const buscado = nombre.trim().toLocaleLowerCase('es');
-  const medida = (evolucion.indicadores?.mediciones ?? []).find(
-    (m) => m.nombre?.trim().toLocaleLowerCase('es') === buscado,
-  );
-  if (medida?.codigo) {
-    // «<código>-<lateralidad>» distingue la fila del lado derecho de la del izquierdo (W4).
-    return medida.lateralidad ? `${medida.codigo}-${medida.lateralidad}` : medida.codigo;
+function claveDeLaMedida(evolucion: EvolucionDelCasoResponse, nombre: string): string | null {
+  // El servidor nombra la medida atrasada con el lado al final («Fuerza de prensión derecha»);
+  // la medición trae el nombre sin el lado y la lateralidad aparte.
+  const normal = (texto: string) => texto.trim().toLocaleLowerCase('es');
+  const buscado = normal(nombre);
+  const medida = (evolucion.indicadores?.mediciones ?? []).find((m) => {
+    if (!m.nombre) {
+      return false;
+    }
+    const lado = m.lateralidad ? LADO_EN_EL_NOMBRE[m.lateralidad] : undefined;
+    return normal(m.nombre) === buscado || (!!lado && normal(`${m.nombre} ${lado}`) === buscado);
+  });
+  if (!medida?.codigo) {
+    return null;
   }
-  return medida?.definicionId !== undefined ? String(medida.definicionId) : nombre;
+  // «<código>-<lateralidad>» distingue la fila del lado derecho de la del izquierdo (W4).
+  return medida.lateralidad ? `${medida.codigo}-${medida.lateralidad}` : medida.codigo;
 }
+
+const LADO_EN_EL_NOMBRE: Readonly<Record<string, string>> = {
+  DERECHA: 'derecha',
+  IZQUIERDA: 'izquierda',
+  BILATERAL: 'bilateral',
+};
 
 /**
  * «Para hoy»: lo del servidor sin la sesión del plan ni el turno de hoy (ya están en las cifras y
@@ -325,8 +338,11 @@ export function itemsParaHoy(
       texto: `${medida.nombre} medida hace ${n} ${n === 1 ? 'sesión' : 'sesiones'}`,
       requiereAccion: true,
       ruta: rutaDeEvolucion(personaId),
-      query: { medida: claveDeLaMedida(evolucion, medida.nombre) },
     });
+    const clave = claveDeLaMedida(evolucion, medida.nombre);
+    if (clave) {
+      items[items.length - 1] = { ...items[items.length - 1], query: { medida: clave } };
+    }
   }
   return items;
 }
