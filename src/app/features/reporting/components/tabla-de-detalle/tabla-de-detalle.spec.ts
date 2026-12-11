@@ -126,4 +126,68 @@ describe('TablaDeDetalle', () => {
     // El importe se ve con separadores de es-AR y alineado a la derecha.
     expect(raiz.querySelector('td.importe')).not.toBeNull();
   });
+
+  describe('buscador', () => {
+    const COLUMNAS = ['Fecha', 'Producto', 'Estado', 'Total'];
+    const filas = (n: number) =>
+      Array.from({ length: n }, (_, i) => [
+        `2026-12-${String(i + 1).padStart(2, '0')}`,
+        i === 0 ? 'PACK' : 'ABONO',
+        i === 1 ? 'CANCELADA' : 'REALIZADA',
+        i === 2 ? '1250000.00' : '10.00',
+      ]);
+    const buscar = async (fixture: ComponentFixture<TablaDeDetalle>, texto: string) => {
+      const campo = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'input[type="search"]',
+      )!;
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const filasVisibles = (fixture: ComponentFixture<TablaDeDetalle>) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((tr) =>
+        [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim()),
+      );
+
+    it('con diez filas o menos no hay buscador', async () => {
+      const fixture = await montar(filas(10), COLUMNAS);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('input[type="search"]'),
+      ).toBeNull();
+    });
+
+    it('busca en lo que la tabla muestra: códigos en palabras, fechas y montos formateados', async () => {
+      const fixture = await montar(filas(12), COLUMNAS);
+      const html = fixture.nativeElement as HTMLElement;
+      const campo = html.querySelector<HTMLInputElement>('input[type="search"]')!;
+      expect(html.querySelector(`label[for="${campo.id}"]`)?.textContent).toContain(
+        'Buscar en Detalle de Cobros',
+      );
+      expect(html.querySelector('[aria-live]')?.textContent?.trim()).toBe('12 filas');
+
+      await buscar(fixture, 'pack');
+      expect(filasVisibles(fixture)).toEqual([['01/12/2026', 'Pack', 'Realizada', '10,00']]);
+      expect(html.querySelector('[aria-live]')?.textContent?.trim()).toBe('1 fila');
+
+      await buscar(fixture, 'cancelada');
+      expect(filasVisibles(fixture).map((f) => f[0])).toEqual(['02/12/2026']);
+      await buscar(fixture, '03/12/2026');
+      expect(filasVisibles(fixture).map((f) => f[3])).toEqual(['1.250.000,00']);
+      await buscar(fixture, '1.250.000');
+      expect(filasVisibles(fixture)).toHaveLength(1);
+      // El código crudo no está en pantalla: no se busca.
+      await buscar(fixture, '2026-12-01');
+      expect(filasVisibles(fixture)).toEqual([]);
+    });
+
+    it('sin resultados lo dice', async () => {
+      const fixture = await montar(filas(12), COLUMNAS);
+      await buscar(fixture, 'zzz');
+      const html = fixture.nativeElement as HTMLElement;
+      expect(html.textContent).toContain('Ninguna fila coincide con «zzz».');
+      expect(html.querySelector('[aria-live]')?.textContent?.trim()).toBe('0 filas');
+      expect(html.querySelector('table')).toBeNull();
+    });
+  });
 });
