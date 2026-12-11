@@ -1,97 +1,168 @@
 <app-cabecera-de-pagina titulo="Reportes">
-  <app-ayuda titulo="Sobre esta pantalla">
+  <app-ayuda titulo="Sobre esta pantalla" tamano="amplio">
     <p>
-      Elegí un reporte y un período, y generalo. Cada número dice de dónde sale y con qué fecha se
-      cortó el período. Los montos se muestran en pesos corrientes, sin ajuste por inflación.
+      Elegí un reporte y un período: el reporte se arma solo. Arriba están los cuatro números más
+      importantes y abajo, en pestañas, el resto. Los montos van en pesos de cada día, sin ajuste
+      por inflación.
     </p>
-    <!-- Regla del "?" (refactor UX/UI del 28/10/2026): explica como leer, no es un estado. -->
     <p>
-      <b>Los números no se suman entre sí</b>: una deuda, un cobro y un movimiento de caja pueden
-      ser la misma plata contada en tres lugares.
+      <b>Los números no se suman entre sí</b>: lo que te deben, lo cobrado y la caja pueden ser la
+      misma plata contada en tres lugares.
     </p>
+    <dl class="glosario">
+      <dt>Producido</dt>
+      <dd>Lo que se atendió o vendió en el período, se haya cobrado o no.</dd>
+      <dt>Saldo de hoy</dt>
+      <dd>Cómo está hoy: el número no cambia aunque cambies el período.</dd>
+      <dt>Crédito</dt>
+      <dd>Una clase o sesión incluida en un pack o abono.</dd>
+    </dl>
+
+    @if (seccionesPrevistas().length > 0) {
+      <h3 class="ayuda__subtitulo">Este reporte trae</h3>
+      <ul class="previstas__lista">
+        @for (s of seccionesPrevistas(); track s.seccion) {
+          <li>
+            {{ s.titulo }}
+            @if (s.faltaPermiso) {
+              — no la vas a ver: {{ faltaParaVer(s.permisoQueFalta ?? undefined) }}
+            }
+            @if (s.clinica) {
+              — consultarla queda registrada
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (vista(); as v) {
+      @if (v.grandes.length > 0) {
+        <h3 class="ayuda__subtitulo">De dónde salen los números de arriba</h3>
+        <dl class="origenes__lista">
+          @for (g of v.grandes; track g.clave) {
+            <dt>{{ g.etiqueta }}</dt>
+            <dd>{{ textoDeOrigen(g.origen) }}</dd>
+          }
+        </dl>
+      }
+    }
+    <p>Un período que incluye hoy puede cambiar entre consultas.</p>
   </app-ayuda>
 
-  <app-pestanas [pestanas]="pestanas()" [etiqueta]="etiquetaDePestanas" />
+  @if (vista()?.control; as control) {
+    @if (control.cuadra) {
+      <span class="marca-estado marca-estado--activa">Caja y cobros cuadran</span>
+    } @else {
+      <span class="marca-estado marca-estado--revocada">Caja y cobros no cuadran</span>
+    }
+  }
+
+  <div cabeceraAcciones>
+    <button
+      type="button"
+      class="boton boton--secundario"
+      (click)="exportar()"
+      [disabled]="exportando() || reporteListo() === null"
+    >
+      {{ exportando() ? 'Preparando el archivo…' : 'Descargar CSV' }}
+    </button>
+  </div>
+
+  <app-pestanas [pestanas]="pestanasDeEconomia()" [etiqueta]="etiquetaDePestanas" />
 </app-cabecera-de-pagina>
 
-<!-- ================================ Filtros =================================== -->
-
-<!--
-  Filtros frecuentes a la vista (UX-14): reporte y rango de fechas en una fila de la grilla de 12
-  columnas, con "Generar" al lado.
--->
-<section class="tarjeta" aria-labelledby="titulo-filtros-reporte">
-  <h2 id="titulo-filtros-reporte" class="visualmente-oculto">Qué reporte y qué período</h2>
-  <form [formGroup]="filtro" (ngSubmit)="generar()" novalidate>
-    <div class="campo campo--4">
-      <label for="reporte-codigo">Reporte</label>
-      <select id="reporte-codigo" formControlName="reporte">
-        @for (opcion of opciones(); track opcion.codigo) {
-          <option [value]="opcion.codigo">{{ opcion.nombre }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="campo">
+<!-- El reporte y el periodo, debajo de la cabecera: la cabecera queda igual a la de sus hermanas. -->
+<div class="reporte-contexto" role="group" aria-label="Reporte y período">
+  <div class="reporte-contexto__campo">
+    <label for="reporte-codigo">Reporte</label>
+    <select
+      id="reporte-codigo"
+      [value]="reporteElegido()"
+      (change)="elegirReporte($any($event.target).value)"
+    >
+      @for (grupo of gruposDeOpciones(); track grupo.nombre) {
+        <optgroup [label]="grupo.nombre">
+          @for (opcion of grupo.reportes; track opcion.codigo) {
+            <option [value]="opcion.codigo" [selected]="opcion.codigo === reporteElegido()">
+              {{ opcion.nombre }}
+            </option>
+          }
+        </optgroup>
+      }
+    </select>
+  </div>
+  <app-filtros-rapidos
+    etiqueta="Período"
+    [opciones]="atajos"
+    [valor]="atajo()"
+    (valorChange)="elegirAtajo($event)"
+    (click)="tocarAtajo()"
+  />
+  @if (atajo() === 'otro') {
+    <form class="reporte-contexto__fechas formulario--libre" (submit)="aplicarFechas($event)">
       <label for="reporte-desde">Desde</label>
       <input
         id="reporte-desde"
         type="date"
-        formControlName="desde"
+        [value]="borradorDesde()"
+        (input)="borradorDesde.set($any($event.target).value)"
         [attr.aria-invalid]="errorDeRango() ? 'true' : null"
         [attr.aria-describedby]="errorDeRango() ? 'ayuda-rango error-rango' : 'ayuda-rango'"
       />
-    </div>
-
-    <div class="campo">
       <label for="reporte-hasta">Hasta</label>
       <input
         id="reporte-hasta"
         type="date"
-        formControlName="hasta"
+        [value]="borradorHasta()"
+        (input)="borradorHasta.set($any($event.target).value)"
         [attr.aria-invalid]="errorDeRango() ? 'true' : null"
         [attr.aria-describedby]="errorDeRango() ? 'ayuda-rango error-rango' : 'ayuda-rango'"
       />
-    </div>
-
-    <div class="acciones acciones--filtro">
-      <button type="submit" class="boton" [disabled]="estado().tipo === 'cargando'">
-        Generar reporte
-      </button>
-    </div>
-
-    <p id="ayuda-rango" class="ayuda">
-      Los dos días se incluyen. Como máximo {{ maximoDias }} días, en la zona horaria de la sede.
-    </p>
-    @if (errorDeRango(); as problema) {
-      <p class="campo__error" id="error-rango" role="alert">{{ problema }}</p>
+      <span id="ayuda-rango" class="visualmente-oculto"
+        >Los dos días se incluyen. Como máximo {{ maximoDias }} días.</span
+      >
+      <button type="submit" class="boton boton--secundario">Aplicar</button>
+    </form>
+  }
+  <p class="reporte-contexto__rango">
+    <span class="reporte-contexto__fechas-vistas">
+      @if (reporteListo(); as listo) {
+        Mostrando del {{ fecha(listo.desde) }} al {{ fecha(listo.hasta) }}
+      } @else {
+        Del {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
+      }
+    </span>
+    @if (sinAplicar()) {
+      <span class="marca-estado marca-estado--suspendida">Sin aplicar</span>
     }
+  </p>
+</div>
 
-    @if (seccionesPrevistas().length > 0) {
-      <div class="previstas">
-        <h3 class="previstas__titulo">Este reporte trae</h3>
-        <ul class="previstas__lista">
-          @for (s of seccionesPrevistas(); track s.seccion) {
-            <li>
-              {{ s.titulo || s.seccion }}
-              @if (s.faltaPermiso) {
-                <span class="ayuda">
-                  — no la vas a ver: hace falta poder
-                  {{ permisoEnPalabras(s.permisoRequerido) }}</span
-                >
-              }
-              @if (s.clinica) {
-                <span class="ayuda"> — consultarla queda auditada</span>
-              }
-            </li>
-          }
-        </ul>
-      </div>
-    }
-  </form>
-</section>
+<p class="visualmente-oculto" aria-live="polite">{{ anuncio() }}</p>
+<h2 #tituloDelResultado class="visualmente-oculto" tabindex="-1">
+  {{ reporteElegido() ? nombreDeReporte(reporteElegido() ?? undefined) : 'Reporte' }}
+</h2>
 
-<!-- ================================ Resultado ================================= -->
+@if (avisoDeRuta()) {
+  <p class="aviso" role="note">No tenés permiso para ver ese reporte.</p>
+}
+
+@if (errorDeRango(); as problema) {
+  <p class="campo__error" id="error-rango" role="alert">{{ problema }}</p>
+}
+
+@if (ningunoVisible()) {
+  <p class="estado estado--vacio">No tenés reportes para ver en esta sede.</p>
+}
+
+@if (estado().tipo === 'clinico') {
+  <div class="reporte-clinico">
+    <p>Este reporte incluye datos clínicos de pacientes: consultarlo queda registrado.</p>
+    <button type="button" class="boton boton--primario" (click)="verReporte()">Ver reporte</button>
+  </div>
+} @else if (esClinico()) {
+  <p class="reporte-registrado">Consultar este reporte queda registrado.</p>
+}
 
 @if (estado().tipo === 'cargando') {
   <p class="estado estado--cargando">Calculando el reporte…</p>
@@ -105,8 +176,9 @@
       <p class="alerta__acciones">
         @if (fallo.causa === 'sin-contexto') {
           <a class="boton" routerLink="/seleccionar-contexto">Elegir contexto</a>
-        } @else {
-          <button type="button" class="boton boton--secundario" (click)="generar()">
+        } @else if (fallo.causa === 'red' || fallo.causa === 'otro') {
+          <!-- Un 403 o un 404 no cambia por reintentar: solo se ofrece ante una falla. -->
+          <button type="button" class="boton boton--secundario" (click)="reintentar()">
             Reintentar
           </button>
         }
@@ -115,198 +187,235 @@
   }
 }
 
-@if (reporte(); as r) {
-  <section class="tarjeta" aria-labelledby="titulo-reporte">
-    <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-      <h2 id="titulo-reporte">{{ nombreDeReporte(r.reporte) }}</h2>
-      <app-ayuda titulo="Sobre el período">
-        <p>Un período que incluye hoy puede cambiar entre consultas.</p>
-      </app-ayuda>
-      <div cabeceraAcciones>
-        <button
-          type="button"
-          class="boton boton--secundario"
-          (click)="exportar()"
-          [disabled]="exportando()"
-        >
-          {{ exportando() ? 'Preparando el archivo…' : 'Descargar CSV' }}
-        </button>
-      </div>
-    </div>
-    <p class="ayuda ayuda--fija">
-      Del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
-      @if (r.zona) {
-        <span>(zona {{ r.zona }})</span>
-      }
-      .
+@if (vista(); as v) {
+  @let r = reporteListo()!;
+
+  @if (actividadPropia()) {
+    <p class="aviso" role="note">
+      <b>Ves solo tu propia actividad.</b> Los turnos, sesiones y tratamientos de este reporte son
+      los que atendiste o te asignaron, no los de toda la sede.
     </p>
-
-    @if (actividadPropia()) {
-      <p class="aviso" role="note">
-        <b>Ves solo tu propia actividad.</b> Los turnos, sesiones y casos de este reporte son los
-        que atendiste o te asignaron, no los de toda la sede.
-      </p>
-    }
-
-    @if (r.omitidas && r.omitidas.length > 0) {
-      <div class="aviso" role="note" aria-labelledby="titulo-omitidas">
-        <h3 id="titulo-omitidas" class="aviso__titulo">Secciones que no se muestran</h3>
-        <ul>
-          @for (o of r.omitidas; track o.seccion) {
-            <li>
-              {{ tituloDeSeccion(o.seccion) }}: hace falta
-              {{ permisoEnPalabras(o.permisoRequerido) }}.
-            </li>
-          }
-        </ul>
-      </div>
-    }
-
-    @if (advertencias().length > 0) {
-      <div class="aviso" role="note" aria-labelledby="titulo-advertencias">
-        <h3 id="titulo-advertencias" class="aviso__titulo">Para leer bien estos números</h3>
-        <ul>
-          @for (a of advertencias(); track $index) {
-            <li>
-              @if (a.seccion) {
-                <b>{{ tituloDeSeccion(a.seccion) }}:</b>
-              }
-              {{ a.detalle || a.codigo }}
-            </li>
-          }
-        </ul>
-      </div>
-    }
-  </section>
-
-  <!-- ============================ Evolucion (DP-45) ============================ -->
-
-  @if (estadoSerie().tipo === 'cargando') {
-    <p class="estado estado--cargando">Armando el gráfico de evolución…</p>
   }
-  @if (errorDeSerie(); as fallo) {
-    <app-alerta tipo="error" titulo="No se pudo armar el gráfico de evolución">
-      <p>{{ fallo.mensaje }}</p>
-      <p class="alerta__acciones">
-        <button type="button" class="boton boton--secundario" (click)="reintentarSerie()">
-          Reintentar
-        </button>
+
+  @if (v.control && !v.control.cuadra) {
+    <app-alerta tipo="error" titulo="Caja y cobros no cuadran">
+      <p>
+        Se cobraron {{ v.control.cobradoEfectivo }} en efectivo, pero por cobros entraron
+        {{ v.control.cajaDeCobros }} a la caja: hay {{ v.control.diferencia }} de diferencia. Hay
+        plata cobrada que no entró a ninguna caja, o al revés.
       </p>
     </app-alerta>
   }
-  @if (serieMostrada(); as serie) {
-    <section class="tarjeta" aria-labelledby="titulo-evolucion">
-      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
-        <h2 id="titulo-evolucion">Evolución por {{ porSemana() ? 'semana' : 'día' }}</h2>
-        <app-ayuda titulo="Evolución en el período">
-          <p>
-            Cada barra es un día de la sede o, en un período de más de dos meses, una semana de
-            lunes a domingo. Las barras de un indicador suman su número en el reporte.
-          </p>
-          <p>
-            Los saldos de hoy (deuda vigente, egresos por pagar) y los porcentajes no tienen
-            gráfico: no se reparten por fecha.
-          </p>
-        </app-ayuda>
-      </div>
 
-      @if (cantidadDeSeries() > 1) {
-        <div class="campo campo--serie">
-          <label for="serie-indicador">Indicador</label>
-          <select id="serie-indicador" (change)="elegirSerie($any($event.target).value)">
-            @for (grupo of gruposDeSeries(); track grupo.titulo) {
-              <optgroup [label]="grupo.titulo">
-                @for (opcion of grupo.series; track claveDeSerie(opcion)) {
-                  <option
-                    [value]="claveDeSerie(opcion)"
-                    [selected]="claveDeSerie(opcion) === claveDeSerie(serie)"
-                  >
-                    {{ opcion.etiqueta || opcion.clave }}
-                  </option>
-                }
-              </optgroup>
+  @if (v.avisoDeControl; as aviso) {
+    <app-alerta tipo="error" titulo="Créditos que no cuadran">
+      <p>{{ aviso }}</p>
+    </app-alerta>
+  }
+
+  @if (r.omitidas && r.omitidas.length > 0) {
+    <p class="aviso" role="note">
+      <b>No se muestra:</b>
+      @for (o of r.omitidas; track o.seccion; let ultima = $last) {
+        {{ tituloDeSeccion(o.seccion) }} ({{ faltaParaVer(o.permisoRequerido) }}){{
+          ultima ? '.' : ';'
+        }}
+      }
+    </p>
+  }
+
+  @if (v.avisosGenerales.length > 0) {
+    <details class="aviso aviso--plegable">
+      <summary>Para leer bien estos números ({{ v.avisosGenerales.length }})</summary>
+      <ul>
+        @for (a of v.avisosGenerales; track $index) {
+          <li>{{ a }}</li>
+        }
+      </ul>
+    </details>
+  }
+
+  @if (v.frasePrincipal; as frase) {
+    <p class="frase-principal">{{ frase }}</p>
+  }
+
+  @if (v.grandes.length > 0) {
+    <section class="grandes" aria-labelledby="titulo-grandes">
+      <h2 id="titulo-grandes" class="visualmente-oculto">Lo principal del período</h2>
+      @for (g of v.grandes; track g.clave) {
+        <div class="grande">
+          <span class="grande__etiqueta">
+            {{ g.etiqueta }}
+            @if (g.hoy) {
+              <span class="saldo-de-hoy">Saldo de hoy</span>
             }
-          </select>
+          </span>
+          <span class="grande__valor" [class.valor--negativo]="g.negativo">{{ g.valor }}</span>
+          <span class="grande__nota">{{ g.nota }}</span>
         </div>
       }
-
-      <p class="serie-resumen">
-        <span class="serie-resumen__etiqueta">{{ serie.etiqueta || serie.clave }}</span>
-        <span class="serie-resumen__total">{{ valorDeSerie(serie.total, serie) }}</span>
-        <span class="ayuda">en el período</span>
-      </p>
-      @if (serie.fuente || serie.criterioDeFecha) {
-        <dl class="indicador__origen">
-          @if (serie.fuente) {
-            <dt>Fuente</dt>
-            <dd>{{ serie.fuente }}</dd>
-          }
-          @if (serie.criterioDeFecha) {
-            <dt>Fecha de corte</dt>
-            <dd>{{ serie.criterioDeFecha }}</dd>
-          }
-        </dl>
-      }
-
-      <app-grafico-de-barras
-        [barras]="barras()"
-        [descripcion]="descripcionDelGrafico()"
-        [encabezadoPeriodo]="porSemana() ? 'Semana' : 'Día'"
-        [encabezadoValor]="serie.etiqueta || serie.clave || 'Valor'"
-        textoSinValores="Sin movimiento en el período."
-      />
     </section>
   }
 
-  @if (!r.secciones || r.secciones.length === 0) {
-    <p class="estado estado--vacio">Este reporte no tiene ninguna sección que puedas ver.</p>
-  }
+  @if (pestanas().length === 0) {
+    <p class="estado estado--vacio">Este reporte no tiene nada que puedas ver.</p>
+  } @else {
+    <section class="tarjeta reporte-detalle" aria-labelledby="titulo-temas">
+      <h2 id="titulo-temas" class="visualmente-oculto">Temas del reporte</h2>
+      <app-pestanas-internas
+        etiqueta="Temas del reporte"
+        [pestanas]="opcionesDePestanas()"
+        [activa]="pestanaActiva()?.id ?? ''"
+        (activaChange)="elegirPestana($event)"
+      />
+      @if (pestanaActiva(); as p) {
+        <div
+          class="reporte-detalle__panel"
+          role="tabpanel"
+          [id]="'panel-' + p.id"
+          [attr.aria-labelledby]="'pestana-' + p.id"
+          tabindex="0"
+        >
+          <p class="pestana__frase">{{ p.frase }}</p>
 
-  @for (seccion of r.secciones ?? []; track seccion.seccion; let i = $index) {
-    <section class="tarjeta tarjeta--seccion" [attr.aria-labelledby]="'titulo-seccion-' + i">
-      <h2 [id]="'titulo-seccion-' + i">{{ tituloDeSeccion(seccion.seccion, seccion.titulo) }}</h2>
-
-      @for (a of advertenciasDe(seccion.seccion); track $index) {
-        <p class="aviso" role="note">
-          <b>Para leer bien estos números:</b> {{ a.detalle || a.codigo }}
-        </p>
-      }
-
-      @if (seccion.indicadores && seccion.indicadores.length > 0) {
-        <ul class="indicadores">
-          @for (ind of seccion.indicadores; track ind.clave) {
-            <li class="indicador">
-              <span class="indicador__etiqueta">{{ ind.etiqueta || ind.clave }}</span>
-              <span class="indicador__valor">{{ valor(ind) }}</span>
-              @if (ind.fuente || ind.criterioDeFecha) {
-                <dl class="indicador__origen">
-                  @if (ind.fuente) {
-                    <dt>Fuente</dt>
-                    <dd>{{ ind.fuente }}</dd>
-                  }
-                  @if (ind.criterioDeFecha) {
-                    <dt>Fecha de corte</dt>
-                    <dd>{{ ind.criterioDeFecha }}</dd>
-                  }
-                </dl>
-              }
-            </li>
+          @if (p.avisoPrincipal; as principal) {
+            <p class="aviso" role="note">{{ principal }}</p>
           }
-        </ul>
-      } @else {
-        <p class="estado estado--vacio">Sin indicadores en esta sección.</p>
-      }
 
-      @if (seccion.columnas && seccion.columnas.length > 0) {
-        @if (seccion.filas && seccion.filas.length > 0) {
-          <app-tabla-de-detalle
-            [columnas]="seccion.columnas"
-            [filas]="seccion.filas"
-            [etiqueta]="'Detalle de ' + tituloDeSeccion(seccion.seccion, seccion.titulo)"
-          />
-        } @else {
-          <p class="estado estado--vacio">Sin detalle en el período.</p>
-        }
+          @for (aviso of p.avisos; track $index) {
+            <p class="aviso" role="note"><b>Para leer bien estos números:</b> {{ aviso }}</p>
+          }
+
+          @for (bloque of p.bloques; track $index) {
+            @switch (bloque.tipo) {
+              @case ('numeros') {
+                <ul class="numeros">
+                  @for (x of bloque.numeros; track x.clave) {
+                    <li class="numero">
+                      <span class="numero__etiqueta">
+                        {{ x.etiqueta }}
+                        @if (x.hoy) {
+                          <span class="saldo-de-hoy">Saldo de hoy</span>
+                        }
+                      </span>
+                      <span class="numero__valor" [class.valor--negativo]="x.negativo">{{
+                        x.valor
+                      }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              @case ('apilada') {
+                <app-barra-apilada
+                  [titulo]="bloque.titulo"
+                  [partes]="bloque.partes"
+                  [textoEnCero]="bloque.textoEnCero"
+                />
+              }
+              @case ('barras') {
+                <app-barras-horizontales
+                  [titulo]="bloque.titulo"
+                  [barras]="bloque.barras"
+                  [textoEnCero]="bloque.textoEnCero"
+                />
+              }
+              @case ('tabla') {
+                @if (bloque.filas.length > 0 && bloque.plegada) {
+                  <details class="tabla-plegada">
+                    <summary>Ver igual</summary>
+                    <app-tabla-de-detalle
+                      [columnas]="bloque.columnas"
+                      [encabezados]="bloque.encabezados"
+                      [filas]="bloque.filas"
+                      [etiqueta]="'Detalle de ' + bloque.titulo"
+                    />
+                  </details>
+                } @else if (bloque.filas.length > 0) {
+                  <app-tabla-de-detalle
+                    [columnas]="bloque.columnas"
+                    [encabezados]="bloque.encabezados"
+                    [filas]="bloque.filas"
+                    [etiqueta]="'Detalle de ' + bloque.titulo"
+                  />
+                } @else {
+                  <p class="estado estado--vacio">Sin detalle en el período.</p>
+                }
+              }
+              @case ('evolucion') {
+                @if (estadoSerie().tipo === 'cargando') {
+                  <p class="estado estado--cargando">Armando el gráfico…</p>
+                }
+                @if (errorDeSerie(); as fallo) {
+                  <app-alerta tipo="error" titulo="No se pudo armar el gráfico">
+                    <p>{{ fallo.mensaje }}</p>
+                    <p class="alerta__acciones">
+                      <button
+                        type="button"
+                        class="boton boton--secundario"
+                        (click)="reintentarSerie()"
+                      >
+                        Reintentar
+                      </button>
+                    </p>
+                  </app-alerta>
+                }
+                @if (evolucionCombinada(); as c) {
+                  <div class="evolucion">
+                    <div class="evolucion__grafico">
+                      <h3 class="evolucion__titulo">
+                        @for (serie of c.series; track serie.clave; let ultima = $last) {
+                          {{ $first ? serie.etiqueta : serie.etiqueta.toLowerCase()
+                          }}{{ ultima ? '' : $index === c.series.length - 2 ? ' y ' : ', ' }}
+                        }
+                        por {{ c.unidad }}
+                      </h3>
+                      <app-grafico-de-barras-agrupadas
+                        [series]="c.series"
+                        [grupos]="c.grupos"
+                        [descripcion]="c.descripcion"
+                        [encabezadoPeriodo]="
+                          c.unidad === 'día' ? 'Día' : c.unidad === 'semana' ? 'Semana' : 'Mes'
+                        "
+                      />
+                    </div>
+                  </div>
+                } @else if (estadoSerie().tipo === 'lista' && graficosActivos().length === 0) {
+                  <p class="estado estado--vacio">Sin movimiento en el período.</p>
+                } @else {
+                  <div class="evolucion">
+                    @for (g of graficosActivos(); track g.clave) {
+                      <div class="evolucion__grafico">
+                        <h3 class="evolucion__titulo">
+                          {{ g.etiqueta }} por {{ g.unidad }}
+                          <span class="evolucion__total">{{ g.total }} en el período</span>
+                        </h3>
+                        <app-grafico-de-barras
+                          [barras]="g.barras"
+                          [descripcion]="g.descripcion"
+                          [encabezadoPeriodo]="g.unidad === 'semana' ? 'Semana' : 'Día'"
+                          [encabezadoValor]="g.etiqueta"
+                          textoSinValores="Sin movimiento en el período."
+                        />
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            }
+          }
+
+          @if (p.origenes.length > 0) {
+            <details class="origenes">
+              <summary>¿De dónde sale cada número?</summary>
+              <dl class="origenes__lista">
+                @for (o of p.origenes; track $index) {
+                  <dt>{{ o.etiqueta }}</dt>
+                  <dd>{{ textoDeOrigen(o) }}</dd>
+                }
+              </dl>
+            </details>
+          }
+        </div>
       }
     </section>
   }
