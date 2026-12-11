@@ -69,8 +69,23 @@ type BloqueConfig =
        */
       readonly indicador: string;
     }
-  | { readonly tipo: 'tabla'; readonly seccion: string }
+  | {
+      readonly tipo: 'tabla';
+      readonly seccion: string;
+      /** Cuando la tabla no dice nada nuevo: se pliega detras de "Ver igual" con un aviso. */
+      readonly plegarSi?: PlegadoConfig;
+    }
   | { readonly tipo: 'evolucion'; readonly series: readonly string[] };
+
+/**
+ * Una tabla que repite numeros ya a la vista cuando falta un dato: si la api manda la advertencia
+ * o el indicador vale cero, se lee el aviso (en lugar de la advertencia) y la tabla va plegada.
+ */
+interface PlegadoConfig {
+  readonly advertencia: string;
+  readonly enCero: string;
+  readonly aviso: string;
+}
 
 interface PestanaConfig {
   readonly id: string;
@@ -132,7 +147,11 @@ const numeros = (...lista: (string | NumeroConfig)[]): BloqueConfig => ({
   tipo: 'numeros',
   numeros: lista.map((x) => (typeof x === 'string' ? { clave: x } : x)),
 });
-const tabla = (seccion: string): BloqueConfig => ({ tipo: 'tabla', seccion });
+const tabla = (seccion: string, plegarSi?: PlegadoConfig): BloqueConfig => ({
+  tipo: 'tabla',
+  seccion,
+  plegarSi,
+});
 const evolucion = (...series: string[]): PestanaConfig => ({
   id: 'evolucion',
   etiqueta: 'Evolución',
@@ -563,7 +582,15 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             'rentabilidad-margen-de-servicios',
             n('rentabilidad-resultado', { signo: true }),
           ),
-          tabla('rentabilidad-por-servicio'),
+          // Sin gastos asignados a un servicio, la ganancia de cada uno es lo que produjo: la
+          // tabla repite los numeros de "Por tipo" y lo util es decir como verla.
+          tabla('rentabilidad-por-servicio', {
+            advertencia: 'rentabilidad-sin-costos',
+            enCero: 'rentabilidad-egresos-imputados',
+            aviso:
+              'Para ver la ganancia de cada servicio, al cargar un gasto elegí a qué servicio ' +
+              'corresponde.',
+          }),
         ],
       },
       {
@@ -647,6 +674,8 @@ export type Bloque =
       readonly columnas: readonly string[];
       readonly encabezados: readonly string[];
       readonly filas: readonly (readonly string[])[];
+      /** Plegada detras de "Ver igual": repite lo que ya esta a la vista. */
+      readonly plegada: boolean;
     }
   | { readonly tipo: 'evolucion'; readonly series: readonly string[] };
 
@@ -654,6 +683,8 @@ export interface PestanaDeReporte {
   readonly id: string;
   readonly etiqueta: string;
   readonly frase: string;
+  /** Lo primero que se lee de la pestaña, antes que cualquier numero (una tabla plegada). */
+  readonly avisoPrincipal: string | null;
   readonly bloques: readonly Bloque[];
   /** Advertencias de las secciones que esta pestaña muestra, ya en claro. */
   readonly avisos: readonly string[];
@@ -735,6 +766,8 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
   }
 
   const pestanas: PestanaDeReporte[] = [];
+  // Las advertencias que una pestaña reemplazo por su aviso principal no se repiten arriba.
+  const reemplazadasEnElReporte = new Set<string>();
   for (const p of config.pestanas) {
     const textoEnCero = p.enCero ?? TEXTO_EN_CERO;
     // Lo que ya esta en una barra apilada de la pestaña no se repite como numero chico.
@@ -744,6 +777,8 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     const bloques: Bloque[] = [];
     const seccionesDeLaPestana = new Set<string>();
     const origenes: Origen[] = [];
+    let avisoPrincipal: string | null = null;
+    const advertenciasReemplazadas = new Set<string>();
     const anotar = (clave: string) => {
       const encontrado = indicadores.get(clave);
       if (encontrado) {
@@ -818,13 +853,20 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
         }
         case 'tabla': {
           const seccion = porSeccion.get(b.seccion);
-          const bloque = seccion ? bloqueDeTabla(seccion) : null;
+          const plegada =
+            b.plegarSi !== undefined && hayQuePlegar(b.plegarSi, reporte, indicadores);
+          const bloque = seccion ? bloqueDeTabla(seccion, plegada) : null;
           if (seccion) {
             seccionesDeLaPestana.add(b.seccion);
           }
           if (bloque !== null) {
             tablasUsadas.add(b.seccion);
             bloques.push(bloque);
+            if (plegada && b.plegarSi) {
+              avisoPrincipal = b.plegarSi.aviso;
+              advertenciasReemplazadas.add(b.plegarSi.advertencia);
+              reemplazadasEnElReporte.add(b.plegarSi.advertencia);
+            }
           }
           break;
         }
@@ -840,8 +882,9 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
         id: p.id,
         etiqueta: p.etiqueta,
         frase: p.frase,
+        avisoPrincipal,
         bloques,
-        avisos: avisosDe(reporte, seccionesDeLaPestana),
+        avisos: avisosDe(reporte, seccionesDeLaPestana, advertenciasReemplazadas),
         origenes,
       });
     }
@@ -877,6 +920,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
       id: `seccion-${nombre}`,
       etiqueta: titulo,
       frase: `Otros números de ${titulo.toLowerCase()} en este período.`,
+      avisoPrincipal: null,
       bloques,
       avisos: avisosDe(reporte, new Set([nombre])),
       origenes: sueltos.map(origenDe),
@@ -894,7 +938,9 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     avisosGenerales: (reporte.advertencias ?? [])
       .filter(
         (a) =>
-          a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA && a.codigo !== ADVERTENCIA_DE_CONTROL_PASES,
+          a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA &&
+          a.codigo !== ADVERTENCIA_DE_CONTROL_PASES &&
+          !reemplazadasEnElReporte.has(a.codigo ?? ''),
       )
       .map((a) => advertenciaClara(a.codigo, a.detalle))
       .filter((texto) => !avisosEnPestanas.has(texto)),
@@ -918,19 +964,36 @@ function origenDe(ind: IndicadorDeReporteResponse): Origen {
   };
 }
 
-function avisosDe(reporte: ReporteResponse, secciones: ReadonlySet<string>): string[] {
+function avisosDe(
+  reporte: ReporteResponse,
+  secciones: ReadonlySet<string>,
+  reemplazadas: ReadonlySet<string> = new Set(),
+): string[] {
   return (reporte.advertencias ?? [])
     .filter(
       (a) =>
         a.seccion !== undefined &&
         secciones.has(a.seccion) &&
+        !reemplazadas.has(a.codigo ?? '') &&
         a.codigo !== ADVERTENCIA_ACTIVIDAD_PROPIA &&
         a.codigo !== ADVERTENCIA_DE_CONTROL_PASES,
     )
     .map((a) => advertenciaClara(a.codigo, a.detalle));
 }
 
-function bloqueDeTabla(seccion: SeccionDeReporteResponse): Bloque | null {
+function hayQuePlegar(
+  plegado: PlegadoConfig,
+  reporte: ReporteResponse,
+  indicadores: ReadonlyMap<string, { ind: IndicadorDeReporteResponse }>,
+): boolean {
+  const enCero = indicadores.get(plegado.enCero)?.ind;
+  return (
+    (reporte.advertencias ?? []).some((a) => a.codigo === plegado.advertencia) ||
+    (enCero !== undefined && (enCero.valor ?? 0) === 0)
+  );
+}
+
+function bloqueDeTabla(seccion: SeccionDeReporteResponse, plegada = false): Bloque | null {
   const columnas = seccion.columnas ?? [];
   if (columnas.length === 0) {
     return null;
@@ -941,6 +1004,7 @@ function bloqueDeTabla(seccion: SeccionDeReporteResponse): Bloque | null {
     columnas,
     encabezados: columnas.map(columnaClara),
     filas: seccion.filas ?? [],
+    plegada,
   };
 }
 

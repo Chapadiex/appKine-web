@@ -376,6 +376,56 @@ describe('armarVista', () => {
     expect(ids.indexOf('seccion-mas-numeros')).toBeLessThan(ids.indexOf('detalle'));
   });
 
+  describe('ingresos por servicio, "Ganancia" sin gastos asignados', () => {
+    const rentabilidad = (imputados: number) => ({
+      seccion: 'rentabilidad-por-servicio',
+      indicadores: [
+        dinero('rentabilidad-ingresos', 1000),
+        dinero('rentabilidad-egresos-imputados', imputados),
+        dinero('rentabilidad-egresos-sin-imputar', 300),
+      ],
+      columnas: ['Servicio', 'Ingresos (devengado)', 'Egresos imputados', 'Resultado'],
+      filas: [['Kinesiología', '1000.00', `${imputados}.00`, `${1000 - imputados}.00`]],
+    });
+    const ganancia = (vista: ReturnType<typeof armarVista>) =>
+      vista.pestanas.find((p) => p.id === 'ganancia');
+    const tablaDe = (vista: ReturnType<typeof armarVista>) =>
+      ganancia(vista)?.bloques.find((b) => b.tipo === 'tabla');
+    const AVISO =
+      'Para ver la ganancia de cada servicio, al cargar un gasto elegí a qué servicio corresponde.';
+
+    it('con la advertencia de la api: el aviso primero y la tabla plegada', () => {
+      const vista = armarVista({
+        reporte: 'SERVICIOS',
+        secciones: [rentabilidad(0)],
+        advertencias: [
+          {
+            seccion: 'rentabilidad-por-servicio',
+            codigo: 'rentabilidad-sin-costos',
+            detalle: 'Ningun egreso imputado',
+          },
+        ],
+      });
+      expect(ganancia(vista)?.avisoPrincipal).toBe(AVISO);
+      expect(tablaDe(vista)?.tipo === 'tabla' && tablaDe(vista)).toMatchObject({ plegada: true });
+      // La advertencia de la api no se repite debajo del aviso, ni arriba entre las generales.
+      expect(ganancia(vista)?.avisos).toEqual([]);
+      expect(vista.avisosGenerales).toEqual([]);
+    });
+
+    it('sin advertencia pero con los gastos asignados en cero, igual', () => {
+      const vista = armarVista({ reporte: 'SERVICIOS', secciones: [rentabilidad(0)] });
+      expect(ganancia(vista)?.avisoPrincipal).toBe(AVISO);
+      expect(tablaDe(vista)).toMatchObject({ plegada: true });
+    });
+
+    it('con gastos asignados, la tabla a la vista y sin aviso', () => {
+      const vista = armarVista({ reporte: 'SERVICIOS', secciones: [rentabilidad(200)] });
+      expect(ganancia(vista)?.avisoPrincipal).toBeNull();
+      expect(tablaDe(vista)).toMatchObject({ plegada: false });
+    });
+  });
+
   it('ingresos por servicio no muestra la sección de clases que manda la api', () => {
     const vista = armarVista({
       reporte: 'SERVICIOS',

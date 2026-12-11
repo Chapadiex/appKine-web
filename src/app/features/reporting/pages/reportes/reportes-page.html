@@ -257,6 +257,10 @@
         >
           <p class="pestana__frase">{{ p.frase }}</p>
 
+          @if (p.avisoPrincipal; as principal) {
+            <p class="aviso" role="note">{{ principal }}</p>
+          }
+
           @for (aviso of p.avisos; track $index) {
             <p class="aviso" role="note"><b>Para leer bien estos números:</b> {{ aviso }}</p>
           }
@@ -295,7 +299,17 @@
                 />
               }
               @case ('tabla') {
-                @if (bloque.filas.length > 0) {
+                @if (bloque.filas.length > 0 && bloque.plegada) {
+                  <details class="tabla-plegada">
+                    <summary>Ver igual</summary>
+                    <app-tabla-de-detalle
+                      [columnas]="bloque.columnas"
+                      [encabezados]="bloque.encabezados"
+                      [filas]="bloque.filas"
+                      [etiqueta]="'Detalle de ' + bloque.titulo"
+                    />
+                  </details>
+                } @else if (bloque.filas.length > 0) {
                   <app-tabla-de-detalle
                     [columnas]="bloque.columnas"
                     [encabezados]="bloque.encabezados"

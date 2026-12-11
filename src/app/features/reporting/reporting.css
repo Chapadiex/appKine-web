@@ -244,6 +244,18 @@ app-alerta {
   margin: 0;
 }
 
+/* Una tabla que repite lo que ya esta a la vista: plegada, se abre con "Ver igual". */
+.tabla-plegada summary {
+  width: fit-content;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+  cursor: pointer;
+}
+
+.tabla-plegada[open] summary {
+  margin-bottom: var(--esp-4);
+}
+
 /* Numeros chicos: grilla de cuatro, una celda por numero. */
 .numeros {
   display: grid;
