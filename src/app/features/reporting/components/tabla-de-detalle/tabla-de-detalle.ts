@@ -3,7 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { ValorOrdenable, tablaLocal } from '../../../../shared/components/tabla/tabla-local';
-import { celdaEnPalabras, esImporteEnCelda } from '../../models/reportes';
+import {
+  celdaEnPalabras,
+  esCeldaVacia,
+  esColumnaDePorcentaje,
+  esImporteEnCelda,
+} from '../../models/reportes';
 
 type Fila = readonly string[];
 
@@ -28,9 +33,9 @@ type Fila = readonly string[];
       <table class="tabla">
         <thead>
           <tr>
-            @for (columna of columnas(); track $index) {
-              <th scope="col" appOrdenable [tabla]="tabla" [columna]="'' + $index">
-                {{ encabezados()?.[$index] ?? columna }}
+            @for (i of visibles(); track i) {
+              <th scope="col" appOrdenable [tabla]="tabla" [columna]="'' + i">
+                {{ encabezados()?.[i] ?? columnas()[i] }}
               </th>
             }
           </tr>
@@ -38,9 +43,9 @@ type Fila = readonly string[];
         <tbody>
           @for (fila of tabla.visibles(); track $index) {
             <tr>
-              @for (valorDeCelda of fila; track $index) {
-                <td [class.importe]="esImporte(valorDeCelda)">
-                  {{ celda(valorDeCelda, columnas()[$index]) }}
+              @for (i of visibles(); track i) {
+                <td [class.importe]="esImporte(fila[i]) || esPorcentaje(columnas()[i])">
+                  {{ celda(fila[i], columnas()[i]) }}
                 </td>
               }
             </tr>
@@ -76,6 +81,18 @@ export class TablaDeDetalle {
 
   protected readonly celda = celdaEnPalabras;
   protected readonly esImporte = esImporteEnCelda;
+  protected readonly esPorcentaje = esColumnaDePorcentaje;
+
+  /**
+   * Las posiciones de las columnas que se muestran: una columna vacia, "-" o "—" en todas las
+   * filas no dice nada y se oculta (la clase sin espacio asignado). El CSV descargado no cambia.
+   */
+  protected readonly visibles = computed(() => {
+    const filas = this.filas();
+    return this.columnas()
+      .map((_, i) => i)
+      .filter((i) => filas.length === 0 || filas.some((fila) => !esCeldaVacia(fila[i])));
+  });
 
   private readonly filasLeidas = computed(() => this.filas());
 

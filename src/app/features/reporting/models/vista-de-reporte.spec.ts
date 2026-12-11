@@ -323,6 +323,96 @@ describe('armarVista', () => {
     );
   });
 
+  it('clases: la tabla de cada clase va en su propia pestaña "Detalle"', () => {
+    const vista = armarVista({
+      reporte: 'CLASES',
+      secciones: [
+        {
+          seccion: 'clases',
+          indicadores: [conteo('clases-programadas', 34), conteo('clases-dictadas', 29)],
+          columnas: ['Fecha', 'Clase', 'Ocupacion %'],
+          filas: [['2026-12-01', 'Pilates', '75.00']],
+        },
+      ],
+    });
+    const clases = vista.pestanas.find((p) => p.id === 'clases');
+    const detalle = vista.pestanas.find((p) => p.id === 'detalle');
+    expect(clases?.bloques.map((b) => b.tipo)).toEqual(['numeros']);
+    expect(detalle?.etiqueta).toBe('Detalle');
+    expect(detalle?.bloques.map((b) => b.tipo)).toEqual(['tabla']);
+  });
+
+  it('ingresos por servicio no muestra la sección de clases que manda la api', () => {
+    const vista = armarVista({
+      reporte: 'SERVICIOS',
+      secciones: [
+        {
+          seccion: 'ingresos-por-servicio',
+          indicadores: [dinero('servicios-devengado-prestaciones', 1000)],
+        },
+        {
+          seccion: 'clases',
+          titulo: 'Clases',
+          indicadores: [conteo('clases-programadas', 34)],
+          columnas: ['Fecha', 'Clase'],
+          filas: [['2026-12-01', 'Pilates']],
+        },
+      ],
+    });
+    expect(vista.pestanas.map((p) => p.etiqueta)).not.toContain('Clases');
+    expect(vista.pestanas.some((p) => p.id === 'seccion-clases')).toBe(false);
+    // En el reporte de Clases la sección sí está.
+    const clases = armarVista({
+      reporte: 'CLASES',
+      secciones: [{ seccion: 'clases', indicadores: [conteo('clases-programadas', 34)] }],
+    });
+    expect(clases.pestanas.some((p) => p.id === 'clases')).toBe(true);
+  });
+
+  it('un indicador que ya está en la barra apilada no se repite como número chico', () => {
+    const vista = armarVista({
+      reporte: 'TURNOS',
+      secciones: [
+        {
+          seccion: 'turnos',
+          indicadores: [
+            'turnos-reservados',
+            'turnos-confirmados',
+            'turnos-cancelados',
+            'turnos-ausentes',
+            'turnos-en-espera',
+            'turnos-reprogramados',
+          ].map((c, i) => conteo(c, i + 1)),
+        },
+      ],
+    });
+    const porEstado = vista.pestanas.find((p) => p.id === 'estados');
+    const apilada = porEstado?.bloques.find((b) => b.tipo === 'apilada');
+    const chicos = porEstado?.bloques.find((b) => b.tipo === 'numeros');
+    const enLaBarra = apilada?.tipo === 'apilada' ? apilada.partes.map((p) => p.etiqueta) : [];
+    const debajo = chicos?.tipo === 'numeros' ? chicos.numeros.map((n) => n.clave) : [];
+    expect(enLaBarra).toEqual(['Reservados', 'Confirmados', 'Cancelados', 'Ausentes']);
+    expect(debajo).toEqual(['turnos-en-espera', 'turnos-reprogramados']);
+    // En todas las configuraciones: ninguna pestaña repite entre su apilada y sus números.
+    for (const [codigo, config] of Object.entries(CONFIGURACION)) {
+      for (const p of config.pestanas) {
+        const claves = p.bloques.flatMap((b) =>
+          b.tipo === 'apilada' ? b.partes.map((x) => x.clave) : [],
+        );
+        if (claves.length === 0) continue;
+        const indicadores = claves.map((c) => conteo(c, 1));
+        const otra = armarVista({
+          reporte: codigo,
+          secciones: [{ seccion: 'x', indicadores }],
+        }).pestanas.find((x) => x.id === p.id);
+        const repetidos = (otra?.bloques ?? [])
+          .flatMap((b) => (b.tipo === 'numeros' ? b.numeros.map((n) => n.clave) : []))
+          .filter((c) => claves.includes(c));
+        expect(repetidos, `${codigo} › ${p.id}`).toEqual([]);
+      }
+    }
+  });
+
   it('las advertencias van a la pestaña de su sección; la de pases es un aviso de control', () => {
     const vista = armarVista({
       reporte: 'PASES',

@@ -196,7 +196,8 @@ export const COLUMNAS: Readonly<Record<string, string>> = {
   'Código del caso': 'Tratamiento',
   'Capacidad efectiva': 'Lugares',
   'Lugares ocupados': 'Ocupados',
-  'Ocupacion %': 'Ocupación (%)',
+  // Las celdas ya llevan el "%" ("75 %"): el encabezado no lo repite.
+  'Ocupacion %': 'Ocupación',
   Movimientos: 'Cantidad',
   'Tarjeta de debito': 'Tarjeta de débito',
   'Tarjeta de credito': 'Tarjeta de crédito',

@@ -116,6 +116,12 @@ describe('reportes', () => {
   });
 
   describe('celdas del detalle', () => {
+    it('una columna de porcentaje se lee "75 %", en es-AR', () => {
+      expect(celdaEnPalabras('75.00', 'Ocupacion %')).toBe('75 %');
+      expect(celdaEnPalabras('62.5', 'Ocupacion %')).toBe('62,5 %');
+      expect(celdaEnPalabras('-', 'Ocupacion %')).toBe('-');
+    });
+
     it('formatea solo los importes de escala 2 y deja lo demas como vino', () => {
       expect(celdaEnPalabras('1200.00')).toBe('1.200,00');
       expect(celdaEnPalabras('-35.50')).toBe('-35,50');

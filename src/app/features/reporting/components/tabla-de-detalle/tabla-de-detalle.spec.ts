@@ -32,6 +32,42 @@ describe('TablaDeDetalle', () => {
     fixture.detectChanges();
   }
 
+  it('oculta la columna que es "-", "—" o vacía en todas las filas y escribe el porcentaje', async () => {
+    await TestBed.configureTestingModule({ imports: [TablaDeDetalle] }).compileComponents();
+    const fixture = TestBed.createComponent(TablaDeDetalle);
+    fixture.componentRef.setInput('columnas', ['Clase', 'Espacio', 'Notas', 'Ocupacion %']);
+    fixture.componentRef.setInput('encabezados', ['Clase', 'Espacio', 'Notas', 'Ocupación']);
+    fixture.componentRef.setInput('filas', [
+      ['Pilates', '-', '', '75.00'],
+      ['Yoga', '—', '-', '50.00'],
+    ]);
+    fixture.componentRef.setInput('etiqueta', 'Detalle de Clases');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    const encabezados = [...html.querySelectorAll('th')].map((th) => th.textContent?.trim());
+    expect(encabezados).toEqual(['Clase', 'Ocupación']);
+    const primera = [...html.querySelectorAll('tbody tr:first-child td')].map((td) =>
+      td.textContent?.trim(),
+    );
+    expect(primera).toEqual(['Pilates', '75 %']);
+  });
+
+  it('una columna con algún valor se muestra aunque las demás filas digan "-"', async () => {
+    await TestBed.configureTestingModule({ imports: [TablaDeDetalle] }).compileComponents();
+    const fixture = TestBed.createComponent(TablaDeDetalle);
+    fixture.componentRef.setInput('columnas', ['Clase', 'Espacio']);
+    fixture.componentRef.setInput('filas', [
+      ['Pilates', '-'],
+      ['Yoga', 'Sala 1'],
+    ]);
+    fixture.componentRef.setInput('etiqueta', 'Detalle de Clases');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelectorAll('th')).toHaveLength(2);
+  });
+
   it('ordena un importe como número y no como texto', async () => {
     const fixture = await montar([
       ['Pilates', '900.00'],

@@ -86,6 +86,11 @@ export const TEXTO_EN_CERO = 'En este período no hubo movimientos para mostrar 
 interface ReporteConfig {
   readonly grandes: readonly GrandeConfig[];
   readonly pestanas: readonly PestanaConfig[];
+  /**
+   * Secciones que la api manda en este reporte y no se muestran (ni en la pestaña de respaldo):
+   * las que repiten otro reporte entero.
+   */
+  readonly ignorar?: readonly string[];
 }
 
 /**
@@ -358,8 +363,13 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             'clases-capacidad-ofrecida',
             'clases-lugares-ocupados',
           ),
-          tabla('clases'),
         ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Detalle',
+        frase: 'Cada clase del período: cuándo fue, en qué estado quedó y cuánto se llenó.',
+        bloques: [tabla('clases')],
       },
       {
         id: 'asistencia',
@@ -487,6 +497,9 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
     ],
   },
   SERVICIOS: {
+    // La api suma la seccion `clases` (CA-M23-009-06): es el reporte Clases entero, que tiene el
+    // suyo. Aca solo se repetiria como una quinta pestaña.
+    ignorar: ['clases'],
     grandes: [
       { clave: 'rentabilidad-ingresos', nota: 'Lo que se atendió o vendió, se haya cobrado o no' },
       {
@@ -657,8 +670,12 @@ export interface VistaDeReporte {
  * no formatea nada que `valorDeIndicador` no formatee y no suma ni resta numeros.
  */
 export function armarVista(reporte: ReporteResponse): VistaDeReporte {
-  const config = CONFIGURACION[reporte.reporte ?? ''] ?? { grandes: [], pestanas: [] };
-  const secciones = reporte.secciones ?? [];
+  const config: ReporteConfig = CONFIGURACION[reporte.reporte ?? ''] ?? {
+    grandes: [],
+    pestanas: [],
+  };
+  const ignoradas = new Set(config.ignorar ?? []);
+  const secciones = (reporte.secciones ?? []).filter((s) => !ignoradas.has(s.seccion ?? ''));
   const indicadores = new Map<string, { ind: IndicadorDeReporteResponse; seccion: string }>();
   for (const s of secciones) {
     for (const ind of s.indicadores ?? []) {
@@ -706,6 +723,10 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
   const pestanas: PestanaDeReporte[] = [];
   for (const p of config.pestanas) {
     const textoEnCero = p.enCero ?? TEXTO_EN_CERO;
+    // Lo que ya esta en una barra apilada de la pestaña no se repite como numero chico.
+    const enLaBarra = new Set(
+      p.bloques.flatMap((b) => (b.tipo === 'apilada' ? b.partes.map((x) => x.clave) : [])),
+    );
     const bloques: Bloque[] = [];
     const seccionesDeLaPestana = new Set<string>();
     const origenes: Origen[] = [];
@@ -720,7 +741,10 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     for (const b of p.bloques) {
       switch (b.tipo) {
         case 'numeros': {
-          const lista = b.numeros.map(numero).filter((x): x is Numero => x !== null);
+          const lista = b.numeros
+            .filter((x) => !enLaBarra.has(x.clave))
+            .map(numero)
+            .filter((x): x is Numero => x !== null);
           lista.forEach((x) => anotar(x.clave));
           if (lista.length > 0) {
             bloques.push({ tipo: 'numeros', numeros: lista });

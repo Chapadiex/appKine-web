@@ -1,70 +1,23 @@
 /*
- * Reportes (M23), rediseño del 10/12/2026: cabecera con el reporte y el periodo, cuatro numeros
+ * Reportes (M23), rediseño del 10/12/2026: la cabecera de sus hermanas, el reporte y el periodo en
+ * una fila propia, cuatro numeros
  * grandes y una tarjeta con pestañas que desplaza su propio contenido. Los tokens salen de
  * `design-system.css`; cero colores literales.
  */
 
-/* --- Cabecera ------------------------------------------------------------------------------ */
+/* --- Reporte y periodo ---------------------------------------------------------------------- */
 
 /*
- * El reporte, los atajos y el periodo van en la region de contexto, que aca ocupa el hueco del
- * medio y se parte en dos lineas antes que desbordar. Las pantallas hermanas bajan a su fila, como
- * en Caja. Desde 48rem para abajo manda la cabecera compartida.
+ * Debajo de la cabecera, en su propia fila (como las sub-pestañas de Presentaciones): la
+ * cabecera de Reportes queda identica a la de sus hermanas.
  */
-@container cabecera-pagina (min-width: 48.01rem) {
-  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
-    grid-template-columns: minmax(min(12rem, 30%), max-content) minmax(0, 1fr) minmax(
-        0,
-        max-content
-      );
-    grid-template-areas:
-      'titulo contexto principal'
-      'pestanas pestanas pestanas';
-  }
-
-  :host ::ng-deep .cabecera-pagina__contexto {
-    min-width: 0;
-    margin-left: var(--esp-7);
-  }
-
-  :host ::ng-deep .cabecera-pagina__pestanas {
-    justify-content: flex-start;
-    margin: var(--esp-3) 0 0;
-  }
-}
-
-/*
- * Angosta: la regla compartida "con contexto" de 72rem es mas especifica que la de telefono y
- * dejaba el titulo en 0 px con el "?" encima de los atajos. Aca se repone el orden de telefono:
- * titulo y accion arriba, el reporte y el periodo abajo a todo el ancho, despues las pestañas.
- */
-@container cabecera-pagina (max-width: 48rem) {
-  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
-    grid-template-columns: minmax(min(10rem, 50%), 1fr) minmax(0, max-content);
-    grid-template-areas:
-      'titulo principal'
-      'contexto contexto'
-      'pestanas pestanas';
-  }
-
-  :host ::ng-deep .cabecera-pagina__contexto {
-    margin: var(--esp-4) 0 0;
-  }
-}
-
-@container cabecera-pagina (max-width: 30rem) {
-  :host ::ng-deep .cabecera-pagina__fila.cabecera-pagina__fila.cabecera-pagina__fila {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'titulo'
-      'principal'
-      'contexto'
-      'pestanas';
-  }
-}
-
 .reporte-contexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-6);
   min-width: 0;
+  margin-bottom: var(--esp-5);
 }
 
 .reporte-contexto__campo,
@@ -382,6 +335,12 @@ app-alerta {
   }
 
   .reporte-detalle__panel {
+    /*
+     * Contiene lo posicionado: sin esto, un `.visualmente-oculto` (position: absolute) de la tabla
+     * o de su pie toma como bloque contenedor el documento, escapa del recorte del panel y le
+     * agrega alto a la pagina aunque el panel desplace su contenido.
+     */
+    position: relative;
     flex: 0 1 auto;
     min-height: 0;
     overflow: auto;

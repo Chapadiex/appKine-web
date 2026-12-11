@@ -233,6 +233,20 @@ const CODIGO_EN_CELDA = /^[A-Z]+(?:_[A-Z]+)*$/;
  */
 const COLUMNAS_DE_CODIGO = new Set(['Estado', 'Naturaleza', 'Tipo', 'Movimiento']);
 
+/** Un numero en una celda: `75`, `75.00`, `-3.5`. */
+const NUMERO_EN_CELDA = /^-?\d+(?:\.\d+)?$/;
+
+/** Una columna de porcentaje segun su titulo de la api: termina en `%` ("Ocupacion %"). */
+export function esColumnaDePorcentaje(columna: string): boolean {
+  return /%\s*\)?$/.test(columna.trim());
+}
+
+/** Una celda que no dice nada: vacia o un guion. */
+export function esCeldaVacia(celda: string | undefined): boolean {
+  const texto = (celda ?? '').trim();
+  return texto === '' || texto === '-' || texto === '—';
+}
+
 /** Las palabras del vocabulario que llevan tilde; el resto se lee bien sin ella. */
 const CON_TILDE: Readonly<Record<string, string>> = {
   CLINICO: 'clínico',
@@ -259,6 +273,9 @@ function codigoEnPalabras(codigo: string): string {
 export function celdaEnPalabras(celda: string | undefined, columna?: string): string {
   if (celda === undefined) {
     return '';
+  }
+  if (columna !== undefined && esColumnaDePorcentaje(columna) && NUMERO_EN_CELDA.test(celda)) {
+    return `${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(Number(celda))} %`;
   }
   if (Object.hasOwn(CELDAS, celda)) {
     return CELDAS[celda];
