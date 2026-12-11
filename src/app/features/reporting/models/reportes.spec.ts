@@ -5,6 +5,10 @@ import { traducirErrorReporte } from './reporte-errors';
 import {
   celdaEnPalabras,
   esImporteEnCelda,
+  faltaParaVer,
+  permisoQueFalta,
+  reporteInicial,
+  reportesAlAlcance,
   nombreDeArchivo,
   nombreDeReporte,
   permisoEnPalabras,
@@ -36,6 +40,92 @@ describe('reportes', () => {
     expect(valorDeIndicador({ tipo: 'CONTEO', valor: 1234 })).toBe('1.234');
     expect(valorDeIndicador({ valor: 7 })).toBe('7');
     expect(valorDeIndicador({ clave: 'x' })).toBe('—');
+  });
+
+  it('dice lo que falta para ver una sección en una frase natural', () => {
+    expect(faltaParaVer('hc:read')).toBe('hace falta poder leer historia clínica');
+    expect(faltaParaVer('reporte:read')).toBe('hace falta poder ver los reportes de toda la sede');
+    // Sin traduccion no queda "hace falta poder un permiso que no tenés".
+    expect(faltaParaVer('pase:read')).toBe('hace falta un permiso que no tenés');
+    expect(faltaParaVer(undefined)).toBe('hace falta un permiso que no tenés');
+    expect(faltaParaVer('pase:read')).not.toContain('poder un permiso');
+  });
+
+  describe('lo que el actor puede ver', () => {
+    const lector = (permisos: string[], propios: string[] = []) => ({
+      cargados: true,
+      tiene: (p: string) => permisos.includes(p),
+      soloPropio: (p: string) => propios.includes(p),
+    });
+    const kine = lector(
+      [
+        'clase:read',
+        'hc:read',
+        'inscripcion:read',
+        'reporte:read',
+        'sesion:register',
+        'turno:read',
+      ],
+      ['reporte:read'],
+    );
+    const catalogo = [
+      {
+        reporte: 'OPERATIVO',
+        secciones: [
+          { seccion: 'turnos', permisoRequerido: 'turno:read' },
+          { seccion: 'sesiones', permisoRequerido: 'sesion:register', clinica: true },
+          { seccion: 'economia', permisoRequerido: 'cobro:register' },
+        ],
+      },
+      {
+        reporte: 'ECONOMICO',
+        secciones: [{ seccion: 'economia', permisoRequerido: 'cobro:register' }],
+      },
+      { reporte: 'TURNOS', secciones: [{ seccion: 'turnos', permisoRequerido: 'turno:read' }] },
+      {
+        reporte: 'CONTINUIDAD',
+        secciones: [{ seccion: 'continuidad', permisoRequerido: 'hc:read', clinica: true }],
+      },
+    ];
+
+    it('con reporte:read propio, una sección que no se recorta a lo propio falta', () => {
+      expect(permisoQueFalta({ seccion: 'continuidad', permisoRequerido: 'hc:read' }, kine)).toBe(
+        'reporte:read',
+      );
+      expect(
+        permisoQueFalta({ seccion: 'turnos', permisoRequerido: 'turno:read' }, kine),
+      ).toBeNull();
+      expect(
+        permisoQueFalta({ seccion: 'economia', permisoRequerido: 'cobro:register' }, kine),
+      ).toBe('cobro:register');
+    });
+
+    it('un reporte se ve si alguna sección se ve; es clínico solo si una clínica se ve', () => {
+      expect(reportesAlAlcance(catalogo, kine)).toEqual([
+        { codigo: 'OPERATIVO', visible: true, clinico: true },
+        { codigo: 'ECONOMICO', visible: false, clinico: false },
+        { codigo: 'TURNOS', visible: true, clinico: false },
+        { codigo: 'CONTINUIDAD', visible: false, clinico: false },
+      ]);
+    });
+
+    it('el inicial: Económico, Turnos, Clases, el resto; si todos son clínicos, el primero', () => {
+      expect(reporteInicial(reportesAlAlcance(catalogo, kine))).toBe('TURNOS');
+      const todo = lector(['cobro:register', 'turno:read', 'sesion:register', 'hc:read']);
+      expect(reporteInicial(reportesAlAlcance(catalogo, todo))).toBe('ECONOMICO');
+      expect(
+        reporteInicial([
+          { codigo: 'CLINICO', visible: true, clinico: true },
+          { codigo: 'OPERATIVO', visible: true, clinico: true },
+        ]),
+      ).toBe('CLINICO');
+      expect(
+        reporteInicial([
+          { codigo: 'PASES', visible: true, clinico: false },
+          { codigo: 'CLINICO', visible: true, clinico: true },
+        ]),
+      ).toBe('PASES');
+    });
   });
 
   it('nombra reportes, permisos y el archivo', () => {

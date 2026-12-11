@@ -25,7 +25,7 @@
           <li>
             {{ s.titulo }}
             @if (s.faltaPermiso) {
-              — no la vas a ver: hace falta poder {{ permisoEnPalabras(s.permisoRequerido) }}
+              — no la vas a ver: {{ faltaParaVer(s.permisoQueFalta ?? undefined) }}
             }
             @if (s.clinica) {
               — consultarla queda registrada
@@ -127,6 +127,10 @@
 
 <p class="visualmente-oculto" aria-live="polite">{{ anuncio() }}</p>
 
+@if (rutaSinPermiso() && reporteElegido() !== reporte()) {
+  <p class="aviso" role="note">No tenés permiso para ver ese reporte.</p>
+}
+
 @if (errorDeRango(); as problema) {
   <p class="campo__error" id="error-rango" role="alert">{{ problema }}</p>
 }
@@ -192,8 +196,9 @@
     <p class="aviso aviso--linea" role="note">
       <b>No se muestra:</b>
       @for (o of r.omitidas; track o.seccion; let ultima = $last) {
-        {{ tituloDeSeccion(o.seccion) }} (hace falta poder
-        {{ permisoEnPalabras(o.permisoRequerido) }}){{ ultima ? '.' : ';' }}
+        {{ tituloDeSeccion(o.seccion) }} ({{ faltaParaVer(o.permisoRequerido) }}){{
+          ultima ? '.' : ';'
+        }}
       }
     </p>
   }

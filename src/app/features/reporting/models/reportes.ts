@@ -1,7 +1,7 @@
 import { GenerarReporteRequestParams } from '../../../api/generated/api/reportes.serviceInterface';
 import { IndicadorDeReporteResponse } from '../../../api/generated/model/indicador-de-reporte-response';
 import { SerieDeIndicadorDeReporte } from '../../../api/generated/model/serie-de-indicador-de-reporte';
-import { tareaDelPermiso } from '../../../core/models/permisos';
+import { PERMISO_REPORTE_READ, tareaDelPermiso } from '../../../core/models/permisos';
 import { CELDAS } from './textos-claros';
 
 /** Codigo de reporte tal como lo tipa el cliente generado. */
@@ -52,6 +52,111 @@ export function permisoEnPalabras(codigo: string | undefined): string {
     return '';
   }
   return tareaDelPermiso(codigo) ?? 'un permiso que no tenés';
+}
+
+/**
+ * Lo que falta para ver una seccion, en una frase: "hace falta poder registrar cobros". Un permiso
+ * sin traduccion no se nombra ("hace falta un permiso que no tenés"): nunca "poder un permiso".
+ */
+export function faltaParaVer(codigo: string | undefined): string {
+  const tarea = tareaDelPermiso(codigo);
+  return tarea ? `hace falta poder ${tarea}` : 'hace falta un permiso que no tenés';
+}
+
+/**
+ * Las secciones que la api sabe recortar a la actividad propia (`filtraPorActividadPropia()` en
+ * `TurnosEnElReporte`, `SesionesEnElReporte`, `CasosEnElReporte`, `ClasesEnElReporte` y
+ * `ParticipacionEnElReporte`). Con `reporte:read` limitado a lo propio (el profesional, DP-15) la
+ * api omite las demas declarando `reporte:read` (`ReporteService.PERMISO_SIN_LIMITAR`). El catalogo
+ * no lo dice: es un pedido al backend; mientras tanto, la lista vive aca.
+ */
+export const SECCIONES_CON_ACTIVIDAD_PROPIA: ReadonlySet<string> = new Set([
+  'turnos',
+  'sesiones',
+  'casos',
+  'clases',
+  'participacion',
+]);
+
+/** Lo que la pantalla sabe de los permisos del actor. */
+export interface LectorDePermisos {
+  readonly cargados: boolean;
+  tiene(permiso: string): boolean;
+  soloPropio(permiso: string): boolean;
+}
+
+/**
+ * El permiso que le falta al actor para ver una seccion del catalogo, o `null` si la puede ver. Sin
+ * permisos cargados no se sabe: se ofrece todo y el servidor decide.
+ */
+export function permisoQueFalta(
+  seccion: { readonly seccion?: string; readonly permisoRequerido?: string },
+  permisos: LectorDePermisos,
+): string | null {
+  if (!permisos.cargados) {
+    return null;
+  }
+  const requerido = seccion.permisoRequerido;
+  if (requerido && !permisos.tiene(requerido)) {
+    return requerido;
+  }
+  if (
+    permisos.soloPropio(PERMISO_REPORTE_READ) &&
+    !SECCIONES_CON_ACTIVIDAD_PROPIA.has(seccion.seccion ?? '')
+  ) {
+    return PERMISO_REPORTE_READ;
+  }
+  return null;
+}
+
+/** Un reporte del catalogo como lo ve el actor: si puede ver algo y si eso toca datos clinicos. */
+export interface ReporteAlAlcance {
+  readonly codigo: CodigoDeReporte;
+  readonly visible: boolean;
+  readonly clinico: boolean;
+}
+
+export function reportesAlAlcance(
+  catalogo: readonly {
+    readonly reporte?: string;
+    readonly secciones?: readonly {
+      readonly seccion?: string;
+      readonly permisoRequerido?: string;
+      readonly clinica?: boolean;
+    }[];
+  }[],
+  permisos: LectorDePermisos,
+): ReporteAlAlcance[] {
+  const lista: ReporteAlAlcance[] = [];
+  for (const r of catalogo) {
+    if (!esCodigoDeReporte(r.reporte)) {
+      continue;
+    }
+    const secciones = r.secciones ?? [];
+    const vistas = secciones.filter((s) => permisoQueFalta(s, permisos) === null);
+    lista.push({
+      codigo: r.reporte,
+      // Sin secciones declaradas no hay como saberlo: se ofrece y el servidor decide.
+      visible: secciones.length === 0 || vistas.length > 0,
+      clinico: vistas.some((s) => s.clinica === true),
+    });
+  }
+  return lista;
+}
+
+/** Preferencia del reporte inicial entre los visibles y no clinicos. */
+const PREFERIDOS: readonly CodigoDeReporte[] = ['ECONOMICO', 'TURNOS', 'CLASES'];
+
+/**
+ * El reporte con que se abre la pantalla: el primero visible y no clinico (Economico, Turnos,
+ * Clases y despues el orden del catalogo); si todos los visibles son clinicos, el primero visible
+ * (con su "Ver reporte"); sin ninguno visible, el Economico, que dira que no hay nada para ver.
+ */
+export function reporteInicial(alcance: readonly ReporteAlAlcance[]): CodigoDeReporte {
+  const visibles = alcance.filter((r) => r.visible);
+  const noClinicos = visibles.filter((r) => !r.clinico);
+  const preferido = PREFERIDOS.find((c) => noClinicos.some((r) => r.codigo === c));
+  return preferido ?? noClinicos[0]?.codigo ?? visibles[0]?.codigo ?? 'ECONOMICO';
 }
 
 /** Los atajos de periodo de la cabecera, en el orden en que se ofrecen. */

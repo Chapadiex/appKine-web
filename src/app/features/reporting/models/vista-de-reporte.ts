@@ -80,6 +80,14 @@ interface PestanaConfig {
   readonly bloques: readonly BloqueConfig[];
 }
 
+/**
+ * Las secciones de un reporte que la pantalla no muestra (`ignorar`). Tampoco cuentan para decidir
+ * si el actor puede ver el reporte.
+ */
+export function seccionesIgnoradas(codigo: string | undefined): ReadonlySet<string> {
+  return new Set(CONFIGURACION[codigo ?? '']?.ignorar ?? []);
+}
+
 /** Barras (o tramos) que dan todos cero: no se dibujan, se dice esto. */
 export const TEXTO_EN_CERO = 'En este período no hubo movimientos para mostrar acá.';
 

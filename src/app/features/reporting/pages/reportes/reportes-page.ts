@@ -52,16 +52,19 @@ import {
   agrupacionDeSerie,
   diaCorto,
   esCodigoDeReporte,
+  faltaParaVer,
   fechaEnPalabras,
   nombreDeArchivo,
   nombreDeReporte,
-  permisoEnPalabras,
+  permisoQueFalta,
   problemaDelRango,
   rangoDelAtajo,
+  reporteInicial,
+  reportesAlAlcance,
   valorDeSerie,
 } from '../../models/reportes';
 import { etiquetaClara, tituloClaro } from '../../models/textos-claros';
-import { Origen, armarVista } from '../../models/vista-de-reporte';
+import { Origen, armarVista, seccionesIgnoradas } from '../../models/vista-de-reporte';
 
 type EstadoReporte =
   | { readonly tipo: 'inicial' }
@@ -144,7 +147,7 @@ export class ReportesPage {
   protected readonly maximoDias = MAXIMO_DIAS_DE_REPORTE;
   protected readonly atajos = ATAJOS_DE_PERIODO;
   protected readonly fecha = fechaEnPalabras;
-  protected readonly permisoEnPalabras = permisoEnPalabras;
+  protected readonly faltaParaVer = faltaParaVer;
   protected readonly nombreDeReporte = nombreDeReporte;
   protected readonly tituloDeSeccion = tituloClaro;
 
@@ -154,13 +157,70 @@ export class ReportesPage {
   readonly reporte = input<string | undefined>();
 
   protected readonly catalogo = signal<readonly ReporteDisponible[]>([]);
+  /** El catalogo de la sede: hasta que llega no se elige ni se pide ningun reporte. */
+  private readonly estadoDelCatalogo = signal<'cargando' | 'listo' | 'fallo'>('cargando');
+  /** Los permisos no se pudieron leer: se ofrece todo y el servidor decide. */
+  private readonly permisosFallaron = signal(false);
+
+  /** Lo que la pantalla sabe de los permisos, para decidir que reportes y secciones se ven. */
+  private readonly lector = computed(() => {
+    const cargados = this.permisos.cargados();
+    this.permisos.permisos();
+    return {
+      cargados,
+      tiene: (p: string) => this.permisos.tiene(p),
+      soloPropio: (p: string) => this.permisos.soloPropio(p),
+    };
+  });
+
+  /** Cada reporte del catalogo: si el actor puede ver algo y si eso es clinico. */
+  private readonly alcance = computed(() =>
+    reportesAlAlcance(
+      this.catalogo().map((r) => {
+        const ignoradas = seccionesIgnoradas(r.reporte);
+        return { ...r, secciones: r.secciones?.filter((s) => !ignoradas.has(s.seccion ?? '')) };
+      }),
+      this.lector(),
+    ),
+  );
+
   /**
-   * Al entrar, el Economico: no tiene secciones clinicas y pedirlo no deja rastro de auditoria. Si
-   * la ruta trae otro, se respeta (y si es clinico, espera el "Ver reporte").
+   * El reporte con que se abre, o `null` mientras no se sabe (sin catalogo, o sin permisos). Sin
+   * catalogo, el Economico, para no dejar la pantalla vacia.
    */
-  protected readonly reporteElegido = linkedSignal<CodigoDeReporte>(() => {
+  private readonly inicial = computed<CodigoDeReporte | null>(() => {
+    const estado = this.estadoDelCatalogo();
+    if (estado === 'fallo') {
+      return 'ECONOMICO';
+    }
+    if (estado === 'cargando' || !(this.permisos.cargados() || this.permisosFallaron())) {
+      return null;
+    }
+    return reporteInicial(this.alcance());
+  });
+
+  /** `?reporte=` trae uno que el actor no puede ver: se abre el inicial y se avisa. */
+  protected readonly rutaSinPermiso = computed(() => {
     const deLaRuta = this.reporte();
-    return esCodigoDeReporte(deLaRuta) ? deLaRuta : 'ECONOMICO';
+    return (
+      esCodigoDeReporte(deLaRuta) &&
+      this.inicial() !== null &&
+      this.alcance().some((r) => r.codigo === deLaRuta && !r.visible)
+    );
+  });
+
+  /**
+   * Al entrar, el inicial de la regla de arriba: visible y sin datos clinicos, asi que pedirlo no
+   * deja rastro de auditoria. Si la ruta trae otro visible, se respeta (y si es clinico, espera el
+   * "Ver reporte").
+   */
+  protected readonly reporteElegido = linkedSignal<CodigoDeReporte | null>(() => {
+    const inicial = this.inicial();
+    if (inicial === null) {
+      return null;
+    }
+    const deLaRuta = this.reporte();
+    return esCodigoDeReporte(deLaRuta) && !this.rutaSinPermiso() ? deLaRuta : inicial;
   });
   protected readonly atajo = signal<AtajoDePeriodo>('mes');
   /** Lo que se escribe en Desde y Hasta de "Otro…". No pide nada hasta "Aplicar". */
@@ -184,6 +244,9 @@ export class ReportesPage {
    */
   protected readonly esClinico = computed(() => {
     const codigo = this.reporteElegido();
+    if (codigo === null) {
+      return false;
+    }
     const elegido = this.catalogo().find((r) => r.reporte === codigo);
     if (elegido === undefined) {
       return REPORTES_CLINICOS.has(codigo);
@@ -194,23 +257,35 @@ export class ReportesPage {
   /** `epoca|reporte` del reporte clinico que se confirmo con "Ver reporte". */
   private readonly clinicoConfirmado = signal<string | null>(null);
 
-  /** Reportes que se ofrecen: los del catalogo de la sede si llego, si no los nueve. */
+  /**
+   * Reportes que se ofrecen: los del catalogo que el actor puede ver (alguna seccion con permiso),
+   * en su orden; sin catalogo, los nueve.
+   */
   protected readonly opciones = computed(() => {
-    const codigos = this.catalogo()
-      .map((r) => r.reporte)
-      .filter(esCodigoDeReporte);
-    return codigos.length === 0 ? REPORTES : REPORTES.filter((r) => codigos.includes(r.codigo));
+    const visibles = this.alcance()
+      .filter((r) => r.visible)
+      .map((r) => r.codigo);
+    if (this.catalogo().length === 0) {
+      return REPORTES;
+    }
+    return visibles
+      .map((codigo) => REPORTES.find((r) => r.codigo === codigo))
+      .filter((r): r is (typeof REPORTES)[number] => r !== undefined);
   });
 
   /** Secciones del reporte elegido, de antemano, con el permiso que cada una pide. */
   protected readonly seccionesPrevistas = computed(() => {
     const elegido = this.catalogo().find((r) => r.reporte === this.reporteElegido());
-    const cargados = this.permisos.cargados();
-    return (elegido?.secciones ?? []).map((s) => ({
-      ...s,
-      titulo: tituloClaro(s.seccion, s.titulo),
-      faltaPermiso: cargados && !!s.permisoRequerido && !this.permisos.tiene(s.permisoRequerido),
-    }));
+    const lector = this.lector();
+    return (elegido?.secciones ?? []).map((s) => {
+      const falta = permisoQueFalta(s, lector);
+      return {
+        ...s,
+        titulo: tituloClaro(s.seccion, s.titulo),
+        faltaPermiso: falta !== null,
+        permisoQueFalta: falta,
+      };
+    });
   });
 
   // --- El reporte -----------------------------------------------------------------------------
@@ -243,11 +318,14 @@ export class ReportesPage {
     );
   });
 
-  protected readonly actividadPropia = computed(
-    () =>
+  /** "Ves solo tu propia actividad", si el reporte tiene algo a la vista que recortar. */
+  protected readonly actividadPropia = computed(() => {
+    const recortado =
       this.reporteListo()?.advertencias?.some((a) => a.codigo === ADVERTENCIA_ACTIVIDAD_PROPIA) ??
-      false,
-  );
+      false;
+    const algoVisible = (this.vista()?.grandes.length ?? 0) > 0 || this.pestanas().length > 0;
+    return recortado && algoVisible;
+  });
 
   /** Lo que lee el lector de pantalla al cambiar el estado de la carga. */
   protected readonly anuncio = computed(() => {
@@ -374,7 +452,10 @@ export class ReportesPage {
       this.tenantContext.contextEpoch();
       untracked(() => {
         this.catalogo.set([]);
+        this.estadoDelCatalogo.set('cargando');
+        this.permisosFallaron.set(false);
         this.cargarCatalogo();
+        this.cargarPermisos();
       });
     });
 
@@ -387,6 +468,17 @@ export class ReportesPage {
       const esperaConfirmacion =
         this.esClinico() && this.clinicoConfirmado() !== `${epoca}|${reporte}`;
       untracked(() => {
+        if (reporte === null) {
+          // Todavia no se sabe que reporte abrir: nada se pide "por las dudas".
+          this.cancelarPedidos();
+          this.ultimoPedido = null;
+          if (this.tenantContext.consultorioId() === null) {
+            this.estado.set({ tipo: 'error', error: errorSinContexto() });
+          } else {
+            this.estado.set({ tipo: 'inicial' });
+          }
+          return;
+        }
         if (esperaConfirmacion && this.tenantContext.consultorioId() !== null) {
           this.cancelarPedidos();
           this.ultimoPedido = null;
@@ -439,13 +531,19 @@ export class ReportesPage {
 
   /** "Ver reporte": la persona acepta que consultar un reporte clinico queda registrado. */
   protected verReporte(): void {
-    this.clinicoConfirmado.set(`${this.tenantContext.contextEpoch()}|${this.reporteElegido()}`);
+    const reporte = this.reporteElegido();
+    if (reporte !== null) {
+      this.clinicoConfirmado.set(`${this.tenantContext.contextEpoch()}|${reporte}`);
+    }
   }
 
   /** Vuelve a pedir el reporte que esta elegido, aunque sea el mismo de recien. */
   protected reintentar(): void {
     const { desde, hasta } = this.rango();
-    this.pedir(this.tenantContext.contextEpoch(), this.reporteElegido(), desde, hasta, true);
+    const reporte = this.reporteElegido();
+    if (reporte !== null) {
+      this.pedir(this.tenantContext.contextEpoch(), reporte, desde, hasta, true);
+    }
   }
 
   private pedir(
@@ -565,9 +663,23 @@ export class ReportesPage {
       return;
     }
     this.api.catalogo(consultorioId).subscribe({
-      next: (catalogo) => this.catalogo.set(catalogo.reportes ?? []),
+      next: (catalogo) => {
+        this.catalogo.set(catalogo.reportes ?? []);
+        this.estadoDelCatalogo.set('listo');
+      },
       // El catalogo es una ayuda: sin el se ofrecen los nueve reportes y el servidor decide.
-      error: () => this.catalogo.set([]),
+      error: () => {
+        this.catalogo.set([]);
+        this.estadoDelCatalogo.set('fallo');
+      },
     });
+  }
+
+  /** Los permisos deciden que reportes se ofrecen; si no llegan, se ofrece todo. */
+  private cargarPermisos(): void {
+    if (this.tenantContext.consultorioId() === null || this.permisos.cargados()) {
+      return;
+    }
+    this.permisos.cargar().subscribe({ error: () => this.permisosFallaron.set(true) });
   }
 }

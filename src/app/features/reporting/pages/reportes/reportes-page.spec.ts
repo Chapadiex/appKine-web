@@ -42,6 +42,76 @@ const CATALOGO = {
   ],
 };
 
+/** Un administrador: todos los permisos que pide el catalogo, y los reportes de toda la sede. */
+const ADMIN = {
+  permissions: ['cobro:read', 'hc:read', 'reporte:read', 'turno:read'],
+  ownScopedPermissions: [],
+};
+
+const seccion = (nombre: string, permiso: string, clinica = false) => ({
+  seccion: nombre,
+  titulo: nombre,
+  permisoRequerido: permiso,
+  clinica,
+});
+
+/**
+ * El catalogo real de la api (`ReporteService.catalogo`): que seccion trae cada reporte, que
+ * permiso pide (`permisoRequerido()` de cada `*EnElReporte`) y si es clinica (`esClinica()`).
+ */
+const CATALOGO_REAL = {
+  reportes: [
+    {
+      reporte: 'OPERATIVO',
+      secciones: [
+        seccion('turnos', 'turno:read'),
+        seccion('sesiones', 'sesion:register', true),
+        seccion('economia', 'cobro:register'),
+      ],
+    },
+    { reporte: 'TURNOS', secciones: [seccion('turnos', 'turno:read')] },
+    {
+      reporte: 'CLINICO',
+      secciones: [seccion('sesiones', 'sesion:register', true), seccion('casos', 'hc:read', true)],
+    },
+    { reporte: 'ECONOMICO', secciones: [seccion('economia', 'cobro:register')] },
+    { reporte: 'FINANCIADORES', secciones: [seccion('financiadores', 'cobro:register')] },
+    {
+      reporte: 'CLASES',
+      secciones: [seccion('clases', 'clase:read'), seccion('participacion', 'inscripcion:read')],
+    },
+    { reporte: 'CONTINUIDAD', secciones: [seccion('continuidad', 'hc:read', true)] },
+    {
+      reporte: 'SERVICIOS',
+      secciones: [
+        seccion('ingresos-por-servicio', 'cobro:register'),
+        seccion('rentabilidad-por-servicio', 'cobro:register'),
+        seccion('caja-por-servicio', 'cobro:register'),
+        seccion('clases', 'clase:read'),
+        seccion('creditos-por-servicio', 'pase:read'),
+      ],
+    },
+    { reporte: 'PASES', secciones: [seccion('pases', 'pase:read')] },
+  ],
+};
+
+/**
+ * Un kinesiologo (rol PROFESIONAL, `RolePermissions` de la api): ve turnos, historia clinica,
+ * sesiones, clases e inscripciones, y `reporte:read` limitado a su actividad (DP-15). No registra
+ * cobros ni lee pases.
+ */
+const KINE = {
+  permissions: [
+    'clase:read',
+    'hc:read',
+    'inscripcion:read',
+    'reporte:read',
+    'sesion:register',
+    'turno:read',
+  ],
+  ownScopedPermissions: ['reporte:read'],
+};
+
 const dinero = (clave: string, valor: number) => ({
   clave,
   etiqueta: `Técnica ${clave}`,
@@ -542,6 +612,101 @@ describe('ReportesPage', () => {
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
   });
 
+  describe('lo que ve un kinesiólogo', () => {
+    it('arranca en Turnos, el primero visible y no clínico, sin pedir nada antes', async () => {
+      const fixture = await montar(null, false, { catalogo: CATALOGO_REAL, permisos: KINE });
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/ECONOMICO`));
+      httpMock.expectOne(`${BASE}/TURNOS?${ESTE_MES}`).flush({ ...reporte(), reporte: 'TURNOS' });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+      const opciones = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('#reporte-codigo option'),
+      ].map((o) => o.textContent?.trim());
+      expect(opciones).toEqual(['Operativo de la sede', 'Turnos', 'Actividad clínica', 'Clases']);
+    });
+
+    it('un reporte oculto en la ruta cae al inicial con un aviso', async () => {
+      const fixture = await montar('ECONOMICO', false, {
+        catalogo: CATALOGO_REAL,
+        permisos: KINE,
+      });
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/ECONOMICO`));
+      httpMock.expectOne(`${BASE}/TURNOS?${ESTE_MES}`).flush({ ...reporte(), reporte: 'TURNOS' });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+      expect(contenido(fixture)).toContain('No tenés permiso para ver ese reporte.');
+    });
+
+    it('Continuidad no cuenta como clínico si su sección clínica no se ve', async () => {
+      // Con `reporte:read` sin limitar pero sin `hc:read`: la seccion clinica falta.
+      const sinHistoria = {
+        permissions: ['reporte:read', 'turno:read'],
+        ownScopedPermissions: [],
+      };
+      const catalogo = {
+        reportes: [
+          {
+            reporte: 'CONTINUIDAD',
+            secciones: [seccion('continuidad', 'hc:read', true), seccion('turnos', 'turno:read')],
+          },
+        ],
+      };
+      const fixture = await montar('CONTINUIDAD', false, { catalogo, permisos: sinHistoria });
+      expect(boton(fixture, 'Ver reporte')).toBeUndefined();
+      httpMock
+        .expectOne(`${BASE}/CONTINUIDAD?${ESTE_MES}`)
+        .flush({ ...reporte(), reporte: 'CONTINUIDAD', secciones: [] });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/CONTINUIDAD/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+    });
+
+    it('"Ves solo tu propia actividad" no aparece si el reporte no trae nada visible', async () => {
+      const fixture = await montar(null, false, { catalogo: CATALOGO_REAL, permisos: KINE });
+      httpMock.expectOne(`${BASE}/TURNOS?${ESTE_MES}`).flush({
+        ...reporte(),
+        reporte: 'TURNOS',
+        secciones: [],
+        advertencias: [{ codigo: 'alcance-actividad-propia', detalle: 'Solo lo tuyo' }],
+      });
+      await estabilizar(fixture);
+      httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
+      await estabilizar(fixture);
+      expect(contenido(fixture)).toContain('Este reporte no tiene nada que puedas ver');
+      expect(contenido(fixture)).not.toContain('Ves solo tu propia actividad');
+    });
+  });
+
+  it('el administrador, con todo visible, sigue arrancando en el Económico', async () => {
+    const fixture = await montar(null, false, {
+      catalogo: CATALOGO_REAL,
+      permisos: {
+        permissions: [
+          'clase:read',
+          'cobro:register',
+          'hc:read',
+          'inscripcion:read',
+          'pase:read',
+          'reporte:read',
+          'sesion:register',
+          'turno:read',
+        ],
+        ownScopedPermissions: [],
+      },
+    });
+    httpMock
+      .expectOne(`${BASE}/ECONOMICO?${ESTE_MES}`)
+      .flush({ ...reporte(), reporte: 'ECONOMICO' });
+    await estabilizar(fixture);
+    httpMock.expectOne((p) => p.url === `${BASE}/ECONOMICO/serie`).flush(SIN_SERIES);
+    await estabilizar(fixture);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('#reporte-codigo option'),
+    ).toHaveLength(9);
+  });
+
   it('sin sede en el contexto no pide nada y manda al selector', async () => {
     const fixture = TestBed.createComponent(ReportesPage);
     fixture.detectChanges();
@@ -571,6 +736,7 @@ describe('ReportesPage', () => {
   async function montar(
     deLaRuta: string | null = 'OPERATIVO',
     confirmar = true,
+    { catalogo = CATALOGO, permisos = ADMIN }: { catalogo?: object; permisos?: object } = {},
   ): Promise<ComponentFixture<ReportesPage>> {
     tenantContext.select({
       organizationId: 1,
@@ -583,7 +749,12 @@ describe('ReportesPage', () => {
       fixture.componentRef.setInput('reporte', deLaRuta);
     }
     fixture.detectChanges();
-    httpMock.expectOne(BASE).flush(CATALOGO);
+    // Hasta tener el catalogo y los permisos no se pide ningun reporte.
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    httpMock.expectOne(BASE).flush(catalogo);
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    httpMock.expectOne('/api/v1/me/permissions').flush(permisos);
     await estabilizar(fixture);
     const verReporte = boton(fixture, 'Ver reporte');
     if (confirmar && verReporte !== undefined) {
