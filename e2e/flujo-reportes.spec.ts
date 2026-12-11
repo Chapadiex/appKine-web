@@ -62,7 +62,8 @@ test.describe('Reportes contra el backend real', () => {
     // Los numeros grandes de arriba.
     const grande = (etiqueta: string) =>
       page.locator('.grande').filter({
-        has: page.locator('.grande__etiqueta', { hasText: new RegExp(`^${etiqueta}$`) }),
+        // La etiqueta trae espacios alrededor: se compara la palabra sola.
+        has: page.locator('.grande__etiqueta', { hasText: new RegExp(`^\\s*${etiqueta}\\s*$`) }),
       });
     await expect(grande('Turnos').locator('.grande__valor')).toHaveText('2');
     await expect(grande('Reservados').locator('.grande__valor')).toHaveText('1');

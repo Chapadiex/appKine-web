@@ -72,8 +72,8 @@ test.describe('El dia de la sede, con el navegador en otra zona y cerca de media
     await navegar(page, '/reportes');
     // Al entrar el periodo es "Este mes", contado desde el hoy de la sede.
     const [anio, mes, dia] = hoyDeLaSede.split('-');
-    await expect(page.locator('.reporte-contexto__rango')).toHaveText(
-      `01/${mes}/${anio} al ${dia}/${mes}/${anio}`,
+    await expect(page.locator('.reporte-contexto__rango')).toContainText(
+      `del 01/${mes}/${anio} al ${dia}/${mes}/${anio}`,
     );
     // "Otro…" arranca con ese mismo periodo en Desde y Hasta.
     await page.getByRole('button', { name: 'Otro…' }).click();

@@ -89,7 +89,7 @@ test.describe('Honorarios por clase contra el backend real', () => {
     // ---- 1. La tarifa por participante presente, en la oferta.
     await navegar(page, `/servicios/ofertas/${ofertaId}/honorarios`);
     await expect(
-      page.getByRole('heading', { name: 'Honorarios por clase de la oferta', level: 1 }),
+      page.getByRole('heading', { name: 'Honorarios por clase de la actividad', level: 1 }),
     ).toBeVisible();
     await expect(page.getByText('sus clases no entran en ninguna liquidación')).toBeVisible();
     await page.getByRole('button', { name: 'Cargar una tarifa' }).click();
@@ -195,7 +195,7 @@ test.describe('Honorarios por clase contra el backend real', () => {
     await expect(page).toHaveURL(new RegExp(`/egresos/${liquidacion.egresoId}$`));
     await expect(dato(page, 'Estado')).toContainText('Borrador');
     await expect(dato(page, 'Categoría')).toContainText('Honorarios profesionales');
-    await expect(dato(page, 'Servicio u oferta')).toContainText(ofertaNombre);
+    await expect(dato(page, 'Servicio o actividad')).toContainText(ofertaNombre);
     await expect(dato(page, 'Total')).toContainText('1.500,00');
     await expect(page.getByText('Nació de una liquidación de honorarios por clase')).toBeVisible();
     await expect(page.getByLabel('Importe total')).toBeDisabled();
@@ -259,19 +259,21 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     await colaborador.selectOption({ index: 1 });
     // El servicio es opcional: va en la seccion plegada del alta.
     await page.getByText('Servicio y período liquidado').click();
-    await page.getByLabel('Servicio u oferta (opcional)').selectOption({ label: oferta.nombre });
+    await page.getByLabel('Servicio o actividad (opcional)').selectOption({ label: oferta.nombre });
     await page.getByLabel('Concepto', { exact: true }).fill(concepto);
     await page.getByLabel('Importe total').fill('2000');
     await page.getByLabel('Tipo').selectOption('Factura C');
     await page.getByLabel('Número', { exact: true }).fill(`E2E-${sufijo}`);
-    const alta = respuestaDe(page, 'POST', /\/egresos$/);
     await page.getByRole('button', { name: 'Cargar el borrador' }).click();
+    // Desde #278 la factura se confirma antes de cargar el borrador: recien ahi sale el alta.
+    const alta = respuestaDe(page, 'POST', /\/egresos$/);
+    await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
     const creado = await alta;
     expect(creado.status()).toBe(201);
     expect(creado.request().postDataJSON()).toMatchObject({ ofertaId: oferta.id });
     egresoCreado = ((await creado.json()) as { id: number }).id;
     await expect(page.getByRole('heading', { name: 'Detalle del egreso' })).toBeVisible();
-    await expect(dato(page, 'Servicio u oferta')).toContainText(oferta.nombre);
+    await expect(dato(page, 'Servicio o actividad')).toContainText(oferta.nombre);
 
     // La correccion reemplaza: tiene que volver a mandar la oferta, o el egreso queda sin imputar.
     // UX-11: la correccion vive en una seccion plegada, abierta sola solo si falta el comprobante.
@@ -282,7 +284,7 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     const corregido = await edicion;
     expect(corregido.status()).toBe(200);
     expect(corregido.request().postDataJSON()).toMatchObject({ ofertaId: oferta.id });
-    await expect(dato(page, 'Servicio u oferta')).toContainText(oferta.nombre);
+    await expect(dato(page, 'Servicio o actividad')).toContainText(oferta.nombre);
 
     await page.getByRole('button', { name: 'Confirmar el egreso' }).click();
     await expect(
@@ -322,9 +324,9 @@ test.describe('Servicio en el egreso contra el backend real (DP-39)', () => {
     await expect(rentabilidad.getByRole('row').filter({ hasText: oferta.nombre })).toContainText(
       '2.000,00',
     );
+    // Este test no cobra nada: la pestaña esta y, sin filas, lo dice en vez de dibujar una tabla
+    // vacia.
     await page.getByRole('tab', { name: 'Cobrado por servicio' }).click();
-    await expect(
-      page.getByRole('region', { name: 'Detalle de Cobrado por servicio', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('tabpanel')).toContainText('Sin detalle en el período.');
   });
 });
