@@ -248,6 +248,7 @@ model/autorizacion-response.ts
 model/avance-de-item.ts
 model/avance-del-plan.ts
 model/aviso-al-paciente.ts
+model/aviso-de-atencion.ts
 model/baja-de-adjunto-clinico-request.ts
 model/baja-de-adjunto-request.ts
 model/baja-de-antecedente-request.ts
@@ -545,6 +546,7 @@ model/invitacion-response.ts
 model/invitacion-token-request.ts
 model/item-de-asistencia.ts
 model/item-de-atencion-grupal.ts
+model/item-de-ficha-dictada.ts
 model/item-de-lote-de-asistencia.ts
 model/jornada-caja.ts
 model/libro-datos-request.ts
@@ -683,7 +685,9 @@ model/programar-clase.ts
 model/programar-serie-de-clases.ts
 model/progreso-de-consulta-response.ts
 model/proponer-evaluacion-dictada.ts
+model/proponer-ficha-dictada.ts
 model/propuesta-de-evaluacion-dictada.ts
+model/propuesta-de-ficha-dictada.ts
 model/prueba-arca.ts
 model/prueba-de-clave.ts
 model/prueba-que-termina-response.ts

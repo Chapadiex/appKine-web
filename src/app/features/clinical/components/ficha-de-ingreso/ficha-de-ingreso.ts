@@ -17,6 +17,7 @@ import { FichaDeIngresoResponse } from '../../../../api/generated/model/ficha-de
 import { OcupacionResponse } from '../../../../api/generated/model/ocupacion-response';
 import { BuscadorConAlta } from '../../../../shared/components/buscador-con-alta/buscador-con-alta';
 import { OpcionChip } from '../../../../shared/components/chips/chips';
+import { Icono } from '../../../../shared/components/icono/icono';
 import { NumeroConPasos } from '../../../../shared/components/numero-con-pasos/numero-con-pasos';
 import { Segmentado } from '../../../../shared/components/segmentado/segmentado';
 import { TextoOpcional } from '../../../../shared/components/texto-opcional/texto-opcional';
@@ -86,7 +87,7 @@ export interface TildeDeEnfermedad {
 @Component({
   selector: 'app-ficha-de-ingreso',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, BuscadorConAlta, NumeroConPasos, Segmentado, TextoOpcional],
+  imports: [ReactiveFormsModule, BuscadorConAlta, Icono, NumeroConPasos, Segmentado, TextoOpcional],
   templateUrl: './ficha-de-ingreso.html',
   styleUrl: './ficha-de-ingreso.css',
 })
@@ -115,10 +116,25 @@ export class FichaDeIngreso {
    * cada campo se ilumina un poco después del anterior y queda con un punto mientras se lo muestra.
    */
   readonly resaltados = input<readonly string[]>([]);
+  /**
+   * Los campos con un dato dictado «por confirmar» (`ocupacion`, `peso`, `altura`, `actividad`,
+   * `detalle`, `cond:DIABETES`, `tip:<texto normalizado>`): llevan una marca y no tienen el valor
+   * hasta que se resuelve.
+   */
+  readonly porConfirmar = input<ReadonlySet<string>>(new Set());
   /** Una condición que no está en la lista: la página la carga como antecedente médico. */
   readonly otraCondicion = output<string>();
   /** Tildar o destildar una condicion tipica o una "Otra". */
   readonly tildarSuelta = output<TildeSuelto>();
+
+  protected dudoso(clave: string): boolean {
+    return this.porConfirmar().has(clave);
+  }
+
+  /** La clave de una condición típica o «Otra» por confirmar. */
+  protected dudosa(etiqueta: string): boolean {
+    return this.porConfirmar().has('tip:' + normalizar(etiqueta));
+  }
 
   /** El lugar de un campo entre los dictados, o -1 si el último dictado no lo tocó. */
   protected orden(clave: string): number {
@@ -264,6 +280,7 @@ export class FichaDeIngreso {
     readonly alturaCm?: number;
     readonly actividad?: string;
     readonly detalle?: string;
+    readonly vecesPorSemana?: number;
   }): void {
     if (this.soloLectura()) {
       return;
@@ -280,7 +297,10 @@ export class FichaDeIngreso {
       this.actividad.set(dictado.actividad);
     }
     if (dictado.detalle !== undefined) {
-      const partes = partirDetalle(dictado.detalle);
+      const partes = partesDelDictado({
+        detalle: dictado.detalle,
+        vecesPorSemana: dictado.vecesPorSemana,
+      });
       this.queHace.set(partes.queHace);
       this.veces.set(partes.veces ?? this.veces());
     }
@@ -463,12 +483,33 @@ const IMC_CUENTA_MS = 900;
 /** Pausa al escribir «¿Qué hace?» después de la cual se guarda sin salir del campo. */
 const GUARDAR_TEXTO_MS = 1000;
 
-function normalizar(texto: string): string {
+export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-const VECES_POR_SEMANA =
-  /\s*(?:·\s*)?(\d{1,2})\s*(?:o\s*\d{1,2}\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*/i;
+/** Cuántas veces se dicen con palabras: Whisper suele escribir «tres veces», no «3 veces». */
+const VECES_EN_PALABRAS: Readonly<Record<string, number>> = {
+  un: 1,
+  una: 1,
+  uno: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+};
+
+const CANTIDAD = String.raw`\d{1,2}|${Object.keys(VECES_EN_PALABRAS).join('|')}`;
+
+const VECES_POR_SEMANA = new RegExp(
+  String.raw`\s*(?:·\s*)?(?<![\p{L}\d])(${CANTIDAD})\s*(?:o\s*(?:${CANTIDAD})\s*)?(?:vez|veces)\s*(?:(?:por|a la|x|en la)\s*semana|semanal(?:es)?)\s*`,
+  'iu',
+);
+
+function cantidadDeVeces(dicha: string): number {
+  return VECES_EN_PALABRAS[dicha.toLowerCase()] ?? Number(dicha);
+}
 
 /** "Fútbol · 2 veces por semana" a partir de los dos campos. */
 export function componerDetalle(queHace: string, veces: number | null): string {
@@ -476,7 +517,11 @@ export function componerDetalle(queHace: string, veces: number | null): string {
   return [queHace.trim(), frecuencia].filter(Boolean).join(' · ').slice(0, 120);
 }
 
-/** Separa del detalle guardado (o dictado) cuántas veces por semana y qué hace. */
+/**
+ * Separa del detalle guardado cuántas veces por semana y qué hace. Es el respaldo: lo usan la vía reglas
+ * del dictado (que deja la frecuencia dentro del texto) y los detalles guardados antes de que la ficha
+ * tuviera los dos campos. La vía IA no pasa por acá: trae las veces aparte (`partesDelDictado`).
+ */
 export function partirDetalle(detalle: string): { queHace: string; veces: number | null } {
   const hallado = VECES_POR_SEMANA.exec(detalle);
   if (!hallado) {
@@ -495,6 +540,24 @@ export function partirDetalle(detalle: string): { queHace: string; veces: number
   const queHace = resto.replace(/^(realiza|hace|practica)\s+/i, '');
   return {
     queHace: queHace.charAt(0).toUpperCase() + queHace.slice(1),
-    veces: Number(hallado[1]),
+    veces: cantidadDeVeces(hallado[1]),
+  };
+}
+
+/**
+ * Qué hace y cuántas veces de un detalle dictado. Con `vecesPorSemana` (vía IA) el texto ya es solo qué hace
+ * y no se pasa por el patrón; sin él (vía reglas o IA sin frecuencia) se parte con `partirDetalle`.
+ */
+export function partesDelDictado(dictado: {
+  readonly detalle: string;
+  readonly vecesPorSemana?: number;
+}): { queHace: string; veces: number | null } {
+  if (dictado.vecesPorSemana === undefined) {
+    return partirDetalle(dictado.detalle);
+  }
+  const queHace = dictado.detalle.trim();
+  return {
+    queHace: queHace.charAt(0).toUpperCase() + queHace.slice(1),
+    veces: dictado.vecesPorSemana,
   };
 }

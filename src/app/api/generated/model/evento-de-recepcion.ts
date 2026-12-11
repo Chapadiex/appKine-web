@@ -19,7 +19,7 @@ export interface EventoDeRecepcion {
      */
     actorNombre?: string;
     /**
-     * Ausente solo en la LLEGADA.
+     * Ausente solo en la LLEGADA y en la LLEGADA_AL_INICIAR.
      */
     estadoAnterior?: string;
     estadoNuevo?: string;
@@ -31,7 +31,7 @@ export interface EventoDeRecepcion {
      */
     recepcionId?: number;
     /**
-     * `VALIDACION` la calcula el servidor; `PARTICULAR` la decide el operador. Las dos pueden terminar en VALIDADA.
+     * `VALIDACION` la calcula el servidor; `PARTICULAR` la decide el operador. Las dos pueden terminar en VALIDADA. Desde 0.240.0: `LLEGADA_AL_INICIAR` es la llegada implicita que registra el inicio de la atencion cuando nadie la marco en el mostrador, e `INICIO_DE_ATENCION` cierra la recepcion en `PASO_A_ATENCION`; su actor es quien inicio la atencion.
      */
     tipo?: EventoDeRecepcionTipoEnum;
 }
@@ -43,7 +43,9 @@ export enum EventoDeRecepcionTipoEnum {
     LLAMADO = 'LLAMADO',
     ANULACION = 'ANULACION',
     CIERRE_POR_CANCELACION = 'CIERRE_POR_CANCELACION',
-    RETIRO = 'RETIRO'
+    RETIRO = 'RETIRO',
+    LLEGADA_AL_INICIAR = 'LLEGADA_AL_INICIAR',
+    INICIO_DE_ATENCION = 'INICIO_DE_ATENCION'
 };
 
 
