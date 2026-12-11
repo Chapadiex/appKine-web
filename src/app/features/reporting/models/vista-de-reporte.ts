@@ -22,6 +22,9 @@ import {
  *   armados aca ni sumas: el unico calculo es el ancho de una barra, relativo a las demas.
  * - **Los indicadores de control** (los que deberian dar cero) no se muestran sueltos: alimentan
  *   la marca "Caja y cobros cuadran" o un aviso rojo.
+ * - **Mismo tema, mismo nombre de pestaña** en todos los reportes: "Evolución" (el grafico),
+ *   "Sesiones", "Créditos", "Caja y deudas" (la plata de la sede en Operativo, que en Económico
+ *   se abre en "Caja" y "Deudas y gastos") y "Detalle" para la pestaña que es solo una tabla.
  */
 
 /** Tono de una parte de una barra apilada. Siempre va con su palabra y su numero al lado. */
@@ -186,8 +189,9 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
     pestanas: [
       evolucion('devengado', 'cobrado'),
       {
-        id: 'plata',
-        etiqueta: 'Plata',
+        // Lo mismo que las pestañas "Caja" y "Deudas y gastos" del Económico, juntas.
+        id: 'caja-y-deudas',
+        etiqueta: 'Caja y deudas',
         frase: 'La plata de la sede: lo que te deben, la caja en efectivo y los gastos.',
         bloques: [
           numeros(
@@ -239,7 +243,7 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
       },
       {
         id: 'detalle',
-        etiqueta: 'Día por día',
+        etiqueta: 'Detalle',
         frase: 'Los turnos de cada día, por estado.',
         bloques: [tabla('turnos')],
       },

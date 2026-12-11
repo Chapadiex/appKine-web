@@ -258,7 +258,7 @@ describe('ReportesPage', () => {
 
     // Pestañas: la primera (Plata) a la vista, con su frase.
     const pestanas = [...html.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
-    expect(pestanas).toEqual(['Plata', 'Turnos']);
+    expect(pestanas).toEqual(['Caja y deudas', 'Turnos']);
     expect(texto).toContain('La plata de la sede');
     expect(html.querySelector('[role="tabpanel"]')?.textContent).toContain('Lo que te deben');
     expect(html.querySelector('[role="tabpanel"] .saldo-de-hoy')?.textContent).toContain(

@@ -82,7 +82,7 @@ test.describe('Reportes contra el backend real', () => {
     await expect(origen.locator('xpath=following-sibling::dd[1]')).toHaveText(/\S/);
 
     // El detalle dia por dia, con el estado en palabras.
-    await page.getByRole('tab', { name: 'Día por día' }).click();
+    await page.getByRole('tab', { name: 'Detalle' }).click();
     const detalle = page.getByRole('region', { name: /^Detalle de / });
     await expect(detalle.getByRole('row').filter({ hasText: /cancelado/i })).toContainText('1');
     await expect(detalle.getByRole('row').filter({ hasText: /reservado/i })).toContainText('1');
