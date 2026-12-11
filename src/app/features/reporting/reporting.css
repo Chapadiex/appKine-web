@@ -369,15 +369,20 @@ app-alerta {
     margin-bottom: var(--esp-5);
   }
 
-  /* La tarjeta toma el alto que queda; lo largo se desplaza dentro del panel. */
+  /*
+   * La tarjeta mide lo que necesita su pestaña: una corta no se estira hasta el pie de la
+   * pantalla. Si la pestaña no entra, la tarjeta se achica hasta el alto que queda y lo largo se
+   * desplaza dentro del panel. No se rellena el lugar que sobra con la tabla de detalle: el
+   * contenido cambiaria con el alto de la ventana, y el detalle ya tiene su pestaña.
+   */
   :host > .reporte-detalle {
-    flex: 1 1 auto;
-    min-height: 12rem;
+    flex: 0 1 auto;
+    min-height: 0;
     margin-bottom: 0;
   }
 
   .reporte-detalle__panel {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     overflow: auto;
   }

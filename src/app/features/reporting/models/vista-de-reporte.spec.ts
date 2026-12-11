@@ -221,8 +221,77 @@ describe('armarVista', () => {
       ]);
       expect(barras.barras[0].texto).toMatch(/1\.292\.200,00/);
     }
-    expect(vista.grandes.find((g) => g.clave === 'pendiente')?.hoy).toBe(true);
     expect(vista.grandes.find((g) => g.clave === 'pendiente')?.etiqueta).toBe('Falta cobrar');
+  });
+
+  it('las barras de "Quién debe" se escriben con el tipo del indicador: "0" es "$ 0,00"', () => {
+    const vista = armarVista({
+      reporte: 'FINANCIADORES',
+      secciones: [
+        {
+          seccion: 'financiadores',
+          indicadores: [dinero('pendiente', 0)],
+          columnas: ['Financiador', 'Pendiente'],
+          filas: [
+            ['Obra Social Demo Salud', '0'],
+            ['Prepaga Demo Plus', '0.00'],
+          ],
+        },
+      ],
+    });
+    const quienDebe = vista.pestanas.find((p) => p.id === 'quien-debe');
+    const barras = quienDebe?.bloques[0];
+    expect(barras?.tipo).toBe('barras');
+    if (barras?.tipo === 'barras') {
+      expect(barras.barras.map((b) => b.texto.replace(/\s/g, ' '))).toEqual(['$ 0,00', '$ 0,00']);
+      expect(barras.textoEnCero).toBe(
+        'En este período no quedó nada pendiente de cobro con obras sociales ni prepagas.',
+      );
+    }
+  });
+
+  it('una pestaña sin texto propio para "todo en cero" usa el genérico', () => {
+    const vista = armarVista({
+      reporte: 'SERVICIOS',
+      secciones: [
+        {
+          seccion: 'ingresos-por-servicio',
+          indicadores: [dinero('servicios-devengado-prestaciones', 0)],
+        },
+      ],
+    });
+    const barras = vista.pestanas.find((p) => p.id === 'por-tipo')?.bloques[0];
+    expect(barras?.tipo).toBe('barras');
+    if (barras?.tipo === 'barras') {
+      expect(barras.textoEnCero).toBe('En este período no hubo movimientos para mostrar acá.');
+    }
+  });
+
+  it('"Saldo de hoy" solo en lo que la api calcula sin el período', () => {
+    // Foto de hoy en la api: sus consultas no reciben desde/hasta.
+    const deHoy = new Set([
+      'deuda-vigente', // ObligacionRepository.sumarSaldoVigenteEnElReporte(org, sede)
+      'egresos-saldo-pendiente', // EgresoRepository.sumarSaldoPendienteEnElReporte(org, sede)
+      'casos-activos-al-corte', // CasoClinicoRepository.contarActivosEnElReporte(org, sede, …)
+      'pases-packs-vigentes', // ActividadEnElReporteRepository.vigentesPorTipo(org, sede, hoy)
+      'pases-abonos-vigentes',
+      'pases-creditos-disponibles',
+    ]);
+    const marcadas = new Set<string>();
+    for (const config of Object.values(CONFIGURACION)) {
+      const numeros = [
+        ...config.grandes,
+        ...config.pestanas.flatMap((p) =>
+          p.bloques.flatMap((b) => (b.tipo === 'numeros' ? b.numeros : [])),
+        ),
+      ];
+      numeros.filter((x) => x.hoy).forEach((x) => marcadas.add(x.clave));
+    }
+    expect([...marcadas].sort()).toEqual([...deHoy].sort());
+    // "Falta cobrar" depende del período (lotes del período) y los anticipos también (cobros
+    // del período): no llevan la marca.
+    expect(marcadas.has('pendiente')).toBe(false);
+    expect(marcadas.has('servicios-anticipos-sin-imputar')).toBe(false);
   });
 
   it('clases: "29 de 34" y la asistencia apilada en tramos disjuntos', () => {

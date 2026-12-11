@@ -147,7 +147,15 @@ export const ORIGENES: Readonly<Record<string, { fuente?: string; criterio?: str
   },
   pendiente: {
     fuente: 'Presentaciones a obras sociales y prepagas',
-    criterio: 'Lo que falta cobrar hoy de cada presentación, no a la fecha de cierre del período.',
+    criterio:
+      'De las presentaciones del período, lo que todavía falta cobrar de cada una. Cambia si ' +
+      'cambia el período.',
+  },
+  'servicios-anticipos-sin-imputar': {
+    fuente: 'Cobros registrados',
+    criterio:
+      'De los cobros del período, lo que todavía no se aplicó a ninguna deuda. Cambia si ' +
+      'cambia el período. No cuenta cobros anulados.',
   },
   'conciliacion-diferencia': {
     fuente: 'Cobrado en efectivo menos el efectivo de cobros que entró a la caja',

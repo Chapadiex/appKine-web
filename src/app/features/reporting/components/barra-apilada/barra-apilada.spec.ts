@@ -34,9 +34,10 @@ describe('BarraApilada', () => {
     expect(html.querySelectorAll('.apilada__leyenda li')).toHaveLength(3);
   });
 
-  it('todo en cero dice que no hubo movimiento', async () => {
+  it('todo en cero no dibuja la barra ni la leyenda: dice el texto genérico', async () => {
     const html = await montar([{ etiqueta: 'Reservados', valor: 0, texto: '0' }]);
     expect(html.querySelector('[role="img"]')).toBeNull();
-    expect(html.textContent).toContain('Sin movimiento en el período.');
+    expect(html.querySelector('.apilada__leyenda')).toBeNull();
+    expect(html.textContent).toContain('En este período no hubo movimientos para mostrar acá.');
   });
 });

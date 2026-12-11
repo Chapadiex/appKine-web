@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { BarraHorizontal } from '../../models/vista-de-reporte';
+import { BarraHorizontal, TEXTO_EN_CERO } from '../../models/vista-de-reporte';
 
 /**
  * Barras horizontales para comparar cosas del mismo tipo (lo que debe cada obra social, los
@@ -14,8 +14,8 @@ import { BarraHorizontal } from '../../models/vista-de-reporte';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3 class="bloque__titulo">{{ titulo() }}</h3>
-    @if (filas().length === 0) {
-      <p class="estado estado--vacio">Sin datos en el período.</p>
+    @if (enCero()) {
+      <p class="estado estado--vacio">{{ textoEnCero() }}</p>
     } @else {
       <ul class="barras-h">
         @for (fila of filas(); track $index) {
@@ -99,6 +99,10 @@ import { BarraHorizontal } from '../../models/vista-de-reporte';
 export class BarrasHorizontales {
   readonly titulo = input.required<string>();
   readonly barras = input.required<readonly BarraHorizontal[]>();
+  /** Lo que se lee si no hay filas o todas dan cero: no se dibujan barras vacías. */
+  readonly textoEnCero = input(TEXTO_EN_CERO);
+
+  protected readonly enCero = computed(() => this.barras().every((b) => b.valor === 0));
 
   protected readonly filas = computed(() => {
     const mayor = Math.max(0, ...this.barras().map((b) => b.valor)) || 1;

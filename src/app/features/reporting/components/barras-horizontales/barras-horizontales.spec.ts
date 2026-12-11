@@ -4,11 +4,17 @@ import { BarrasHorizontales } from './barras-horizontales';
 
 /** Barras horizontales: el largo es relativo a la mayor y el número va escrito. */
 describe('BarrasHorizontales', () => {
-  async function montar(barras: { etiqueta: string; valor: number; texto: string }[]) {
+  async function montar(
+    barras: { etiqueta: string; valor: number; texto: string }[],
+    textoEnCero?: string,
+  ) {
     await TestBed.configureTestingModule({ imports: [BarrasHorizontales] }).compileComponents();
     const fixture = TestBed.createComponent(BarrasHorizontales);
     fixture.componentRef.setInput('titulo', 'Falta cobrar');
     fixture.componentRef.setInput('barras', barras);
+    if (textoEnCero !== undefined) {
+      fixture.componentRef.setInput('textoEnCero', textoEnCero);
+    }
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -29,8 +35,21 @@ describe('BarrasHorizontales', () => {
     expect(primera.querySelector('.barras-h__valor')?.textContent).toBe('$ 200,00');
   });
 
-  it('sin filas lo dice', async () => {
-    const html = await montar([]);
-    expect(html.textContent).toContain('Sin datos en el período.');
+  it('sin filas, o con todas en cero, no dibuja barras: dice el texto genérico', async () => {
+    for (const barras of [[], [{ etiqueta: 'Obra Social Demo', valor: 0, texto: '$ 0,00' }]]) {
+      TestBed.resetTestingModule();
+      const html = await montar(barras);
+      expect(html.querySelector('.barras-h')).toBeNull();
+      expect(html.textContent).toContain('En este período no hubo movimientos para mostrar acá.');
+    }
+  });
+
+  it('todo en cero con el texto propio de la pestaña', async () => {
+    const html = await montar(
+      [{ etiqueta: 'Obra Social Demo', valor: 0, texto: '$ 0,00' }],
+      'En este período no quedó nada pendiente de cobro con obras sociales ni prepagas.',
+    );
+    expect(html.querySelector('.barras-h')).toBeNull();
+    expect(html.textContent).toContain('no quedó nada pendiente de cobro');
   });
 });

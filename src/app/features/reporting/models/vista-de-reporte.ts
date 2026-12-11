@@ -58,6 +58,11 @@ type BloqueConfig =
       readonly seccion: string;
       readonly columnaEtiqueta: string;
       readonly columnaValor: string;
+      /**
+       * El indicador de la seccion que es la suma de esa columna: su `tipo` y su `moneda` dicen
+       * como se escribe cada fila ("Pendiente" es DINERO, igual que `pendiente`).
+       */
+      readonly indicador: string;
     }
   | { readonly tipo: 'tabla'; readonly seccion: string }
   | { readonly tipo: 'evolucion'; readonly series: readonly string[] };
@@ -67,8 +72,16 @@ interface PestanaConfig {
   readonly etiqueta: string;
   /** La frase con que empieza la pestaña: que muestra. */
   readonly frase: string;
+  /**
+   * Lo que se lee en lugar de las barras cuando todas dan cero. Sin texto propio, va
+   * {@link TEXTO_EN_CERO}.
+   */
+  readonly enCero?: string;
   readonly bloques: readonly BloqueConfig[];
 }
+
+/** Barras (o tramos) que dan todos cero: no se dibujan, se dice esto. */
+export const TEXTO_EN_CERO = 'En este período no hubo movimientos para mostrar acá.';
 
 interface ReporteConfig {
   readonly grandes: readonly GrandeConfig[];
@@ -268,13 +281,17 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
       { clave: 'prestado', nota: 'Lo atendido a cargo de obras sociales y prepagas' },
       { clave: 'facturado', nota: 'Lo que ya se les facturó' },
       { clave: 'cobrado-de-financiadores', nota: 'Lo que pagaron dentro del período' },
-      { clave: 'pendiente', hoy: true, nota: 'Lo que todavía no pagaron de lo presentado' },
+      {
+        clave: 'pendiente',
+        nota: 'Lo que todavía no pagaron de lo presentado en el período',
+      },
     ],
     pestanas: [
       {
         id: 'quien-debe',
         etiqueta: 'Quién debe',
         frase: 'Cuánto te debe cada obra social y prepaga.',
+        enCero: 'En este período no quedó nada pendiente de cobro con obras sociales ni prepagas.',
         bloques: [
           {
             tipo: 'barras-de-tabla',
@@ -282,6 +299,7 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             seccion: 'financiadores',
             columnaEtiqueta: 'Financiador',
             columnaValor: 'Pendiente',
+            indicador: 'pendiente',
           },
         ],
       },
@@ -298,7 +316,7 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             'facturado',
             'debitado',
             'cobrado-de-lotes-del-periodo',
-            n('pendiente', { hoy: true }),
+            'pendiente',
           ),
         ],
       },
@@ -502,7 +520,7 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             'servicios-cobrado-clases',
             'servicios-cobrado-packs',
             'servicios-cobrado-abonos',
-            n('servicios-anticipos-sin-imputar', { hoy: true }),
+            'servicios-anticipos-sin-imputar',
           ),
           tabla('ingresos-por-servicio'),
         ],
@@ -582,11 +600,19 @@ export interface BarraHorizontal {
 
 export type Bloque =
   | { readonly tipo: 'numeros'; readonly numeros: readonly Numero[] }
-  | { readonly tipo: 'apilada'; readonly titulo: string; readonly partes: readonly ParteApilada[] }
+  | {
+      readonly tipo: 'apilada';
+      readonly titulo: string;
+      readonly partes: readonly ParteApilada[];
+      /** Lo que se lee si todos los tramos dan cero. */
+      readonly textoEnCero: string;
+    }
   | {
       readonly tipo: 'barras';
       readonly titulo: string;
       readonly barras: readonly BarraHorizontal[];
+      /** Lo que se lee si todas las barras dan cero. */
+      readonly textoEnCero: string;
     }
   | {
       readonly tipo: 'tabla';
@@ -679,6 +705,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
 
   const pestanas: PestanaDeReporte[] = [];
   for (const p of config.pestanas) {
+    const textoEnCero = p.enCero ?? TEXTO_EN_CERO;
     const bloques: Bloque[] = [];
     const seccionesDeLaPestana = new Set<string>();
     const origenes: Origen[] = [];
@@ -716,7 +743,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
             }
           }
           if (partes.length > 0) {
-            bloques.push({ tipo: 'apilada', titulo: b.titulo, partes });
+            bloques.push({ tipo: 'apilada', titulo: b.titulo, partes, textoEnCero });
           }
           break;
         }
@@ -731,18 +758,23 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
             }
           }
           if (barras.length > 0) {
-            bloques.push({ tipo: 'barras', titulo: b.titulo, barras });
+            bloques.push({ tipo: 'barras', titulo: b.titulo, barras, textoEnCero });
           }
           break;
         }
         case 'barras-de-tabla': {
           const seccion = porSeccion.get(b.seccion);
-          const barras = barrasDeTabla(seccion, b.columnaEtiqueta, b.columnaValor);
+          const barras = barrasDeTabla(
+            seccion,
+            b.columnaEtiqueta,
+            b.columnaValor,
+            indicadores.get(b.indicador)?.ind,
+          );
           if (seccion) {
             seccionesDeLaPestana.add(b.seccion);
           }
           if (barras !== null) {
-            bloques.push({ tipo: 'barras', titulo: b.titulo, barras });
+            bloques.push({ tipo: 'barras', titulo: b.titulo, barras, textoEnCero });
           }
           break;
         }
@@ -863,11 +895,17 @@ function bloqueDeTabla(seccion: SeccionDeReporteResponse): Bloque | null {
   };
 }
 
-/** Barras horizontales desde dos columnas de una tabla: un nombre y un importe por fila. */
+/**
+ * Barras horizontales desde dos columnas de una tabla: un nombre y un valor por fila. Cada valor
+ * se escribe con el tipo y la moneda del indicador que suma esa columna, como los numeros grandes
+ * ("0" llega sin decimales y es "$ 0,00"). Sin ese indicador, solo se formatea lo que ya parece
+ * un importe.
+ */
 function barrasDeTabla(
   seccion: SeccionDeReporteResponse | undefined,
   columnaEtiqueta: string,
   columnaValor: string,
+  indicador: IndicadorDeReporteResponse | undefined,
 ): BarraHorizontal[] | null {
   const columnas = seccion?.columnas ?? [];
   const iEtiqueta = columnas.indexOf(columnaEtiqueta);
@@ -879,14 +917,15 @@ function barrasDeTabla(
   return (seccion.filas ?? [])
     .map((fila) => {
       const celda = fila[iValor] ?? '';
-      const valor = Number(celda);
-      return {
-        etiqueta: fila[iEtiqueta] ?? '',
-        valor: Number.isFinite(valor) ? valor : 0,
-        texto: esImporteEnCelda(celda)
-          ? valorDeIndicador({ tipo: 'DINERO', moneda, valor })
-          : celda,
-      };
+      const numero = celda.trim() === '' ? NaN : Number(celda);
+      const valor = Number.isFinite(numero) ? numero : 0;
+      let texto = celda;
+      if (indicador?.tipo !== undefined && Number.isFinite(numero)) {
+        texto = valorDeIndicador({ tipo: indicador.tipo, moneda: indicador.moneda, valor });
+      } else if (esImporteEnCelda(celda)) {
+        texto = valorDeIndicador({ tipo: 'DINERO', moneda, valor });
+      }
+      return { etiqueta: fila[iEtiqueta] ?? '', valor, texto };
     })
     .sort((a, b) => b.valor - a.valor);
 }

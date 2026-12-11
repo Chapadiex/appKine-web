@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { ParteApilada } from '../../models/vista-de-reporte';
+import { ParteApilada, TEXTO_EN_CERO } from '../../models/vista-de-reporte';
 
 /**
  * Una barra partida en tramos que suman un todo (estados de turnos, asistencia a clases).
@@ -15,7 +15,9 @@ import { ParteApilada } from '../../models/vista-de-reporte';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3 class="bloque__titulo">{{ titulo() }}</h3>
-    @if (total() > 0) {
+    @if (total() === 0) {
+      <p class="estado estado--vacio">{{ textoEnCero() }}</p>
+    } @else {
       <div class="apilada" role="img" [attr.aria-label]="descripcion()">
         @for (parte of tramos(); track parte.etiqueta) {
           @if (parte.valor > 0) {
@@ -26,17 +28,18 @@ import { ParteApilada } from '../../models/vista-de-reporte';
           }
         }
       </div>
-    } @else {
-      <p class="estado estado--vacio">Sin movimiento en el período.</p>
+      <ul class="apilada__leyenda">
+        @for (parte of tramos(); track parte.etiqueta) {
+          <li>
+            <span
+              [class]="'apilada__punto apilada__tramo--' + parte.tono"
+              aria-hidden="true"
+            ></span>
+            {{ parte.etiqueta }}: <b>{{ parte.texto }}</b>
+          </li>
+        }
+      </ul>
     }
-    <ul class="apilada__leyenda">
-      @for (parte of tramos(); track parte.etiqueta) {
-        <li>
-          <span [class]="'apilada__punto apilada__tramo--' + parte.tono" aria-hidden="true"></span>
-          {{ parte.etiqueta }}: <b>{{ parte.texto }}</b>
-        </li>
-      }
-    </ul>
   `,
   styles: `
     .bloque__titulo {
@@ -115,6 +118,8 @@ import { ParteApilada } from '../../models/vista-de-reporte';
 export class BarraApilada {
   readonly titulo = input.required<string>();
   readonly partes = input.required<readonly ParteApilada[]>();
+  /** Lo que se lee si todos los tramos dan cero: no se dibuja una barra vacía. */
+  readonly textoEnCero = input(TEXTO_EN_CERO);
 
   protected readonly total = computed(() =>
     this.partes().reduce((suma, p) => suma + Math.max(0, p.valor), 0),

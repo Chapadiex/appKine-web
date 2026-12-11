@@ -13,7 +13,7 @@
       <dt>Producido</dt>
       <dd>Lo que se atendió o vendió en el período, se haya cobrado o no.</dd>
       <dt>Saldo de hoy</dt>
-      <dd>El número es el de hoy, no el del último día del período.</dd>
+      <dd>Cómo está hoy: el número no cambia aunque cambies el período.</dd>
       <dt>Crédito</dt>
       <dd>Una clase o sesión incluida en un pack o abono.</dd>
     </dl>
@@ -271,10 +271,18 @@
                 </ul>
               }
               @case ('apilada') {
-                <app-barra-apilada [titulo]="bloque.titulo" [partes]="bloque.partes" />
+                <app-barra-apilada
+                  [titulo]="bloque.titulo"
+                  [partes]="bloque.partes"
+                  [textoEnCero]="bloque.textoEnCero"
+                />
               }
               @case ('barras') {
-                <app-barras-horizontales [titulo]="bloque.titulo" [barras]="bloque.barras" />
+                <app-barras-horizontales
+                  [titulo]="bloque.titulo"
+                  [barras]="bloque.barras"
+                  [textoEnCero]="bloque.textoEnCero"
+                />
               }
               @case ('tabla') {
                 @if (bloque.filas.length > 0) {
