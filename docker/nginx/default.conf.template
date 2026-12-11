@@ -27,9 +27,25 @@ map $status $akine_cache_con_hash {
     default "no-store";
 }
 
+# Pedido que llego al borde por http (11/12/2026). Cloudflare termina TLS y le avisa al origen el
+# esquema original en X-Forwarded-Proto; el tunel lo deja pasar. "http" quiere decir que el
+# navegador entro sin cifrar: se lo manda a https antes de servir nada. Sin esto la plataforma
+# andaba por http, la cookie de refresh (Secure) no se guardaba y crypto.randomUUID no existe
+# fuera de un contexto seguro, asi que el cobro quedaba en "Registrando".
+# Sin la cabecera (acceso directo al contenedor, healthcheck, tailnet, CI) no se redirige.
+map $http_x_forwarded_proto $akine_redirigir_a_https {
+    default 0;
+    "~*^http$" 1;
+}
+
 server {
     listen 8080;
     server_name _;
+
+    # 308 y no 301: conserva el metodo y el cuerpo si lo que llego por http era un POST.
+    if ($akine_redirigir_a_https) {
+        return 308 https://$host$request_uri;
+    }
 
     root /usr/share/nginx/html;
     index index.html;
