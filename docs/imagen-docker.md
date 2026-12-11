@@ -41,6 +41,11 @@ Configuracion en `docker/nginx/`: `default.conf.template` (plantilla que el entr
 procesa con `envsubst` al arrancar) y `security-headers.conf`.
 
 - **Fallback de SPA**: toda ruta que no es un archivo recibe `index.html`.
+- **Redireccion a HTTPS**: si el proxy de delante (Cloudflare) avisa con `X-Forwarded-Proto: http`
+  que el navegador entro sin cifrar, responde `308` a la misma ruta con `https://`. Por http la
+  cookie de refresh (`Secure`) no se guarda y `crypto.randomUUID` no existe, asi que la sesion se
+  cae y el cobro queda colgado. Sin esa cabecera (acceso directo, healthcheck, CI) sirve normal.
+  Es el respaldo de _Always Use HTTPS_ en Cloudflare.
 - **Cache**: archivos con hash en el nombre (`chunk-XXXXXXXX.js`, `styles-XXXXXXXX.css`) un anio
   e `immutable`; si no existen, 404 —nunca `index.html` servido como JavaScript—. `index.html`
   con `no-store` y sin `ETag` ni `Last-Modified`: apunta a los hashes del despliegue vigente y

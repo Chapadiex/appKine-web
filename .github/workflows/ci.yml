@@ -431,6 +431,11 @@ jobs:
           curl -fsSI -H 'Accept-Encoding: br' "http://localhost:8080/$css" | grep -qi '^content-type: text/css'
           # El manifiesto de precarga de las pantallas viaja en el index.html (scripts/build-produccion.mjs).
           curl -fsS http://localhost:8080/ | grep -q 'id="akine-precarga"'
+          # Lo que entro al borde por http se redirige a https (308, misma ruta); sin la cabecera, o
+          # con https, se sirve tal cual.
+          curl -sSI -H 'X-Forwarded-Proto: http' -H 'Host: akine.ejemplo' http://localhost:8080/agenda?x=1 | grep -qi '^location: https://akine.ejemplo/agenda?x=1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: http' http://localhost:8080/)" = 308
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' http://localhost:8080/)" = 200
           test "$(docker exec akine-web id -u)" != "0"
 
       - name: Logs del contenedor
