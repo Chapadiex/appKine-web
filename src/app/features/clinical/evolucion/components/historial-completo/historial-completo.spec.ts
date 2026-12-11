@@ -4,7 +4,13 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../../core/testing/
 import { problemasDelPaciente } from '../../modelos/evolucion-vista';
 import { HOY, PERSONA_LUCAS, PERSONA_MARTA } from '../../pruebas/datos-de-prueba';
 import { EvolucionDeLaPersonaCaso } from '../../../../../api/generated/model/evolucion-de-la-persona-caso';
-import { ANCHO_LETRA, HistorialCompleto, recortar, ubicarRotulos } from './historial-completo';
+import {
+  ANCHO_LETRA,
+  HistorialCompleto,
+  periodoDelCaso,
+  recortar,
+  ubicarRotulos,
+} from './historial-completo';
 
 describe('HistorialCompleto', () => {
   function montar(persona: typeof PERSONA_MARTA) {
@@ -27,6 +33,13 @@ describe('HistorialCompleto', () => {
     expect(html.querySelectorAll('.historial__caso')).toHaveLength(4);
     expect(html.querySelectorAll('.historial__barra--abierta')).toHaveLength(1);
     expect(html.querySelectorAll('tbody tr')).toHaveLength(4);
+    // El cierre va debajo del caso, no en una columna angosta.
+    expect(html.querySelector('thead')?.textContent).not.toContain('Cierre');
+    expect(
+      Array.from(html.querySelectorAll('tbody th .historial__cierre')).map((c) =>
+        c.textContent?.trim(),
+      ),
+    ).toContain('Cierre: Deriva a traumatología');
   });
 
   it('el período deja afuera los casos que terminaron antes', () => {
@@ -53,6 +66,32 @@ describe('HistorialCompleto', () => {
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     html.querySelector<HTMLButtonElement>('tbody tr:last-child button')!.click();
     expect(abiertos).toEqual(['p:rodilla derecha', 'p:rodilla derecha', 'p:columna lumbar']);
+  });
+
+  it('el puntero o el foco en un caso abre un globo con el período exacto', () => {
+    const fixture = montar(PERSONA_MARTA);
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('.historial__globo')).toBeNull();
+    const caso = html.querySelectorAll('.historial__caso')[1];
+    caso.dispatchEvent(new PointerEvent('pointerenter'));
+    fixture.detectChanges();
+    const globo = html.querySelector('.historial__globo');
+    expect(globo?.textContent).toMatch(/Del \d{2}\/\d{2}\/\d{4} al \d{2}\/\d{2}\/\d{4} · \d+ días/);
+    caso.dispatchEvent(new PointerEvent('pointerleave'));
+    fixture.detectChanges();
+    expect(html.querySelector('.historial__globo')).toBeNull();
+    html.querySelectorAll('.historial__caso')[0].dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    expect(html.querySelector('.historial__globo')?.textContent).toContain('sigue abierto');
+  });
+
+  it('periodoDelCaso: cerrado con duración, abierto hasta hoy', () => {
+    expect(periodoDelCaso({ abiertoEn: '2026-07-20', cerradoEn: '2026-08-20' }, '2026-12-11')).toBe(
+      'Del 20/07/2026 al 20/08/2026 · 31 días',
+    );
+    expect(periodoDelCaso({ abiertoEn: '2026-12-10' }, '2026-12-11')).toBe(
+      'Desde el 10/12/2026 · sigue abierto · 1 día',
+    );
   });
 
   it('Lucas: un caso en el año', () => {
@@ -114,7 +153,7 @@ describe('HistorialCompleto', () => {
       fixture.componentRef.setInput('problemas', problemasDelPaciente(REALES, HOY_REAL));
       fixture.componentRef.setInput('hoy', HOY_REAL);
       fixture.detectChanges();
-      return fixture.nativeElement as HTMLElement;
+      return fixture;
     }
 
     /** Caja estimada de un rótulo, con el mismo ancho por letra que usa el componente. */
@@ -130,7 +169,8 @@ describe('HistorialCompleto', () => {
     }
 
     it('cada rótulo es corto, «Caso N · diagnóstico…», y el texto completo va en el título', () => {
-      const html = montarReales();
+      const fixture = montarReales();
+      const html = fixture.nativeElement as HTMLElement;
       const rotulos = [...html.querySelectorAll('.historial__rotulo-caso')].map((t) =>
         (t.textContent ?? '').trim(),
       );
@@ -140,10 +180,15 @@ describe('HistorialCompleto', () => {
         expect(rotulo.length).toBeLessThanOrEqual(45);
       }
       expect(rotulos[0]).toMatch(/^Caso 3 · Rigidez de codo .*…$/);
-      const titulos = [...html.querySelectorAll('.historial__caso > title')].map((t) =>
-        t.textContent?.trim(),
+      // El texto completo va en el globo, con el período exacto.
+      html.querySelector('.historial__caso')!.dispatchEvent(new PointerEvent('pointerenter'));
+      fixture.detectChanges();
+      expect(html.querySelector('.historial__globo')?.textContent).toContain(
+        `Caso 3 · ${REALES[0].diagnostico}`,
       );
-      expect(titulos[0]).toBe(`Caso 3 · ${REALES[0].diagnostico} · 11 sesiones · abierto`);
+      expect(html.querySelector('.historial__globo-periodo')?.textContent?.trim()).toBe(
+        'Desde el 26/10/2026 · sigue abierto · 45 días',
+      );
       // El nombre accesible sigue siendo el completo.
       expect(html.querySelector('.historial__caso')?.getAttribute('aria-label')).toContain(
         'Rigidez de codo postinmovilización (codo derecho) de inicio insidioso',
@@ -151,7 +196,7 @@ describe('HistorialCompleto', () => {
     });
 
     it('ningún rótulo se sale del dibujo ni invade la columna de los problemas', () => {
-      const html = montarReales();
+      const html = montarReales().nativeElement as HTMLElement;
       for (const t of html.querySelectorAll('.historial__rotulo-caso')) {
         const { desde, hasta } = caja(t);
         expect(desde).toBeGreaterThanOrEqual(170);
@@ -160,7 +205,7 @@ describe('HistorialCompleto', () => {
     });
 
     it('ningún rótulo pisa una barra de su fila', () => {
-      const html = montarReales();
+      const html = montarReales().nativeElement as HTMLElement;
       for (const caso of html.querySelectorAll('.historial__caso')) {
         const barra = caso.querySelector('rect')!;
         const xa = Number(barra.getAttribute('x'));

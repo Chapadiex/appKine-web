@@ -49,9 +49,15 @@ interface Barra {
   readonly rotuloX: number;
   readonly rotuloY: number;
   readonly rotuloAlFinal: boolean;
-  /** El texto completo del caso: el `title` del dibujo. */
-  readonly completo: string;
+  /** El caso con el diagnóstico completo, para el globo. */
+  readonly titulo: string;
+  /** Sesiones y estado, para el globo: «11 sesiones». */
+  readonly detalle: string;
   readonly descripcion: string;
+  /** El período con fechas exactas, para el globo: «Del 20/07/2026 al 20/08/2026 · 31 días». */
+  readonly periodo: string;
+  /** Índice de la fila: la primera abre el globo hacia abajo, que arriba no hay lugar. */
+  readonly fila: number;
 }
 
 interface Fila {
@@ -173,6 +179,28 @@ export class HistorialCompleto {
   protected readonly titulo = tituloDelCaso;
 
   protected readonly periodo = signal<Periodo>('todo');
+
+  /** La barra bajo el puntero o con el foco: abre el globo con el período exacto. */
+  protected readonly enfocada = signal<Barra | null>(null);
+
+  /** El globo de la barra enfocada, en % del dibujo y abierto hacia el lado que tiene lugar. */
+  protected readonly globo = computed(() => {
+    const barra = this.enfocada();
+    if (!barra) {
+      return null;
+    }
+    const centro = ((barra.x + barra.ancho / 2) / ANCHO) * 100;
+    const abajo = barra.fila === 0;
+    const corrimiento = centro < 25 ? '-15%' : centro > 75 ? '-85%' : '-50%';
+    return {
+      periodo: barra.periodo,
+      titulo: barra.titulo,
+      detalle: barra.detalle,
+      izquierda: centro,
+      arriba: ((abajo ? barra.y + ALTO_BARRA : barra.y) / this.alto()) * 100,
+      transformacion: `translate(${corrimiento}, ${abajo ? '0.5rem' : 'calc(-100% - 0.5rem)'})`,
+    };
+  });
   protected readonly opcionesDePeriodo: readonly OpcionChip[] = [
     { valor: '6', etiqueta: '6 meses' },
     { valor: '12', etiqueta: '1 año' },
@@ -226,7 +254,7 @@ export class HistorialCompleto {
 
   protected readonly filas = computed((): Fila[] => {
     let y = 6;
-    return this.problemas().map((problema) => {
+    return this.problemas().map((problema, indiceDeFila) => {
       const casosDelPeriodo = problema.casos.filter(
         (c) => finDelCaso(c, this.hoy()) >= this.desde(),
       );
@@ -257,7 +285,10 @@ export class HistorialCompleto {
           rotuloX: rotulo.x,
           rotuloY: arriba + 4 + (rotulo.renglon === 0 ? 15 : ALTO_BARRA + 12),
           rotuloAlFinal: rotulo.alFinal,
-          completo: `${tituloDelCaso(caso)} · ${sesiones(caso.sesiones)}${abierto ? ' · abierto' : ''}`,
+          titulo: tituloDelCaso(caso),
+          detalle: sesiones(caso.sesiones),
+          periodo: periodoDelCaso(caso, this.hoy()),
+          fila: indiceDeFila,
           descripcion: `${tituloDelCaso(caso)}, ${problema.nombre}, ${
             caso.cerradoEn
               ? `del ${fechaLarga(caso.abiertoEn)} al ${fechaLarga(caso.cerradoEn)}`
@@ -379,4 +410,16 @@ function sumarDias(fecha: string, dias: number): string {
 function primerDiaDelMesSiguiente(fecha: string): string {
   const [y, m] = partes(fecha);
   return aFecha(y, m + 1, 1);
+}
+
+/**
+ * El período del caso con fechas exactas, para el globo de la línea de tiempo:
+ * «Del 20/07/2026 al 20/08/2026 · 31 días» o «Desde el 26/10/2026 · sigue abierto · 44 días».
+ */
+export function periodoDelCaso(caso: EvolucionDeLaPersonaCaso, hoy: string): string {
+  const dias = diasEntre(caso.abiertoEn ?? hoy, finDelCaso(caso, hoy));
+  const duracion = `${dias} ${dias === 1 ? 'día' : 'días'}`;
+  return caso.cerradoEn
+    ? `Del ${fechaLarga(caso.abiertoEn)} al ${fechaLarga(caso.cerradoEn)} · ${duracion}`
+    : `Desde el ${fechaLarga(caso.abiertoEn)} · sigue abierto · ${duracion}`;
 }

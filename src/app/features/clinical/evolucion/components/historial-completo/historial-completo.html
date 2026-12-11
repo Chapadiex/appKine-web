@@ -17,80 +17,98 @@
     </div>
   </div>
   <div class="historial__desplazable">
-    <svg
-      class="historial__dibujo"
-      [attr.viewBox]="'0 0 ' + ANCHO + ' ' + alto()"
-      role="group"
-      aria-label="Línea de tiempo de los casos"
-    >
-      @for (marca of marcas(); track marca.texto + marca.x) {
-        <line
-          class="historial__guia"
-          [attr.x1]="marca.x"
-          [attr.x2]="marca.x"
-          y1="0"
-          [attr.y2]="alto() - 24"
-        />
-        <text
-          class="historial__eje"
-          [attr.x]="marca.x"
-          [attr.y]="alto() - 8"
-          text-anchor="middle"
-          aria-hidden="true"
-        >
-          {{ marca.texto }}
-        </text>
-      }
-      @for (fila of filas(); track fila.clave) {
-        <text class="historial__problema" x="0" [attr.y]="fila.y + 18" aria-hidden="true">
-          @if (fila.nombreCorto !== fila.nombre) {
-            <title>{{ fila.nombre }}</title>
-          }
-          {{ fila.nombreCorto }}
-        </text>
-        <line
-          class="historial__guia"
-          [attr.x1]="IZQUIERDA"
-          [attr.x2]="ANCHO - 20"
-          [attr.y1]="fila.y + fila.alto - 4"
-          [attr.y2]="fila.y + fila.alto - 4"
-        />
-        @for (barra of fila.barras; track barra.casoId) {
-          <g
-            class="historial__caso"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="barra.descripcion"
-            (click)="abrir.emit(barra.clave)"
-            (keydown)="alTeclear($event, barra.clave)"
+    <div class="historial__lienzo">
+      <svg
+        class="historial__dibujo"
+        [attr.viewBox]="'0 0 ' + ANCHO + ' ' + alto()"
+        role="group"
+        aria-label="Línea de tiempo de los casos"
+      >
+        @for (marca of marcas(); track marca.texto + marca.x) {
+          <line
+            class="historial__guia"
+            [attr.x1]="marca.x"
+            [attr.x2]="marca.x"
+            y1="0"
+            [attr.y2]="alto() - 24"
+          />
+          <text
+            class="historial__eje"
+            [attr.x]="marca.x"
+            [attr.y]="alto() - 8"
+            text-anchor="middle"
+            aria-hidden="true"
           >
-            <title>{{ barra.completo }}</title>
-            <rect
-              class="historial__barra"
-              [class.historial__barra--abierta]="barra.abierto"
-              [attr.x]="barra.x"
-              [attr.y]="barra.y"
-              [attr.width]="barra.ancho"
-              height="22"
-              rx="5"
-            />
-            <text
-              class="historial__rotulo-caso"
-              [attr.x]="barra.rotuloX"
-              [attr.y]="barra.rotuloY"
-              [attr.text-anchor]="barra.rotuloAlFinal ? 'end' : 'start'"
-              aria-hidden="true"
-            >
-              {{ barra.rotulo }}
-            </text>
-          </g>
-        } @empty {
-          <text class="historial__eje" [attr.x]="IZQUIERDA + 4" [attr.y]="fila.y + 18">
-            Sin casos en el período
+            {{ marca.texto }}
           </text>
         }
+        @for (fila of filas(); track fila.clave) {
+          <text class="historial__problema" x="0" [attr.y]="fila.y + 18" aria-hidden="true">
+            @if (fila.nombreCorto !== fila.nombre) {
+              <title>{{ fila.nombre }}</title>
+            }
+            {{ fila.nombreCorto }}
+          </text>
+          <line
+            class="historial__guia"
+            [attr.x1]="IZQUIERDA"
+            [attr.x2]="ANCHO - 20"
+            [attr.y1]="fila.y + fila.alto - 4"
+            [attr.y2]="fila.y + fila.alto - 4"
+          />
+          @for (barra of fila.barras; track barra.casoId) {
+            <g
+              class="historial__caso"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="barra.descripcion"
+              (click)="abrir.emit(barra.clave)"
+              (keydown)="alTeclear($event, barra.clave)"
+              (pointerenter)="enfocada.set(barra)"
+              (pointerleave)="enfocada.set(null)"
+              (focus)="enfocada.set(barra)"
+              (blur)="enfocada.set(null)"
+            >
+              <rect
+                class="historial__barra"
+                [class.historial__barra--abierta]="barra.abierto"
+                [attr.x]="barra.x"
+                [attr.y]="barra.y"
+                [attr.width]="barra.ancho"
+                height="22"
+                rx="5"
+              />
+              <text
+                class="historial__rotulo-caso"
+                [attr.x]="barra.rotuloX"
+                [attr.y]="barra.rotuloY"
+                [attr.text-anchor]="barra.rotuloAlFinal ? 'end' : 'start'"
+                aria-hidden="true"
+              >
+                {{ barra.rotulo }}
+              </text>
+            </g>
+          } @empty {
+            <text class="historial__eje" [attr.x]="IZQUIERDA + 4" [attr.y]="fila.y + 18">
+              Sin casos en el período
+            </text>
+          }
+        }
+      </svg>
+      @if (globo(); as g) {
+        <div
+          class="historial__globo"
+          aria-hidden="true"
+          [style.left.%]="g.izquierda"
+          [style.top.%]="g.arriba"
+          [style.transform]="g.transformacion"
+        >
+          <span class="historial__globo-periodo">{{ g.periodo }}</span>
+          <span>{{ g.titulo }}</span>
+          <span class="historial__globo-detalle">{{ g.detalle }}</span>
+        </div>
       }
-    </svg>
+    </div>
   </div>
   <!-- A 375 px el dibujo no se achica: la misma información en una lista que se lee. -->
   @if (lista().length > 0) {
@@ -130,7 +148,6 @@
           <th scope="col" class="historial__num">Sesiones</th>
           <th scope="col" class="historial__num">Dolor</th>
           <th scope="col">Profesional</th>
-          <th scope="col">Cierre</th>
         </tr>
       </thead>
       <tbody>
@@ -140,6 +157,9 @@
               <button type="button" class="boton-texto" (click)="abrir.emit(claveDe(caso))">
                 {{ titulo(caso) }}
               </button>
+              @if (caso.motivoCierre) {
+                <span class="historial__cierre">Cierre: {{ caso.motivoCierre }}</span>
+              }
             </th>
             <td data-rotulo="Problema">{{ problemaDe(caso) }}</td>
             <td data-rotulo="Desde" class="historial__num">{{ fechaLarga(caso.abiertoEn) }}</td>
@@ -148,8 +168,9 @@
             </td>
             <td data-rotulo="Sesiones" class="historial__num">{{ caso.sesiones ?? 0 }}</td>
             <td data-rotulo="Dolor" class="historial__num">{{ dolor(caso) }}</td>
-            <td data-rotulo="Profesional">{{ caso.profesionalPrincipal || '—' }}</td>
-            <td data-rotulo="Cierre">{{ caso.motivoCierre || '—' }}</td>
+            <td data-rotulo="Profesional" class="historial__profesional">
+              {{ caso.profesionalPrincipal || '—' }}
+            </td>
           </tr>
         }
       </tbody>

@@ -45,11 +45,50 @@
   overflow-x: auto;
 }
 
+.historial__lienzo {
+  /* Bloque contenedor del globo: lo ubica en % del dibujo. */
+  position: relative;
+  min-width: 44rem;
+}
+
+/* Con lugar de sobra el dibujo no se desplaza, y el globo puede salir del recuadro. */
+@media (min-width: 64rem) {
+  .historial__desplazable {
+    overflow: visible;
+  }
+}
+
 .historial__dibujo {
   display: block;
   width: 100%;
-  min-width: 44rem;
   height: auto;
+}
+
+/* Globo al pasar el puntero o con el foco en un caso: el período con fechas exactas. */
+.historial__globo {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  width: max-content;
+  max-width: 26rem;
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-flotante);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  pointer-events: none;
+}
+
+.historial__globo-periodo {
+  font-weight: var(--peso-semi);
+}
+
+.historial__globo-detalle {
+  color: var(--color-texto-suave);
 }
 
 .historial__guia {
@@ -182,4 +221,22 @@
 
 .historial__tabla th[scope='row'] .boton-texto {
   text-align: left;
+}
+
+/* El cierre va debajo del caso, como segunda línea: es una frase y en una columna propia quedaba
+   en un renglón por palabra. El nombre del profesional no se parte. */
+.historial__cierre {
+  display: block;
+  margin-top: var(--esp-1);
+  /* Alineado con el texto del botón del caso (`.boton-texto` tiene el mismo relleno). */
+  padding: 0 var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+@media (min-width: 40rem) {
+  .historial__profesional {
+    white-space: nowrap;
+  }
 }
