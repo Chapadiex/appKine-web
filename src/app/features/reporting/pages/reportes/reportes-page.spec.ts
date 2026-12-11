@@ -779,8 +779,72 @@ describe('ReportesPage', () => {
   });
 
   it('el reporte clínico que trae la ruta también espera "Ver reporte"', async () => {
-    await montar('OPERATIVO', false);
+    const fixture = await montar('OPERATIVO', false);
     httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    // No es una pantalla colgada: el reporte esta elegido y pide la confirmacion.
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#reporte-codigo')
+        ?.value,
+    ).toBe('OPERATIVO');
+    expect(contenido(fixture)).toContain(
+      'Este reporte incluye datos clínicos de pacientes: consultarlo queda registrado.',
+    );
+    expect(boton(fixture, 'Ver reporte')).toBeDefined();
+  });
+
+  it('"Ver reporte" anuncia lo que pasa y deja el foco en el resultado', async () => {
+    const fixture = await montar('OPERATIVO', false);
+    const html = fixture.nativeElement as HTMLElement;
+    const vivo = html.querySelector('[aria-live="polite"]');
+    expect(vivo?.textContent).toContain('tocá Ver reporte para consultarlo');
+
+    const verReporte = boton(fixture, 'Ver reporte');
+    verReporte.focus();
+    verReporte.click();
+    await estabilizar(fixture);
+    expect(document.activeElement?.tagName).toBe('H2');
+    expect(document.activeElement?.textContent?.trim()).toBe('Operativo de la sede');
+    expect(vivo?.textContent).toContain('Calculando el reporte');
+    httpMock.expectOne(`${BASE}/OPERATIVO?${ESTE_MES}`).flush(reporte());
+    await estabilizar(fixture);
+    expect(vivo?.textContent).toContain('Reporte Operativo de la sede listo');
+  });
+
+  it('siempre dice qué período muestra, y marca lo escrito sin aplicar', async () => {
+    const fixture = await generado();
+    const rango = () =>
+      (
+        (fixture.nativeElement as HTMLElement).querySelector('.reporte-contexto__rango')
+          ?.textContent ?? ''
+      ).replace(/\s+/g, ' ');
+    expect(rango()).toContain('Mostrando del 01/09/2026 al 15/09/2026');
+
+    boton(fixture, 'Otro…').click();
+    await estabilizar(fixture);
+    expect(rango()).toContain('Mostrando del 01/09/2026 al 15/09/2026');
+    expect(rango()).not.toContain('Sin aplicar');
+
+    escribir(fixture, '#reporte-desde', '2026-08-01');
+    await estabilizar(fixture);
+    expect(rango()).toContain('Mostrando del 01/09/2026 al 15/09/2026');
+    expect(rango()).toContain('Sin aplicar');
+
+    // Un "Aplicar" invalido deja los numeros de antes, pero dice de que periodo son.
+    escribir(fixture, '#reporte-hasta', '2026-07-01');
+    boton(fixture, 'Aplicar').click();
+    await estabilizar(fixture);
+    httpMock.expectNone((p) => p.url.startsWith(`${BASE}/`));
+    expect(contenido(fixture)).toContain('termina antes de empezar');
+    expect(rango()).toContain('Mostrando del 01/09/2026 al 15/09/2026');
+    expect(rango()).toContain('Sin aplicar');
+  });
+
+  it('"Este mes" vuelve a leer hoy: pasada la medianoche cuenta desde el día nuevo', async () => {
+    const fixture = await generado();
+    vi.setSystemTime(new Date('2026-09-16T15:00:00Z'));
+    boton(fixture, 'Este mes').click();
+    await estabilizar(fixture);
+    httpMock.expectOne(`${BASE}/OPERATIVO?desde=2026-09-01&hasta=2026-09-16`);
   });
 
   describe('lo que ve un kinesiólogo', () => {
@@ -813,6 +877,12 @@ describe('ReportesPage', () => {
       httpMock.expectOne((p) => p.url === `${BASE}/TURNOS/serie`).flush(SIN_SERIES);
       await estabilizar(fixture);
       expect(contenido(fixture)).toContain('No tenés permiso para ver ese reporte.');
+
+      // El aviso es de la ruta: al elegir otro reporte se va.
+      elegirReporte(fixture, 'CLASES');
+      await estabilizar(fixture);
+      httpMock.expectOne(`${BASE}/CLASES?${ESTE_MES}`);
+      expect(contenido(fixture)).not.toContain('No tenés permiso para ver ese reporte.');
     });
 
     it('Continuidad no cuenta como clínico si su sección clínica no se ve', async () => {

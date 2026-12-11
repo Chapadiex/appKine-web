@@ -96,6 +96,7 @@
     [opciones]="atajos"
     [valor]="atajo()"
     (valorChange)="elegirAtajo($event)"
+    (click)="tocarAtajo()"
   />
   @if (atajo() === 'otro') {
     <form class="reporte-contexto__fechas formulario--libre" (submit)="aplicarFechas($event)">
@@ -122,16 +123,25 @@
       >
       <button type="submit" class="boton boton--secundario">Aplicar</button>
     </form>
-  } @else {
-    <span class="reporte-contexto__rango">
-      {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
-    </span>
   }
+  <p class="reporte-contexto__rango">
+    @if (reporteListo(); as listo) {
+      Mostrando del {{ fecha(listo.desde) }} al {{ fecha(listo.hasta) }}
+    } @else {
+      Del {{ fecha(rango().desde) }} al {{ fecha(rango().hasta) }}
+    }
+    @if (sinAplicar()) {
+      <span class="marca-estado marca-estado--suspendida">Sin aplicar</span>
+    }
+  </p>
 </div>
 
 <p class="visualmente-oculto" aria-live="polite">{{ anuncio() }}</p>
+<h2 #tituloDelResultado class="visualmente-oculto" tabindex="-1">
+  {{ reporteElegido() ? nombreDeReporte(reporteElegido() ?? undefined) : 'Reporte' }}
+</h2>
 
-@if (rutaSinPermiso() && reporteElegido() !== reporte()) {
+@if (avisoDeRuta()) {
   <p class="aviso" role="note">No tenés permiso para ver ese reporte.</p>
 }
 

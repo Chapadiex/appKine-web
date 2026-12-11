@@ -1,6 +1,7 @@
 import {
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -8,6 +9,7 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -222,8 +224,14 @@ export class ReportesPage {
     () => this.estadoDelCatalogo() === 'listo' && this.listoParaElegir() && this.inicial() === null,
   );
 
-  /** `?reporte=` trae uno que el actor no puede ver: se abre el inicial y se avisa. */
-  protected readonly rutaSinPermiso = computed(() => {
+  /**
+   * `?reporte=` trae uno que el actor no puede ver: se abre el inicial y se avisa, hasta que la
+   * persona elige otro reporte.
+   */
+  protected readonly avisoDeRuta = computed(() => this.rutaSinPermiso() && !this.eligioOtro());
+  private readonly eligioOtro = signal(false);
+
+  private readonly rutaSinPermiso = computed(() => {
     const deLaRuta = this.reporte();
     return (
       esCodigoDeReporte(deLaRuta) &&
@@ -254,10 +262,29 @@ export class ReportesPage {
   /** Lo que esta mal de las fechas escritas, al tocar "Aplicar". */
   private readonly errorDeAplicar = signal<string | null>(null);
 
+  /**
+   * Cada toque de un atajo: "hoy" se vuelve a leer, asi que con la pantalla abierta pasada la
+   * medianoche "Este mes" cuenta desde el dia nuevo.
+   */
+  private readonly toqueDeAtajo = signal(0);
+
   /** El periodo pedido. Los atajos se cuentan desde el hoy de la sede, que puede corregirse solo. */
   protected readonly rango = computed(() => {
     const atajo = this.atajo();
+    this.toqueDeAtajo();
     return atajo === 'otro' ? this.aplicado() : rangoDelAtajo(atajo, this.diaDeLaSede.hoy());
+  });
+
+  /**
+   * Lo escrito en "Otro…" no es lo que esta a la vista: se escribio sin "Aplicar", o "Aplicar"
+   * rechazo las fechas. Los numeros siguen siendo los del periodo de "Mostrando".
+   */
+  protected readonly sinAplicar = computed(() => {
+    const aplicado = this.aplicado();
+    return (
+      this.atajo() === 'otro' &&
+      (this.borradorDesde() !== aplicado.desde || this.borradorHasta() !== aplicado.hasta)
+    );
   });
 
   /**
@@ -371,6 +398,8 @@ export class ReportesPage {
   /** Lo que lee el lector de pantalla al cambiar el estado de la carga. */
   protected readonly anuncio = computed(() => {
     switch (this.estado().tipo) {
+      case 'clinico':
+        return 'Este reporte incluye datos clínicos: tocá Ver reporte para consultarlo.';
       case 'cargando':
         return 'Calculando el reporte…';
       case 'listo':
@@ -568,6 +597,7 @@ export class ReportesPage {
 
   protected elegirReporte(codigo: string): void {
     if (esCodigoDeReporte(codigo)) {
+      this.eligioOtro.set(true);
       this.pestanaElegida.set('');
       // Volver a un reporte clinico pide confirmar de nuevo: cada consulta queda registrada.
       this.clinicoConfirmado.set(null);
@@ -591,6 +621,14 @@ export class ReportesPage {
     this.atajo.set(atajo);
   }
 
+  /**
+   * Cualquier toque en los atajos, tambien el del que ya estaba elegido (ese no cambia el valor y
+   * no llega a {@link elegirAtajo}): vuelve a leer hoy.
+   */
+  protected tocarAtajo(): void {
+    this.toqueDeAtajo.update((n) => n + 1);
+  }
+
   /** "Aplicar": las fechas escritas pasan a ser el periodo, si sirven. Escribir no pide nada. */
   protected aplicarFechas(evento?: Event): void {
     evento?.preventDefault();
@@ -603,11 +641,18 @@ export class ReportesPage {
     }
   }
 
-  /** "Ver reporte": la persona acepta que consultar un reporte clinico queda registrado. */
+  /** El titulo (oculto) del resultado: recibe el foco cuando "Ver reporte" desaparece. */
+  private readonly tituloDelResultado = viewChild<ElementRef<HTMLElement>>('tituloDelResultado');
+
+  /**
+   * "Ver reporte": la persona acepta que consultar un reporte clinico queda registrado. El boton
+   * se va con el click; el foco pasa al titulo del resultado y no cae al principio de la pagina.
+   */
   protected verReporte(): void {
     const reporte = this.reporteElegido();
     if (reporte !== null) {
       this.clinicoConfirmado.set(`${this.tenantContext.contextEpoch()}|${reporte}`);
+      this.tituloDelResultado()?.nativeElement.focus();
     }
   }
 
@@ -639,7 +684,8 @@ export class ReportesPage {
       return;
     }
     if (problemaDelRango(desde, hasta) !== null) {
-      // Un periodo invalido no se pide, y el reporte de otro periodo no queda a la vista.
+      // Defensa: hoy no se llega (los atajos dan un periodo valido y "Aplicar" solo aplica uno
+      // valido). Si se llegara, no se pide, y el reporte de otro periodo no queda a la vista.
       this.cancelarPedidos();
       this.ultimoPedido = null;
       this.estado.set({ tipo: 'inicial' });
