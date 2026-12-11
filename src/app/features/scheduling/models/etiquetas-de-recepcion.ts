@@ -193,6 +193,8 @@ export interface ContextoDePrepago {
   readonly turnoCaido?: boolean;
   /** Ya paso a la sala de espera (o lo llamaron): el cobro obligatorio no lo freno. */
   readonly yaPasoAEspera?: boolean;
+  /** Ya esta en atencion (`PASO_A_ATENCION`): la sala de espera quedo atras, falta cobrarle. */
+  readonly enAtencion?: boolean;
 }
 
 /**
@@ -291,9 +293,11 @@ export function cobroDeRecepcion(
         return {
           estado: 'obligatorio',
           marca,
-          detalle: contexto.yaPasoAEspera
-            ? 'Pasó sin cobrar: todavía falta cobrarle.'
-            : 'Cobro obligatorio: sin cobrar no pasa a la sala de espera.',
+          detalle: contexto.enAtencion
+            ? 'Falta cobrar: el paciente ya está en atención.'
+            : contexto.yaPasoAEspera
+              ? 'Pasó sin cobrar: todavía falta cobrarle.'
+              : 'Cobro obligatorio: sin cobrar no pasa a la sala de espera.',
         };
       }
       return {

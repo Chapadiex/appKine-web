@@ -62,6 +62,21 @@ describe('etiquetas de recepción', () => {
       ).toBe(false);
       expect(llegadaAlIniciar(undefined)).toBe(false);
     });
+
+    it('con el paciente en atención, el cobro obligatorio ya no habla de la sala de espera', () => {
+      const cobro = cobroDeRecepcion(
+        {
+          estado: PrepagoDeRecepcionEstadoEnum.PENDIENTE,
+          concepto: PrepagoDeRecepcionConceptoEnum.COSEGURO,
+          obligatorio: true,
+          importeSugerido: 2500,
+          moneda: 'ARS',
+        },
+        { enAtencion: true },
+      );
+      expect(cobro?.estado).toBe('obligatorio');
+      expect(cobro?.detalle).toBe('Falta cobrar: el paciente ya está en atención.');
+    });
   });
 
   it('ningún estado dice que el paciente fue atendido', () => {

@@ -253,13 +253,16 @@
                 definicion en cada fila del dia era lo que estiraba la tabla.
               -->
                   <!-- Norma §7: fondo y borde del estado (Reservado punteado, Confirmado solido) e icono. -->
+                  <!-- En atención o atendido manda sobre la reserva: "Reservado" ahí sería falso. -->
+                  @let estado =
+                    estadoVisibleDelTurno(turno.estado, turno.operativo?.estadoOperativo);
                   <span
-                    [class]="'marca-estado marca-turno ' + claseDeTonoOperativo(turno.estado)"
-                    [title]="detalleDeEstado(turno.estado)"
-                    ><app-icono [nombre]="iconoDeEstadoOperativo(turno.estado)" />{{
-                      nombreDeEstado(turno.estado)
+                    [class]="'marca-estado marca-turno ' + claseDeTonoOperativo(estado)"
+                    [title]="detalleDeEstado(estado)"
+                    ><app-icono [nombre]="iconoDeEstadoOperativo(estado)" />{{
+                      nombreDeEstado(estado)
                     }}</span
-                  ><span class="visualmente-oculto">: {{ detalleDeEstado(turno.estado) }}</span>
+                  ><span class="visualmente-oculto">: {{ detalleDeEstado(estado) }}</span>
 
                   @if (cancelado(turno) && turno.motivoCancelacion) {
                     <p class="ayuda ayuda--fija">Motivo: {{ turno.motivoCancelacion }}</p>

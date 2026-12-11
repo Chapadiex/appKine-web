@@ -900,6 +900,25 @@ describe('RecepcionDelDiaPage', () => {
       expect(opcion(fixture, 'En mostrador')).toContain('1');
       expect(opcion(fixture, 'Sin llegar')).toContain('1');
     });
+    it('la columna Turno dice "En atención" o "Atendido" y no el estado de la reserva', async () => {
+      const marca = (fixture: ComponentFixture<RecepcionDelDiaPage>, nombre: string): string =>
+        (fila(fixture, nombre).querySelector('.marca-turno')?.textContent ?? '').trim();
+      const fixture = await montar({
+        turnos: [
+          { ...PASO_RESUELTO, operativo: { estadoOperativo: 'EN_ATENCION' } },
+          { ...PASO_PENDIENTE, operativo: { estadoOperativo: 'ATENDIDO' } },
+          { ...DEL_DIA[2], operativo: { estadoOperativo: 'CANCELADO' } },
+          { ...DEL_DIA[3], operativo: { estadoOperativo: 'PRESENTE' } },
+        ],
+      });
+
+      expect(marca(fixture, 'Sosa, Bruno')).toBe('En atención');
+      expect(marca(fixture, 'Ramirez, Ana')).toBe('Atendido');
+      // Los demás siguen diciendo el estado de la reserva.
+      expect(marca(fixture, 'Vega, Carla')).toBe('Cancelado');
+      expect(marca(fixture, 'Ibarra, Dario')).toBe('Reservado');
+      expect(fila(fixture, 'Sosa, Bruno').querySelector('.turno--en-atencion')).not.toBeNull();
+    });
   });
 
   it('una recepción RETIRADO leida del servidor no ofrece registrar la llegada', async () => {
@@ -1223,6 +1242,41 @@ describe('RecepcionDelDiaPage', () => {
       expect(conImporte).toMatch(/Coseguro \$\s?2\.500/);
       expect(conImporte).toContain('Cobro obligatorio');
       expect(fila(fixture, 'Ramirez, Ana').textContent).toContain('Falta cobrar');
+    });
+
+    it('en atención con el cobro obligatorio pendiente: "Cobrar" es la principal y lo dice', async () => {
+      const obligatorio = {
+        estado: 'PENDIENTE',
+        concepto: 'COSEGURO',
+        obligatorio: true,
+        importeSugerido: 2500,
+        moneda: 'ARS',
+      };
+      const fixture = await montar({
+        permisos: [PERMISO_TURNO_READ, PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER],
+        turnos: [
+          {
+            ...PENDIENTE,
+            practicaId: 7,
+            prepago: obligatorio,
+            operativo: { estadoOperativo: 'EN_ATENCION' },
+            recepcion: {
+              ...PENDIENTE.recepcion,
+              estado: 'PASO_A_ATENCION',
+              modalidad: 'COBERTURA',
+              prepago: obligatorio,
+            },
+          },
+        ],
+      });
+
+      const texto = fila(fixture, 'Ibarra, Dario').textContent ?? '';
+      expect(texto).not.toContain('sin cobrar no pasa a la sala de espera');
+      expect(texto).toContain('Falta cobrar: el paciente ya está en atención.');
+      const principal = fila(fixture, 'Ibarra, Dario').querySelector('button[principal]');
+      expect(principal?.textContent).toContain('Cobrar');
+      // Cambiar la práctica sigue disponible, en el menú.
+      expect(botonesDeLaFila(fixture, 'Ibarra, Dario')).toContain('Cambiar la práctica');
     });
 
     it('pasar a espera con el cobro pendiente se permite y lo dice', async () => {

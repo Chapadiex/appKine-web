@@ -51,6 +51,7 @@ import {
 import {
   claseDeTonoOperativo,
   detalleDeEstado,
+  estadoVisibleDelTurno,
   eraA,
   iconoDeEstadoOperativo,
   nombreDeEstado,
@@ -273,6 +274,7 @@ export class RecepcionDelDiaPage {
   protected readonly fechaEnPalabras = fechaEnPalabras;
   protected readonly nombreDeEstado = nombreDeEstado;
   protected readonly detalleDeEstado = detalleDeEstado;
+  protected readonly estadoVisibleDelTurno = estadoVisibleDelTurno;
   protected readonly claseDeTonoOperativo = claseDeTonoOperativo;
   protected readonly iconoDeEstadoOperativo = iconoDeEstadoOperativo;
   protected readonly nombreDeEstadoDeRecepcion = nombreDeEstadoDeRecepcion;
@@ -1095,11 +1097,12 @@ export class RecepcionDelDiaPage {
 
   /**
    * `true` cuando cobrar es el paso que sigue en el mostrador: la llegada ya esta validada (u
-   * observada) y lo proximo seria pasar a la sala de espera. Antes de eso manda la transicion.
+   * observada) y lo proximo seria pasar a la sala de espera, o el paciente ya paso a la atencion y
+   * cobrar es lo unico que le queda al mostrador. Antes de eso manda la transicion.
    */
   protected cobrarEsLoQueSigue(turno: TurnoDelDia): boolean {
     const estado: string | undefined = turno.recepcion?.estado;
-    return estado === 'VALIDADA' || estado === 'OBSERVADA';
+    return estado === 'VALIDADA' || estado === 'OBSERVADA' || estado === 'PASO_A_ATENCION';
   }
 
   /**
@@ -1136,6 +1139,7 @@ export class RecepcionDelDiaPage {
       // Una RETIRADO no esta abierta, pero la llegada consta: el prepago no es "antes del check-in".
       antesDelCheckin: !llegadaVigente(turno.recepcion),
       yaPasoAEspera: ['EN_ESPERA', 'LLAMADA'].includes(turno.recepcion?.estado ?? ''),
+      enAtencion: turno.recepcion?.estado === RecepcionEstadoEnum.PASO_A_ATENCION,
       turnoCaido:
         turno.estado === TurnoDelDiaEstadoEnum.CANCELADO ||
         turno.estado === TurnoDelDiaEstadoEnum.AUSENTE,
