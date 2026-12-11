@@ -120,7 +120,7 @@ describe('DetalleDeTurnoPanel', () => {
         nombre: 'reservado y futuro',
         leido: turno('RESERVADO'),
         hay: [
-          'Paciente presente',
+          'Registrar la llegada',
           'Confirmar',
           'Iniciar atención',
           'Reprogramar',
@@ -131,20 +131,20 @@ describe('DetalleDeTurnoPanel', () => {
       {
         nombre: 'confirmado: ya no ofrece confirmar',
         leido: turno('CONFIRMADO', { estado: 'CONFIRMADO' }),
-        hay: ['Paciente presente', 'Reprogramar', 'Cancelar turno'],
+        hay: ['Registrar la llegada', 'Reprogramar', 'Cancelar turno'],
         noHay: ['Confirmar'],
       },
       {
         nombre: 'reservado y ya empezó: ausente sí, mover o cancelar no',
         leido: turno('RESERVADO', { inicio: PASADO }),
-        hay: ['Paciente presente', 'Marcar ausente'],
+        hay: ['Registrar la llegada', 'Marcar ausente'],
         noHay: ['Reprogramar', 'Cancelar turno'],
       },
       {
         nombre: 'presente',
         leido: turno('PRESENTE'),
         hay: ['Iniciar atención', 'Cancelar turno'],
-        noHay: ['Paciente presente', 'Reprogramar', 'Marcar ausente'],
+        noHay: ['Registrar la llegada', 'Reprogramar', 'Marcar ausente'],
       },
       {
         nombre: 'en atención',
@@ -156,13 +156,13 @@ describe('DetalleDeTurnoPanel', () => {
         nombre: 'atendido',
         leido: turno('ATENDIDO', { inicio: PASADO }),
         hay: ['Programar próxima sesión', 'Ver la atención'],
-        noHay: ['Iniciar atención', 'Paciente presente', 'Cancelar turno'],
+        noHay: ['Iniciar atención', 'Registrar la llegada', 'Cancelar turno'],
       },
       {
         nombre: 'cancelado: no se puede iniciar la atención',
         leido: turno('CANCELADO', { estado: 'CANCELADO', motivoCancelacion: 'Enfermedad' }),
         hay: ['Buscar nuevo turno'],
-        noHay: ['Iniciar atención', 'Paciente presente', 'Reprogramar', 'Cancelar turno'],
+        noHay: ['Iniciar atención', 'Registrar la llegada', 'Reprogramar', 'Cancelar turno'],
       },
       {
         nombre: 'ausente',
@@ -189,7 +189,7 @@ describe('DetalleDeTurnoPanel', () => {
         // Lo que manda es la version, y sin ella no hay forma honesta de pedir estas tres.
         nombre: 'sin versión no ofrece lo que la lleva: inventarla sería prometer un 409',
         leido: turno('RESERVADO', { version: undefined }),
-        hay: ['Paciente presente', 'Confirmar'],
+        hay: ['Registrar la llegada', 'Confirmar'],
         noHay: ['Reprogramar', 'Cancelar turno', 'Marcar ausente'],
       },
     ];
@@ -209,7 +209,7 @@ describe('DetalleDeTurnoPanel', () => {
 
       expect(botones(fixture)).toEqual(expect.arrayContaining(['Ver historial', 'Ver paciente']));
       for (const rotulo of [
-        'Paciente presente',
+        'Registrar la llegada',
         'Iniciar atención',
         'Reprogramar',
         'Cancelar turno',
@@ -273,7 +273,7 @@ describe('DetalleDeTurnoPanel', () => {
 
       expect(texto(fixture)).toContain('Prepago pendiente si se atiende como particular');
       expect(texto(fixture)).toMatch(/sugerido \$\s?15\.000,00/);
-      expect(botones(fixture)).toContain('Paciente presente');
+      expect(botones(fixture)).toContain('Registrar la llegada');
     });
 
     it('con la llegada registrada ya no es condicional', async () => {
@@ -439,7 +439,7 @@ describe('DetalleDeTurnoPanel', () => {
       clic(fixture, 'Confirmar');
       httpMock.expectOne(`${TURNO}/confirmacion`).flush({ id: 7 });
       await asentar(fixture);
-      clic(fixture, 'Paciente presente');
+      clic(fixture, 'Registrar la llegada');
       httpMock.expectOne((r) => r.url === `${TURNO}/recepcion` && r.method === 'POST').flush({});
       await asentar(fixture);
 
@@ -716,12 +716,12 @@ describe('DetalleDeTurnoPanel', () => {
   });
 
   describe('acciones de un paso', () => {
-    it('"Paciente presente" se ejecuta directo, avisa y relee', async () => {
+    it('"Registrar la llegada" se ejecuta directo, avisa y relee', async () => {
       const fixture = await abierto(turno('RESERVADO'));
       const flujo = TestBed.inject(FlujoDeTurnosStore);
       const cambios = flujo.cambios();
 
-      clic(fixture, 'Paciente presente');
+      clic(fixture, 'Registrar la llegada');
       const llegada = httpMock.expectOne(
         (r) => r.url === `${TURNO}/recepcion` && r.method === 'POST',
       );
@@ -732,7 +732,7 @@ describe('DetalleDeTurnoPanel', () => {
       expect(flujo.cambios()).toBe(cambios + 1);
       expect(avisos()).toEqual(['Paciente marcado como presente.']);
       expect(texto(fixture)).toContain('Paciente presente');
-      expect(botones(fixture)).not.toContain('Paciente presente');
+      expect(botones(fixture)).not.toContain('Registrar la llegada');
     });
 
     it('un rechazo se muestra con su motivo y la pantalla se corrige con lo que dice el servidor', async () => {
@@ -980,7 +980,7 @@ describe('DetalleDeTurnoPanel', () => {
 
       clic(fixture, 'Volver');
       await asentar(fixture);
-      expect(botones(fixture)).toContain('Paciente presente');
+      expect(botones(fixture)).toContain('Registrar la llegada');
     });
 
     it('se puede pasar a otro profesional: viaja el del horario elegido', async () => {
@@ -1461,7 +1461,7 @@ describe('DetalleDeTurnoPanel', () => {
       httpMock.expectOne(TURNO).flush(turno('RESERVADO'));
       await asentar(fixture);
 
-      expect(botones(fixture)).toContain('Paciente presente');
+      expect(botones(fixture)).toContain('Registrar la llegada');
     });
   });
 
@@ -1520,7 +1520,7 @@ describe('DetalleDeTurnoPanel', () => {
     it('el turno de otro profesional se mira y no se opera', async () => {
       const fixture = await comoProfesional(turno('RESERVADO', { profesionalId: 44 }));
 
-      for (const rotulo of ['Paciente presente', 'Confirmar', 'Reprogramar', 'Cancelar turno']) {
+      for (const rotulo of ['Registrar la llegada', 'Confirmar', 'Reprogramar', 'Cancelar turno']) {
         expect(botones(fixture)).not.toContain(rotulo);
       }
       expect(texto(fixture)).toContain('Este turno es de otro profesional');
@@ -1531,7 +1531,7 @@ describe('DetalleDeTurnoPanel', () => {
       const fixture = await comoProfesional(turno('RESERVADO'));
 
       expect(botones(fixture)).toEqual(
-        expect.arrayContaining(['Paciente presente', 'Reprogramar', 'Cambiar de sede']),
+        expect.arrayContaining(['Registrar la llegada', 'Reprogramar', 'Cambiar de sede']),
       );
       expect(texto(fixture)).not.toContain('otro profesional');
     });

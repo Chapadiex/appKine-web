@@ -830,6 +830,78 @@ describe('RecepcionDelDiaPage', () => {
     expect(botonesDeLaFila(fixture, 'Sosa, Bruno')).toEqual([]);
   });
 
+  describe('la atención registró la llegada (contrato 0.240.0)', () => {
+    const PASO_PENDIENTE = {
+      ...DEL_DIA[0],
+      llegadaEn: '2026-09-15T12:07:00Z',
+      recepcion: {
+        id: 905,
+        turnoId: 301,
+        estado: 'PASO_A_ATENCION',
+        origenLlegada: 'AL_INICIAR_ATENCION',
+        llegadaEn: '2026-09-15T12:07:00Z',
+        cerradaEn: '2026-09-15T12:07:00Z',
+        version: 2,
+      },
+    };
+    const PASO_RESUELTO = {
+      ...DEL_DIA[1],
+      recepcion: {
+        ...DEL_DIA[1].recepcion,
+        estado: 'PASO_A_ATENCION',
+        origenLlegada: 'MOSTRADOR',
+        cerradaEn: '2026-09-15T13:05:00Z',
+      },
+    };
+
+    function opcion(fixture: ComponentFixture<RecepcionDelDiaPage>, nombre: string): string {
+      return (
+        Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+            '.filtros-rapidos__opcion',
+          ),
+        ).find((b) => (b.textContent ?? '').includes(nombre))?.textContent ?? ''
+      );
+    }
+
+    it('pendiente de validar: lo dice, aclara la hora y deja validar o pasar a Particular', async () => {
+      const fixture = await montar({ turnos: [PASO_PENDIENTE] });
+      const texto = (fila(fixture, 'Ramirez, Ana').textContent ?? '').replace(/\s+/g, ' ');
+
+      expect(texto).toContain('Pasó a la atención');
+      expect(texto).toContain('Falta validar la cobertura');
+      expect(texto).toMatch(/09:07 Al iniciar la atención/);
+      const botones = botonesDeLaFila(fixture, 'Ramirez, Ana');
+      expect(botones).toContain('Validar cobertura');
+      expect(botones).toContain('Atender como Particular');
+      // La llegada consta y la recepcion ya cerro: ni otro check-in ni anular.
+      expect(botones).not.toContain('Registrar la llegada');
+      expect(botones).not.toContain('Anular la llegada');
+      // Al mostrador le queda algo por hacer: cae en "En mostrador".
+      expect(opcion(fixture, 'En mostrador')).toContain('1');
+      expect(opcion(fixture, 'Retirados o cerrados')).toContain('0');
+    });
+
+    it('resuelta y marcada en el mostrador: sin aclaración ni acciones, en "Llamados o en atención"', async () => {
+      const fixture = await montar({ turnos: [PASO_RESUELTO, PASO_PENDIENTE, DEL_DIA[2]] });
+      const texto = (fila(fixture, 'Sosa, Bruno').textContent ?? '').replace(/\s+/g, ' ');
+
+      expect(texto).toContain('Pasó a la atención');
+      expect(texto).toContain('Con cobertura');
+      expect(texto).not.toContain('Al iniciar la atención');
+      expect(texto).not.toContain('Falta validar');
+      const botones = botonesDeLaFila(fixture, 'Sosa, Bruno');
+      expect(botones).not.toContain('Validar cobertura');
+      expect(botones).not.toContain('Atender como Particular');
+      expect(botones).not.toContain('Registrar la llegada');
+      // Los contadores cuadran: cada fila cae en un solo grupo.
+      expect(opcion(fixture, 'Todos')).toContain('3');
+      expect(opcion(fixture, 'Llamados o en atención')).toContain('1');
+      expect(opcion(fixture, 'En mostrador')).toContain('1');
+      expect(opcion(fixture, 'Sin llegar')).toContain('1');
+    });
+  });
+
   it('una recepción RETIRADO leida del servidor no ofrece registrar la llegada', async () => {
     const fixture = await montar({
       turnos: [

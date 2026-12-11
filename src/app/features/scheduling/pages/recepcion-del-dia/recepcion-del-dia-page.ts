@@ -60,7 +60,9 @@ import {
   admiteParticular,
   admiteRetiro,
   detalleDeEstadoDeRecepcion,
+  llegadaAlIniciar,
   llegadaVigente,
+  pendienteDeValidar,
   nombreDeEstadoDeRecepcion,
   recepcionAbierta,
   recepcionRetirada,
@@ -101,7 +103,7 @@ const GRUPOS_DE_RECEPCION: readonly { readonly valor: string; readonly etiqueta:
   { valor: 'sin-llegar', etiqueta: 'Sin llegar' },
   { valor: 'en-mostrador', etiqueta: 'En mostrador' },
   { valor: 'en-espera', etiqueta: 'En espera' },
-  { valor: 'llamados', etiqueta: 'Llamados' },
+  { valor: 'llamados', etiqueta: 'Llamados o en atención' },
   { valor: 'cerrados', etiqueta: 'Retirados o cerrados' },
 ];
 
@@ -368,6 +370,8 @@ export class RecepcionDelDiaPage {
       cobro?.marca,
       cobro?.detalle,
       this.horaDeLlegada(t) || 'Todavía no llegó',
+      this.llegadaAlIniciar(t) ? 'Al iniciar la atención' : '',
+      this.pendienteDeValidar(t) ? 'Falta validar la cobertura' : '',
     ];
   }
 
@@ -684,18 +688,27 @@ export class RecepcionDelDiaPage {
       turno,
       (c, t) => this.api.validarRecepcion(c, t, { expectedVersion: versionDe(turno) }),
       (recepcion) =>
-        recepcion.estado === RecepcionEstadoEnum.OBSERVADA
+        pendienteDeValidar(recepcion)
           ? {
+              // Ya paso a la atencion (0.240.0): no hay sala de espera, solo la cobertura.
               tipo: 'advertencia',
               titulo: 'Validación observada',
               descripcion:
-                `La validacion de ${nombre(turno)} quedo observada. No impide pasar a espera; ` +
-                'también se puede continuar como Particular.',
+                `La cobertura de ${nombre(turno)} sigue sin resolverse: la validación encontró ` +
+                'algo. Se puede atender como Particular.',
             }
-          : {
-              titulo: 'Recepción validada',
-              descripcion: `${nombre(turno)}: ya se sabe como se atiende.`,
-            },
+          : recepcion.estado === RecepcionEstadoEnum.OBSERVADA
+            ? {
+                tipo: 'advertencia',
+                titulo: 'Validación observada',
+                descripcion:
+                  `La validacion de ${nombre(turno)} quedo observada. No impide pasar a espera; ` +
+                  'también se puede continuar como Particular.',
+              }
+            : {
+                titulo: 'Recepción validada',
+                descripcion: `${nombre(turno)}: ya se sabe como se atiende.`,
+              },
       'No pudimos validar la recepción',
       () => this.validar(turno),
     );
@@ -951,8 +964,22 @@ export class RecepcionDelDiaPage {
     return recepcionRetirada(turno.recepcion);
   }
 
+  /** Desde `LLEGO`, `OBSERVADA` o una `PASO_A_ATENCION` pendiente de validar (0.240.0). */
   protected admiteValidar(turno: TurnoDelDia): boolean {
-    return enEstado(turno, RecepcionEstadoEnum.LLEGO, RecepcionEstadoEnum.OBSERVADA);
+    return (
+      enEstado(turno, RecepcionEstadoEnum.LLEGO, RecepcionEstadoEnum.OBSERVADA) ||
+      pendienteDeValidar(turno.recepcion)
+    );
+  }
+
+  /** La atencion empezo sin que nadie resolviera la cobertura: el mostrador todavia puede. */
+  protected pendienteDeValidar(turno: TurnoDelDia): boolean {
+    return pendienteDeValidar(turno.recepcion);
+  }
+
+  /** Nadie marco la llegada: la registro el inicio de la atencion, a esa hora (0.240.0). */
+  protected llegadaAlIniciar(turno: TurnoDelDia): boolean {
+    return llegadaAlIniciar(turno.recepcion);
   }
 
   protected admiteEspera(turno: TurnoDelDia): boolean {
@@ -1272,6 +1299,9 @@ function grupoDeRecepcion(turno: TurnoDelDia): string {
       return 'en-espera';
     case RecepcionEstadoEnum.LLAMADA:
       return 'llamados';
+    case RecepcionEstadoEnum.PASO_A_ATENCION:
+      // Pendiente de validar, al mostrador le queda algo por hacer (0.240.0).
+      return pendienteDeValidar(turno.recepcion) ? 'en-mostrador' : 'llamados';
     case RecepcionEstadoEnum.RETIRADO:
     case RecepcionEstadoEnum.CERRADA:
       return 'cerrados';

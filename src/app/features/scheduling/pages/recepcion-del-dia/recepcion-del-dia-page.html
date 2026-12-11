@@ -278,6 +278,12 @@
                     >
                     @if (textoDeModalidad(recepcion.modalidad); as modalidad) {
                       <span class="celda-secundaria">{{ modalidad }}</span>
+                    } @else if (pendienteDeValidar(turno)) {
+                      <!--
+                    La atencion empezo sin resolver la cobertura (0.240.0): el mostrador todavia
+                    puede validarla o pasarla a Particular, desde las acciones de la fila.
+                  -->
+                      <span class="celda-secundaria">Falta validar la cobertura</span>
                     }
                     @if (retirado(turno) && recepcion.motivoCierre) {
                       <p class="ayuda ayuda--fija">
@@ -329,6 +335,10 @@
                 <td>
                   @if (horaDeLlegada(turno); as hora) {
                     {{ hora }}
+                    @if (llegadaAlIniciar(turno)) {
+                      <!-- Nadie la marco en el mostrador: es la hora del inicio, no la de llegada. -->
+                      <span class="celda-secundaria">Al iniciar la atención</span>
+                    }
                   } @else {
                     <span class="celda-secundaria">Todavía no llegó</span>
                   }
