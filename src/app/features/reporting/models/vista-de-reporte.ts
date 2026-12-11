@@ -22,6 +22,8 @@ import {
  *   armados aca ni sumas: el unico calculo es el ancho de una barra, relativo a las demas.
  * - **Los indicadores de control** (los que deberian dar cero) no se muestran sueltos: alimentan
  *   la marca "Caja y cobros cuadran" o un aviso rojo.
+ * - **La pestaña que es solo una tabla va ultima** en todos los reportes ({@link ordenarPestanas}):
+ *   primero lo que se lee de un vistazo, despues el detalle fila por fila.
  * - **Mismo tema, mismo nombre de pestaña** en todos los reportes: "Evolución" (el grafico),
  *   "Sesiones", "Créditos", "Caja y deudas" (la plata de la sede en Operativo, que en Económico
  *   se abre en "Caja" y "Deudas y gastos") y "Detalle" para la pestaña que es solo una tabla.
@@ -378,12 +380,6 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
         ],
       },
       {
-        id: 'detalle',
-        etiqueta: 'Detalle',
-        frase: 'Cada clase del período: cuándo fue, en qué estado quedó y cuánto se llenó.',
-        bloques: [tabla('clases')],
-      },
-      {
         id: 'asistencia',
         etiqueta: 'Asistencia',
         frase: 'Quiénes vinieron a las clases y cómo se movieron las inscripciones.',
@@ -407,6 +403,12 @@ export const CONFIGURACION: Readonly<Record<string, ReporteConfig>> = {
             'participacion-promovidas',
           ),
         ],
+      },
+      {
+        id: 'detalle',
+        etiqueta: 'Detalle',
+        frase: 'Cada clase del período: cuándo fue, en qué estado quedó y cuánto se llenó.',
+        bloques: [tabla('clases')],
       },
     ],
   },
@@ -881,6 +883,7 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
     });
   }
 
+  ordenarPestanas(pestanas);
   const avisosEnPestanas = new Set(pestanas.flatMap((p) => p.avisos));
 
   return {
@@ -896,6 +899,16 @@ export function armarVista(reporte: ReporteResponse): VistaDeReporte {
       .map((a) => advertenciaClara(a.codigo, a.detalle))
       .filter((texto) => !avisosEnPestanas.has(texto)),
   };
+}
+
+/**
+ * Las pestañas que son solo una tabla, al final y en su orden; las demas quedan como estan. Vale
+ * tambien para las de respaldo, que pueden venir despues de un "Detalle" de la configuracion.
+ */
+export function ordenarPestanas(pestanas: PestanaDeReporte[]): void {
+  const soloTabla = (p: PestanaDeReporte) => p.bloques.every((b) => b.tipo === 'tabla');
+  const ordenadas = [...pestanas.filter((p) => !soloTabla(p)), ...pestanas.filter(soloTabla)];
+  pestanas.splice(0, pestanas.length, ...ordenadas);
 }
 
 function origenDe(ind: IndicadorDeReporteResponse): Origen {

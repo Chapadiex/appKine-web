@@ -342,6 +342,40 @@ describe('armarVista', () => {
     expect(detalle?.bloques.map((b) => b.tipo)).toEqual(['tabla']);
   });
 
+  it('la pestaña que es solo una tabla va última, también la de respaldo', () => {
+    const clases = armarVista({
+      reporte: 'CLASES',
+      secciones: [
+        {
+          seccion: 'clases',
+          indicadores: [conteo('clases-programadas', 34)],
+          columnas: ['Fecha', 'Clase'],
+          filas: [['2026-12-01', 'Pilates']],
+        },
+        { seccion: 'participacion', indicadores: [conteo('participacion-presentes', 3)] },
+      ],
+    });
+    expect(clases.pestanas.map((p) => p.etiqueta)).toEqual(['Clases', 'Asistencia', 'Detalle']);
+
+    // Una tabla de respaldo (sección sin configuración) se suma al final, después de "Detalle".
+    const conRespaldo = armarVista({
+      reporte: 'TURNOS',
+      secciones: [
+        {
+          seccion: 'turnos',
+          indicadores: [conteo('turnos-totales', 4)],
+          columnas: ['Día', 'Estado', 'Turnos'],
+          filas: [['2026-12-01', 'AUSENTE', '1']],
+        },
+        { seccion: 'otra-cosa', columnas: ['A'], filas: [['1']] },
+        { seccion: 'mas-numeros', indicadores: [conteo('numero-nuevo', 1)] },
+      ],
+    });
+    const ids = conRespaldo.pestanas.map((p) => p.id);
+    expect(ids.slice(-2)).toEqual(['detalle', 'seccion-otra-cosa']);
+    expect(ids.indexOf('seccion-mas-numeros')).toBeLessThan(ids.indexOf('detalle'));
+  });
+
   it('ingresos por servicio no muestra la sección de clases que manda la api', () => {
     const vista = armarVista({
       reporte: 'SERVICIOS',
