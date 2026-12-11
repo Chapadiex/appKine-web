@@ -650,6 +650,45 @@ describe('ReportesPage', () => {
       ).toBeNull();
     });
 
+    it('salir de la pantalla con un clínico en vuelo lo cancela y no pide su serie', async () => {
+      const fixture = await montar('CLINICO');
+      const enVuelo = httpMock.expectOne(`${BASE}/CLINICO?${ESTE_MES}`);
+      fixture.destroy();
+      expect(enVuelo.cancelled).toBe(true);
+      httpMock.expectNone((p) => p.url.startsWith(`${BASE}/CLINICO/serie`));
+    });
+
+    it('el catálogo de la sede anterior en vuelo se descarta al cambiar de sede', async () => {
+      tenantContext.select({
+        organizationId: 1,
+        organizationName: 'Centro Belgrano',
+        consultorioId: CONSULTORIO,
+        consultorioName: 'Sede Centro',
+      });
+      const fixture = TestBed.createComponent(ReportesPage);
+      fixture.detectChanges();
+      const viejo = httpMock.expectOne(BASE);
+      tenantContext.select({
+        organizationId: 1,
+        organizationName: 'Centro Belgrano',
+        consultorioId: 4,
+        consultorioName: 'Sede Norte',
+      });
+      await estabilizar(fixture);
+      expect(viejo.cancelled).toBe(true);
+      const otra = '/api/v1/consultorios/4/reportes';
+      httpMock.expectOne(otra).flush(CATALOGO);
+      await estabilizar(fixture);
+      // El store junta los dos pedidos de permisos de la misma epoca en uno.
+      httpMock.match('/api/v1/me/permissions').forEach((p) => {
+        if (!p.cancelled) {
+          p.flush(ADMIN);
+        }
+      });
+      await estabilizar(fixture);
+      httpMock.expectOne(`${otra}/ECONOMICO?${ESTE_MES}`);
+    });
+
     it('sin ningún reporte visible no pide nada y lo dice', async () => {
       const fixture = await montar(null, false, {
         catalogo: CATALOGO_REAL,

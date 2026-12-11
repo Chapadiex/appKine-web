@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -8,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -147,6 +149,8 @@ export class ReportesPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly permisos = inject(PermissionsStore);
+  /** Al salir de la pantalla no sigue nada en vuelo: ni un reporte clinico ni su serie. */
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly maximoDias = MAXIMO_DIAS_DE_REPORTE;
   protected readonly atajos = ATAJOS_DE_PERIODO;
@@ -497,6 +501,8 @@ export class ReportesPage {
     effect(() => {
       this.tenantContext.contextEpoch();
       untracked(() => {
+        this.pedidosDeLaSede.forEach((p) => p.unsubscribe());
+        this.pedidosDeLaSede = [];
         this.catalogo.set([]);
         this.estadoDelCatalogo.set('cargando');
         this.permisosLeidos.set('cargando');
@@ -623,17 +629,20 @@ export class ReportesPage {
     this.ultimoPedido = clave;
     this.cancelarPedidos();
     this.estado.set({ tipo: 'cargando' });
-    this.pedidoDeReporte = this.api.generar(consultorioId, reporte, desde, hasta).subscribe({
-      next: (resultado) => {
-        this.estado.set({ tipo: 'listo', reporte: resultado });
-        this.cargarSerie(consultorioId, reporte, desde, hasta);
-      },
-      error: (error: unknown) => {
-        // Un rechazo no queda como "ya pedido": volver al mismo periodo lo pide de nuevo.
-        this.ultimoPedido = null;
-        this.estado.set({ tipo: 'error', error: traducirErrorReporte(error) });
-      },
-    });
+    this.pedidoDeReporte = this.api
+      .generar(consultorioId, reporte, desde, hasta)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resultado) => {
+          this.estado.set({ tipo: 'listo', reporte: resultado });
+          this.cargarSerie(consultorioId, reporte, desde, hasta);
+        },
+        error: (error: unknown) => {
+          // Un rechazo no queda como "ya pedido": volver al mismo periodo lo pide de nuevo.
+          this.ultimoPedido = null;
+          this.estado.set({ tipo: 'error', error: traducirErrorReporte(error) });
+        },
+      });
   }
 
   /** Un pedido en vuelo, del reporte o del grafico, no puede pisar al que sigue. */
@@ -658,6 +667,7 @@ export class ReportesPage {
     this.estadoSerie.set({ tipo: 'cargando' });
     this.pedidoDeSerie = this.api
       .serie(consultorioId, reporte, desde, hasta, agrupacionDeSerie(desde, hasta))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (serie) => this.estadoSerie.set({ tipo: 'lista', serie }),
         error: (error: unknown) =>
@@ -685,43 +695,56 @@ export class ReportesPage {
     const desde = actual.desde ?? '';
     const hasta = actual.hasta ?? '';
     this.exportando.set(true);
-    this.api.exportar(consultorioId, actual.reporte, desde, hasta).subscribe({
-      next: (respuesta) => {
-        this.exportando.set(false);
-        // El nombre lo pone el servidor; el armado local queda de respaldo si no lo mando.
-        guardarComoArchivo(
-          new Blob([respuesta.body ?? ''], { type: 'text/csv;charset=utf-8' }),
-          nombreDelEncabezado(respuesta.headers.get('Content-Disposition')) ??
-            nombreDeArchivo(actual.reporte ?? 'reporte', desde, hasta),
-        );
-      },
-      // Boton suelto, sin formulario: el rechazo va al aviso global, con Reintentar (UX-12).
-      error: (error: unknown) => {
-        this.exportando.set(false);
-        this.avisos.error('No pudimos descargar el CSV', {
-          descripcion: traducirErrorReporte(error).mensaje,
-          accion: { etiqueta: 'Reintentar', ejecutar: () => this.exportar() },
-        });
-      },
-    });
+    this.api
+      .exportar(consultorioId, actual.reporte, desde, hasta)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (respuesta) => {
+          this.exportando.set(false);
+          // El nombre lo pone el servidor; el armado local queda de respaldo si no lo mando.
+          guardarComoArchivo(
+            new Blob([respuesta.body ?? ''], { type: 'text/csv;charset=utf-8' }),
+            nombreDelEncabezado(respuesta.headers.get('Content-Disposition')) ??
+              nombreDeArchivo(actual.reporte ?? 'reporte', desde, hasta),
+          );
+        },
+        // Boton suelto, sin formulario: el rechazo va al aviso global, con Reintentar (UX-12).
+        error: (error: unknown) => {
+          this.exportando.set(false);
+          this.avisos.error('No pudimos descargar el CSV', {
+            descripcion: traducirErrorReporte(error).mensaje,
+            accion: { etiqueta: 'Reintentar', ejecutar: () => this.exportar() },
+          });
+        },
+      });
   }
+
+  /**
+   * El catalogo y los permisos de la sede en vuelo: al cambiar de sede se cancelan, y la respuesta
+   * de la anterior no puede pisar a la nueva.
+   */
+  private pedidosDeLaSede: Subscription[] = [];
 
   private cargarCatalogo(): void {
     const consultorioId = this.tenantContext.consultorioId();
     if (consultorioId === null) {
       return;
     }
-    this.api.catalogo(consultorioId).subscribe({
-      next: (catalogo) => {
-        this.catalogo.set(catalogo.reportes ?? []);
-        this.estadoDelCatalogo.set('listo');
-      },
-      // El catalogo es una ayuda: sin el se ofrecen los nueve reportes y el servidor decide.
-      error: () => {
-        this.catalogo.set([]);
-        this.estadoDelCatalogo.set('fallo');
-      },
-    });
+    const pedido = this.api
+      .catalogo(consultorioId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (catalogo) => {
+          this.catalogo.set(catalogo.reportes ?? []);
+          this.estadoDelCatalogo.set('listo');
+        },
+        // El catalogo es una ayuda: sin el se ofrecen los nueve reportes y el servidor decide.
+        error: () => {
+          this.catalogo.set([]);
+          this.estadoDelCatalogo.set('fallo');
+        },
+      });
+    this.pedidosDeLaSede.push(pedido);
   }
 
   /**
@@ -732,9 +755,13 @@ export class ReportesPage {
     if (this.tenantContext.consultorioId() === null) {
       return;
     }
-    this.permisos.cargar().subscribe({
-      next: () => this.permisosLeidos.set('listos'),
-      error: () => this.permisosLeidos.set('fallo'),
-    });
+    const pedido = this.permisos
+      .cargar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.permisosLeidos.set('listos'),
+        error: () => this.permisosLeidos.set('fallo'),
+      });
+    this.pedidosDeLaSede.push(pedido);
   }
 }
