@@ -138,6 +138,11 @@
 .asistente__datos .tabla-scroll {
   margin-top: var(--esp-2);
 }
+/* Las fuentes van sin viñeta dentro del globo (maqueta del 12/12/2026). */
+.asistente__fuentes {
+  --fuentes-marcador: none;
+  --fuentes-sangria: 0;
+}
 .asistente__consulta {
   margin: var(--esp-2) 0 0;
   padding: var(--esp-2);

@@ -333,6 +333,7 @@ export * from './franja-de-agenda';
 export * from './franja-fuera-de-horario-response';
 export * from './franja-resuelta-response';
 export * from './fuente-de-consulta-response';
+export * from './fuente-del-asistente';
 export * from './funcion-ia-response';
 export * from './funciones-ia-response';
 export * from './grant-platform-role-request';

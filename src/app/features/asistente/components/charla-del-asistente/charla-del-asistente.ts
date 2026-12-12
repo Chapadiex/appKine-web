@@ -18,13 +18,20 @@ import { LlamadaDeHerramientaDelAsistente } from '../../../../api/generated/mode
 import { OpcionDePersonaDelAsistente } from '../../../../api/generated/model/opcion-de-persona-del-asistente';
 import { RespuestaAsistenteResponse } from '../../../../api/generated/model/respuesta-asistente-response';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { FuncionesIaStore } from '../../../../core/services/funciones-ia.store';
 import { ManualStore } from '../../../../core/services/manual.store';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import {
+  PERMISO_BIBLIOTECA_CONSULTAR,
+  PERMISO_BIBLIOTECA_MANAGE,
+} from '../../../../core/models/permisos';
 import {
   CapturaAmpliada,
   MarkdownSeguro,
 } from '../../../../shared/components/markdown-seguro/markdown-seguro';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import { FuentesDeBibliografia } from '../../../../shared/components/fuentes-de-bibliografia/fuentes-de-bibliografia';
 import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { formatearInstante } from '../../../../shared/utils/instantes';
 import { rutaDePantalla } from '../../../../shared/utils/ruta-de-pantalla';
@@ -48,11 +55,13 @@ const MAX_PREGUNTA = 600;
 /** El servidor usa los últimos cinco: mandar más es ruido. */
 const MAX_TURNOS = 5;
 const MAX_FILAS_VISIBLES = 10;
-const AVISO_FIJO =
-  'Responde con los datos de la sede activa y con tus permisos. Sólo consulta: no modifica nada.';
+const AVISO_BASE = 'Responde con los datos de la sede activa y con tus permisos.';
+const AVISO_BASE_CON_BIBLIOTECA =
+  'Responde con los datos de la sede activa, con tus permisos y con la bibliografía del centro.';
+const AVISO_SOLO_CONSULTA = 'Sólo consulta: no modifica nada.';
 /** Desde que el servidor propone una acción: ya no es sólo consulta, pero nada se graba sin confirmar. */
 const AVISO_CON_ACCIONES =
-  'Responde con los datos de la sede activa y con tus permisos. Antes de grabar algo te muestra qué entendió y esperás vos para confirmar.';
+  'Antes de grabar algo te muestra qué entendió y esperás vos para confirmar.';
 
 /** Lo que se puede preguntar, como punto de partida. */
 export const SUGERENCIAS: readonly string[] = [
@@ -60,6 +69,8 @@ export const SUGERENCIAS: readonly string[] = [
   '¿Cuánto se facturó este mes?',
   '¿Cuántos turnos se cancelaron este mes?',
 ];
+/** Se suma a las anteriores para quien puede consultar la bibliografía del centro. */
+export const SUGERENCIA_DE_BIBLIOTECA = '¿Qué dice la bibliografía sobre la lumbalgia crónica?';
 
 /** Claves de las filas que no se muestran en la tabla: son ids internos. */
 const CLAVES_OCULTAS = new Set([
@@ -87,6 +98,7 @@ const HERRAMIENTAS: Readonly<Record<string, string>> = {
   datos_persona: 'Datos de la persona',
   casos_persona: 'Casos',
   buscar_oferta: 'Ofertas',
+  buscar_en_bibliografia: 'Buscar en la bibliografía',
   ficha_paciente: 'Ficha del paciente',
   ficha_practica: 'Ficha de la práctica',
   agenda_del_dia: 'Ficha de la agenda del día',
@@ -206,6 +218,7 @@ export interface MensajeDelAsistente {
     Dictado,
     EsperaDelAsistente,
     EstadoVacio,
+    FuentesDeBibliografia,
     Icono,
     MarkdownSeguro,
     RouterLink,
@@ -222,6 +235,8 @@ export class CharlaDelAsistente {
   private readonly manual = inject(ManualStore);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly diaDeLaSede = inject(DiaDeLaSede);
+  private readonly permisos = inject(PermissionsStore);
+  private readonly funcionesIa = inject(FuncionesIaStore);
 
   /** En el panel flotante: lista más baja y sin tarjeta propia. */
   readonly compacta = input(false);
@@ -231,12 +246,23 @@ export class CharlaDelAsistente {
 
   /** Hubo al menos una propuesta en esta charla: el aviso deja de decir "sólo consulta". */
   private readonly huboAcciones = signal(false);
-  protected readonly aviso = computed(() =>
-    this.huboAcciones() ? AVISO_CON_ACCIONES : AVISO_FIJO,
+  /** El mismo criterio con el que el menú muestra "Consultar bibliografía". */
+  private readonly consultaBiblioteca = computed(
+    () =>
+      this.permisos.tiene(PERMISO_BIBLIOTECA_CONSULTAR) && this.funcionesIa.activa('BIBLIOTECA'),
   );
+  protected readonly puedeAbrirLibros = computed(() =>
+    this.permisos.tiene(PERMISO_BIBLIOTECA_MANAGE),
+  );
+  protected readonly aviso = computed(() => {
+    const base = this.consultaBiblioteca() ? AVISO_BASE_CON_BIBLIOTECA : AVISO_BASE;
+    return `${base} ${this.huboAcciones() ? AVISO_CON_ACCIONES : AVISO_SOLO_CONSULTA}`;
+  });
   protected readonly sede = this.tenantContext.consultorioId;
   protected readonly maxPregunta = MAX_PREGUNTA;
-  protected readonly sugerencias = SUGERENCIAS;
+  protected readonly sugerencias = computed(() =>
+    this.consultaBiblioteca() ? [...SUGERENCIAS, SUGERENCIA_DE_BIBLIOTECA] : SUGERENCIAS,
+  );
   protected readonly maxFilas = MAX_FILAS_VISIBLES;
 
   protected readonly mensajes = signal<readonly MensajeDelAsistente[]>([]);
