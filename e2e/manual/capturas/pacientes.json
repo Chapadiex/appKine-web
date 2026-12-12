@@ -60,6 +60,43 @@
     ]
   },
   {
+    "ficha": "padron",
+    "nombre": "mis-pacientes",
+    "cuenta": "profesional",
+    "ruta": "/pacientes",
+    "preparacion": "Con un usuario PROFESIONAL que tenga turnos o atenciones con algunas personas del padrón (no con todas). La pantalla abre en 'Mis pacientes'; tocar 'Todas' y dejar el foco en el avatar de un paciente propio para que se vea su globo.",
+    "pasos": [
+      {
+        "accion": "click",
+        "selector": ".padron-rapidos button:has-text(\"Todas\")"
+      },
+      {
+        "accion": "esperar",
+        "selector": ".padron-persona__avatar--mio"
+      },
+      {
+        "accion": "tecla",
+        "selector": ".padron-persona__avatar--mio",
+        "tecla": "Shift"
+      }
+    ],
+    "recorte": "section[aria-label=\"Padrón de personas\"]",
+    "marcas": [
+      {
+        "selector": ".padron-rapidos button:has-text(\"Todas\")",
+        "numero": 3
+      },
+      {
+        "selector": ".padron-rapidos button:has-text(\"Mis pacientes\")",
+        "numero": 2
+      },
+      {
+        "selector": ".padron-persona__avatar--mio >> nth=0",
+        "forma": "zona"
+      }
+    ]
+  },
+  {
     "ficha": "ficha-de-la-persona",
     "nombre": "pestanas",
     "cuenta": "profesional",
