@@ -8,6 +8,8 @@ import {
   RespuestaAsistenteResponseResultadoEnum,
 } from '../../../../api/generated/model/respuesta-asistente-response';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
+import { FuncionesIaStore } from '../../../../core/services/funciones-ia.store';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { TurnoPrevioRequest } from '../../../../api/generated/model/turno-previo-request';
 import { AsistenteApi } from '../../services/asistente-api';
@@ -29,6 +31,7 @@ function respuesta(parcial: Partial<RespuestaAsistenteResponse>): RespuestaAsist
     opciones: [],
     advertencias: [],
     herramientas: [],
+    fuentes: [],
     ...parcial,
   };
 }
@@ -45,6 +48,8 @@ describe('AsistentePage', () => {
       imports: [AsistentePage],
       providers: [
         provideRouter([]),
+        { provide: PermissionsStore, useValue: { tiene: () => false } },
+        { provide: FuncionesIaStore, useValue: { activa: () => false } },
         {
           provide: AsistenteApi,
           useValue: {

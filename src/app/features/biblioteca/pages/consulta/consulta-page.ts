@@ -10,7 +10,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { OpcionDeAclaracionResponse } from '../../../../api/generated/model/opcion-de-aclaracion-response';
@@ -26,6 +25,7 @@ import { TenantContextStore } from '../../../../core/services/tenant-context.sto
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
+import { FuentesDeBibliografia } from '../../../../shared/components/fuentes-de-bibliografia/fuentes-de-bibliografia';
 import { traducirErrorBiblioteca } from '../../models/biblioteca-errors';
 import { ConsultaApi, EventoConsulta } from '../../services/consulta-api';
 
@@ -76,7 +76,7 @@ function mensajeDelEventoDeError(type: string): string {
 @Component({
   selector: 'app-consulta-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CabeceraDePagina, Ayuda, EstadoVacio, RouterLink],
+  imports: [CabeceraDePagina, Ayuda, EstadoVacio, FuentesDeBibliografia],
   templateUrl: './consulta-page.html',
   styleUrl: './consulta-page.css',
 })
@@ -222,12 +222,6 @@ export class ConsultaPage {
     this.mensajes.set([]);
     this.texto.set('');
     this.anuncio.set('');
-  }
-
-  protected paginas(f: FuenteDeConsultaResponse): string {
-    return f.paginaDesde === f.paginaHasta
-      ? `pág. ${f.paginaDesde}`
-      : `págs. ${f.paginaDesde}–${f.paginaHasta}`;
   }
 
   protected textoDeMensaje(m: MensajeDeCharla): string {

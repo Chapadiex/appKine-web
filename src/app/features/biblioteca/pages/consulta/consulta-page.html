@@ -50,24 +50,10 @@
           @if (
             m.estado === 'listo' && m.rol === 'asistente' && m.fuentes.length > 0 && !m.sinMaterial
           ) {
-            <details class="consulta__fuentes">
-              <summary>Fuentes ({{ m.fuentes.length }})</summary>
-              <ul>
-                @for (f of m.fuentes; track $index) {
-                  <li>
-                    @if (puedeAbrirLibros()) {
-                      <a routerLink="/biblioteca" [queryParams]="{ libro: f.libroId }">{{
-                        f.titulo
-                      }}</a>
-                    } @else {
-                      <strong>{{ f.titulo }}</strong>
-                    }
-                    <span class="consulta__paginas">{{ paginas(f) }}</span>
-                    <p class="consulta__extracto">{{ f.extracto }}</p>
-                  </li>
-                }
-              </ul>
-            </details>
+            <app-fuentes-de-bibliografia
+              [fuentes]="m.fuentes"
+              [puedeAbrirLibros]="puedeAbrirLibros()"
+            />
           }
           @if (puedeProfundizar(m)) {
             <button
