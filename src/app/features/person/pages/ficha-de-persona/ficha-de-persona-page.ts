@@ -1,11 +1,34 @@
 import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ComponentRef,
+  Type,
+  ViewContainerRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
 import { Subscription, catchError, of } from 'rxjs';
+
+import {
+  AvisoDelResumen,
+  CARGADOR_DEL_RESUMEN_CLINICO,
+  EntradasDelResumenClinico,
+  LineaDeTurnoDelResumen,
+} from '../../../../core/resumen-clinico/resumen-clinico';
+import { conOrigen } from '../../../../shared/navegacion/origen';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
 
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { HitoResponse } from '../../../../api/generated/model/hito-response';
@@ -14,13 +37,15 @@ import {
   PERMISO_COBRO_REGISTER,
   PERMISO_PASE_READ,
   PERMISO_HC_READ,
+  PERMISO_SESION_REGISTER,
   PERMISO_PACIENTE_MANAGE,
   PERMISO_TURNO_MANAGE,
 } from '../../../../core/models/permisos';
+import type { VistaInicialDeTurno } from '../../../../core/models/contexto-de-turno';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { Icono, type NombreDeIcono } from '../../../../shared/components/icono/icono';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
-import { formatearInstante } from '../../../../shared/utils/instantes';
+import { formatearHora, formatearInstante } from '../../../../shared/utils/instantes';
 import { PersonApi } from '../../services/person-api';
 import { TurnosDePersonaApi } from '../../services/turnos-de-persona-api';
 import { PrecargaDeFicha } from '../../services/precarga-de-ficha';
@@ -47,7 +72,11 @@ import {
   omisionEnPalabras,
   valorDeIndicador,
 } from '../../models/etiquetas-de-ficha';
-import { SECCION_COBERTURAS, coberturaDelResumen } from '../../models/etiquetas-de-cobertura';
+import {
+  SECCION_COBERTURAS,
+  coberturaDelResumen,
+  credencialEnPalabras,
+} from '../../models/etiquetas-de-cobertura';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
 import { CoberturasApi } from '../../services/coberturas-api';
@@ -134,6 +163,7 @@ interface ConteoPorCategoria {
     AccionesDeFila,
     Alerta,
     Icono,
+    NgTemplateOutlet,
     PanelLateral,
     CabeceraDeFicha,
     RouterLink,
@@ -141,7 +171,7 @@ interface ConteoPorCategoria {
     PermisoDirective,
   ],
   templateUrl: './ficha-de-persona-page.html',
-  styleUrl: '../../person.css',
+  styleUrls: ['../../person.css', './ficha-de-persona-page.css'],
 })
 export class FichaDePersonaPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -164,14 +194,19 @@ export class FichaDePersonaPage {
    */
   protected readonly afiliadoCompleto = signal<string | null>(null);
 
+  /** La cobertura principal tal como la lista el padrón: copago y credencial para recepción. */
+  protected readonly coberturaDeLista = signal<CoberturaResponse | null>(null);
+
   private leerAfiliado(personaId: number): void {
     this.afiliadoCompleto.set(null);
+    this.coberturaDeLista.set(null);
     this.coberturasApi
       .listar(personaId, 'ACTIVA', this.diaDeLaSede.hoy())
       .pipe(catchError(() => of([] as CoberturaResponse[])))
       .subscribe((lista) => {
         const principal = lista.find((c) => c.principal) ?? lista[0];
         this.afiliadoCompleto.set(principal?.numeroAfiliado || null);
+        this.coberturaDeLista.set(principal ?? null);
       });
   }
   private readonly api = inject(PersonApi);
@@ -180,6 +215,9 @@ export class FichaDePersonaPage {
   private readonly precarga = inject(PrecargaDeFicha);
   private readonly tenantContext = inject(TenantContextStore);
   private readonly flujo = inject(FlujoDeTurnosStore);
+  private readonly permisos = inject(PermissionsStore);
+  private readonly perfilPropio = inject(PerfilPropioStore);
+  private readonly cargadorClinico = inject(CARGADOR_DEL_RESUMEN_CLINICO, { optional: true });
 
   /** De la ruta. `withComponentInputBinding` lo liga solo. */
   readonly personaId = input.required<string>();
@@ -190,6 +228,7 @@ export class FichaDePersonaPage {
   protected readonly permisoPase = PERMISO_PASE_READ;
   protected readonly permisoHistoria = PERMISO_HC_READ;
   protected readonly permisoTurnos = PERMISO_TURNO_MANAGE;
+  protected readonly permisoAtender = PERMISO_SESION_REGISTER;
 
   protected readonly documentoEnUnaLinea = documentoEnUnaLinea;
   protected readonly nombreCompleto = nombreCompleto;
@@ -260,6 +299,15 @@ export class FichaDePersonaPage {
   );
 
   protected readonly omitidas = computed(() => this.resumen()?.seccionesOmitidas ?? []);
+  /**
+   * El profesional no ve saldo, cobertura ni documentos en su Resumen: avisarle que no tiene
+   * permiso para una sección que su vista no muestra es ruido. Solo queda el aviso del turno.
+   */
+  protected readonly omitidasVisibles = computed(() =>
+    this.vistaProfesional()
+      ? this.omitidas().filter((o) => o.seccion === this.seccionTurnos)
+      : this.omitidas(),
+  );
 
   protected readonly totalDeAdjuntos = computed(() => this.resumen()?.adjuntosTotal ?? 0);
 
@@ -277,6 +325,20 @@ export class FichaDePersonaPage {
       .sort((a, b) => a.categoria.localeCompare(b.categoria));
   });
 
+  /** URL de la ficha: a ella vuelven los destinos del Resumen («Volver al Resumen»). */
+  protected readonly urlDelResumen = computed(() => `/pacientes/${this.personaId()}`);
+  /** Estado de navegación de todo enlace del Resumen hacia otra pantalla (maqueta 11/12/2026). */
+  protected readonly origen = computed(() => conOrigen('Volver al Resumen', this.urlDelResumen()));
+
+  /**
+   * Profesional si lee la historia clínica y la persona es paciente; si no, recepción (BRIEF,
+   * decisión 1). Mientras los permisos no cargaron se asume recepción: lo clínico nunca aparece
+   * por defecto.
+   */
+  protected readonly vistaProfesional = computed(
+    () => this.persona()?.esPaciente === true && this.permisos.tiene(PERMISO_HC_READ),
+  );
+
   /** Rutas hermanas, absolutas: un `..` depende de donde este montada la pantalla. */
   protected readonly rutaDocumentos = computed(
     () => `/pacientes/${this.personaId()}/documentos` as const,
@@ -285,6 +347,7 @@ export class FichaDePersonaPage {
   protected readonly rutaHistoriaClinica = computed(
     () => `/historia-clinica/personas/${this.personaId()}` as const,
   );
+  protected readonly rutaDatos = computed(() => `/pacientes/${this.personaId()}/datos` as const);
   protected readonly rutaCoberturas = computed(
     () => `/pacientes/${this.personaId()}/coberturas` as const,
   );
@@ -305,6 +368,96 @@ export class FichaDePersonaPage {
   }
 
   protected readonly proximoTurno = computed(() => this.proximos()?.turnos?.[0] ?? null);
+
+  /** El día de la sede de un instante (`aaaa-mm-dd`), para compararlo con «hoy». */
+  private diaDe(instante: string | undefined): string | null {
+    const fecha = instante ? new Date(instante) : null;
+    if (fecha === null || Number.isNaN(fecha.getTime())) {
+      return null;
+    }
+    const zona = this.proximos()?.timezone || undefined;
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: zona }).format(fecha);
+    } catch {
+      return null;
+    }
+  }
+
+  /** El primer turno de hoy que sigue en pie. Si hay uno, la tarjeta es «Turno de hoy». */
+  protected readonly turnoDeHoy = computed(() => {
+    const hoy = this.diaDeLaSede.hoy();
+    return (
+      this.proximos()?.turnos?.find(
+        (fila) =>
+          this.diaDe(fila.turno?.inicio) === hoy &&
+          fila.turno?.estado !== 'CANCELADO' &&
+          fila.turno?.estado !== 'AUSENTE',
+      ) ?? null
+    );
+  });
+  /** El turno que muestra la tarjeta: el de hoy o, si no hay, el próximo. */
+  protected readonly turnoMostrado = computed(() => this.turnoDeHoy() ?? this.proximoTurno());
+  protected readonly tituloDelTurno = computed(() =>
+    this.turnoDeHoy() === null ? 'Próximo turno' : 'Turno de hoy',
+  );
+  /** Con turno hoy con quien mira la ficha: «Atender». Si no: «Atender sin turno». */
+  protected readonly turnoDeHoyPropio = computed(() => {
+    const fila = this.turnoDeHoy();
+    const yo = this.perfilPropio.membershipId();
+    return fila?.turno?.id !== undefined && yo !== null && fila.turno.profesionalId === yo
+      ? fila
+      : null;
+  });
+  protected readonly rutaDeAtencion = computed<readonly (string | number)[]>(() => {
+    const id = this.turnoDeHoyPropio()?.turno?.id;
+    return id === undefined ? ['/atencion', 'sin-turno'] : ['/atencion', 'turnos', id];
+  });
+  /** La lectura de turnos ya terminó (bien, mal o sin permiso): recién ahí se decide «Atender». */
+  protected readonly turnosListos = computed(
+    () => this.proximos() !== null || this.errorDeProximos() || this.sinProximos(),
+  );
+  protected readonly accionesListas = computed(
+    () => this.fichaLista() !== null && (!this.vistaProfesional() || this.turnosListos()),
+  );
+  protected readonly rutaDeCobro = computed(
+    () => `/pacientes/${this.personaId()}/cuenta-corriente/cobrar` as const,
+  );
+
+  /** «Hoy · 15:30» o «Jue 17/12 · 15:30», en la zona de la sede. */
+  protected cuandoEnCorto(inicio: string | undefined): string {
+    const hora = formatearHora(inicio, this.proximos()?.timezone);
+    if (hora === null || !inicio) {
+      return 'Sin fecha';
+    }
+    if (this.diaDe(inicio) === this.diaDeLaSede.hoy()) {
+      return `Hoy · ${hora}`;
+    }
+    const [, mes, dia] = (this.diaDe(inicio) ?? '').split('-');
+    const semana = new Date(inicio)
+      .toLocaleDateString('es-AR', {
+        weekday: 'short',
+        timeZone: this.proximos()?.timezone || undefined,
+      })
+      .replace('.', '');
+    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia}/${mes} · ${hora}`;
+  }
+
+  /** «Sesión de kinesiología · con vos · Sede Centro»: oferta, quién atiende y sede. */
+  protected detalleDelTurno(fila: {
+    profesionalNombre?: string;
+    turno?: { ofertaNombre?: string; profesionalId?: number };
+  }): string {
+    const yo = this.perfilPropio.membershipId();
+    const quien =
+      fila.turno?.profesionalId !== undefined &&
+      fila.turno.profesionalId === yo &&
+      this.vistaProfesional()
+        ? 'con vos'
+        : fila.profesionalNombre;
+    return [fila.turno?.ofertaNombre, quien, this.tenantContext.context()?.consultorioName]
+      .filter((parte) => !!parte)
+      .join(' · ');
+  }
   protected readonly turnosRestantes = computed(() =>
     Math.max(0, (this.proximos()?.turnos?.length ?? 0) - 1),
   );
@@ -325,6 +478,123 @@ export class FichaDePersonaPage {
     () => this.coberturas().find((c) => c.principal) ?? this.coberturas()[0] ?? null,
   );
   protected readonly otrasCoberturas = computed(() => Math.max(0, this.coberturas().length - 1));
+
+  /** Copago por sesión de la cobertura principal, o `null` si no tiene. */
+  protected readonly copago = computed(() => {
+    const cobertura = this.coberturaDeLista();
+    return cobertura?.copago ? importeEnPalabras(cobertura.copago, cobertura.moneda) : null;
+  });
+  /** «Vence el 30/11/2026» / «Vencida el …», solo si la lista del padrón trae la fecha. */
+  protected readonly credencialDeRecepcion = computed(() => {
+    const cobertura = this.coberturaDeLista();
+    return cobertura?.credencialVigenciaHasta
+      ? credencialEnPalabras(cobertura).replace('Vigente hasta el', 'Vence el')
+      : null;
+  });
+  /** La principal tiene la credencial vencida, según el resumen o según la lista del padrón. */
+  protected readonly credencialVencida = computed(
+    () =>
+      this.coberturaPrincipal()?.credencialVencida === true ||
+      this.coberturaDeLista()?.credencialVencida === true,
+  );
+  protected readonly financiadorDeLaCobertura = computed(() => {
+    const cobertura = this.coberturaPrincipal();
+    return cobertura !== null && cobertura.financiador !== 'Particular'
+      ? cobertura.financiador
+      : null;
+  });
+
+  /** Lo que la ficha sabe de la cobertura y va a «Para hoy» del resumen clínico. */
+  private readonly avisosDeCobertura = computed<readonly AvisoDelResumen[]>(() =>
+    this.coberturas().some((c) => c.credencialVencida)
+      ? [
+          {
+            texto: 'Credencial de la obra social vencida',
+            requiereAccion: true,
+            ruta: ['/pacientes', this.personaIdNumerico(), 'coberturas'],
+          },
+        ]
+      : [],
+  );
+  /** El turno del profesional va como una línea dentro del caso, no como tarjeta. */
+  private readonly lineaDeTurno = computed<LineaDeTurnoDelResumen | undefined>(() => {
+    if (this.omitida(SECCION_TURNOS) || this.sinProximos()) {
+      return undefined;
+    }
+    if (this.errorDeProximos()) {
+      return { tipo: 'error' };
+    }
+    if (this.proximos() === null) {
+      return undefined;
+    }
+    const fila = this.turnoMostrado();
+    return fila
+      ? {
+          tipo: 'turno',
+          rotulo: this.tituloDelTurno(),
+          cuando: this.cuandoEnCorto(fila.turno?.inicio),
+        }
+      : { tipo: 'sin-turno' };
+  });
+
+  protected readonly entradasClinicas = computed<Record<string, unknown>>(() => {
+    const entradas: EntradasDelResumenClinico = {
+      personaId: this.personaIdNumerico(),
+      avisosExtra: this.avisosDeCobertura(),
+      financiador: this.financiadorDeLaCobertura(),
+      urlDelResumen: this.urlDelResumen(),
+      turno: this.lineaDeTurno(),
+      alVerElTurno: () => this.verTurno(this.turnoMostrado()?.turno?.id),
+    };
+    return { ...entradas };
+  });
+
+  /** El resumen clínico: lo carga el puente del token, sin que person importe de clinical. */
+  protected readonly componenteClinico = signal<Type<unknown> | null>(null);
+  protected readonly errorDelComponenteClinico = signal(false);
+
+  /**
+   * Dónde va el resumen clínico. Se crea a mano y no con `NgComponentOutlet`: esa directiva no la
+   * usa nadie más y su código cae en el bundle inicial, que está al límite del presupuesto.
+   */
+  private readonly anclaClinica = viewChild('anclaClinica', { read: ViewContainerRef });
+  private instanciaClinica: ComponentRef<unknown> | null = null;
+
+  private tipoMontado: Type<unknown> | null = null;
+
+  private readonly montaElResumenClinico = effect(() => {
+    const ancla = this.anclaClinica();
+    const tipo = this.componenteClinico();
+    const entradas = this.entradasClinicas();
+    untracked(() => {
+      if (!ancla || !tipo) {
+        this.instanciaClinica?.destroy();
+        this.instanciaClinica = null;
+        this.tipoMontado = null;
+        return;
+      }
+      if (this.instanciaClinica === null || this.tipoMontado !== tipo) {
+        this.instanciaClinica?.destroy();
+        ancla.clear();
+        this.instanciaClinica = ancla.createComponent(tipo);
+        this.tipoMontado = tipo;
+      }
+      for (const [clave, valor] of Object.entries(entradas)) {
+        this.instanciaClinica.setInput(clave, valor);
+      }
+    });
+  });
+
+  protected cargarComponenteClinico(): void {
+    if (this.cargadorClinico === null) {
+      return;
+    }
+    this.errorDelComponenteClinico.set(false);
+    this.cargadorClinico().then(
+      (tipo) => this.componenteClinico.set(tipo),
+      () => this.errorDelComponenteClinico.set(true),
+    );
+  }
 
   protected readonly categoriasEnPalabras = computed(() =>
     this.adjuntosPorCategoria()
@@ -352,7 +622,12 @@ export class FichaDePersonaPage {
     if (!persona.fechaNacimiento) {
       lista.push({ texto: 'Falta la fecha de nacimiento', ...editar });
     }
-    if (this.conKinesiologia() && this.coberturas().some((c) => c.credencialVencida)) {
+    // En la vista del profesional la credencial vencida va a «Para hoy» del resumen clínico.
+    if (
+      !this.vistaProfesional() &&
+      this.conKinesiologia() &&
+      this.coberturas().some((c) => c.credencialVencida)
+    ) {
       lista.push({
         texto: 'Credencial de la obra social vencida',
         accion: 'Ver coberturas',
@@ -392,6 +667,20 @@ export class FichaDePersonaPage {
         this.proximos.set(null);
         this.cargarProximos();
       });
+    });
+
+    // «Atender» necesita saber quién mira la ficha.
+    effect(() => {
+      if (this.vistaProfesional()) {
+        untracked(() => this.perfilPropio.asegurarCargado());
+      }
+    });
+
+    // El resumen clínico se baja solo para el profesional y una vez.
+    effect(() => {
+      if (this.vistaProfesional() && untracked(() => this.componenteClinico() === null)) {
+        untracked(() => this.cargarComponenteClinico());
+      }
     });
 
     // Lo que hace el flujo se ve en el lugar: la lista y los indicadores de la seccion, sin el
@@ -454,9 +743,9 @@ export class FichaDePersonaPage {
     }
   }
 
-  protected verTurno(turnoId: number | undefined): void {
+  protected verTurno(turnoId: number | undefined, vista?: VistaInicialDeTurno): void {
     if (turnoId !== undefined) {
-      this.flujo.verTurno(turnoId);
+      this.flujo.verTurno(turnoId, vista);
     }
   }
 

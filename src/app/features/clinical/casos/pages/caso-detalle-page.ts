@@ -50,6 +50,7 @@ import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagi
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { publicarMigas } from '../../../../core/services/migas.store';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 interface Integrante {
   readonly membershipId: number;
@@ -80,6 +81,7 @@ type Operacion = 'editar' | 'equipo' | 'cerrar' | 'reabrir';
 @Component({
   selector: 'app-caso-detalle-page',
   imports: [
+    VolverAlOrigen,
     CabeceraDePagina,
     Ayuda,
     Icono,
