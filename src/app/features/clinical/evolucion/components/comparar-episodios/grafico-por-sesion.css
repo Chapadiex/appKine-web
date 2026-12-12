@@ -1,5 +1,8 @@
 :host {
   display: block;
+  /* Bloque contenedor del `.visualmente-oculto`: sin esto se ubica contra la página y la estira a lo
+     ancho (design-system.css, «tabla-scroll»). */
+  position: relative;
   /* A 375 px el gráfico conserva un ancho legible y se desplaza dentro de la tarjeta. */
   overflow-x: auto;
 }

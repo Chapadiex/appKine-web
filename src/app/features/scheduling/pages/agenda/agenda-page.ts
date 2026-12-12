@@ -86,6 +86,7 @@ import { ETIQUETA_PESTANAS_DE_AGENDA, pestanasDeAgenda } from '../../models/pest
 import { diaCorto, diaEnZona, esFecha, lunesDe, rotuloDeSemana } from '../../models/semana';
 import { SchedulingApi } from '../../services/scheduling-api';
 import { HuecosLiberadosStore } from '../../services/huecos-liberados.store';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 /** Alto de un minuto en la grilla. 30 minutos son 36 px: entra una linea y media de tarjeta. */
 const PX_POR_MINUTO = 1.2;
@@ -129,6 +130,7 @@ const A_REUBICAR = 'A_REUBICAR';
   selector: 'app-agenda-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    VolverAlOrigen,
     Alerta,
     Ayuda,
     CabeceraDePagina,

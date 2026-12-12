@@ -32,6 +32,8 @@
   </div>
 </app-cabecera-de-ficha>
 
+<app-volver-al-origen />
+
 @if (mensajeError(); as mensaje) {
   <app-alerta tipo="error" titulo="No se pudo cargar Pagos y saldos">
     <p>{{ mensaje }}</p>

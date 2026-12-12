@@ -102,6 +102,35 @@ export function rangoVertical(valores: readonly number[], aire: number): [number
   return [Math.floor(menor - margen), Math.ceil(mayor + margen)];
 }
 
+/**
+ * Rango vertical de una medida con mínimo o máximo declarados (escalas, actividades de 0 a 10): con
+ * los dos, el eje es el rango completo de la definición; con uno solo, el rango con aire se recorta
+ * ahí. Así el eje nunca muestra valores imposibles («−2» en una escala de 0 a 10). Un valor cargado
+ * fuera del rango declarado igual entra en el eje: no se esconde un dato.
+ */
+export function rangoDeMedida(
+  valores: readonly number[],
+  aire: number,
+  minimo?: number | null,
+  maximo?: number | null,
+): [number, number] {
+  const hayMinimo = minimo !== null && minimo !== undefined;
+  const hayMaximo = maximo !== null && maximo !== undefined;
+  const menor = valores.length ? Math.min(...valores) : Number.POSITIVE_INFINITY;
+  const mayor = valores.length ? Math.max(...valores) : Number.NEGATIVE_INFINITY;
+  if (hayMinimo && hayMaximo && maximo > minimo) {
+    return [Math.min(minimo, menor), Math.max(maximo, mayor)];
+  }
+  let [desde, hasta] = rangoVertical(valores.length ? valores : [hayMinimo ? minimo : 0], aire);
+  if (hayMinimo) {
+    desde = Math.max(desde, Math.min(minimo, menor));
+  }
+  if (hayMaximo) {
+    hasta = Math.min(hasta, Math.max(maximo, mayor));
+  }
+  return hasta > desde ? [desde, hasta] : [desde, desde + 1];
+}
+
 /** Marcas redondas del eje vertical: no más de cinco tramos (maqueta: `ticksY`). */
 export function marcasVerticales(desde: number, hasta: number): number[] {
   const paso = [1, 2, 5, 10, 20, 25, 50, 100].find((p) => (hasta - desde) / p <= 5) ?? 100;

@@ -1,9 +1,23 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { HistoriaClinicaResponse } from '../../../../api/generated/model/historia-clinica-response';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
+import { PERMISO_HC_WRITE } from '../../../../core/models/permisos';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
@@ -19,12 +33,16 @@ import { ComoViene } from '../components/como-viene/como-viene';
 import { DesdeLaUltimaSesion } from '../components/desde-la-ultima-sesion/desde-la-ultima-sesion';
 import { EncabezadoDelCaso } from '../components/encabezado-del-caso/encabezado-del-caso';
 import { SesionPorSesion } from '../components/graficos/sesion-por-sesion/sesion-por-sesion';
-import { TablaDeMedidas } from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
+import {
+  TablaDeMedidas,
+  coincideLaMedida,
+} from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
 import { HistorialCompleto } from '../components/historial-completo/historial-completo';
 import { ParaHoy } from '../components/para-hoy/para-hoy';
 import { ProblemasDelPaciente } from '../components/problemas-del-paciente/problemas-del-paciente';
 import { EvolucionDelPacienteApi } from '../evolucion-del-paciente-api';
 import {
+  CODIGO_LEFS,
   eventosDelGrafico,
   huecosDelGrafico,
   medidasDeLaTabla,
@@ -42,6 +60,8 @@ import {
   problemasDelPaciente,
   tituloDelCaso,
 } from '../modelos/evolucion-vista';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
+import { conOrigen } from '../../../../shared/navegacion/origen';
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -87,6 +107,7 @@ type EstadoDeComparacion =
 @Component({
   selector: 'app-evolucion-del-paciente-page',
   imports: [
+    VolverAlOrigen,
     Alerta,
     Ayuda,
     CabeceraDeFicha,
@@ -111,10 +132,32 @@ export class EvolucionDelPacientePage {
   private readonly api = inject(EvolucionDelPacienteApi);
   private readonly contexto = inject(TenantContextStore);
   private readonly visita = inject(VisitaClinica);
+  private readonly permisos = inject(PermissionsStore);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  // --- Enlaces profundos (`?seccion=sesiones`, `?medida=<clave>`) -----------------------------
+  private readonly parametros = toSignal(this.ruta.queryParamMap, {
+    initialValue: this.ruta.snapshot.queryParamMap,
+  });
+  /** La medida pedida por el enlace: se abre su fila en «Todas las medidas». */
+  protected readonly medidaPedida = computed(() => this.parametros().get('medida'));
+  private readonly seccionPedida = computed(() => this.parametros().get('seccion'));
+  /** «Todas las medidas» está plegado salvo que un enlace pida una medida o la abra la persona. */
+  protected readonly todasAbiertas = signal(false);
+  /** El enlace ya atendido: no se vuelve a llevar el foco si cambia otra cosa de la pantalla. */
+  private enlaceAtendido: string | null = null;
 
   protected readonly HISTORIAL = HISTORIAL;
   protected readonly hoy = hoyIso();
   protected readonly rutaHistoria = this.visita.rutaHistoria;
+  protected readonly origenEvolucion = computed(() =>
+    conOrigen(
+      'Volver a Evolución',
+      `/historia-clinica/personas/${this.visita.personaId() ?? ''}/evolucion`,
+    ),
+  );
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   /** La clave del problema elegido, o `HISTORIAL`. `null`: el primero de la lista. */
@@ -122,6 +165,8 @@ export class EvolucionDelPacientePage {
   protected readonly comparando = signal(false);
   private readonly evoluciones = signal<ReadonlyMap<number, EstadoDelCaso>>(new Map());
   protected readonly comparacion = signal<EstadoDeComparacion | null>(null);
+  /** Cuántas actividades vivas tiene cada caso; se pide solo si la evolución no trae función. */
+  private readonly actividades = signal<ReadonlyMap<number, number>>(new Map());
 
   private readonly historia = computed(() => {
     const estado = this.estado();
@@ -182,6 +227,24 @@ export class EvolucionDelPacientePage {
       : (this.casos().find((c) => c.casoId === con) ?? null);
   });
 
+  /**
+   * Dónde se cargan la función y las metas que faltan: el detalle del caso. Solo si el usuario puede
+   * escribir en la historia y el caso sigue abierto (uno cerrado no se edita).
+   */
+  protected readonly cargarEn = computed(() => {
+    const caso = this.caso();
+    const personaId = this.visita.personaId();
+    if (
+      !this.permisos.tiene(PERMISO_HC_WRITE) ||
+      caso?.estado !== 'ACTIVO' ||
+      caso.casoId === undefined ||
+      personaId === null
+    ) {
+      return null;
+    }
+    return `/historia-clinica/personas/${personaId}/casos/${caso.casoId}`;
+  });
+
   protected readonly anioComparable = computed(() => {
     const anterior = this.casoAnterior();
     return anterior ? anio(anterior.abiertoEn) || null : null;
@@ -235,6 +298,22 @@ export class EvolucionDelPacientePage {
     () => this.evolucion()?.cambioDelDolor?.referencia ?? undefined,
   );
 
+  /** La evolución del caso no trae función: ni LEFS ni actividades con valores. */
+  private readonly sinFuncion = computed(
+    () =>
+      this.evolucion() !== null &&
+      !this.medidas().some((m) => m.codigo === CODIGO_LEFS || m.esActividad),
+  );
+
+  /**
+   * El caso tiene actividades cargadas, pero ninguna con valores en sesiones cerradas: «Cómo viene»
+   * no ofrece cargarlas otra vez (la evolución solo trae las actividades con valores).
+   */
+  protected readonly actividadesSinValores = computed(() => {
+    const id = this.caso()?.casoId;
+    return this.sinFuncion() && id !== undefined && (this.actividades().get(id) ?? 0) > 0;
+  });
+
   /** La comparación del par que se está mirando; la de otro par no se muestra. */
   protected readonly comparacionActual = computed(() => {
     const comparacion = this.comparacion();
@@ -265,12 +344,37 @@ export class EvolucionDelPacientePage {
   private pedido: Subscription | null = null;
   private readonly pedidosDeCasos = new Map<number, Subscription>();
   private pedidoDeComparacion: Subscription | null = null;
+  private readonly pedidosDeActividades = new Map<number, Subscription>();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.pedido?.unsubscribe();
       this.pedidoDeComparacion?.unsubscribe();
       this.pedidosDeCasos.forEach((p) => p.unsubscribe());
+      this.pedidosDeActividades.forEach((p) => p.unsubscribe());
+    });
+
+    // Enlace profundo: cuando la evolución del caso está en pantalla, se lleva a la sección o a la
+    // medida pedida (scroll y foco). Una vez por enlace.
+    effect(() => {
+      const medida = this.medidaPedida();
+      const seccion = this.seccionPedida();
+      const hay = this.evolucion() !== null && this.clave() !== HISTORIAL && !this.comparando();
+      const enlace = medida
+        ? `medida:${medida}`
+        : seccion === 'sesiones'
+          ? 'seccion:sesiones'
+          : null;
+      if (!hay || enlace === null || enlace === this.enlaceAtendido) {
+        return;
+      }
+      this.enlaceAtendido = enlace;
+      untracked(() => {
+        if (medida) {
+          this.todasAbiertas.set(true);
+        }
+        afterNextRender(() => this.llevarA(medida, seccion), { injector: this.injector });
+      });
     });
 
     // Otra persona, otro contexto o un motivo recién declarado: se relee todo desde cero.
@@ -295,6 +399,15 @@ export class EvolucionDelPacientePage {
       untracked(() => ids.forEach((id) => this.cargarCaso(id)));
     });
 
+    // Las actividades del caso, solo cuando la evolución no trae función: una vez por caso.
+    effect(() => {
+      const id = this.caso()?.casoId;
+      if (!this.sinFuncion() || id === undefined) {
+        return;
+      }
+      untracked(() => this.cargarActividades(id));
+    });
+
     // Comparar: se pide al elegirlo, una vez por par de casos.
     effect(() => {
       const caso = this.caso()?.casoId;
@@ -304,6 +417,21 @@ export class EvolucionDelPacientePage {
       }
       untracked(() => this.cargarComparacion(caso, con));
     });
+  }
+
+  /** Scroll y foco al destino de un enlace profundo: la fila de la medida o «Sesión por sesión». */
+  private llevarA(medida: string | null, seccion: string | null): void {
+    const raiz = this.anfitrion.nativeElement;
+    let destino: HTMLElement | null = null;
+    if (medida) {
+      const botones = Array.from(raiz.querySelectorAll<HTMLElement>('[data-medida]'));
+      destino = botones.find((b) => coincideLaMedida(b.dataset['medida'] ?? '', medida)) ?? null;
+      destino ??= raiz.querySelector<HTMLElement>('.evolucion__todas > summary');
+    } else if (seccion === 'sesiones') {
+      destino = raiz.querySelector<HTMLElement>('#sesion-por-sesion-titulo');
+    }
+    destino?.focus({ preventScroll: true });
+    destino?.scrollIntoView?.({ block: 'center' });
   }
 
   protected elegirProblema(clave: string | null): void {
@@ -340,6 +468,9 @@ export class EvolucionDelPacientePage {
     this.pedidosDeCasos.forEach((p) => p.unsubscribe());
     this.pedidosDeCasos.clear();
     this.pedidoDeComparacion?.unsubscribe();
+    this.pedidosDeActividades.forEach((p) => p.unsubscribe());
+    this.pedidosDeActividades.clear();
+    this.actividades.set(new Map());
     this.evoluciones.set(new Map());
     this.comparacion.set(null);
     this.comparando.set(false);
@@ -412,6 +543,25 @@ export class EvolucionDelPacientePage {
     const nuevo = new Map(this.evoluciones());
     nuevo.set(casoId, estado);
     this.evoluciones.set(nuevo);
+  }
+
+  /** Cuenta las actividades del caso. Si la lectura falla, «Cómo viene» queda como sin función. */
+  private cargarActividades(casoId: number): void {
+    const consultorioId = this.contexto.consultorioId();
+    if (consultorioId === null || this.pedidosDeActividades.has(casoId)) {
+      return;
+    }
+    this.pedidosDeActividades.set(
+      casoId,
+      this.api.actividadesDelCaso(consultorioId, casoId, this.visita.motivo()).subscribe({
+        next: (lista) => {
+          const nuevo = new Map(this.actividades());
+          nuevo.set(casoId, lista.length);
+          this.actividades.set(nuevo);
+        },
+        error: () => undefined,
+      }),
+    );
   }
 
   private cargarComparacion(casoId: number, con: number): void {

@@ -26,6 +26,7 @@
             <button
               type="button"
               class="medidas__boton"
+              [attr.data-medida]="fila.medida.clave"
               [attr.aria-expanded]="abierta"
               [attr.aria-controls]="abierta ? fila.idDetalle : null"
               (click)="alternar(fila.medida.clave)"
@@ -48,6 +49,8 @@
               [unidad]="fila.medida.unidad"
               [esDolor]="fila.medida.esDolor"
               [meta]="fila.medida.meta?.valor ?? null"
+              [minimo]="fila.medida.minimo"
+              [maximo]="fila.medida.maximo"
               [desde]="primeraSesion()"
               [hasta]="ultimaSesion()"
               [mostrarNumero]="false"

@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.volver-al-origen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-5);
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  background: none;
+  color: var(--color-acento);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.volver-al-origen:focus-visible {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+}

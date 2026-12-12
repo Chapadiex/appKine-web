@@ -13,7 +13,8 @@ const AIRE = 6;
  *
  * <p>El inicio es un punto hueco y el final uno lleno, con el número al lado si se pide. El dolor
  * usa siempre la escala 0 a 10 con el piso marcado, para que una baja de 7 a 3 se vea del tamaño
- * que tiene; las demás medidas usan su propio rango con un poco de aire. La meta, si hay, es una
+ * que tiene; una medida con mínimo y máximo (escalas, actividades) usa ese rango completo y las demás,
+ * su propio rango con un poco de aire, sin pasar del mínimo ni del máximo que tengan. La meta, si hay, es una
  * línea de rayas. Es una imagen con nombre: el lector de pantalla oye de dónde a dónde fue.
  */
 @Component({
@@ -70,6 +71,9 @@ export class TendenciaMini {
   readonly unidad = input('');
   /** Dolor: escala fija 0 a 10 con el piso marcado. */
   readonly esDolor = input(false);
+  /** Mínimo y máximo de la definición: con los dos, el eje es ese rango completo. */
+  readonly minimo = input<number | null | undefined>(null);
+  readonly maximo = input<number | null | undefined>(null);
   /** Valor de la meta: línea de rayas. */
   readonly meta = input<number | null>(null);
   /** Primer día del eje (ISO). Por defecto, el de la primera toma. Sirve para alinear varias filas. */
@@ -97,7 +101,9 @@ export class TendenciaMini {
     const menor = Math.min(...valores);
     const mayor = Math.max(...valores);
     const holgura = (mayor - menor) * 0.15 + 0.5;
-    const [abajo, arriba] = this.esDolor() ? [0, 10] : [menor - holgura, mayor + holgura];
+    const [abajo, arriba] = this.esDolor()
+      ? [0, 10]
+      : rangoConTope(menor - holgura, mayor + holgura, menor, mayor, this.minimo(), this.maximo());
 
     const x0 = this.desde() ? dia(this.desde()!) : puntos[0].dia;
     const x1 = this.hasta() ? dia(this.hasta()!) : puntos[puntos.length - 1].dia;
@@ -138,4 +144,23 @@ export class TendenciaMini {
     }
     return partes.join(', ');
   });
+}
+
+/** El rango con aire, sin pasar del mínimo ni del máximo declarados; con los dos, ese rango. */
+function rangoConTope(
+  abajo: number,
+  arriba: number,
+  menor: number,
+  mayor: number,
+  minimo: number | null | undefined,
+  maximo: number | null | undefined,
+): [number, number] {
+  const hayMinimo = minimo !== null && minimo !== undefined;
+  const hayMaximo = maximo !== null && maximo !== undefined;
+  if (hayMinimo && hayMaximo && maximo > minimo) {
+    return [Math.min(minimo, menor), Math.max(maximo, mayor)];
+  }
+  const desde = hayMinimo ? Math.max(abajo, Math.min(minimo, menor)) : abajo;
+  const hasta = hayMaximo ? Math.min(arriba, Math.max(maximo, mayor)) : arriba;
+  return hasta > desde ? [desde, hasta] : [desde - 0.5, desde + 0.5];
 }

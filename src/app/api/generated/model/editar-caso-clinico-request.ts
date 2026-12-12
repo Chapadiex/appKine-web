@@ -22,8 +22,46 @@ export interface EditarCasoClinicoRequest {
      */
     expectedVersion: number;
     /**
+     * Nuevo lado (0.239.0). Solo se toma si viene la zona; con zona y sin lado, el lado queda vacio
+     */
+    lateralidad?: EditarCasoClinicoRequestLateralidadEnum;
+    /**
      * Objetivo terapeutico, completo. Vacio lo borra
      */
     objetivoTerapeutico?: string;
+    /**
+     * Nueva zona del caso (0.239.0). AUSENTE deja zona y lado como estan, para que un cliente anterior a 0.239.0 no los borre al editar el diagnostico. Presente, reemplaza zona Y lado juntos
+     */
+    zona?: EditarCasoClinicoRequestZonaEnum;
 }
+export enum EditarCasoClinicoRequestLateralidadEnum {
+    IZQUIERDA = 'IZQUIERDA',
+    DERECHA = 'DERECHA',
+    BILATERAL = 'BILATERAL',
+    NO_APLICA = 'NO_APLICA'
+};
+export enum EditarCasoClinicoRequestZonaEnum {
+    CABEZA_ATM = 'CABEZA_ATM',
+    CERVICAL = 'CERVICAL',
+    DORSAL = 'DORSAL',
+    LUMBAR = 'LUMBAR',
+    SACRO_COXIS = 'SACRO_COXIS',
+    TORAX = 'TORAX',
+    ABDOMEN_PELVIS = 'ABDOMEN_PELVIS',
+    HOMBRO = 'HOMBRO',
+    BRAZO = 'BRAZO',
+    CODO = 'CODO',
+    ANTEBRAZO = 'ANTEBRAZO',
+    MUNECA_MANO = 'MUNECA_MANO',
+    CADERA = 'CADERA',
+    MUSLO = 'MUSLO',
+    RODILLA = 'RODILLA',
+    PIERNA = 'PIERNA',
+    TOBILLO_PIE = 'TOBILLO_PIE',
+    HEMICUERPO = 'HEMICUERPO',
+    GENERAL = 'GENERAL',
+    OTRA = 'OTRA'
+};
+
+
 

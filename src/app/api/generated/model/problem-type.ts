@@ -574,6 +574,16 @@ export enum ProblemType {
 
     HTTPS___AKINE_APP_PROBLEMS_PORTAL_PLAN_SIN_SESIONES = 'https://akine.app/problems/portal-plan-sin-sesiones',
 
-    HTTPS___AKINE_APP_PROBLEMS_IA_NIVELES_EXCLUYENTES = 'https://akine.app/problems/ia-niveles-excluyentes'
+    HTTPS___AKINE_APP_PROBLEMS_IA_NIVELES_EXCLUYENTES = 'https://akine.app/problems/ia-niveles-excluyentes',
+
+    HTTPS___AKINE_APP_PROBLEMS_META_DEL_CASO_NO_ACCESIBLE = 'https://akine.app/problems/meta-del-caso-no-accesible',
+
+    HTTPS___AKINE_APP_PROBLEMS_META_DEL_CASO_DUPLICADA = 'https://akine.app/problems/meta-del-caso-duplicada',
+
+    HTTPS___AKINE_APP_PROBLEMS_ACTIVIDAD_DEL_CASO_NO_ACCESIBLE = 'https://akine.app/problems/actividad-del-caso-no-accesible',
+
+    HTTPS___AKINE_APP_PROBLEMS_ACTIVIDADES_DEL_CASO_COMPLETAS = 'https://akine.app/problems/actividades-del-caso-completas',
+
+    HTTPS___AKINE_APP_PROBLEMS_ACTIVIDAD_DEL_CASO_DUPLICADA = 'https://akine.app/problems/actividad-del-caso-duplicada'
 }
 
