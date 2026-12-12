@@ -75,6 +75,10 @@ export interface EvolucionDelCasoResponse {
      */
     indicadores?: EvolucionDelCasoIndicadoresResponse;
     /**
+     * Lado del caso; si no tiene zona, el del dolor en sus sesiones. Ausente si no aplica
+     */
+    lateralidad?: EvolucionDelCasoResponseLateralidadEnum;
+    /**
      * Numero del caso dentro de la historia
      */
     numeroCaso?: number;
@@ -91,7 +95,7 @@ export interface EvolucionDelCasoResponse {
      */
     plan?: EvolucionDelCasoPlanResponse;
     /**
-     * Zona y lado mas frecuentes del dolor en las sesiones, p. ej. \"Rodilla derecha\". Ausente si ninguna sesion tiene zona
+     * La zona y el lado del caso como se leen, p. ej. \"Rodilla derecha\" o \"Columna lumbar\". Si el caso no tiene zona, la zona y el lado mas frecuentes del dolor en las sesiones. Ausente si no hay ninguno
      */
     problema?: string;
     /**
@@ -106,5 +110,38 @@ export interface EvolucionDelCasoResponse {
      * De esas, las de asistencia PRESENTE
      */
     sesionesPresentes?: number;
+    /**
+     * Zona del caso. Ausente si el caso no tiene zona cargada
+     */
+    zona?: EvolucionDelCasoResponseZonaEnum;
 }
+export enum EvolucionDelCasoResponseLateralidadEnum {
+    IZQUIERDA = 'IZQUIERDA',
+    DERECHA = 'DERECHA',
+    BILATERAL = 'BILATERAL'
+};
+export enum EvolucionDelCasoResponseZonaEnum {
+    CABEZA_ATM = 'CABEZA_ATM',
+    CERVICAL = 'CERVICAL',
+    DORSAL = 'DORSAL',
+    LUMBAR = 'LUMBAR',
+    SACRO_COXIS = 'SACRO_COXIS',
+    TORAX = 'TORAX',
+    ABDOMEN_PELVIS = 'ABDOMEN_PELVIS',
+    HOMBRO = 'HOMBRO',
+    BRAZO = 'BRAZO',
+    CODO = 'CODO',
+    ANTEBRAZO = 'ANTEBRAZO',
+    MUNECA_MANO = 'MUNECA_MANO',
+    CADERA = 'CADERA',
+    MUSLO = 'MUSLO',
+    RODILLA = 'RODILLA',
+    PIERNA = 'PIERNA',
+    TOBILLO_PIE = 'TOBILLO_PIE',
+    HEMICUERPO = 'HEMICUERPO',
+    GENERAL = 'GENERAL',
+    OTRA = 'OTRA'
+};
+
+
 

@@ -23,7 +23,7 @@ describe('ProblemasDelPaciente', () => {
     expect(botones(fixture.nativeElement as HTMLElement)).toEqual([
       'Rodilla derecha · en tratamiento',
       'Hombro izquierdo · 2025',
-      'Lumbar · 2023',
+      'Columna lumbar · 2023',
       'Historial completo · 4 casos',
     ]);
   });

@@ -505,6 +505,33 @@
     </section>
   }
 
+  @if (actividades().length > 0) {
+    <section class="tarjeta" aria-labelledby="titulo-enmienda-actividades">
+      <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+        <h2 id="titulo-enmienda-actividades">Actividades del paciente</h2>
+        <app-ayuda titulo="Actividades del paciente">
+          <p>
+            Cuánto puede hacer el paciente cada actividad, de 0 (no puede) a 10 (como antes). Si no
+            tocás nada de esta sección, quedan como estaban. Tocar el valor elegido lo borra.
+          </p>
+        </app-ayuda>
+      </div>
+      <ul class="enmienda__actividades">
+        @for (a of actividades(); track a.actividadId) {
+          <li>
+            <span class="enmienda__actividad">{{ a.nombre }}</span>
+            <app-escala
+              [etiqueta]="a.nombre + ': de 0 (no puede) a 10 (como antes)'"
+              invertida
+              [valor]="a.valor"
+              (valorChange)="cambiarActividad(a.actividadId, $event)"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <section class="tarjeta" aria-labelledby="titulo-enviar-enmienda">
     <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
       <h2 id="titulo-enviar-enmienda">Registrar la enmienda</h2>

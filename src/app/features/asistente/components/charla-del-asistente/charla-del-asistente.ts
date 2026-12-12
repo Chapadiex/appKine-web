@@ -327,11 +327,7 @@ export class CharlaDelAsistente {
     enlace: string,
     delManual: boolean,
   ): { texto: string; icono: NombreDeIcono } {
-    if (delManual) {
-      return { texto: 'Ir a esa pantalla', icono: 'operacion' };
-    }
-    const seccion = enlace.split(/[/?#]/).find((parte) => parte !== '') ?? '';
-    return DESTINOS[seccion] ?? { texto: 'Abrir la pantalla', icono: 'operacion' };
+    return destinoDelEnlace(enlace, delManual);
   }
 
   /**
@@ -576,6 +572,28 @@ export function personasDeLaRespuesta(r: RespuestaAsistenteResponse): number[] {
 }
 
 /** Texto e ícono del botón según la primera parte de la ruta del enlace. */
+/**
+ * Qué dice y con qué ícono el botón que lleva a la pantalla del enlace. La evolución del paciente
+ * (`/historia-clinica/personas/{id}/evolucion`) se nombra aparte: su primer tramo es el de la
+ * historia, pero la persona va a ver la evolución.
+ */
+export function destinoDelEnlace(
+  enlace: string,
+  delManual: boolean,
+): { texto: string; icono: NombreDeIcono } {
+  if (delManual) {
+    return { texto: 'Ir a esa pantalla', icono: 'operacion' };
+  }
+  const partes = enlace
+    .split(/[?#]/)[0]
+    .split('/')
+    .filter((parte) => parte !== '');
+  if (partes.at(-1) === 'evolucion') {
+    return { texto: 'Ver la evolución', icono: 'pacientes' };
+  }
+  return DESTINOS[partes[0] ?? ''] ?? { texto: 'Abrir la pantalla', icono: 'operacion' };
+}
+
 const DESTINOS: Record<string, { texto: string; icono: NombreDeIcono }> = {
   pacientes: { texto: 'Abrir la ficha del paciente', icono: 'pacientes' },
   personas: { texto: 'Abrir la ficha de la persona', icono: 'pacientes' },

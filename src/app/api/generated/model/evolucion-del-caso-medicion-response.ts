@@ -13,19 +13,29 @@ import { EvolucionDelCasoMeta } from './evolucion-del-caso-meta';
 
 
 /**
- * Serie de una medida por definicion y lado
+ * Serie de una medida por definicion y lado, o de una actividad del caso (actividad = true): FUNCION, de 0 a 10 en \"/10\", mejora cuando sube
  */
 export interface EvolucionDelCasoMedicionResponse { 
     /**
-     * Cambio que la definicion considera importante. Todavia ausente
+     * Es una actividad del caso (las que el paciente quiere recuperar), no una medida del catalogo
+     */
+    actividad?: boolean;
+    /**
+     * Cambio que la definicion considera importante: una mejora que llega a el se lee MEJORA_IMPORTANTE. Ausente si la definicion no lo declara
      */
     cambioImportante?: number;
+    /**
+     * Codigo de la definicion; en una actividad, \"ACTIVIDAD_\" y su id
+     */
     codigo?: string;
+    /**
+     * La definicion de la medida; en una actividad, el id de la actividad del caso
+     */
     definicionId?: number;
     /**
-     * Grupo de la medida (funcion, movilidad, ...). Todavia ausente
+     * Grupo de la medida. FUNCION en las actividades
      */
-    grupo?: string;
+    grupo?: EvolucionDelCasoMedicionResponseGrupoEnum;
     /**
      * IZQUIERDA, DERECHA o NO_APLICA
      */
@@ -43,7 +53,7 @@ export interface EvolucionDelCasoMedicionResponse {
      */
     mejoraCuando?: string;
     /**
-     * Meta del caso para la medida. Todavia ausente
+     * Meta viva del caso para la medida y el lado. Ausente si no hay
      */
     meta?: EvolucionDelCasoMeta;
     /**
@@ -73,4 +83,14 @@ export interface EvolucionDelCasoMedicionResponse {
      */
     unidadesDifieren?: boolean;
 }
+export enum EvolucionDelCasoMedicionResponseGrupoEnum {
+    FUNCION = 'FUNCION',
+    MOVILIDAD = 'MOVILIDAD',
+    FUERZA = 'FUERZA',
+    EDEMA = 'EDEMA',
+    EQUILIBRIO = 'EQUILIBRIO',
+    OTRO = 'OTRO'
+};
+
+
 

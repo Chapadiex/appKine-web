@@ -17,6 +17,9 @@ interface Serie {
  * Dos episodios del mismo problema en un gráfico, alineados por número de sesión del caso: el actual
  * en línea llena y el anterior en rayas. Dibujo propio en SVG; `role="img"` con su nombre y una
  * tabla equivalente oculta para el lector de pantalla, como `grafico-de-barras`.
+ *
+ * <p>La tabla va dentro de un `div` oculto: una tabla no respeta `width: 1px` y, sin ancestro
+ * posicionado, estiraba la página a lo ancho (design-system.css, «tabla-scroll»).
  */
 @Component({
   selector: 'app-grafico-por-sesion',
@@ -60,30 +63,32 @@ interface Serie {
         }
       }
     </svg>
-    <table class="visualmente-oculto">
-      <caption>
-        {{
-          nombre()
-        }}
-        por número de sesión
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Sesión</th>
-          <th scope="col">{{ rotuloActual() }}</th>
-          <th scope="col">{{ rotuloAnterior() }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (fila of filas(); track fila.numero) {
+    <div class="visualmente-oculto">
+      <table>
+        <caption>
+          {{
+            nombre()
+          }}
+          por número de sesión
+        </caption>
+        <thead>
           <tr>
-            <th scope="row">{{ fila.numero }}</th>
-            <td>{{ fila.actual }}</td>
-            <td>{{ fila.anterior }}</td>
+            <th scope="col">Sesión</th>
+            <th scope="col">{{ rotuloActual() }}</th>
+            <th scope="col">{{ rotuloAnterior() }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (fila of filas(); track fila.numero) {
+            <tr>
+              <th scope="row">{{ fila.numero }}</th>
+              <td>{{ fila.actual }}</td>
+              <td>{{ fila.anterior }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   `,
 })
 export class GraficoPorSesion {

@@ -239,6 +239,31 @@ describe('EnmiendaPage', () => {
     expect(texto(fixture)).toContain('otro profesional');
   });
 
+  it('las actividades del paciente solo viajan si se tocaron, y como lista completa', async () => {
+    const conActividades = {
+      ...V2,
+      actividades: [
+        { actividadId: 4, nombre: 'Subir escaleras', valor: 5 },
+        { actividadId: 5, nombre: 'Correr', valor: 2 },
+      ],
+    };
+    const fixture = await montar(CERRADA, [V1, conActividades]);
+    expect(texto(fixture)).toContain('Actividades del paciente');
+    escribir(fixture, '#enmienda-motivo', 'El paciente se equivocó al decirlo');
+    const escalas = (fixture.nativeElement as HTMLElement).querySelectorAll('app-escala');
+    // Subir escaleras pasa a 7; tocar el 2 de Correr lo borra.
+    (escalas[0].querySelectorAll('button')[7] as HTMLButtonElement).click();
+    (escalas[1].querySelectorAll('button')[2] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    apretar(fixture, 'Registrar la enmienda');
+
+    const pedido = httpMock.expectOne((p) => p.method === 'POST');
+    expect((pedido.request.body as { actividades: unknown[] }).actividades).toEqual([
+      { actividadId: 4, valor: 7 },
+    ]);
+    pedido.flush(CERRADA);
+  });
+
   it('un 409 de versión ofrece releer, y al releer conserva el motivo', async () => {
     const fixture = await montar();
     escribir(fixture, '#enmienda-motivo', 'Mi motivo');

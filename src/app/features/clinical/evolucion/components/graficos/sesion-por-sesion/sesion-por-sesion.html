@@ -1,29 +1,55 @@
 @if (sinSesiones()) {
   <p class="estado estado--vacio">Todavía no hay sesiones cerradas en el caso.</p>
 } @else {
-  <div class="sesiones__herramientas">
-    <p class="sesiones__nota">
-      Pasá el mouse por un punto, o recorrelos con el teclado, para ver la fecha y lo que refirió el
-      paciente.
-    </p>
-    <div class="sesiones__periodo">
-      <span class="sesiones__ver" aria-hidden="true">Ver</span>
-      <app-segmentado
-        etiqueta="Período del gráfico"
-        [opciones]="opcionesDePeriodo"
-        [valor]="periodo()"
-        (valorChange)="elegirPeriodo($event)"
+  <div class="sesiones__herramientas" role="group" aria-label="Período del gráfico">
+    <label class="sesiones__fecha-campo">
+      Desde
+      <input
+        type="date"
+        class="sesiones__fecha-control"
+        [value]="iso(desde())"
+        [min]="iso(limites()?.primero ?? null)"
+        [max]="iso(limites()?.ultimo ?? null)"
+        (change)="cambiarDesde($any($event.target).value)"
       />
-    </div>
+    </label>
+    <label class="sesiones__fecha-campo">
+      Hasta
+      <input
+        type="date"
+        class="sesiones__fecha-control"
+        [value]="iso(hasta())"
+        [min]="iso(limites()?.primero ?? null)"
+        [max]="iso(limites()?.ultimo ?? null)"
+        (change)="cambiarHasta($any($event.target).value)"
+      />
+    </label>
+    <button
+      type="button"
+      class="boton boton--secundario boton--chico"
+      [disabled]="periodo()?.esTodo"
+      (click)="verTodoElCaso()"
+    >
+      Todo el caso
+    </button>
   </div>
   <p class="sesiones__aclaracion">
     Cada línea vertical es una sesión, con su fecha abajo: arriba el dolor, en el medio lo que
     refirió el paciente y abajo qué se le aplicó. Si en una sesión no hay marca, ese tratamiento no
     se hizo. El número al lado del nombre es el total de sesiones. Muestra qué se hizo en cada
-    sesión; no prueba qué causó el cambio.
+    sesión; no prueba qué causó el cambio. Pasá el mouse por un punto, o recorrelos con el teclado,
+    para ver su detalle, o tocá una fecha para ver esa sesión; para ver una sola fecha, poné el
+    mismo día en «Desde» y «Hasta».
+  </p>
+  <p
+    class="sesiones__periodo-texto"
+    [class.sesiones__periodo-texto--error]="periodo()?.invertidas"
+    aria-live="polite"
+  >
+    {{ textoDelPeriodo() }}
   </p>
 
-  <div class="sesiones__marco">
+  <div class="sesiones__marco" #marco>
     <div class="sesiones__lienzo">
       <svg
         class="sesiones__dibujo"
@@ -85,7 +111,23 @@
             [attr.y1]="finDeTratamientos() + 4"
             [attr.y2]="s.yFecha - 11"
           />
-          <text class="sesiones__fecha" [attr.x]="s.x" [attr.y]="s.yFecha" text-anchor="middle">
+          @if (detalle()?.sesion?.clave === s.clave) {
+            <rect
+              class="sesiones__elegida"
+              [attr.x]="s.x - 14"
+              [attr.y]="arriba"
+              width="28"
+              [attr.height]="finDeTratamientos() + 4 - arriba"
+              rx="4"
+            />
+          }
+          <text
+            class="sesiones__fecha"
+            [class.sesiones__fecha--elegida]="detalle()?.sesion?.clave === s.clave"
+            [attr.x]="s.x"
+            [attr.y]="s.yFecha"
+            text-anchor="middle"
+          >
             {{ s.fecha }}
           </text>
         }
@@ -256,6 +298,17 @@
         <text class="sesiones__subrotulo" x="0" [attr.y]="finDeTratamientos() + 24">
           Fecha de la sesión
         </text>
+
+        <!-- Fuera del período elegido: atenuado, sin cambiar la escala. -->
+        @for (t of atenuados(); track t.clave) {
+          <rect
+            class="sesiones__fuera"
+            [attr.x]="t.x"
+            [attr.y]="t.y"
+            [attr.width]="t.ancho"
+            [attr.height]="t.alto"
+          />
+        }
       </svg>
 
       <!-- Cada punto de dolor es un botón: el foco y el puntero abren el mismo globo. -->
@@ -276,6 +329,18 @@
             (keydown)="teclear($event, i)"
           ></button>
         }
+        @for (s of visibles(); track s.clave) {
+          <button
+            type="button"
+            class="sesiones__boton-fecha"
+            [class.sesiones__boton-fecha--elegida]="detalle()?.sesion?.clave === s.clave"
+            [style.left.%]="s.izquierda"
+            [style.top.%]="s.arribaFecha"
+            [attr.aria-label]="'Ver la sesión del ' + s.fecha"
+            [attr.aria-pressed]="detalle()?.sesion?.clave === s.clave"
+            (click)="elegirSesion(s)"
+          ></button>
+        }
         @if (globo(); as g) {
           <div
             class="sesiones__globo"
@@ -290,6 +355,49 @@
       </div>
     </div>
   </div>
+
+  @if (detalle(); as d) {
+    <div class="sesiones__detalle" aria-live="polite">
+      @if (d.sesion; as s) {
+        <div class="sesiones__detalle-cabecera">
+          <strong>Sesión {{ s.sesion.numero }} · {{ s.fecha }}</strong>
+          @if (d.sePuedeCerrar) {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              (click)="cerrarDetalle()"
+            >
+              Cerrar
+            </button>
+          }
+        </div>
+        <dl class="sesiones__detalle-datos">
+          <dt>Dolor</dt>
+          <dd>{{ s.sesion.dolor === null ? 'No se registró' : s.sesion.dolor + ' de 10' }}</dd>
+          <dt>Refiere</dt>
+          <dd>{{ d.refiere ?? (s.sesion.numero > 1 ? 'No lo registró' : 'Primera sesión') }}</dd>
+          <dt>Tratamientos</dt>
+          <dd>{{ s.tratamientos || 'Ninguno registrado' }}</dd>
+        </dl>
+      } @else {
+        <p class="sesiones__detalle-cercanas">
+          No hubo sesión el {{ fechaCorta(periodo()?.desde ?? null) }}.
+          @if (d.cercanas.length > 0) {
+            Las más cercanas:
+            @for (c of d.cercanas; track c.clave) {
+              <button
+                type="button"
+                class="boton boton--secundario boton--chico"
+                (click)="elegirSesion(c)"
+              >
+                {{ c.fecha }}
+              </button>
+            }
+          }
+        </p>
+      }
+    </div>
+  }
 
   <div class="sesiones__leyenda">
     <span class="sesiones__clave sesiones__clave--dolor">Dolor en cada sesión</span>

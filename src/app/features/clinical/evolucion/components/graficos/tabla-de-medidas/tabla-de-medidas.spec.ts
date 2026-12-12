@@ -26,7 +26,9 @@ describe('TablaDeMedidas', () => {
     expect(grupos).toEqual([
       `Función ${ACLARACION_DE_ACTIVIDADES}`,
       'Dolor',
-      'Movilidad, fuerza y edema',
+      'Movilidad',
+      'Edema',
+      'Fuerza',
     ]);
     expect(html.querySelectorAll('.medidas__fila')).toHaveLength(7);
   });

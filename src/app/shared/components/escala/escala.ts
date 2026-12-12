@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  booleanAttribute,
   Component,
   computed,
   forwardRef,
@@ -12,7 +13,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 /**
  * Escala numérica de toque (dolor 0–10, modo táctil 16/11/2026). Un botón por valor con
  * `aria-pressed`; tocar el elegido lo borra. Tonos: bajo (≤3) verde, medio (4–6) amarillo y alto
- * (≥7) rojo, con el número siempre escrito.
+ * (≥7) rojo, con el número siempre escrito. Con `invertida` los tonos se dan vuelta: para una
+ * escala en la que más es mejor (0 = no puede, 10 = como antes).
  */
 @Component({
   selector: 'app-escala',
@@ -25,9 +27,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       <button
         type="button"
         class="escala-tactil__paso"
-        [class.escala-tactil__paso--bajo]="n <= 3"
+        [class.escala-tactil__paso--bajo]="invertida() ? n >= 7 : n <= 3"
         [class.escala-tactil__paso--medio]="n >= 4 && n <= 6"
-        [class.escala-tactil__paso--alto]="n >= 7"
+        [class.escala-tactil__paso--alto]="invertida() ? n <= 3 : n >= 7"
         [attr.aria-pressed]="valor() === n"
         [attr.aria-label]="n + ' de ' + hasta()"
         [disabled]="inactivo()"
@@ -44,6 +46,8 @@ export class Escala implements ControlValueAccessor {
   readonly hasta = input(10);
   readonly etiqueta = input.required<string>();
   readonly deshabilitado = input(false);
+  /** Más es mejor: el verde va arriba y el rojo abajo. */
+  readonly invertida = input(false, { transform: booleanAttribute });
   readonly valor = model<number | null>(null);
 
   protected readonly pasos = computed(() =>

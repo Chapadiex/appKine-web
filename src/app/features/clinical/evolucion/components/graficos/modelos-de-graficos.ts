@@ -90,7 +90,9 @@ export interface MedidaDeLaTabla {
   readonly nombre: string;
   /** Segunda línea debajo del nombre: escala y sentido («0 a 10 · mejora cuando baja»). */
   readonly detalle: string;
-  /** Grupo de la tabla («Función», «Dolor», «Movilidad, fuerza y edema»). Las filas llegan ya ordenadas por grupo. */
+  /** Código de la medida en el catálogo («LEFS», «GONIO_RODILLA_FLEXION»; «ACTIVIDAD_7» en una actividad). */
+  readonly codigo?: string | null;
+  /** Grupo de la tabla («Función», «Dolor», «Movilidad», «Fuerza»…). Las filas llegan ya ordenadas por grupo. */
   readonly grupo: string;
   /** Unidad para escribir los valores: `°`, `/5` y `/10` van pegados; el resto con espacio («38,6 cm»). */
   readonly unidad: string;
@@ -113,8 +115,21 @@ export interface MedidaDeLaTabla {
   readonly cambioImportante?: number | null;
   /** Hacia dónde mejora la medida; ubica la línea de referencia. `null`: sin sentido conocido. */
   readonly mejoraCuando?: 'SUBE' | 'BAJA' | null;
-  /** Meta de la medida: valor, fecha ISO límite y cuánto falta (en la unidad). `null`: sin meta. */
-  readonly meta: { readonly valor: number; readonly fecha: string; readonly faltan: number } | null;
+  /**
+   * Meta de la medida: valor, fecha ISO límite (o `null` si la meta no tiene fecha) y cuánto falta
+   * en el sentido en que mejora (0 o menos: alcanzada). `null`: sin meta.
+   */
+  readonly meta: {
+    readonly valor: number;
+    readonly fecha: string | null;
+    readonly faltan: number;
+  } | null;
+  /**
+   * Mínimo y máximo de la definición (escalas, actividades de 0 a 10). Con los dos, el eje de los
+   * gráficos va de uno al otro; `null` o ausente: el eje sale de los valores.
+   */
+  readonly minimo?: number | null;
+  readonly maximo?: number | null;
   /** Todas las tomas del caso, en orden cronológico. */
   readonly puntos: readonly PuntoDeSerie[];
   /** El dolor: escala fija 0 a 10 con el piso marcado. */
@@ -122,6 +137,3 @@ export interface MedidaDeLaTabla {
   /** Actividad que eligió el paciente (0 no puede, 10 como antes): agrega la aclaración del grupo. */
   readonly esActividad?: boolean;
 }
-
-/** Período del gráfico «Sesión por sesión». */
-export type PeriodoDelGrafico = 'ultimas-4-semanas' | 'todo-el-caso';

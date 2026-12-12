@@ -166,6 +166,42 @@ describe('CasosDeLaHistoria', () => {
     expect(filas(fixture)).toHaveLength(2);
   });
 
+  it('la zona es obligatoria al abrir, y se ve en la lista; un caso viejo dice "Sin zona"', async () => {
+    const fixture = await montar([
+      { ...ACTIVO, zona: 'RODILLA', lateralidad: 'IZQUIERDA' },
+      CERRADO,
+    ]);
+    const filas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+    expect(filas[0].querySelector('.casos__zona')?.textContent).toContain('Rodilla · Izquierda');
+    expect(filas[1].querySelector('.casos__zona')?.textContent).toContain('Sin zona');
+
+    (
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Abrir un caso'),
+      ) as HTMLButtonElement
+    ).click();
+    await estabilizar(fixture);
+    elegir(fixture, '#caso-oferta', '14');
+    httpMock.expectOne(HABILITACIONES).flush({ profesionales: [] });
+    escribir(fixture, '#caso-diagnostico', 'Esguince');
+    enviar(fixture);
+    expect(texto(fixture)).toContain('Elegí la zona del caso.');
+    httpMock.expectNone((r) => r.url === CASOS && r.method === 'POST');
+
+    elegir(fixture, '#caso-zona', 'TOBILLO_PIE');
+    elegir(fixture, '#caso-lado', 'DERECHA');
+    enviar(fixture);
+    const alta = httpMock.expectOne((r) => r.url === CASOS && r.method === 'POST');
+    expect(alta.request.body).toEqual({
+      ofertaId: 14,
+      diagnosticoPresuntivo: 'Esguince',
+      zona: 'TOBILLO_PIE',
+      lateralidad: 'DERECHA',
+    });
+    alta.flush({ id: 11, numeroCaso: 3 });
+    await estabilizar(fixture);
+  });
+
   it('el posible duplicado muestra los candidatos y confirmar reenvia con la marca', async () => {
     const fixture = await montar();
     // El alta se abre en un panel lateral desde la fila del titulo, no debajo de la lista.
@@ -182,6 +218,7 @@ describe('CasosDeLaHistoria', () => {
     elegir(fixture, '#caso-oferta', '14');
     httpMock.expectOne(HABILITACIONES).flush({ profesionales: [] });
     escribir(fixture, '#caso-diagnostico', 'Cervicalgia');
+    elegir(fixture, '#caso-zona', 'CERVICAL');
     enviar(fixture);
 
     httpMock
@@ -209,6 +246,8 @@ describe('CasosDeLaHistoria', () => {
     expect(segundo.request.body).toEqual({
       ofertaId: 14,
       diagnosticoPresuntivo: 'Cervicalgia',
+      zona: 'CERVICAL',
+      lateralidad: 'NO_APLICA',
       confirmaPosibleDuplicado: true,
     });
     segundo.flush({ id: 10, numeroCaso: 3 });
@@ -271,6 +310,10 @@ describe('CasosDeLaHistoria', () => {
     campo.value = valor;
     campo.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+  }
+
+  function texto(fixture: ComponentFixture<CasosDeLaHistoria>): string {
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
   function enviar(fixture: ComponentFixture<CasosDeLaHistoria>): void {

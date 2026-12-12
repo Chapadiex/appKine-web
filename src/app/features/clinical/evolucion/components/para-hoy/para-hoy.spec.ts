@@ -18,23 +18,26 @@ describe('ParaHoy', () => {
     expect(items.map((li) => li.textContent?.replace('Pide hacer algo:', '').trim())).toEqual([
       'Dolor ↓ en 3 sesiones (5 → 3)',
       'Sesión 13 de 16 del plan',
-      'Autorización: quedan 2 autorizadas',
+      'OSDE: quedan 2 autorizadas',
       'Reevaluar hoy',
       'Turno hoy 18:00 con vos',
     ]);
     const ambar = html.querySelectorAll('.para-hoy__item--accion');
     expect(Array.from(ambar).map((li) => li.textContent)).toEqual([
-      expect.stringContaining('Autorización: quedan'),
+      expect.stringContaining('OSDE: quedan 2 autorizadas'),
       expect.stringContaining('Reevaluar hoy'),
     ]);
     // Color + texto + ícono: lo que pide acción también lo dice.
     expect(ambar[0].querySelector('app-icono')).not.toBeNull();
   });
 
-  it('Lucas: nada pide acción', () => {
+  it('Lucas: sin financiador, la autorización cuenta sesiones y es lo único que pide acción', () => {
     const html = montar(EVOLUCION_LUCAS.paraHoy!.items);
-    expect(html.querySelectorAll('li')).toHaveLength(2);
-    expect(html.querySelectorAll('.para-hoy__item--accion')).toHaveLength(0);
+    expect(html.querySelectorAll('li')).toHaveLength(3);
+    const ambar = Array.from(html.querySelectorAll('.para-hoy__item--accion'));
+    expect(ambar.map((li) => li.textContent?.replace('Pide hacer algo:', '').trim())).toEqual([
+      'Quedan 2 sesiones autorizadas',
+    ]);
   });
 
   it('sin datos no ocupa lugar', () => {

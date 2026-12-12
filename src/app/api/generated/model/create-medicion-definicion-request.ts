@@ -18,6 +18,10 @@ export interface CreateMedicionDefinicionRequest {
      */
     alcance?: CreateMedicionDefinicionRequestAlcanceEnum;
     /**
+     * Cuanto tiene que moverse el valor para que el cambio se lea como importante, en la unidad de la medida (0.239.0). Mayor que cero y solo en NUMERICO y ESCALA. Sin el, la evolucion dice solo Mejora o Empeora
+     */
+    cambioImportante?: number;
+    /**
      * Clave estable de la medida. Es lo que queda copiado en cada medicion tomada, asi que no se puede cambiar despues
      */
     codigo: string;
@@ -25,6 +29,10 @@ export interface CreateMedicionDefinicionRequest {
      * Como se toma la medida. Queda a la vista del profesional
      */
     descripcion?: string;
+    /**
+     * Grupo de la medida en la evolucion del paciente (0.239.0). Si se omite, OTRO
+     */
+    grupo?: CreateMedicionDefinicionRequestGrupoEnum;
     /**
      * Techo del rango admitido, INCLUSIVE. Solo en los tipos numericos
      */
@@ -53,6 +61,14 @@ export interface CreateMedicionDefinicionRequest {
 export enum CreateMedicionDefinicionRequestAlcanceEnum {
     GLOBAL = 'GLOBAL',
     ORGANIZACION = 'ORGANIZACION'
+};
+export enum CreateMedicionDefinicionRequestGrupoEnum {
+    FUNCION = 'FUNCION',
+    MOVILIDAD = 'MOVILIDAD',
+    FUERZA = 'FUERZA',
+    EDEMA = 'EDEMA',
+    EQUILIBRIO = 'EQUILIBRIO',
+    OTRO = 'OTRO'
 };
 export enum CreateMedicionDefinicionRequestMejoraCuandoEnum {
     SUBE = 'SUBE',
