@@ -154,6 +154,17 @@ describe('ComoViene', () => {
     expect(refiere).toContain('Igual');
   });
 
+  it('lo que refiere lleva un punto de color por valor, además de la palabra', () => {
+    const html = montar(EVOLUCION_MARTA);
+    const puntos = [...html.querySelectorAll('.como-viene__punto')];
+    expect(puntos.length).toBeGreaterThan(1);
+    expect(
+      puntos.every((p) => ['MEJOR', 'IGUAL', 'PEOR'].includes(p.getAttribute('data-refiere')!)),
+    ).toBe(true);
+    expect(puntos.every((p) => p.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(puntos[0].classList).toContain('como-viene__punto--grande');
+  });
+
   it('un empeoramiento se marca con su palabra, no solo con color', () => {
     const html = montar({
       ...EVOLUCION_MARTA,

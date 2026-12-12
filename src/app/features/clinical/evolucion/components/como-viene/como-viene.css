@@ -60,11 +60,40 @@
   font-size: var(--tipo-xs);
 }
 
-.como-viene__pie--peor,
-.como-viene__valor--peor,
-.como-viene__peor {
+.como-viene__pie--peor {
   color: var(--color-peligro);
   font-weight: var(--peso-medio);
+}
+
+/* Lo que refiere: un punto de color al lado de la palabra (verde mejor, amarillo igual, rojo peor). */
+.como-viene__refiere {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.como-viene__punto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.como-viene__punto--grande {
+  width: 16px;
+  height: 16px;
+}
+
+.como-viene__punto[data-refiere='MEJOR'] {
+  background: var(--color-exito-vivo);
+}
+
+.como-viene__punto[data-refiere='IGUAL'] {
+  background: var(--color-aviso-vivo);
+}
+
+.como-viene__punto[data-refiere='PEOR'] {
+  background: var(--color-peligro-vivo);
 }
 
 .como-viene__vacio {

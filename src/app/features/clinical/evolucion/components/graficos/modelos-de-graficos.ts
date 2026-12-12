@@ -137,6 +137,3 @@ export interface MedidaDeLaTabla {
   /** Actividad que eligió el paciente (0 no puede, 10 como antes): agrega la aclaración del grupo. */
   readonly esActividad?: boolean;
 }
-
-/** Período del gráfico «Sesión por sesión». */
-export type PeriodoDelGrafico = 'ultimas-4-semanas' | 'todo-el-caso';

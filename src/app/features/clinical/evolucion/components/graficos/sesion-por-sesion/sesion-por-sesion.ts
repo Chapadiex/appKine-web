@@ -9,8 +9,6 @@ import {
   viewChildren,
 } from '@angular/core';
 
-import { OpcionChip } from '../../../../../../shared/components/chips/chips';
-import { Segmentado } from '../../../../../../shared/components/segmentado/segmentado';
 import {
   FORMAS,
   FormaDeMarca,
@@ -26,7 +24,6 @@ import {
 import {
   EventoDelPlan,
   Hueco,
-  PeriodoDelGrafico,
   RefiereElPaciente,
   SesionDelGrafico,
   TratamientoDelGrafico,
@@ -46,8 +43,9 @@ const FECHAS_JUNTAS = 44;
 const NOMBRE_MAXIMO = 26;
 /** Tratamientos con fila propia; el resto va junto en «Otros». */
 export const TRATAMIENTOS_CON_FILA = 4;
-/** Casos de hasta 12 semanas abren mostrando todo el caso; los más largos, las últimas 4. */
-const SEMANAS_PARA_VER_TODO = 12;
+/** Lo que se corre el borde del atenuado como mucho desde la sesión de adentro, en unidades del dibujo. */
+const MARGEN_DEL_PERIODO = 18;
+const MS_POR_DIA = 86_400_000;
 
 const PALABRA: Record<RefiereElPaciente, string | null> = {
   MEJOR: 'mejor',
@@ -55,11 +53,6 @@ const PALABRA: Record<RefiereElPaciente, string | null> = {
   PEOR: 'peor',
   SIN_REFERENCIA: null,
 };
-
-const OPCIONES_DE_PERIODO: readonly OpcionChip[] = [
-  { valor: 'ultimas-4-semanas', etiqueta: 'Últimas 4 semanas' },
-  { valor: 'todo-el-caso', etiqueta: 'Todo el caso' },
-];
 
 interface FilaDeTratamiento {
   readonly clave: string;
@@ -83,6 +76,19 @@ interface SesionUbicada {
   /** Renglón de la palabra: alterna con la anterior si quedaron a menos de `FECHAS_JUNTAS`. */
   readonly yRefiere: number;
   readonly tratamientos: string;
+  /** Posición de la fecha en la capa de botones, en porcentaje del dibujo. */
+  readonly izquierda: number;
+  readonly arribaFecha: number;
+}
+
+/** El período elegido con «Desde» y «Hasta», ya leído. */
+interface PeriodoElegido {
+  readonly desde: number;
+  readonly hasta: number;
+  readonly invertidas: boolean;
+  readonly unDia: boolean;
+  readonly esTodo: boolean;
+  readonly enRango: readonly SesionUbicada[];
 }
 
 /** Un punto de dolor: también es una parada del teclado. */
@@ -119,7 +125,7 @@ interface PuntoDeDolor {
 @Component({
   selector: 'app-sesion-por-sesion',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Segmentado],
+  imports: [],
   templateUrl: './sesion-por-sesion.html',
   styleUrl: './sesion-por-sesion.css',
 })
@@ -147,7 +153,6 @@ export class SesionPorSesion {
   protected readonly izquierda = IZQUIERDA;
   protected readonly bordeDerecho = ANCHO - DERECHA;
   protected readonly arriba = ARRIBA;
-  protected readonly opcionesDePeriodo = OPCIONES_DE_PERIODO;
   protected readonly id = idUnico('sesion-por-sesion');
   protected readonly marcasDeDolor = [0, 2, 4, 6, 8, 10];
 
@@ -164,31 +169,36 @@ export class SesionPorSesion {
   /** Sin ninguna sesión presente no hay qué dibujar: se dice. */
   protected readonly sinSesiones = computed(() => this.presentes().length === 0);
 
-  /** Período elegido; arranca según cuánto dura el caso y vuelve a eso si cambian las sesiones. */
-  readonly periodo = linkedSignal<PeriodoDelGrafico>(() => {
+  /** Primer y último día con sesión: los límites de «Desde» y «Hasta». */
+  protected readonly limites = computed(() => {
     const p = this.presentes();
-    if (p.length === 0) {
-      return 'todo-el-caso';
-    }
-    const dias = p[p.length - 1].dia - p[0].dia;
-    return dias <= SEMANAS_PARA_VER_TODO * 7 ? 'todo-el-caso' : 'ultimas-4-semanas';
+    return p.length === 0 ? null : { primero: p[0].dia, ultimo: p[p.length - 1].dia };
+  });
+
+  /** «Desde» y «Hasta»: arrancan en todo el caso y vuelven a eso si cambian las sesiones. */
+  readonly desde = linkedSignal<number | null>(() => this.limites()?.primero ?? null);
+  readonly hasta = linkedSignal<number | null>(() => this.limites()?.ultimo ?? null);
+
+  /** La sesión abierta abajo del dibujo (su clave), o null. */
+  readonly elegida = linkedSignal<string | null>(() => {
+    this.presentes();
+    return null;
   });
 
   /** Índice del punto activo (globo abierto), o null. */
   protected readonly activo = signal<number | null>(null);
 
-  /** Días del eje: todo el caso con un poco de aire, al menos 4 semanas (maqueta: x0, x1, vx0). */
+  /**
+   * Días del eje: siempre todo el caso con un poco de aire, al menos 4 semanas. El período elegido
+   * no cambia la escala: lo de afuera se atenúa (maqueta: x0, x1).
+   */
   private readonly dominio = computed(() => {
     const p = this.presentes();
     if (p.length === 0) {
       return null;
     }
     const primero = p[0].dia;
-    const desde = primero - 2;
-    const hasta = Math.max(p[p.length - 1].dia + 4, primero + 28);
-    const visibleDesde =
-      this.periodo() === 'ultimas-4-semanas' ? Math.max(desde, hasta - 30) : desde;
-    return { desde: visibleDesde, hasta };
+    return { desde: primero - 2, hasta: Math.max(p[p.length - 1].dia + 4, primero + 28) };
   });
 
   private readonly X = computed(() => {
@@ -281,8 +291,123 @@ export class SesionPorSesion {
           yRefiere:
             this.filaDeRefiere + 4 + (palabra && palabraAbajo ? this.segundoRenglonDeRefiere : 0),
           tratamientos: p.sesion.practicas.map((id) => nombres.get(id) ?? id).join(', '),
+          izquierda: (x / ANCHO) * 100,
+          arribaFecha: ((fin + 24 + (abajo ? 16 : 0) - 4) / this.alto()) * 100,
         };
       });
+  });
+
+  /** El período de «Desde» y «Hasta», con las sesiones que caen adentro. */
+  protected readonly periodo = computed<PeriodoElegido | null>(() => {
+    const l = this.limites();
+    const desde = this.desde();
+    const hasta = this.hasta();
+    if (l === null || desde === null || hasta === null) {
+      return null;
+    }
+    const invertidas = desde > hasta;
+    return {
+      desde,
+      hasta,
+      invertidas,
+      unDia: !invertidas && desde === hasta,
+      esTodo: desde <= l.primero && hasta >= l.ultimo,
+      enRango: invertidas ? [] : this.visibles().filter((s) => s.dia >= desde && s.dia <= hasta),
+    };
+  });
+
+  /** La línea fija debajo de la aclaración: qué período se está viendo. */
+  protected readonly textoDelPeriodo = computed(() => {
+    const p = this.periodo();
+    const l = this.limites();
+    if (p === null || l === null) {
+      return '';
+    }
+    if (p.invertidas) {
+      return '«Desde» es posterior a «Hasta».';
+    }
+    if (p.esTodo) {
+      const total = this.visibles().length;
+      return `Todo el caso: ${total} ${total === 1 ? 'sesión' : 'sesiones'}, del ${diaMes(l.primero)} al ${diaMes(l.ultimo)}.`;
+    }
+    if (p.unDia) {
+      return p.enRango.length > 0
+        ? `Una sola fecha: la sesión del ${diaMes(p.desde)}.`
+        : `No hubo sesión el ${diaMes(p.desde)}.`;
+    }
+    const n = p.enRango.length;
+    return n > 0
+      ? `${n} ${n === 1 ? 'sesión' : 'sesiones'} entre el ${diaMes(p.desde)} y el ${diaMes(p.hasta)}; lo de afuera queda atenuado.`
+      : `No hubo sesiones entre el ${diaMes(p.desde)} y el ${diaMes(p.hasta)}.`;
+  });
+
+  /**
+   * Lo que queda fuera del período, atenuado. El borde cae a mitad de camino entre la última sesión
+   * de afuera y la primera de adentro, sin alejarse más de `MARGEN_DEL_PERIODO` de esta.
+   */
+  protected readonly atenuados = computed(() => {
+    const p = this.periodo();
+    if (p === null || p.invertidas || p.unDia || p.esTodo) {
+      return [];
+    }
+    const X = this.X();
+    const v = this.visibles();
+    const antes = v.filter((s) => s.dia < p.desde).at(-1);
+    const despues = v.find((s) => s.dia > p.hasta);
+    const primera = p.enRango[0];
+    const ultima = p.enRango.at(-1);
+    let a = IZQUIERDA;
+    if (antes) {
+      a = primera
+        ? Math.max((antes.x + primera.x) / 2, primera.x - MARGEN_DEL_PERIODO)
+        : (antes.x + X(p.desde)) / 2;
+    }
+    let b = ANCHO - DERECHA;
+    if (despues) {
+      b = ultima
+        ? Math.min((despues.x + ultima.x) / 2, ultima.x + MARGEN_DEL_PERIODO)
+        : (despues.x + X(p.hasta)) / 2;
+    }
+    const arriba = ARRIBA - 2;
+    const alto = this.finDeTratamientos() + 6 - arriba;
+    const tramos = [];
+    if (a > IZQUIERDA) {
+      tramos.push({ clave: 'antes', x: IZQUIERDA, ancho: a - IZQUIERDA, y: arriba, alto });
+    }
+    if (b < ANCHO - DERECHA) {
+      tramos.push({ clave: 'despues', x: b, ancho: ANCHO - DERECHA - b, y: arriba, alto });
+    }
+    return tramos;
+  });
+
+  /**
+   * La sesión abierta abajo: la que se tocó o, si se eligió una sola fecha, la de ese día. Si ese
+   * día no hubo sesión, las más cercanas para elegir.
+   */
+  protected readonly detalle = computed(() => {
+    const p = this.periodo();
+    const v = this.visibles();
+    const clave = this.elegida();
+    const delDia = p?.unDia ? p.enRango[0] : undefined;
+    const sesion = (clave === null ? undefined : v.find((s) => s.clave === clave)) ?? delDia;
+    if (sesion) {
+      return {
+        sesion,
+        refiere: sesion.refiere ? `${capitalizar(sesion.refiere)} que la sesión anterior` : null,
+        sePuedeCerrar: !p?.unDia,
+        cercanas: [] as SesionUbicada[],
+      };
+    }
+    if (p?.unDia) {
+      const cercanas = [v.filter((s) => s.dia < p.desde).at(-1), v.find((s) => s.dia > p.desde)];
+      return {
+        sesion: null,
+        refiere: null,
+        sePuedeCerrar: false,
+        cercanas: cercanas.filter((s): s is SesionUbicada => s !== undefined),
+      };
+    }
+    return null;
   });
 
   /** Marcas de tratamientos: una por fila y sesión en que se aplicó. */
@@ -445,11 +570,54 @@ export class SesionPorSesion {
   /** La parada del teclado: el punto activo o, si no hay, el más reciente. */
   protected readonly enParada = computed(() => this.activo() ?? this.puntos().length - 1);
 
-  protected elegirPeriodo(valor: string | null): void {
-    if (valor === 'ultimas-4-semanas' || valor === 'todo-el-caso') {
-      this.periodo.set(valor);
-      this.activo.set(null);
+  /** Valor del campo de fecha (`aaaa-mm-dd`) de un día calendario. */
+  protected iso(diaCalendario: number | null): string {
+    return diaCalendario === null
+      ? ''
+      : new Date(diaCalendario * MS_POR_DIA).toISOString().slice(0, 10);
+  }
+
+  protected fechaCorta(diaCalendario: number | null): string {
+    return diaCalendario === null ? '' : diaMes(diaCalendario);
+  }
+
+  protected cambiarDesde(valor: string): void {
+    if (valor) {
+      this.desde.set(dia(valor));
+      this.elegida.set(null);
     }
+  }
+
+  protected cambiarHasta(valor: string): void {
+    if (valor) {
+      this.hasta.set(dia(valor));
+      this.elegida.set(null);
+    }
+  }
+
+  protected verTodoElCaso(): void {
+    const l = this.limites();
+    this.desde.set(l?.primero ?? null);
+    this.hasta.set(l?.ultimo ?? null);
+    this.elegida.set(null);
+  }
+
+  /**
+   * Tocar una fecha abre esa sesión (y la cierra si ya estaba abierta). Con una sola fecha elegida,
+   * pasa a ser esa la fecha.
+   */
+  protected elegirSesion(s: SesionUbicada): void {
+    if (this.periodo()?.unDia) {
+      this.desde.set(s.dia);
+      this.hasta.set(s.dia);
+      this.elegida.set(null);
+      return;
+    }
+    this.elegida.set(this.elegida() === s.clave ? null : s.clave);
+  }
+
+  protected cerrarDetalle(): void {
+    this.elegida.set(null);
   }
 
   protected mostrar(indice: number): void {
@@ -479,6 +647,10 @@ export class SesionPorSesion {
       this.botones()[destino]?.nativeElement.focus();
     }
   }
+}
+
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 function recortar(nombre: string): string {
