@@ -29,6 +29,7 @@ export type PantallaDePersona =
   | 'ficha'
   | 'datos'
   | 'historia'
+  | 'evolucion'
   | 'declarados'
   | 'documentos'
   | 'coberturas'
@@ -134,6 +135,16 @@ export function modeloDeCabeceraDePersona(
     pestanas.push({
       etiqueta: 'Historia clínica',
       ruta: `/historia-clinica/personas/${personaId}`,
+      // Exacta para no quedar marcada en «Evolución»; los casos y sus planes siguen siendo suyos.
+      exacta: true,
+      tambien: [`/historia-clinica/personas/${personaId}/casos`],
+    });
+  }
+  // Evolución (10/12/2026): la misma lectura clínica que la historia, con su motivo de acceso.
+  if (paciente && (actual === 'evolucion' || tiene(PERMISO_HC_READ))) {
+    pestanas.push({
+      etiqueta: 'Evolución',
+      ruta: `/historia-clinica/personas/${personaId}/evolucion`,
     });
   }
   // DP-47: quien declara (la secretaria) no lee la historia, pero carga lo que trae el paciente.

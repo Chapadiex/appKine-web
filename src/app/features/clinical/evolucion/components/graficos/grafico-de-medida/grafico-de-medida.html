@@ -1,0 +1,115 @@
+<svg
+  class="medida"
+  [attr.viewBox]="'0 0 ' + ancho + ' ' + alto"
+  role="img"
+  [attr.aria-label]="descripcion()"
+>
+  @for (m of marcasY(); track m.v) {
+    <line
+      class="medida__guia"
+      [attr.x1]="margen.izquierda"
+      [attr.x2]="derecha"
+      [attr.y1]="m.y"
+      [attr.y2]="m.y"
+    />
+    <text
+      class="medida__marca"
+      [attr.x]="margen.izquierda - 8"
+      [attr.y]="m.y + 4"
+      text-anchor="end"
+    >
+      {{ m.texto }}
+    </text>
+  }
+  @for (h of tramosVacios(); track h.clave) {
+    <rect
+      class="medida__hueco"
+      [attr.x]="h.xa"
+      [attr.y]="margen.arriba"
+      [attr.width]="h.xb - h.xa"
+      [attr.height]="base - margen.arriba"
+    />
+    <path class="medida__hueco-rayas" [attr.d]="h.rayas" />
+    <text
+      class="medida__hueco-texto"
+      [attr.x]="(h.xa + h.xb) / 2"
+      [attr.y]="margen.arriba + 14"
+      text-anchor="middle"
+    >
+      {{ h.texto }}
+    </text>
+  }
+  @if (referencias(); as r) {
+    <line
+      class="medida__al-empezar"
+      [attr.x1]="margen.izquierda"
+      [attr.x2]="derecha"
+      [attr.y1]="r.yInicio"
+      [attr.y2]="r.yInicio"
+    />
+    @if (r.yReferencia !== null) {
+      <line
+        class="medida__referencia"
+        [attr.x1]="margen.izquierda"
+        [attr.x2]="derecha"
+        [attr.y1]="r.yReferencia"
+        [attr.y2]="r.yReferencia"
+      />
+    }
+  }
+  @if (meta(); as m) {
+    <line
+      class="medida__meta"
+      [attr.x1]="margen.izquierda"
+      [attr.x2]="derecha"
+      [attr.y1]="m.y"
+      [attr.y2]="m.y"
+    />
+    <text class="medida__meta-texto" [attr.x]="derecha" [attr.y]="m.y - 5" text-anchor="end">
+      {{ m.texto }}
+    </text>
+  }
+  <line
+    class="medida__eje"
+    [attr.x1]="margen.izquierda"
+    [attr.x2]="derecha"
+    [attr.y1]="base"
+    [attr.y2]="base"
+  />
+  @for (m of marcasX(); track m.dia) {
+    <text class="medida__marca" [attr.x]="m.x" [attr.y]="alto - 8" text-anchor="middle">
+      {{ m.texto }}
+    </text>
+  }
+  @for (d of lineas(); track $index) {
+    <path class="medida__linea" [attr.d]="d" />
+  }
+  @for (p of puntos(); track p.dia) {
+    <circle class="medida__punto" [attr.cx]="p.x" [attr.cy]="p.y" r="3.2">
+      <title>{{ p.texto }}</title>
+    </circle>
+  }
+</svg>
+<div class="visualmente-oculto">
+  <table>
+    <caption>
+      {{
+        medida().nombre
+      }}: valores tomados
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Fecha</th>
+        <th scope="col">Valor</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of puntos(); track p.dia) {
+        <tr>
+          <td>{{ p.fecha }}</td>
+          <td>{{ p.valor }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

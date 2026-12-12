@@ -1,0 +1,339 @@
+@if (sinSesiones()) {
+  <p class="estado estado--vacio">Todavía no hay sesiones cerradas en el caso.</p>
+} @else {
+  <div class="sesiones__herramientas">
+    <p class="sesiones__nota">
+      Pasá el mouse por un punto, o recorrelos con el teclado, para ver la fecha y lo que refirió el
+      paciente.
+    </p>
+    <div class="sesiones__periodo">
+      <span class="sesiones__ver" aria-hidden="true">Ver</span>
+      <app-segmentado
+        etiqueta="Período del gráfico"
+        [opciones]="opcionesDePeriodo"
+        [valor]="periodo()"
+        (valorChange)="elegirPeriodo($event)"
+      />
+    </div>
+  </div>
+  <p class="sesiones__aclaracion">
+    Cada línea vertical es una sesión, con su fecha abajo: arriba el dolor, en el medio lo que
+    refirió el paciente y abajo qué se le aplicó. Si en una sesión no hay marca, ese tratamiento no
+    se hizo. El número al lado del nombre es el total de sesiones. Muestra qué se hizo en cada
+    sesión; no prueba qué causó el cambio.
+  </p>
+
+  <div class="sesiones__marco">
+    <div class="sesiones__lienzo">
+      <svg
+        class="sesiones__dibujo"
+        [attr.viewBox]="'0 0 ' + ancho + ' ' + alto()"
+        role="img"
+        [attr.aria-label]="resumen()"
+      >
+        <!-- Fondos: el área del dolor y el bloque de tratamientos, separados. -->
+        <rect
+          class="sesiones__fondo"
+          [attr.x]="izquierda"
+          [attr.y]="arriba"
+          [attr.width]="bordeDerecho - izquierda"
+          [attr.height]="piso - arriba"
+        />
+        <rect
+          class="sesiones__fondo"
+          [attr.x]="izquierda"
+          [attr.y]="inicioDeTratamientos - 8"
+          [attr.width]="bordeDerecho - izquierda"
+          [attr.height]="finDeTratamientos() - inicioDeTratamientos + 8"
+        />
+
+        <!-- Sin sesiones: rayado en todo el alto. -->
+        @for (t of tramosVacios(); track t.clave) {
+          <g class="sesiones__hueco">
+            <rect
+              class="sesiones__hueco-fondo"
+              [attr.x]="t.x"
+              [attr.y]="arriba"
+              [attr.width]="t.ancho"
+              [attr.height]="finDeTratamientos() - arriba"
+            />
+            <path class="sesiones__hueco-rayas" [attr.d]="t.rayas" />
+            <text
+              class="sesiones__hueco-texto"
+              [attr.x]="t.centro"
+              [attr.y]="arriba + 16"
+              text-anchor="middle"
+            >
+              {{ t.texto }}
+            </text>
+          </g>
+        }
+
+        <!-- Una línea vertical por sesión, del dolor a los tratamientos, con su fecha abajo. -->
+        @for (s of visibles(); track s.clave) {
+          <line
+            class="sesiones__vertical"
+            [attr.x1]="s.x"
+            [attr.x2]="s.x"
+            [attr.y1]="arriba"
+            [attr.y2]="finDeTratamientos() + 4"
+          />
+          <line
+            class="sesiones__palito"
+            [attr.x1]="s.x"
+            [attr.x2]="s.x"
+            [attr.y1]="finDeTratamientos() + 4"
+            [attr.y2]="s.yFecha - 11"
+          />
+          <text class="sesiones__fecha" [attr.x]="s.x" [attr.y]="s.yFecha" text-anchor="middle">
+            {{ s.fecha }}
+          </text>
+        }
+
+        <!-- Escala del dolor: guías, piso marcado y rótulos de los extremos. -->
+        @for (v of marcasDeDolor; track v) {
+          @if (v > 0) {
+            <line
+              class="sesiones__guia"
+              [attr.x1]="izquierda"
+              [attr.x2]="bordeDerecho"
+              [attr.y1]="Y(v)"
+              [attr.y2]="Y(v)"
+            />
+          }
+          <text
+            class="sesiones__marca"
+            [attr.x]="izquierda - 8"
+            [attr.y]="Y(v) + 4"
+            text-anchor="end"
+          >
+            {{ v }}
+          </text>
+        }
+        <line
+          class="sesiones__piso"
+          [attr.x1]="izquierda"
+          [attr.x2]="bordeDerecho"
+          [attr.y1]="piso"
+          [attr.y2]="piso"
+        />
+        <text class="sesiones__titulo" x="0" [attr.y]="arriba + 4">Dolor</text>
+        <text class="sesiones__sentido" x="0" [attr.y]="arriba + 22">↓ Más abajo es mejor</text>
+        <text
+          class="sesiones__marca"
+          [attr.x]="izquierda - 26"
+          [attr.y]="Y(10) + 4"
+          text-anchor="end"
+        >
+          Peor imaginable
+        </text>
+        <text
+          class="sesiones__marca"
+          [attr.x]="izquierda - 26"
+          [attr.y]="piso + 4"
+          text-anchor="end"
+        >
+          Sin dolor
+        </text>
+
+        <!-- Valor al empezar y referencia de 2 puntos menos. -->
+        @if (referencias(); as r) {
+          <line
+            class="sesiones__al-empezar"
+            [attr.x1]="izquierda"
+            [attr.x2]="bordeDerecho"
+            [attr.y1]="r.yAlEmpezar"
+            [attr.y2]="r.yAlEmpezar"
+          />
+          <text
+            class="sesiones__referencia-texto"
+            [attr.x]="bordeDerecho + 8"
+            [attr.y]="r.yAlEmpezar + 4"
+          >
+            {{ r.textoAlEmpezar }}
+          </text>
+          @if (r.referencia !== null) {
+            <line
+              class="sesiones__referencia"
+              [attr.x1]="izquierda"
+              [attr.x2]="bordeDerecho"
+              [attr.y1]="r.yReferencia"
+              [attr.y2]="r.yReferencia"
+            />
+            <text
+              class="sesiones__referencia-texto"
+              [attr.x]="bordeDerecho + 8"
+              [attr.y]="r.yReferencia + 4"
+            >
+              {{ r.textoReferencia }}
+            </text>
+          }
+        }
+
+        <!-- Cambios de plan. -->
+        @for (e of eventos(); track e.clave) {
+          <line
+            class="sesiones__plan"
+            [attr.x1]="e.x"
+            [attr.x2]="e.x"
+            [attr.y1]="e.yLinea"
+            [attr.y2]="finDeTratamientos() + 4"
+          />
+          <text
+            class="sesiones__plan-texto"
+            [attr.x]="e.xTexto"
+            [attr.y]="e.yTexto"
+            [attr.text-anchor]="e.ancla"
+          >
+            {{ e.texto }}
+          </text>
+        }
+
+        <!-- La línea del dolor, cortada donde no hubo sesiones, y sus puntos. -->
+        @for (d of lineas(); track $index) {
+          <path class="sesiones__linea" [attr.d]="d" />
+        }
+        @for (p of puntos(); track p.clave; let i = $index) {
+          <circle
+            class="sesiones__punto-dibujo"
+            [class.sesiones__punto-dibujo--activo]="activo() === i"
+            [attr.cx]="p.x"
+            [attr.cy]="p.y"
+            [attr.r]="activo() === i ? 6 : 4.5"
+          />
+        }
+
+        <!-- Lo que refiere el paciente, en la vertical de cada sesión. -->
+        <text class="sesiones__rotulo" x="0" [attr.y]="filaDeRefiere + 4">Refiere el paciente</text>
+        <text class="sesiones__subrotulo" x="0" [attr.y]="filaDeRefiere + 18">
+          respecto de la sesión anterior
+        </text>
+        @for (s of visibles(); track s.clave) {
+          @if (s.refiere) {
+            <text
+              class="sesiones__refiere"
+              [class.sesiones__refiere--peor]="s.refiere === 'peor'"
+              [class.sesiones__refiere--igual]="s.refiere === 'igual'"
+              [attr.x]="s.x"
+              [attr.y]="s.yRefiere"
+              text-anchor="middle"
+            >
+              {{ s.refiere }}
+            </text>
+          }
+        }
+
+        <!-- Tratamientos: forma y color por fila, total al lado del nombre. -->
+        <text class="sesiones__titulo" x="0" [attr.y]="inicioDeTratamientos - 14">
+          Tratamientos aplicados
+        </text>
+        @for (m of muestras(); track m.fila.clave) {
+          <g class="sesiones__tratamiento">
+            <title>{{ m.fila.nombreCompleto }}</title>
+            <g [style.fill]="m.fila.color" [style.stroke]="m.fila.color">
+              @if (m.d) {
+                <path class="sesiones__forma" [attr.d]="m.d" />
+              } @else {
+                <circle class="sesiones__forma-otros" cx="6" [attr.cy]="m.y" r="4" />
+              }
+            </g>
+            <text class="sesiones__rotulo" x="18" [attr.y]="m.y + 4">
+              {{ m.fila.nombre }}
+              <tspan class="sesiones__total">· {{ m.fila.total }}</tspan>
+            </text>
+          </g>
+        }
+        @for (m of marcas(); track m.clave) {
+          <g [style.fill]="m.fila.color" [style.stroke]="m.fila.color">
+            <title>{{ m.titulo }}</title>
+            @if (m.d) {
+              <path class="sesiones__forma" [attr.d]="m.d" />
+            } @else {
+              <circle class="sesiones__forma-otros" [attr.cx]="m.x" [attr.cy]="m.y" r="4.5" />
+            }
+          </g>
+        }
+        <text class="sesiones__subrotulo" x="0" [attr.y]="finDeTratamientos() + 24">
+          Fecha de la sesión
+        </text>
+      </svg>
+
+      <!-- Cada punto de dolor es un botón: el foco y el puntero abren el mismo globo. -->
+      <div class="sesiones__capa">
+        @for (p of puntos(); track p.clave; let i = $index) {
+          <button
+            #punto
+            type="button"
+            class="sesiones__punto"
+            [style.left.%]="p.izquierda"
+            [style.top.%]="p.arriba"
+            [attr.aria-label]="p.texto"
+            [attr.tabindex]="i === enParada() ? 0 : -1"
+            (focus)="mostrar(i)"
+            (blur)="ocultar()"
+            (pointerenter)="mostrar(i)"
+            (pointerleave)="ocultar()"
+            (keydown)="teclear($event, i)"
+          ></button>
+        }
+        @if (globo(); as g) {
+          <div
+            class="sesiones__globo"
+            aria-hidden="true"
+            [style.left.%]="g.izquierda"
+            [style.top.%]="g.arriba"
+            [style.transform]="'translate(' + g.corrimiento + ', calc(-100% - 0.75rem))'"
+          >
+            {{ g.texto }}
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="sesiones__leyenda">
+    <span class="sesiones__clave sesiones__clave--dolor">Dolor en cada sesión</span>
+    @if (referencias(); as r) {
+      <span class="sesiones__clave sesiones__clave--al-empezar">Valor al empezar</span>
+      @if (r.referencia !== null) {
+        <span class="sesiones__clave sesiones__clave--referencia">
+          Referencia: 2 puntos menos que al empezar
+        </span>
+      }
+    }
+    @if (eventos().length > 0) {
+      <span class="sesiones__clave sesiones__clave--plan">Cambio de plan</span>
+    }
+    @if (tramosVacios().length > 0) {
+      <span class="sesiones__clave sesiones__clave--hueco">Sin sesiones</span>
+    }
+  </div>
+
+  <div class="visualmente-oculto">
+    <table>
+      <caption>
+        Sesión por sesión: dolor, lo que refirió el paciente y tratamientos aplicados
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Fecha</th>
+          <th scope="col">Sesión</th>
+          <th scope="col">Dolor (0 a 10)</th>
+          <th scope="col">Refiere</th>
+          <th scope="col">Tratamientos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of visibles(); track s.clave) {
+          <tr>
+            <td>{{ s.fecha }}</td>
+            <td>{{ s.sesion.numero }}</td>
+            <td>{{ s.sesion.dolor ?? 'Sin registrar' }}</td>
+            <td>{{ s.refiere ?? '—' }}</td>
+            <td>{{ s.tratamientos || 'Ninguno' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

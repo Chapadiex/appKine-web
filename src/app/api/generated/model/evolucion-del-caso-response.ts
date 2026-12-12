@@ -8,8 +8,14 @@
  * Do not edit the class manually.
  */
 import { EvolucionDelCasoPlanResponse } from './evolucion-del-caso-plan-response';
+import { EvolucionDelCasoSesion } from './evolucion-del-caso-sesion';
+import { EvolucionDelCasoCambioDelDolor } from './evolucion-del-caso-cambio-del-dolor';
+import { EvolucionDelCasoEventoDelPlan } from './evolucion-del-caso-evento-del-plan';
+import { EvolucionDelCasoParaHoy } from './evolucion-del-caso-para-hoy';
+import { EvolucionDelCasoDesdeLaUltimaSesion } from './evolucion-del-caso-desde-la-ultima-sesion';
 import { EvolucionDelCasoIndicadoresResponse } from './evolucion-del-caso-indicadores-response';
 import { EvolucionDelCasoHallazgoResponse } from './evolucion-del-caso-hallazgo-response';
+import { EvolucionDelCasoHueco } from './evolucion-del-caso-hueco';
 
 
 /**
@@ -21,6 +27,14 @@ export interface EvolucionDelCasoResponse {
      */
     advertencias?: Array<string>;
     /**
+     * Las alertas estan prendidas (M31 y la funcion de IA del centro). Si no, hallazgos viene vacio
+     */
+    alertasDisponibles?: boolean;
+    /**
+     * Cambio del dolor: promedio de las 2 primeras sesiones con EVA contra el de las 3 ultimas
+     */
+    cambioDelDolor?: EvolucionDelCasoCambioDelDolor;
+    /**
      * Caso analizado
      */
     casoId?: number;
@@ -28,6 +42,10 @@ export interface EvolucionDelCasoResponse {
      * Fecha de la primera sesion analizada, en la zona de la sede
      */
     desde?: string;
+    /**
+     * Lo que paso desde la ultima sesion. Ausente si el caso no tiene sesiones
+     */
+    desdeLaUltimaSesion?: EvolucionDelCasoDesdeLaUltimaSesion;
     /**
      * Diagnostico presuntivo del caso
      */
@@ -37,6 +55,10 @@ export interface EvolucionDelCasoResponse {
      */
     estadoCaso?: string;
     /**
+     * Una marca por version del plan del caso
+     */
+    eventosDelPlan?: Array<EvolucionDelCasoEventoDelPlan>;
+    /**
      * Alertas, primero las de ATENCION. Con menos de tres sesiones presentes trae solo DATOS_INSUFICIENTES
      */
     hallazgos?: Array<EvolucionDelCasoHallazgoResponse>;
@@ -44,6 +66,10 @@ export interface EvolucionDelCasoResponse {
      * Fecha de la ultima sesion analizada, en la zona de la sede
      */
     hasta?: string;
+    /**
+     * Tramos de 14 dias o mas entre sesiones presentes consecutivas
+     */
+    huecos?: Array<EvolucionDelCasoHueco>;
     /**
      * Indicadores calculados
      */
@@ -57,9 +83,21 @@ export interface EvolucionDelCasoResponse {
      */
     objetivoTerapeutico?: string;
     /**
+     * La linea \"Para hoy\". Sin items en un caso cerrado
+     */
+    paraHoy?: EvolucionDelCasoParaHoy;
+    /**
      * Plan ACTIVO o SUSPENDIDO del caso. Ausente si no tiene
      */
     plan?: EvolucionDelCasoPlanResponse;
+    /**
+     * Zona y lado mas frecuentes del dolor en las sesiones, p. ej. \"Rodilla derecha\". Ausente si ninguna sesion tiene zona
+     */
+    problema?: string;
+    /**
+     * Las sesiones cerradas analizadas, de la mas vieja a la mas nueva
+     */
+    sesiones?: Array<EvolucionDelCasoSesion>;
     /**
      * Sesiones cerradas que entraron en el analisis
      */

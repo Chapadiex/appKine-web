@@ -1,0 +1,52 @@
+/*
+ * Tendencia chica: la línea en el color de acento (la serie de la evolución), el inicio hueco con
+ * el fondo de la tarjeta adentro y el final lleno. Piso y meta como en el gráfico grande.
+ */
+:host {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.tendencia {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tendencia__linea {
+  fill: none;
+  stroke: var(--color-evolucion-serie);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tendencia__inicio {
+  fill: var(--color-superficie);
+  stroke: var(--color-evolucion-serie);
+  stroke-width: 1.5;
+}
+
+.tendencia__final {
+  fill: var(--color-evolucion-serie);
+}
+
+.tendencia__piso {
+  stroke: var(--color-borde-control);
+  stroke-width: 1;
+}
+
+.tendencia__meta {
+  stroke: var(--color-evolucion-plan);
+  stroke-width: 1.2;
+  stroke-dasharray: 8 4;
+}
+
+.tendencia__numero {
+  fill: var(--color-texto);
+  font-size: 12px;
+  font-weight: var(--peso-fuerte);
+  font-variant-numeric: tabular-nums;
+}

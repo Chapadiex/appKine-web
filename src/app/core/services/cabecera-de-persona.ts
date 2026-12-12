@@ -18,8 +18,8 @@ import { TenantContextStore } from './tenant-context.store';
  * documento y sin las pestanas de paciente. Con esto sigue mostrando a la misma persona mientras.
  *
  * <p>Solo la ficha del padron (`persona`), y solo para el mismo `personaId` y la misma epoca de
- * contexto: elegir otra sede u otra organizacion la invalida. La historia clinica no la usa: no
- * muestra a la persona antes del motivo declarado.
+ * contexto: elegir otra sede u otra organizacion la invalida. La historia clinica y la evolucion no
+ * la usan: no muestran a la persona antes del motivo declarado.
  */
 @Injectable({ providedIn: 'root' })
 export class UltimaPersonaDeCabecera {
@@ -52,7 +52,11 @@ export function cabeceraDePersona(
   // Lo que la pantalla sabe, o la ultima persona de la banda si es la misma y todavia no la leyo.
   const completos = computed((): DatosDeCabeceraDePersona => {
     const propios = datos();
-    if (propios.persona !== null || propios.actual === 'historia') {
+    if (
+      propios.persona !== null ||
+      propios.actual === 'historia' ||
+      propios.actual === 'evolucion'
+    ) {
       return propios;
     }
     const ultima = memoria();

@@ -1,0 +1,58 @@
+.comparar__cabecera {
+  margin-bottom: var(--esp-4);
+}
+
+.comparar h2 {
+  margin: 0;
+}
+
+.comparar__nota {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.comparar__graficos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-4) var(--esp-7);
+}
+
+.comparar h3 {
+  margin: var(--esp-2) 0;
+  font-size: var(--tipo-sm);
+  font-weight: var(--peso-medio);
+}
+
+.comparar__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-6);
+  margin: var(--esp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.comparar__leyenda li::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  margin-right: var(--esp-2);
+  vertical-align: middle;
+}
+
+.comparar__leyenda-actual::before {
+  border-top: 2px solid var(--color-acento);
+}
+
+.comparar__leyenda-anterior::before {
+  border-top: 2px dashed var(--color-borde-control);
+}
+
+@media (max-width: 52rem) {
+  .comparar__graficos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
