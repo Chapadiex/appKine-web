@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { MedidaDeLaTabla } from '../graficos/modelos-de-graficos';
 import { TendenciaMini } from '../graficos/tendencia-mini/tendencia-mini';
 import { EvolucionDelCasoResponse } from '../../../../../api/generated/model/evolucion-del-caso-response';
 import { EvolucionDelCasoSesionRefiereEnum } from '../../../../../api/generated/model/evolucion-del-caso-sesion';
-import { GRUPO_FUNCION } from '../../modelos/adaptadores-de-graficos';
+import { CODIGO_LEFS } from '../../modelos/adaptadores-de-graficos';
 import { conUnidad, fechaCorta, fechaLarga } from '../../modelos/evolucion-vista';
 
 const PALABRAS: Readonly<Record<string, string>> = { MEJOR: 'Mejor', IGUAL: 'Igual', PEOR: 'Peor' };
@@ -23,7 +24,7 @@ interface Referido {
 @Component({
   selector: 'app-como-viene',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TendenciaMini],
+  imports: [RouterLink, TendenciaMini],
   templateUrl: './como-viene.html',
   styleUrl: './como-viene.css',
 })
@@ -31,6 +32,16 @@ export class ComoViene {
   readonly evolucion = input.required<EvolucionDelCasoResponse>();
   /** Las filas de «Todas las medidas», ya armadas: de ahí salen el dolor, la función y la meta. */
   readonly medidas = input.required<readonly MedidaDeLaTabla[]>();
+  /**
+   * Dónde se cargan la función y las metas (el detalle del caso), o `null` si el usuario no puede
+   * escribir en la historia o el caso está cerrado: entonces el vacío no ofrece el enlace.
+   */
+  readonly cargarEn = input<string | null>(null);
+  /**
+   * El caso tiene actividades cargadas pero ninguna con valores en sesiones cerradas (la evolución
+   * solo trae las que tienen valores): la función no está «sin cargar», le faltan las tomas.
+   */
+  readonly actividadesSinValores = input(false);
 
   protected readonly conUnidad = conUnidad;
   protected readonly fechaCorta = fechaCorta;
@@ -48,8 +59,12 @@ export class ComoViene {
   protected readonly dolor = computed(() => this.medidas().find((m) => m.esDolor) ?? null);
   protected readonly cambioDelDolor = computed(() => this.evolucion().cambioDelDolor ?? null);
 
+  /** La función del caso: el LEFS si se tomó; si no, la primera actividad que eligió el paciente. */
   protected readonly funcion = computed(
-    () => this.medidas().find((m) => !m.esDolor && m.grupo === GRUPO_FUNCION) ?? null,
+    () =>
+      this.medidas().find((m) => m.codigo === CODIGO_LEFS) ??
+      this.medidas().find((m) => m.esActividad) ??
+      null,
   );
 
   protected readonly meta = computed(() => this.medidas().find((m) => m.meta !== null) ?? null);

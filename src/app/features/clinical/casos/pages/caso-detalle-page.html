@@ -57,6 +57,15 @@
             </dd>
           </div>
           <div>
+            <dt>Zona</dt>
+            <dd data-testid="caso-zona">
+              {{ zonaDelCaso(c) }}
+              @if (!c.zona && activo()) {
+                <button type="button" class="enlace" (click)="enfocarZona()">Cargar la zona</button>
+              }
+            </dd>
+          </div>
+          <div>
             <dt>Abierto</dt>
             <dd>{{ fechaYHora(c.abiertoEn) }}</dd>
           </div>
@@ -97,6 +106,8 @@
           [rutaPlan]="visita.rutaPlan(c.id!)"
         />
       }
+
+      <app-metas-y-actividades [caso]="c" [justificacion]="visita.motivo()" />
 
       <div class="historia__columnas">
         <div class="historia__principal">
@@ -255,6 +266,40 @@
                     [value]="objetivo()"
                     (input)="objetivo.set($any($event.target).value)"
                   ></textarea>
+                </div>
+                <div class="campo campo--6">
+                  <label for="caso-editar-zona">Zona</label>
+                  <select
+                    id="caso-editar-zona"
+                    [value]="zona()"
+                    (change)="elegirZona($any($event.target).value)"
+                  >
+                    <!-- La zona no se borra: un caso que ya la tiene solo puede cambiarla. -->
+                    <option value="" [disabled]="!!caso()?.zona">Sin zona</option>
+                    @for (z of zonas; track z[0]) {
+                      <option [value]="z[0]" [selected]="z[0] === zona()">{{ z[1] }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="campo campo--6">
+                  <label for="caso-editar-lado">Lado</label>
+                  <select
+                    id="caso-editar-lado"
+                    [value]="lado()"
+                    [disabled]="!zonaConLado()"
+                    [attr.aria-describedby]="
+                      zona() !== '' && !zonaConLado() ? 'caso-editar-lado-ayuda' : null
+                    "
+                    (change)="lado.set($any($event.target).value)"
+                  >
+                    <option value="">Sin indicar</option>
+                    @for (l of ladosDelCaso; track l[0]) {
+                      <option [value]="l[0]" [selected]="l[0] === lado()">{{ l[1] }}</option>
+                    }
+                  </select>
+                  @if (zona() !== '' && !zonaConLado()) {
+                    <p id="caso-editar-lado-ayuda" class="ayuda">Esta zona no tiene lado.</p>
+                  }
                 </div>
                 <div class="acciones">
                   <button

@@ -52,7 +52,7 @@
           <input
             id="busqueda-casos"
             type="search"
-            placeholder="Buscar por caso, diagnóstico, equipo, fecha o estado"
+            placeholder="Buscar por caso, zona, diagnóstico, equipo, fecha o estado"
             autocomplete="off"
             [value]="busqueda()"
             (input)="busqueda.set($any($event.target).value)"
@@ -89,7 +89,7 @@
       <div class="tabla-scroll" tabindex="0" role="region" aria-label="Casos de la historia">
         <table class="tabla tabla--apilable">
           <caption class="visualmente-oculto">
-            Casos clínicos de la historia, los activos primero, con su diagnóstico presuntivo,
+            Casos clínicos de la historia, los activos primero, con su zona, diagnóstico presuntivo,
             equipo, fechas y estado.
           </caption>
           <thead>
@@ -119,6 +119,11 @@
                   <a class="enlace casos__titulo" [routerLink]="visita.rutaCaso(caso.id!)">
                     Caso {{ caso.numeroCaso }} · {{ nombreDeOferta(caso) }}
                   </a>
+                  <!-- La zona va debajo del caso: en una columna propia la tabla no entraba al
+                       lado de Sesiones y escondía el estado. -->
+                  <span class="casos__zona" [class.casos__sin-zona]="!caso.zona">
+                    {{ zonaDelCaso(caso) }}
+                  </span>
                 </th>
                 <td
                   class="casos__diagnostico tabla__celda--ancha"
@@ -214,6 +219,44 @@
           </select>
           @if (intento() && faltaOferta()) {
             <p id="caso-oferta-error" class="campo__error">Elegí la actividad del caso.</p>
+          }
+        </div>
+
+        <div class="campo campo--6">
+          <label for="caso-zona">Zona</label>
+          <select
+            id="caso-zona"
+            [value]="zona()"
+            [attr.aria-invalid]="intento() && faltaZona()"
+            [attr.aria-describedby]="intento() && faltaZona() ? 'caso-zona-error' : null"
+            (change)="elegirZona($any($event.target).value)"
+          >
+            <option value="">Elegí una zona</option>
+            @for (z of zonas; track z[0]) {
+              <option [value]="z[0]" [selected]="z[0] === zona()">{{ z[1] }}</option>
+            }
+          </select>
+          @if (intento() && faltaZona()) {
+            <p id="caso-zona-error" class="campo__error">Elegí la zona del caso.</p>
+          }
+        </div>
+
+        <div class="campo campo--6">
+          <label for="caso-lado">Lado</label>
+          <select
+            id="caso-lado"
+            [value]="lado()"
+            [disabled]="!zonaConLado()"
+            [attr.aria-describedby]="zona() !== '' && !zonaConLado() ? 'caso-lado-ayuda' : null"
+            (change)="lado.set($any($event.target).value)"
+          >
+            <option value="">Sin indicar</option>
+            @for (l of ladosDelCaso; track l[0]) {
+              <option [value]="l[0]" [selected]="l[0] === lado()">{{ l[1] }}</option>
+            }
+          </select>
+          @if (zona() !== '' && !zonaConLado()) {
+            <p id="caso-lado-ayuda" class="ayuda">Esta zona no tiene lado.</p>
           }
         </div>
 

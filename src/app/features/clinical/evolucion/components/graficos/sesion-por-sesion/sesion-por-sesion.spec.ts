@@ -26,16 +26,24 @@ describe('SesionPorSesion', () => {
   const textos = (html: HTMLElement, selector: string) =>
     [...html.querySelectorAll(selector)].map((n) => n.textContent?.trim());
 
-  function elegir(fixture: ComponentFixture<SesionPorSesion>, etiqueta: string): void {
+  function fechas(fixture: ComponentFixture<SesionPorSesion>, desde: string, hasta: string): void {
     const html = fixture.nativeElement as HTMLElement;
-    const opcion = [...html.querySelectorAll<HTMLLabelElement>('.segmentado-tactil__opcion')].find(
-      (l) => l.textContent?.trim() === etiqueta,
-    )!;
-    const radio = opcion.querySelector('input')!;
-    radio.checked = true;
-    radio.dispatchEvent(new Event('change'));
+    const [campoDesde, campoHasta] = [
+      ...html.querySelectorAll<HTMLInputElement>('.sesiones__fecha-control'),
+    ];
+    campoDesde.value = desde;
+    campoDesde.dispatchEvent(new Event('change'));
+    campoHasta.value = hasta;
+    campoHasta.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
+
+  const periodo = (html: HTMLElement) =>
+    html.querySelector('.sesiones__periodo-texto')?.textContent?.trim();
+  const botonTodo = (html: HTMLElement) =>
+    [...html.querySelectorAll<HTMLButtonElement>('.sesiones__herramientas button')].find(
+      (b) => b.textContent?.trim() === 'Todo el caso',
+    )!;
 
   it('Marta: una vertical y una fecha por sesión, el hueco rayado y la línea cortada en dos', () => {
     const { html } = montar(marta());
@@ -76,8 +84,7 @@ describe('SesionPorSesion', () => {
   });
 
   it('Marta: las palabras de sesiones juntas alternan renglón para no pisarse (24/11 y 26/11)', () => {
-    const { fixture, html } = montar(marta());
-    elegir(fixture, 'Todo el caso');
+    const { html } = montar(marta());
     const palabras = [...html.querySelectorAll<SVGTextElement>('.sesiones__refiere')].map((t) => ({
       x: Number(t.getAttribute('x')),
       y: Number(t.getAttribute('y')),
@@ -144,9 +151,9 @@ describe('SesionPorSesion', () => {
     );
   });
 
-  it('Marta abre en las últimas 4 semanas (el caso dura más de 12) y se puede ver todo', () => {
+  it('abre en todo el caso, aunque el caso sea largo, con el período escrito', () => {
     const base = marta();
-    // Un caso de 13 semanas: se agrega una sesión el 07/09.
+    // Un caso de 13 semanas: se agrega una sesión el 07/09. Ya no se recorta a las últimas 4.
     const temprana: SesionDelGrafico = {
       sesionId: 's0',
       fecha: '2026-09-07',
@@ -155,32 +162,80 @@ describe('SesionPorSesion', () => {
       refiere: null,
       practicas: [],
     };
-    const { fixture, html } = montar({ ...base, sesiones: [temprana, ...base.sesiones] });
-    const elegido = () =>
-      html.querySelector<HTMLInputElement>('.segmentado-tactil__opcion input:checked')
-        ?.parentElement?.textContent;
-    expect(elegido()?.trim()).toBe('Últimas 4 semanas');
-    // Del 11/11 al 11/12: las 4 sesiones después del hueco.
-    expect(textos(html, '.sesiones__fecha')).toEqual(['26/11', '30/11', '03/12', '07/12']);
-
-    elegir(fixture, 'Todo el caso');
-    expect(elegido()?.trim()).toBe('Todo el caso');
+    const { html } = montar({ ...base, sesiones: [temprana, ...base.sesiones] });
     expect(html.querySelectorAll('.sesiones__vertical')).toHaveLength(14);
+    const [desde, hasta] = [...html.querySelectorAll<HTMLInputElement>('.sesiones__fecha-control')];
+    expect([desde.value, hasta.value]).toEqual(['2026-09-07', '2026-12-07']);
+    expect([desde.min, desde.max]).toEqual(['2026-09-07', '2026-12-07']);
+    expect(periodo(html)).toBe('Todo el caso: 14 sesiones, del 07/09 al 07/12.');
+    expect(botonTodo(html).disabled).toBe(true);
+    expect(html.querySelectorAll('.sesiones__fuera')).toHaveLength(0);
   });
 
-  it('Marta (9 semanas) abre en todo el caso; Lucas también, con 3 sesiones', () => {
-    const elegido = (html: HTMLElement) =>
-      html
-        .querySelector<HTMLInputElement>('.segmentado-tactil__opcion input:checked')
-        ?.parentElement?.textContent?.trim();
-    const deMarta = montar(marta());
-    expect(elegido(deMarta.html)).toBe('Todo el caso');
+  it('un período entre fechas atenúa lo de afuera sin cambiar la escala, y «Todo el caso» vuelve', () => {
+    const { fixture, html } = montar(marta());
+    const xAntes = html.querySelector('.sesiones__vertical')?.getAttribute('x1');
+    fechas(fixture, '2026-10-20', '2026-11-05');
+    expect(periodo(html)).toBe(
+      '4 sesiones entre el 20/10 y el 05/11; lo de afuera queda atenuado.',
+    );
+    // Mismas sesiones y mismas posiciones: no hay zoom.
+    expect(html.querySelectorAll('.sesiones__vertical')).toHaveLength(13);
+    expect(html.querySelector('.sesiones__vertical')?.getAttribute('x1')).toBe(xAntes);
+    expect(html.querySelectorAll('.sesiones__fuera')).toHaveLength(2);
+    expect(botonTodo(html).disabled).toBe(false);
 
-    elegir(deMarta.fixture, 'Últimas 4 semanas');
-    expect(deMarta.html.querySelectorAll('.sesiones__vertical')).toHaveLength(4);
+    botonTodo(html).click();
+    fixture.detectChanges();
+    expect(periodo(html)).toBe('Todo el caso: 13 sesiones, del 05/10 al 07/12.');
+    expect(html.querySelectorAll('.sesiones__fuera')).toHaveLength(0);
+  });
 
+  it('una sola fecha abre esa sesión; si ese día no hubo, ofrece las más cercanas', () => {
+    const { fixture, html } = montar(marta());
+    fechas(fixture, '2026-10-12', '2026-10-12');
+    expect(periodo(html)).toBe('Una sola fecha: la sesión del 12/10.');
+    const detalle = () => html.querySelector('.sesiones__detalle');
+    expect(detalle()?.textContent).toContain('Sesión 3 · 12/10');
+    // Con una sola fecha el detalle es el período: no se cierra.
+    expect(detalle()?.querySelector('button')).toBeNull();
+
+    fechas(fixture, '2026-10-06', '2026-10-06');
+    expect(periodo(html)).toBe('No hubo sesión el 06/10.');
+    const cercanas = [...detalle()!.querySelectorAll<HTMLButtonElement>('button')];
+    expect(cercanas.map((b) => b.textContent?.trim())).toEqual(['05/10', '08/10']);
+    cercanas[0].click();
+    fixture.detectChanges();
+    expect(detalle()?.textContent).toContain('Sesión 1 · 05/10');
+    expect(detalle()?.textContent).toContain('Primera sesión');
+  });
+
+  it('si «Desde» queda después de «Hasta» lo dice y no atenúa nada', () => {
+    const { fixture, html } = montar(marta());
+    fechas(fixture, '2026-11-10', '2026-11-01');
+    expect(periodo(html)).toBe('«Desde» es posterior a «Hasta».');
+    expect(html.querySelector('.sesiones__periodo-texto--error')).not.toBeNull();
+    expect(html.querySelectorAll('.sesiones__fuera')).toHaveLength(0);
+  });
+
+  it('tocar una fecha abre el detalle de esa sesión y «Cerrar» lo oculta', () => {
+    const { fixture, html } = montar(lucas());
+    const botones = [...html.querySelectorAll<HTMLButtonElement>('.sesiones__boton-fecha')];
+    expect(botones).toHaveLength(3);
+    botones[1].click();
+    fixture.detectChanges();
+    const detalle = html.querySelector('.sesiones__detalle');
+    expect(detalle?.textContent).toContain('Sesión 2');
+    expect(detalle?.textContent).toContain('Mejor que la sesión anterior');
+    expect(botones[1].getAttribute('aria-pressed')).toBe('true');
+
+    detalle!.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    expect(html.querySelector('.sesiones__detalle')).toBeNull();
+  });
+
+  it('Lucas: 3 sesiones, lo que refirió en palabras y sin hueco', () => {
     const deLucas = montar(lucas());
-    expect(elegido(deLucas.html)).toBe('Todo el caso');
     expect(deLucas.html.querySelectorAll('.sesiones__vertical')).toHaveLength(3);
     expect(textos(deLucas.html, '.sesiones__refiere')).toEqual(['mejor', 'igual']);
     expect(deLucas.html.querySelectorAll('.sesiones__clave--hueco')).toHaveLength(0);

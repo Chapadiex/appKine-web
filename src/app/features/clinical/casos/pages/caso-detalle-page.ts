@@ -15,6 +15,10 @@ import { Observable, Subscription, forkJoin } from 'rxjs';
 import { CasoClinico } from '../../../../api/generated/model/caso-clinico';
 import { CasoEvento } from '../../../../api/generated/model/caso-evento';
 import { IntegranteDelEquipoRolEnum } from '../../../../api/generated/model/integrante-del-equipo';
+import {
+  EditarCasoClinicoRequestLateralidadEnum,
+  EditarCasoClinicoRequestZonaEnum,
+} from '../../../../api/generated/model/editar-caso-clinico-request';
 import { ProfesionalHabilitado } from '../../../../api/generated/model/profesional-habilitado';
 import { PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
@@ -26,14 +30,19 @@ import { PedidoDeMotivo } from '../../components/pedido-de-motivo';
 import {
   ESTADOS_DE_CASO,
   EVENTOS_DE_CASO,
+  LADOS_DEL_CASO,
   ROLES_EN_CASO,
+  ZONAS_DEL_CASO,
   esVigente,
+  zonaDelCaso,
+  zonaTieneLado,
 } from '../../models/etiquetas-de-casos';
 import { fechaYHora, rotulo } from '../../models/etiquetas-de-historia';
 import { SedeClinicaApi } from '../../services/sede-clinica-api';
 import { VisitaClinica } from '../../services/visita-clinica';
 import { CasosApi } from '../casos-api';
 import { EvolucionDelCaso } from '../components/evolucion-del-caso';
+import { MetasYActividades } from '../components/metas-y-actividades';
 import { ErrorCaso, errorDeCausaCaso, traducirErrorCaso } from '../casos-errors';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
@@ -80,6 +89,7 @@ type Operacion = 'editar' | 'equipo' | 'cerrar' | 'reabrir';
     Alerta,
     NgTemplateOutlet,
     EvolucionDelCaso,
+    MetasYActividades,
   ],
   templateUrl: './caso-detalle-page.html',
   styleUrl: '../../pages/historia-clinica/historia-clinica.css',
@@ -105,6 +115,9 @@ export class CasoDetallePage {
   protected readonly fechaYHora = fechaYHora;
   protected readonly roles = Object.values(IntegranteDelEquipoRolEnum);
   protected readonly rotuloDeRol = (rol: string | undefined) => rotulo(ROLES_EN_CASO, rol);
+  protected readonly zonas = Object.entries(ZONAS_DEL_CASO) as [string, string][];
+  protected readonly ladosDelCaso = Object.entries(LADOS_DEL_CASO) as [string, string][];
+  protected readonly zonaDelCaso = zonaDelCaso;
   protected readonly rotuloDeEvento = (tipo: string | undefined) => rotulo(EVENTOS_DE_CASO, tipo);
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
@@ -129,6 +142,10 @@ export class CasoDetallePage {
   // Edicion
   protected readonly diagnostico = signal('');
   protected readonly objetivo = signal('');
+  /** Zona y lado: opcionales al editar. Un caso viejo puede seguir «Sin zona». */
+  protected readonly zona = signal('');
+  protected readonly lado = signal('');
+  protected readonly zonaConLado = computed(() => zonaTieneLado(this.zona()));
   // Equipo: copia de trabajo, se guarda entera (el PUT es un reemplazo completo).
   protected readonly equipo = signal<readonly Integrante[]>([]);
   protected readonly nuevoIntegrante = signal<number | null>(null);
@@ -215,6 +232,8 @@ export class CasoDetallePage {
     const caso = this.caso();
     if (caso?.id === undefined || this.faltaDiagnostico()) return;
     const objetivo = this.objetivo().trim();
+    const zona = this.zona();
+    const lado = this.zonaConLado() ? this.lado() : zona === '' ? '' : 'NO_APLICA';
     this.ejecutar(
       'editar',
       this.api.editar(
@@ -222,13 +241,31 @@ export class CasoDetallePage {
         {
           diagnosticoPresuntivo: this.diagnostico().trim(),
           ...(objetivo === '' ? {} : { objetivoTerapeutico: objetivo }),
+          // Sin zona no viaja nada: el backend deja zona y lado como estaban.
+          ...(zona === '' ? {} : { zona: zona as EditarCasoClinicoRequestZonaEnum }),
+          ...(zona === '' || lado === ''
+            ? {}
+            : { lateralidad: lado as EditarCasoClinicoRequestLateralidadEnum }),
           expectedVersion: caso.version ?? 0,
         },
         this.visita.motivo(),
       ),
       'Caso actualizado',
-      'Se guardaron el diagnostico y el objetivo.',
+      'Se guardaron el diagnóstico, el objetivo y la zona.',
     );
+  }
+
+  /** Un caso viejo «Sin zona»: lleva al campo del formulario de edicion. */
+  protected enfocarZona(): void {
+    const campo = document.getElementById('caso-editar-zona');
+    campo?.scrollIntoView({ block: 'center' });
+    campo?.focus();
+  }
+
+  protected elegirZona(valor: string): void {
+    this.zona.set(valor);
+    if (!zonaTieneLado(valor)) this.lado.set(valor === '' ? '' : 'NO_APLICA');
+    else if (this.lado() === 'NO_APLICA') this.lado.set('');
   }
 
   // --- Equipo ----------------------------------------------------------------------------
@@ -386,6 +423,8 @@ export class CasoDetallePage {
     this.caso.set(caso);
     this.diagnostico.set(caso.diagnosticoPresuntivo ?? '');
     this.objetivo.set(caso.objetivoTerapeutico ?? '');
+    this.zona.set(caso.zona ?? '');
+    this.lado.set(caso.lateralidad ?? '');
     this.equipo.set(this.integrantesDe(caso));
   }
 

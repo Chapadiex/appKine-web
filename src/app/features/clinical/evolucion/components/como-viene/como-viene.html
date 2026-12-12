@@ -49,6 +49,8 @@
           [puntos]="medida.puntos"
           [nombre]="medida.nombre"
           [unidad]="medida.unidad"
+          [minimo]="medida.minimo"
+          [maximo]="medida.maximo"
           [desde]="desde()"
           [hasta]="hasta()"
           [ancho]="240"
@@ -62,7 +64,16 @@
         </p>
       } @else {
         <h3 id="indicador-funcion" class="como-viene__titulo">Función</h3>
-        <p class="como-viene__vacio">Sin datos de función cargados</p>
+        @if (actividadesSinValores()) {
+          <p class="como-viene__vacio">
+            Actividades cargadas; todavía sin valores en sesiones cerradas
+          </p>
+        } @else {
+          <p class="como-viene__vacio">Sin datos de función cargados</p>
+          @if (cargarEn(); as ruta) {
+            <a class="como-viene__cargar" [routerLink]="ruta">Cargarlos en el caso</a>
+          }
+        }
       }
     </article>
 
@@ -75,8 +86,10 @@
           <span class="como-viene__de">de {{ conUnidad(medida.meta!.valor, medida.unidad) }}</span>
         </p>
         <p class="como-viene__detalle">
-          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }} · meta al
-          {{ fechaLarga(medida.meta!.fecha) }}
+          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }}
+          @if (medida.meta!.fecha; as fecha) {
+            · meta al {{ fechaLarga(fecha) }}
+          }
         </p>
         <div
           class="como-viene__barra"
@@ -88,10 +101,19 @@
         >
           <div [style.width.%]="avanceDeMeta()"></div>
         </div>
-        <p class="como-viene__pie">Faltan {{ conUnidad(medida.meta!.faltan, medida.unidad) }}</p>
+        <p class="como-viene__pie">
+          @if (medida.meta!.faltan > 0) {
+            Faltan {{ conUnidad(medida.meta!.faltan, medida.unidad) }}
+          } @else {
+            Meta alcanzada
+          }
+        </p>
       } @else {
         <h3 id="indicador-meta" class="como-viene__titulo">Meta</h3>
         <p class="como-viene__vacio">Sin metas cargadas</p>
+        @if (cargarEn(); as ruta) {
+          <a class="como-viene__cargar" [routerLink]="ruta">Cargarlas en el caso</a>
+        }
       }
     </article>
 
@@ -99,7 +121,12 @@
     <article class="como-viene__indicador" aria-labelledby="indicador-refiere">
       <h3 id="indicador-refiere" class="como-viene__titulo">Lo que refiere el paciente</h3>
       @if (referidos()[0]; as ultimo) {
-        <p class="como-viene__valor" [class.como-viene__valor--peor]="ultimo.refiere === 'PEOR'">
+        <p class="como-viene__valor como-viene__refiere">
+          <span
+            class="como-viene__punto como-viene__punto--grande"
+            [attr.data-refiere]="ultimo.refiere"
+            aria-hidden="true"
+          ></span>
           {{ palabra(ultimo.refiere) }}
         </p>
         <p class="como-viene__detalle">
@@ -110,9 +137,14 @@
             @for (referido of referidos().slice(1); track referido.fecha) {
               <li>
                 <span>{{ fechaCorta(referido.fecha) }}</span>
-                <span [class.como-viene__peor]="referido.refiere === 'PEOR'">{{
-                  palabra(referido.refiere)
-                }}</span>
+                <span class="como-viene__refiere">
+                  <span
+                    class="como-viene__punto"
+                    [attr.data-refiere]="referido.refiere"
+                    aria-hidden="true"
+                  ></span>
+                  {{ palabra(referido.refiere) }}
+                </span>
               </li>
             }
           </ul>

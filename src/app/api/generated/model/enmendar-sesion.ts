@@ -9,12 +9,17 @@
  */
 import { MedicionEnmendada } from './medicion-enmendada';
 import { TratamientoEnmendado } from './tratamiento-enmendado';
+import { ValorDeActividadRequest } from './valor-de-actividad-request';
 
 
 /**
  * Correccion de una sesion cerrada. Escribe una version nueva; la anterior queda intacta y consultable. **No puede cambiar la asistencia ni los correlativos**: eso no es una enmienda clinica.
  */
 export interface EnmendarSesion { 
+    /**
+     * Los valores de las actividades del caso como tienen que quedar (0.239.0). **Lista completa**: la actividad que no aparece pierde su valor. **Ausente significa \"no se tocan\"**. Solo actividades del caso de la sesion
+     */
+    actividades?: Array<ValorDeActividadRequest>;
     /**
      * Escala visual analogica, 0 a 10
      */

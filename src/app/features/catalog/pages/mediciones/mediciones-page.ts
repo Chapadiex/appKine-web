@@ -16,10 +16,14 @@ import { DefinicionesDeMedicionService } from '../../../../api/generated/api/def
 import { MedicionDefinicionResponse } from '../../../../api/generated/model/medicion-definicion-response';
 import {
   CreateMedicionDefinicionRequestAlcanceEnum,
+  CreateMedicionDefinicionRequestGrupoEnum,
   CreateMedicionDefinicionRequestMejoraCuandoEnum,
   CreateMedicionDefinicionRequestTipoEnum,
 } from '../../../../api/generated/model/create-medicion-definicion-request';
-import { UpdateMedicionDefinicionRequestMejoraCuandoEnum } from '../../../../api/generated/model/update-medicion-definicion-request';
+import {
+  UpdateMedicionDefinicionRequestGrupoEnum,
+  UpdateMedicionDefinicionRequestMejoraCuandoEnum,
+} from '../../../../api/generated/model/update-medicion-definicion-request';
 import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { PERMISO_CONSULTORIO_MANAGE } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -47,6 +51,7 @@ import {
 type Tipo = 'NUMERICO' | 'ESCALA' | 'TEXTO' | 'BOOLEANO';
 type Sentido = '' | 'SUBE' | 'BAJA';
 type Alcance = 'TODOS' | 'GLOBAL' | 'ORGANIZACION';
+type Grupo = `${CreateMedicionDefinicionRequestGrupoEnum}`;
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -59,6 +64,16 @@ const TIPOS: Readonly<Record<Tipo, string>> = {
   ESCALA: 'Escala',
   TEXTO: 'Texto',
   BOOLEANO: 'Sí o no',
+};
+
+/** Grupo de la medida en la evolucion del paciente (0.239.0). */
+const GRUPOS: Readonly<Record<Grupo, string>> = {
+  FUNCION: 'Función',
+  MOVILIDAD: 'Movilidad',
+  FUERZA: 'Fuerza',
+  EDEMA: 'Edema',
+  EQUILIBRIO: 'Equilibrio',
+  OTRO: 'Otro',
 };
 
 const SENTIDOS: Readonly<Record<string, string>> = {
@@ -105,6 +120,7 @@ export class MedicionesPage {
   protected readonly etiquetaDePestanas = ETIQUETA_PESTANAS_DE_CATALOGO;
   protected readonly permisoManage = PERMISO_CONSULTORIO_MANAGE;
   protected readonly tipos = Object.entries(TIPOS) as [Tipo, string][];
+  protected readonly grupos = Object.entries(GRUPOS) as [Grupo, string][];
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   private readonly definiciones = signal<readonly MedicionDefinicionResponse[]>([]);
@@ -127,6 +143,7 @@ export class MedicionesPage {
       d.tipo === 'NUMERICO' || d.tipo === 'ESCALA'
         ? this.sentidoEnPalabras(d.mejoraCuando)
         : 'No aplica',
+      this.grupoEnPalabras(d.grupo),
       d.alcance === 'GLOBAL' ? 'De la plataforma' : 'De este centro',
     ]);
   });
@@ -136,6 +153,7 @@ export class MedicionesPage {
       nombre: (d) => d.name ?? '',
       codigo: (d) => d.codigo ?? '',
       tipo: (d) => this.tipoEnPalabras(d.tipo),
+      grupo: (d) => this.grupoEnPalabras(d.grupo),
     },
     ordenInicial: { columna: 'nombre', direccion: 'asc' },
   });
@@ -154,10 +172,16 @@ export class MedicionesPage {
     minimo: [''],
     maximo: [''],
     mejoraCuando: ['' as Sentido],
+    grupo: ['OTRO' as Grupo],
+    cambioImportante: [''],
   });
 
   private readonly tipoElegido = toSignal(this.formulario.controls.tipo.valueChanges, {
     initialValue: 'NUMERICO' as Tipo,
+  });
+  /** La unidad que se escribe: el cambio importante se expresa en ella. */
+  protected readonly unidadElegida = toSignal(this.formulario.controls.unidad.valueChanges, {
+    initialValue: '',
   });
   protected readonly esNumerica = computed(
     () => this.tipoElegido() === 'NUMERICO' || this.tipoElegido() === 'ESCALA',
@@ -179,6 +203,19 @@ export class MedicionesPage {
 
   protected tipoEnPalabras(tipo: string | undefined): string {
     return tipo ? (TIPOS[tipo as Tipo] ?? tipo) : '—';
+  }
+
+  protected grupoEnPalabras(grupo: string | undefined): string {
+    return grupo ? (GRUPOS[grupo as Grupo] ?? grupo) : GRUPOS.OTRO;
+  }
+
+  /** "9 puntos": la referencia de cambio importante con su unidad, o `null` si no tiene. */
+  protected cambioImportanteEnPalabras(d: MedicionDefinicionResponse): string | null {
+    if (d.cambioImportante === undefined || d.cambioImportante === null) return null;
+    const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 4 }).format(
+      d.cambioImportante,
+    );
+    return d.unidad ? `${numero} ${d.unidad}` : numero;
   }
 
   protected sentidoEnPalabras(sentido: string | undefined | null): string {
@@ -219,6 +256,11 @@ export class MedicionesPage {
       minimo: d.minimo === undefined ? '' : String(d.minimo),
       maximo: d.maximo === undefined ? '' : String(d.maximo),
       mejoraCuando: (d.mejoraCuando as Sentido) ?? '',
+      grupo: (d.grupo as Grupo) ?? 'OTRO',
+      cambioImportante:
+        d.cambioImportante === undefined || d.cambioImportante === null
+          ? ''
+          : String(d.cambioImportante),
     });
     this.formulario.controls.codigo.disable();
     this.formulario.controls.tipo.disable();
@@ -242,6 +284,7 @@ export class MedicionesPage {
       return;
     }
     const sentido = numerica && v.mejoraCuando !== '' ? v.mejoraCuando : undefined;
+    const cambioImportante = numerica ? numero(v.cambioImportante) : undefined;
     const peticion =
       panel === 'alta'
         ? this.api.createMedicionDefinicion({
@@ -255,6 +298,8 @@ export class MedicionesPage {
               minimo: numerica ? numero(v.minimo) : undefined,
               maximo: numerica ? numero(v.maximo) : undefined,
               mejoraCuando: sentido && CreateMedicionDefinicionRequestMejoraCuandoEnum[sentido],
+              grupo: CreateMedicionDefinicionRequestGrupoEnum[v.grupo],
+              cambioImportante,
             },
           })
         : this.api.updateMedicionDefinicion({
@@ -273,6 +318,14 @@ export class MedicionesPage {
                 (panel.minimo !== undefined || panel.maximo !== undefined),
               mejoraCuando: sentido && UpdateMedicionDefinicionRequestMejoraCuandoEnum[sentido],
               clearMejoraCuando: numerica && v.mejoraCuando === '' && !!panel.mejoraCuando,
+              grupo: UpdateMedicionDefinicionRequestGrupoEnum[v.grupo],
+              cambioImportante,
+              // Vaciar el campo es quitar la referencia: omitirlo seria "no tocar".
+              clearCambioImportante:
+                numerica &&
+                v.cambioImportante.trim() === '' &&
+                panel.cambioImportante !== undefined &&
+                panel.cambioImportante !== null,
               version: panel.version!,
             },
           });
@@ -310,6 +363,12 @@ export class MedicionesPage {
     if (faltan.length > 0) return `Completá ${faltan.join(', ')}.`;
     if (numerica && (!esNumeroOVacio(v.minimo) || !esNumeroOVacio(v.maximo))) {
       return 'El mínimo y el máximo tienen que ser números, por ejemplo 0 o 12,5.';
+    }
+    if (numerica && v.cambioImportante.trim() !== '') {
+      const cambio = numero(v.cambioImportante);
+      if (cambio === undefined || cambio <= 0) {
+        return 'El cambio importante tiene que ser un número mayor que cero, por ejemplo 9 o 2,5.';
+      }
     }
     if (
       numerica &&

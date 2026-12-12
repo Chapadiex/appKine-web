@@ -9,7 +9,7 @@ import {
   marcasSemanales,
   marcasVerticales,
   numero,
-  rangoVertical,
+  rangoDeMedida,
   rayado,
   tramosSinHuecos,
   trazo,
@@ -26,7 +26,8 @@ const MARGEN = { izquierda: 44, derecha: 18, arriba: 12, abajo: 26 };
  *
  * <p>Eje de fechas con una marca por semana, la línea cortada donde no hubo sesiones y esos tramos
  * rayados; el valor al empezar en rayas, la referencia (cambio importante) en puntos y la meta en
- * violeta con su rótulo. El dolor va siempre de 0 a 10. Es una imagen con nombre; los valores
+ * violeta con su rótulo. El dolor va siempre de 0 a 10; una medida con mínimo y máximo (escalas,
+ * actividades), de uno al otro. Es una imagen con nombre; los valores
  * están también en una tabla oculta.
  */
 @Component({
@@ -61,7 +62,7 @@ export class GraficoDeMedida {
     const x0 = this.desde() ? dia(this.desde()!) : primero - 2;
     const x1 = this.hasta() ? dia(this.hasta()!) : Math.max(ultimo + 4, x0 + 7);
     const valores = puntos.map((p) => p.y).concat(m.meta ? [m.meta.valor] : []);
-    const [y0, y1] = m.esDolor ? [0, 10] : rangoVertical(valores.length ? valores : [0], 2);
+    const [y0, y1] = m.esDolor ? [0, 10] : rangoDeMedida(valores, 2, m.minimo, m.maximo);
     const X = (d: number) =>
       MARGEN.izquierda + ((d - x0) / (x1 - x0 || 1)) * (ANCHO - MARGEN.izquierda - MARGEN.derecha);
     const Y = (v: number) =>

@@ -121,7 +121,12 @@
                 <p class="estado estado--cargando" role="status">Comparando los episodios…</p>
               }
             } @else if (evolucion(); as evo) {
-              <app-como-viene [evolucion]="evo" [medidas]="medidas()" />
+              <app-como-viene
+                [evolucion]="evo"
+                [medidas]="medidas()"
+                [cargarEn]="cargarEn()"
+                [actividadesSinValores]="actividadesSinValores()"
+              />
 
               @if (desdeLaUltima(); as datos) {
                 <app-desde-la-ultima-sesion [datos]="datos" [titulo]="tituloDelCaso()" />
