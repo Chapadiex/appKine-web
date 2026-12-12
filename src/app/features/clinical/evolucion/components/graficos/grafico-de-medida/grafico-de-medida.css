@@ -1,0 +1,81 @@
+/* Gráfico grande de una medida (maqueta `grafico`): mismos trazos que «Sesión por sesión». */
+:host {
+  display: block;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.medida {
+  display: block;
+  width: 100%;
+  min-width: 36rem;
+  height: auto;
+  overflow: visible;
+}
+
+.medida text {
+  fill: var(--color-texto-suave);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.medida__guia {
+  stroke: var(--color-borde-sutil);
+}
+
+.medida__eje {
+  stroke: var(--color-borde-control);
+}
+
+.medida__hueco {
+  fill: var(--color-texto-suave);
+  opacity: 0.06;
+}
+
+.medida__hueco-rayas {
+  fill: none;
+  stroke: var(--color-texto-suave);
+  stroke-opacity: 0.35;
+  stroke-width: 1.4;
+}
+
+.medida .medida__hueco-texto {
+  fill: var(--color-texto);
+}
+
+.medida__al-empezar,
+.medida__referencia {
+  stroke: var(--color-texto-suave);
+  stroke-width: 1.3;
+}
+
+.medida__al-empezar {
+  stroke-dasharray: 6 4;
+}
+
+.medida__referencia {
+  stroke-width: 1.6;
+  stroke-dasharray: 2 4;
+}
+
+.medida__meta {
+  stroke: var(--color-evolucion-plan);
+  stroke-width: 1.6;
+  stroke-dasharray: 8 4;
+}
+
+.medida .medida__meta-texto {
+  fill: var(--color-evolucion-plan);
+  font-weight: var(--peso-medio);
+}
+
+.medida__linea {
+  fill: none;
+  stroke: var(--color-evolucion-serie);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.medida__punto {
+  fill: var(--color-evolucion-serie);
+}

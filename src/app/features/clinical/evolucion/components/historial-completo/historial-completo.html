@@ -1,0 +1,136 @@
+<p class="historial__resumen">{{ resumen() }}</p>
+
+<section class="tarjeta historial" aria-labelledby="historial-linea-titulo">
+  <div class="historial__cabecera">
+    <div>
+      <h2 id="historial-linea-titulo">Línea de tiempo</h2>
+      <p class="historial__nota">Cada barra es un caso; la fila es el problema (zona y lado).</p>
+    </div>
+    <div class="historial__periodo">
+      <span class="historial__rotulo" aria-hidden="true">Período</span>
+      <app-segmentado
+        etiqueta="Período"
+        [opciones]="opcionesDePeriodo"
+        [valor]="periodo()"
+        (valorChange)="elegirPeriodo($event)"
+      />
+    </div>
+  </div>
+  <div class="historial__desplazable">
+    <svg
+      class="historial__dibujo"
+      [attr.viewBox]="'0 0 ' + ANCHO + ' ' + alto()"
+      role="group"
+      aria-label="Línea de tiempo de los casos"
+    >
+      @for (marca of marcas(); track marca.texto + marca.x) {
+        <line
+          class="historial__guia"
+          [attr.x1]="marca.x"
+          [attr.x2]="marca.x"
+          y1="0"
+          [attr.y2]="alto() - 24"
+        />
+        <text
+          class="historial__eje"
+          [attr.x]="marca.x"
+          [attr.y]="alto() - 8"
+          text-anchor="middle"
+          aria-hidden="true"
+        >
+          {{ marca.texto }}
+        </text>
+      }
+      @for (fila of filas(); track fila.clave) {
+        <text class="historial__problema" x="0" [attr.y]="fila.y + 18" aria-hidden="true">
+          {{ fila.nombre }}
+        </text>
+        <line
+          class="historial__guia"
+          [attr.x1]="IZQUIERDA"
+          [attr.x2]="ANCHO - 20"
+          [attr.y1]="fila.y + 34"
+          [attr.y2]="fila.y + 34"
+        />
+        @for (barra of fila.barras; track barra.casoId) {
+          <g
+            class="historial__caso"
+            role="button"
+            tabindex="0"
+            [attr.aria-label]="barra.descripcion"
+            (click)="abrir.emit(barra.clave)"
+            (keydown)="alTeclear($event, barra.clave)"
+          >
+            <rect
+              class="historial__barra"
+              [class.historial__barra--abierta]="barra.abierto"
+              [attr.x]="barra.x"
+              [attr.y]="barra.y"
+              [attr.width]="barra.ancho"
+              height="22"
+              rx="5"
+            />
+            <text
+              class="historial__rotulo-caso"
+              [attr.x]="barra.rotuloX"
+              [attr.y]="barra.y + 15"
+              [attr.text-anchor]="barra.rotuloAlFinal ? 'end' : 'start'"
+              aria-hidden="true"
+            >
+              {{ barra.rotulo }}
+            </text>
+          </g>
+        } @empty {
+          <text class="historial__eje" [attr.x]="IZQUIERDA + 4" [attr.y]="fila.y + 18">
+            Sin casos en el período
+          </text>
+        }
+      }
+    </svg>
+  </div>
+</section>
+
+<section class="tarjeta" aria-labelledby="historial-resumen-titulo">
+  <h2 id="historial-resumen-titulo">Resumen por caso</h2>
+  @if (enElPeriodo().length > 0) {
+    <table class="tabla tabla--apilable historial__tabla">
+      <caption class="visualmente-oculto">
+        Casos del período, con sus fechas, sesiones y dolor
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Caso</th>
+          <th scope="col">Problema</th>
+          <th scope="col" class="historial__num">Desde</th>
+          <th scope="col" class="historial__num">Hasta</th>
+          <th scope="col" class="historial__num">Sesiones</th>
+          <th scope="col" class="historial__num">Dolor</th>
+          <th scope="col">Profesional</th>
+          <th scope="col">Cierre</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (caso of enElPeriodo(); track caso.casoId) {
+          <tr>
+            <th scope="row">
+              <button type="button" class="boton-texto" (click)="abrir.emit(claveDe(caso))">
+                {{ titulo(caso) }}
+              </button>
+            </th>
+            <td data-rotulo="Problema">{{ problemaDe(caso) }}</td>
+            <td data-rotulo="Desde" class="historial__num">{{ fechaLarga(caso.abiertoEn) }}</td>
+            <td data-rotulo="Hasta" class="historial__num">
+              {{ caso.cerradoEn ? fechaLarga(caso.cerradoEn) : 'Abierto' }}
+            </td>
+            <td data-rotulo="Sesiones" class="historial__num">{{ caso.sesiones ?? 0 }}</td>
+            <td data-rotulo="Dolor" class="historial__num">{{ dolor(caso) }}</td>
+            <td data-rotulo="Profesional">{{ caso.profesionalPrincipal || '—' }}</td>
+            <td data-rotulo="Cierre">{{ caso.motivoCierre || '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="historial__nota">Sin casos en el período.</p>
+  }
+</section>

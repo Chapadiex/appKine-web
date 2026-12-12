@@ -37,6 +37,7 @@ describe('modeloDeCabeceraDePersona', () => {
       'Resumen',
       'Datos',
       'Historia clínica',
+      'Evolución',
       'Pagos',
       'Documentos',
     ]);
@@ -59,6 +60,7 @@ describe('modeloDeCabeceraDePersona', () => {
       'Resumen',
       'Datos',
       'Historia clínica',
+      'Evolución',
       'Coberturas',
       'Pagos',
       'Documentos',
@@ -122,6 +124,8 @@ describe('modeloDeCabeceraDePersona', () => {
       con(PERMISO_HC_READ),
     );
     expect(etiquetas(noPaciente)).not.toContain('Historia clínica');
+    expect(etiquetas(sinPermiso)).not.toContain('Evolución');
+    expect(etiquetas(noPaciente)).not.toContain('Evolución');
     expect(noPaciente.marcas[0].texto).toBe('Persona');
   });
 
@@ -177,6 +181,23 @@ describe('modeloDeCabeceraDePersona', () => {
     expect(m.datos).toEqual(['DNI 30111222']);
     expect(m.marcas).toEqual([]);
     expect(etiquetas(m)).toEqual(['Historia clínica']);
+  });
+
+  it('en la evolucion ofrece su pestaña y la historia sigue marcada en sus casos', () => {
+    const m = modeloDeCabeceraDePersona(
+      { personaId: '7', persona: null, actual: 'evolucion', esPaciente: true },
+      con(),
+    );
+    expect(etiquetas(m)).toEqual(['Evolución']);
+    const conPermiso = modeloDeCabeceraDePersona(
+      { personaId: '7', persona: PACIENTE, actual: 'ficha' },
+      con(PERMISO_HC_READ),
+    );
+    const evolucion = conPermiso.pestanas.find((p) => p.etiqueta === 'Evolución');
+    expect(evolucion?.ruta).toBe('/historia-clinica/personas/7/evolucion');
+    const historia = conPermiso.pestanas.find((p) => p.etiqueta === 'Historia clínica');
+    expect(historia?.exacta).toBe(true);
+    expect(historia?.tambien).toEqual(['/historia-clinica/personas/7/casos']);
   });
 
   it('una persona sin documento dice "Sin documento" y una dada de baja lo marca', () => {

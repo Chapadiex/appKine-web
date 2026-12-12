@@ -67,6 +67,8 @@ export class PersonApi {
     readonly historia?: BuscarPersonasRequestParams['historia'];
     readonly pagina: number;
     readonly tamano: number;
+    /** Solo los pacientes de quien consulta en la sede del contexto ("Mis pacientes"). */
+    readonly mios?: boolean;
     /** Orden pedido al servidor (DP-45). Sin el, por apellido y nombre. */
     readonly sort?: BuscarPersonasRequestParams['sort'];
   }): Observable<PersonaPageResponse> {
@@ -78,6 +80,7 @@ export class PersonApi {
       // `TODOS` no viaja: es el defecto del backend y la URL queda como antes del filtro.
       actividad: filtros.actividad === 'TODOS' ? undefined : filtros.actividad,
       historia: filtros.historia === 'TODOS' ? undefined : filtros.historia,
+      mios: filtros.mios || undefined,
       page: filtros.pagina,
       size: filtros.tamano,
       sort: filtros.sort,

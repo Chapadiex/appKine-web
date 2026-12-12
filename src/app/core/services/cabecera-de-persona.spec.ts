@@ -94,6 +94,16 @@ describe('cabeceraDePersona: la ultima persona de la banda', () => {
 
     expect(historia.cabecera().titulo).toBe('Historia clínica');
     expect(historia.cabecera().datos).toEqual([]);
+
+    const evolucion = pantalla({
+      personaId: '7',
+      persona: null,
+      actual: 'evolucion',
+      nombreAlternativo: 'Evolución',
+      esPaciente: true,
+    });
+    expect(evolucion.cabecera().titulo).toBe('Evolución');
+    expect(evolucion.cabecera().datos).toEqual([]);
   });
 
   it('cuando la pantalla lee a la persona, manda lo suyo', () => {

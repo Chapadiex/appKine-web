@@ -1,0 +1,24 @@
+.evolucion__controles {
+  margin-bottom: var(--esp-6);
+}
+
+.evolucion__todas > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2);
+  cursor: pointer;
+}
+
+.evolucion__todas[open] > summary {
+  margin-bottom: var(--esp-5);
+}
+
+.evolucion__todas-titulo {
+  font-weight: var(--peso-fuerte);
+}
+
+.evolucion__todas-resumen {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}

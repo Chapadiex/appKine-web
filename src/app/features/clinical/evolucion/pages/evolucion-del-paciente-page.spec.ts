@@ -1,0 +1,323 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { provideApi } from '../../../../api/generated/provide-api';
+import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
+import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
+import { VisitaClinica } from '../../services/visita-clinica';
+import {
+  COMPARACION_MARTA,
+  EVOLUCION_LUCAS,
+  EVOLUCION_MARTA,
+  PERSONA_LUCAS,
+  PERSONA_MARTA,
+} from '../pruebas/datos-de-prueba';
+import { EvolucionDelPacientePage } from './evolucion-del-paciente-page';
+
+const PERSONA = 12;
+const HISTORIA_POR_PERSONA = `/api/v1/historias-clinicas/por-persona/${PERSONA}`;
+const HEADER = 'X-Justificacion-Acceso';
+const HISTORIA = {
+  id: 90,
+  personaId: PERSONA,
+  personaNombreCompleto: 'Gómez, Marta',
+  personaDocumento: 'DNI 20111222',
+  abiertaEn: '2023-03-06T12:00:00Z',
+};
+const delaPersona = (hc: number) => `/api/v1/consultorios/3/historias/${hc}/evolucion`;
+const delCaso = (caso: number) => `/api/v1/consultorios/3/casos/${caso}/evolucion`;
+
+const SIN_RELACION = {
+  type: 'https://akine.app/problems/justificacion-de-acceso-requerida',
+  status: 403,
+  detail: 'Hace falta declarar el motivo del acceso.',
+  requiereJustificacion: true,
+};
+const NO_ENCONTRADO = {
+  type: 'https://akine.app/problems/not-found',
+  status: 404,
+  detail: 'No existe.',
+};
+
+/**
+ * La pestaña «Evolución»: la misma visita que la historia (el motivo viaja en cada lectura), los
+ * estados de la pantalla y el recorrido de la maqueta (cambiar de problema, historial, comparar).
+ */
+describe('EvolucionDelPacientePage', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EvolucionDelPacientePage],
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideApi(''),
+        VisitaClinica,
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(TenantContextStore).select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: 3,
+      consultorioName: 'Sede Centro',
+    });
+  });
+
+  afterEach(() => {
+    http
+      .match((r) => r.url.endsWith('/me/permissions'))
+      .forEach((r) => r.flush({ permissions: [] }));
+    http.verify();
+  });
+
+  async function montar(): Promise<ComponentFixture<EvolucionDelPacientePage>> {
+    const fixture = crearConCabeceraDeFichaFija(EvolucionDelPacientePage);
+    TestBed.inject(VisitaClinica).iniciar(PERSONA);
+    await estabilizar(fixture);
+    return fixture;
+  }
+
+  async function estabilizar(fixture: ComponentFixture<EvolucionDelPacientePage>): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const texto = (fixture: ComponentFixture<EvolucionDelPacientePage>) =>
+    ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+
+  /** Contesta la historia, los casos y la evolución del caso abierto. */
+  async function abrirConDatos(
+    persona = PERSONA_MARTA,
+    evolucion = EVOLUCION_MARTA,
+  ): Promise<ComponentFixture<EvolucionDelPacientePage>> {
+    const fixture = await montar();
+    http.expectOne(HISTORIA_POR_PERSONA).flush({ ...HISTORIA, id: persona.historiaClinicaId });
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(persona.historiaClinicaId!)).flush(persona);
+    await estabilizar(fixture);
+    http.expectOne(delCaso(evolucion.casoId!)).flush(evolucion);
+    await estabilizar(fixture);
+    return fixture;
+  }
+
+  function chip(fixture: ComponentFixture<EvolucionDelPacientePage>, inicio: string) {
+    const botones = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      '.chip-tactil',
+    );
+    const encontrado = Array.from(botones).find((b) => b.textContent?.trim().startsWith(inicio));
+    if (!encontrado) {
+      throw new Error(`No hay chip «${inicio}»`);
+    }
+    return encontrado;
+  }
+
+  it('mientras lee dice que está cargando', async () => {
+    const fixture = await montar();
+    expect(texto(fixture)).toContain('Cargando la evolución…');
+    http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(90)).flush(PERSONA_MARTA);
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Cargando la evolución del caso…');
+    http.expectOne(delCaso(40)).flush(EVOLUCION_MARTA);
+  });
+
+  it('sin relación asistencial pide el motivo y lo manda en cada lectura', async () => {
+    const fixture = await montar();
+    http
+      .expectOne(HISTORIA_POR_PERSONA)
+      .flush(SIN_RELACION, { status: 403, statusText: 'Forbidden' });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Declará el motivo del acceso');
+
+    TestBed.inject(VisitaClinica).declarar('Interconsulta');
+    await estabilizar(fixture);
+    const historia = http.expectOne(HISTORIA_POR_PERSONA);
+    expect(historia.request.headers.get(HEADER)).toBe('Interconsulta');
+    historia.flush(HISTORIA);
+    await estabilizar(fixture);
+    const casos = http.expectOne(delaPersona(90));
+    expect(casos.request.headers.get(HEADER)).toBe('Interconsulta');
+    casos.flush(PERSONA_MARTA);
+    await estabilizar(fixture);
+    const caso = http.expectOne(delCaso(40));
+    expect(caso.request.headers.get(HEADER)).toBe('Interconsulta');
+    caso.flush(EVOLUCION_MARTA);
+  });
+
+  it('con la pestaña apagada en el despliegue dice que no está habilitada', async () => {
+    const fixture = await montar();
+    http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(90)).flush(NO_ENCONTRADO, { status: 404, statusText: 'Not Found' });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('La evolución no está habilitada en este centro.');
+  });
+
+  it('sin historia clínica lo dice y lleva a la historia', async () => {
+    const fixture = await montar();
+    http
+      .expectOne(HISTORIA_POR_PERSONA)
+      .flush(NO_ENCONTRADO, { status: 404, statusText: 'Not Found' });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Todavía no tiene historia clínica');
+  });
+
+  it('un paciente sin casos lo dice en una línea con su acción', async () => {
+    const fixture = await montar();
+    http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(90)).flush({ historiaClinicaId: 90, casos: [] });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Todavía no tiene casos clínicos');
+    expect(texto(fixture)).toContain('Ir a la historia clínica');
+  });
+
+  it('un error del servidor se muestra con su mensaje y se puede reintentar', async () => {
+    const fixture = await montar();
+    http
+      .expectOne(HISTORIA_POR_PERSONA)
+      .flush(
+        { type: 'about:blank', status: 500, detail: 'Falla' },
+        { status: 500, statusText: 'Error' },
+      );
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('No pudimos abrir la evolución');
+    const reintentar = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.trim() === 'Reintentar')!;
+    reintentar.click();
+    await estabilizar(fixture);
+    http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(90)).flush(PERSONA_MARTA);
+    await estabilizar(fixture);
+    http.expectOne(delCaso(40)).flush(EVOLUCION_MARTA);
+  });
+
+  it('Marta: abre en el problema que se está tratando, con todas las secciones', async () => {
+    const fixture = await abrirConDatos();
+    const t = texto(fixture);
+    expect(t).toContain('Para hoy');
+    expect(t).toContain('Autorización: quedan 2 autorizadas');
+    expect(chip(fixture, 'Rodilla derecha').getAttribute('aria-pressed')).toBe('true');
+    expect(t).toContain('Caso 4 · Gonalgia, recaída');
+    expect(t).toContain('Cómo viene');
+    expect(t).toContain('Desde la última sesión');
+    expect(t).toContain('Sesión por sesión');
+    expect(t).toContain('Todas las medidas');
+    expect(t).toContain('3 medidas con su tendencia');
+    // La banda dice de quién es, con lo que trajo la historia.
+    expect(t).toContain('Gómez, Marta');
+  });
+
+  it('cambiar de problema lee ese caso una vez; «Para hoy» sigue siendo del caso abierto', async () => {
+    const fixture = await abrirConDatos();
+    chip(fixture, 'Lumbar').click();
+    await estabilizar(fixture);
+    const lumbar = http.expectOne(delCaso(10));
+    lumbar.flush({ ...EVOLUCION_LUCAS, casoId: 10, desdeLaUltimaSesion: null });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Caso 1 · Lumbalgia mecánica');
+    expect(texto(fixture)).toContain('Autorización: quedan 2 autorizadas');
+    // Un caso cerrado no tiene «Desde la última sesión»: es para atender.
+    expect(texto(fixture)).not.toContain('Desde la última sesión');
+
+    chip(fixture, 'Rodilla derecha').click();
+    await estabilizar(fixture);
+    http.expectNone(delCaso(40));
+    expect(texto(fixture)).toContain('Caso 4 · Gonalgia, recaída');
+  });
+
+  it('el historial completo reúne todos los casos y un clic abre ese problema', async () => {
+    const fixture = await abrirConDatos();
+    chip(fixture, 'Historial completo').click();
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Línea de tiempo');
+    expect(texto(fixture)).toContain('Resumen por caso');
+    expect(texto(fixture)).toContain('Para hoy');
+
+    const caso = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'tbody tr:nth-child(2) button',
+    )!;
+    caso.click();
+    await estabilizar(fixture);
+    http.expectOne(delCaso(30)).flush({ ...EVOLUCION_LUCAS, casoId: 30 });
+    await estabilizar(fixture);
+    expect(chip(fixture, 'Hombro izquierdo').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('comparar pide la comparación con el episodio anterior y vuelve al caso actual', async () => {
+    const fixture = await abrirConDatos();
+    const radios = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(
+      'app-encabezado-del-caso input[type=radio]',
+    );
+    radios[1].click();
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Comparando los episodios…');
+    const pedido = http.expectOne((r) => r.url === `${delCaso(40)}/comparacion`);
+    expect(pedido.request.params.get('con')).toBe('20');
+    pedido.flush(COMPARACION_MARTA);
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Este episodio contra el de 2024');
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('app-como-viene')).toBeNull();
+
+    radios[0].click();
+    await estabilizar(fixture);
+    expect(html.querySelector('app-como-viene')).not.toBeNull();
+    expect(html.querySelector('app-comparar-episodios')).toBeNull();
+  });
+
+  it('Lucas: un caso con pocos datos y sin nada con qué comparar', async () => {
+    const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+    const t = texto(fixture);
+    expect(t).toContain('Primeras sesiones: todavía se compara contra la evaluación inicial.');
+    expect(t).toContain('Historial completo · 1 caso');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        'app-encabezado-del-caso app-segmentado',
+      ),
+    ).toBeNull();
+  });
+
+  it('si falla la evolución del caso, lo dice ahí y deja reintentar', async () => {
+    const fixture = await montar();
+    http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
+    await estabilizar(fixture);
+    http.expectOne(delaPersona(90)).flush(PERSONA_MARTA);
+    await estabilizar(fixture);
+    http
+      .expectOne(delCaso(40))
+      .flush(
+        { type: 'about:blank', status: 500, detail: 'Falla' },
+        { status: 500, statusText: 'Error' },
+      );
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('No pudimos cargar la evolución del caso');
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Reintentar')!
+      .click();
+    await estabilizar(fixture);
+    http.expectOne(delCaso(40)).flush(EVOLUCION_MARTA);
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Cómo viene');
+  });
+
+  it(
+    'no tiene violaciones de accesibilidad',
+    async () => {
+      const fixture = await abrirConDatos();
+      await esperarSinViolaciones(fixture.nativeElement as HTMLElement);
+    },
+    TIMEOUT_AXE,
+  );
+});

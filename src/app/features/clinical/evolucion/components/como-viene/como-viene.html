@@ -1,0 +1,125 @@
+<section class="tarjeta como-viene" aria-labelledby="como-viene-titulo">
+  <div class="tarjeta__cabecera">
+    <h2 id="como-viene-titulo">Cómo viene</h2>
+    <p class="como-viene__nota">Desde el inicio del caso hasta la última sesión.</p>
+  </div>
+  @if (pocosDatos()) {
+    <p class="como-viene__nota">
+      Primeras sesiones: todavía se compara contra la evaluación inicial.
+    </p>
+  }
+  <div class="como-viene__indicadores">
+    <!-- Dolor -->
+    <article class="como-viene__indicador" aria-labelledby="indicador-dolor">
+      <h3 id="indicador-dolor" class="como-viene__titulo">Dolor · 0 a 10, ↓ mejor</h3>
+      @if (dolor(); as medida) {
+        <p class="como-viene__valor">{{ medida.ultimo.valor }}/10</p>
+        <p class="como-viene__detalle">
+          Empezó en {{ medida.primero.valor }} · {{ fechaCorta(medida.primero.fecha) }}
+        </p>
+        <app-tendencia-mini
+          [puntos]="medida.puntos"
+          nombre="Dolor"
+          [esDolor]="true"
+          [desde]="desde()"
+          [hasta]="hasta()"
+          [ancho]="240"
+          [alto]="64"
+        />
+        @if (cambioDelDolor(); as cambio) {
+          <p class="como-viene__pie" [class.como-viene__pie--peor]="cambio.estado === 'EMPEORA'">
+            {{ cambio.texto }}
+          </p>
+        }
+      } @else {
+        <p class="como-viene__vacio">Sin dolor registrado en las sesiones</p>
+      }
+    </article>
+
+    <!-- Función -->
+    <article class="como-viene__indicador" aria-labelledby="indicador-funcion">
+      @if (funcion(); as medida) {
+        <h3 id="indicador-funcion" class="como-viene__titulo">Función · {{ medida.nombre }}</h3>
+        <p class="como-viene__valor">{{ conUnidad(medida.ultimo.valor, medida.unidad) }}</p>
+        <p class="como-viene__detalle">
+          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }} ·
+          {{ fechaCorta(medida.primero.fecha) }}
+        </p>
+        <app-tendencia-mini
+          [puntos]="medida.puntos"
+          [nombre]="medida.nombre"
+          [unidad]="medida.unidad"
+          [desde]="desde()"
+          [hasta]="hasta()"
+          [ancho]="240"
+          [alto]="64"
+        />
+        <p
+          class="como-viene__pie"
+          [class.como-viene__pie--peor]="medida.lectura.estado === 'EMPEORA'"
+        >
+          {{ medida.lectura.texto }}
+        </p>
+      } @else {
+        <h3 id="indicador-funcion" class="como-viene__titulo">Función</h3>
+        <p class="como-viene__vacio">Sin datos de función cargados</p>
+      }
+    </article>
+
+    <!-- Meta -->
+    <article class="como-viene__indicador" aria-labelledby="indicador-meta">
+      @if (meta(); as medida) {
+        <h3 id="indicador-meta" class="como-viene__titulo">Meta · {{ medida.nombre }}</h3>
+        <p class="como-viene__valor">
+          {{ conUnidad(medida.ultimo.valor, medida.unidad) }}
+          <span class="como-viene__de">de {{ conUnidad(medida.meta!.valor, medida.unidad) }}</span>
+        </p>
+        <p class="como-viene__detalle">
+          Empezó en {{ conUnidad(medida.primero.valor, medida.unidad) }} · meta al
+          {{ fechaLarga(medida.meta!.fecha) }}
+        </p>
+        <div
+          class="como-viene__barra"
+          role="progressbar"
+          [attr.aria-label]="'Avance hacia la meta de ' + medida.nombre"
+          [attr.aria-valuenow]="avanceDeMeta()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div [style.width.%]="avanceDeMeta()"></div>
+        </div>
+        <p class="como-viene__pie">Faltan {{ conUnidad(medida.meta!.faltan, medida.unidad) }}</p>
+      } @else {
+        <h3 id="indicador-meta" class="como-viene__titulo">Meta</h3>
+        <p class="como-viene__vacio">Sin metas cargadas</p>
+      }
+    </article>
+
+    <!-- Lo que refiere el paciente -->
+    <article class="como-viene__indicador" aria-labelledby="indicador-refiere">
+      <h3 id="indicador-refiere" class="como-viene__titulo">Lo que refiere el paciente</h3>
+      @if (referidos()[0]; as ultimo) {
+        <p class="como-viene__valor" [class.como-viene__valor--peor]="ultimo.refiere === 'PEOR'">
+          {{ palabra(ultimo.refiere) }}
+        </p>
+        <p class="como-viene__detalle">
+          El {{ fechaCorta(ultimo.fecha) }}, comparado con la sesión anterior
+        </p>
+        @if (referidos().length > 1) {
+          <ul class="como-viene__referidos">
+            @for (referido of referidos().slice(1); track referido.fecha) {
+              <li>
+                <span>{{ fechaCorta(referido.fecha) }}</span>
+                <span [class.como-viene__peor]="referido.refiere === 'PEOR'">{{
+                  palabra(referido.refiere)
+                }}</span>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <p class="como-viene__vacio">Todavía no refirió cómo sigue</p>
+      }
+    </article>
+  </div>
+</section>

@@ -1,0 +1,180 @@
+<!--
+  Pestaña «Evolución» de la ficha (maqueta aprobada del 10/12/2026). Como la historia, el nombre y
+  el documento salen de la historia, que llega después del motivo declarado.
+-->
+<app-cabecera-de-ficha [modelo]="cabecera()">
+  <app-ayuda cabeceraAyuda titulo="Sobre esta pantalla">
+    <p>
+      Cómo viene el paciente en cada problema: el dolor, las medidas, lo que refiere y qué se le
+      aplicó en cada sesión. Arriba está lo que se mira antes de atender; «Todas las medidas» se
+      despliega al reevaluar, y el historial reúne todos sus casos.
+    </p>
+    <p>
+      Describe lo registrado: no indica tratamientos ni prueba qué causó un cambio. Cada lectura
+      queda auditada, igual que la historia clínica.
+    </p>
+  </app-ayuda>
+</app-cabecera-de-ficha>
+
+@switch (estado().tipo) {
+  @case ('cargando') {
+    <p class="estado estado--cargando" role="status">Cargando la evolución…</p>
+  }
+
+  @case ('requiere-justificacion') {
+    <app-pedido-de-motivo que="su evolución" accion="Ver la evolución" />
+  }
+
+  @case ('sin-historia') {
+    <app-estado-vacio
+      titulo="Todavía no tiene historia clínica"
+      texto="La evolución se arma con las sesiones de sus casos. Se abre sola con la primera sesión."
+    >
+      <a class="boton boton--secundario" [routerLink]="rutaHistoria()">Ir a la historia clínica</a>
+    </app-estado-vacio>
+  }
+
+  @case ('deshabilitada') {
+    <app-estado-vacio
+      icono="candado"
+      titulo="La evolución no está habilitada en este centro."
+      texto="La historia clínica y sus casos se siguen viendo como siempre."
+    >
+      <a class="boton boton--secundario" [routerLink]="rutaHistoria()">Ir a la historia clínica</a>
+    </app-estado-vacio>
+  }
+
+  @case ('error') {
+    <app-alerta tipo="error" titulo="No pudimos abrir la evolución">
+      <p>{{ error()?.mensaje }}</p>
+      @if (error()?.causa !== 'sin-permiso' && error()?.causa !== 'sin-contexto') {
+        <p class="alerta__acciones">
+          <button type="button" class="boton boton--secundario" (click)="reintentar()">
+            Reintentar
+          </button>
+        </p>
+      }
+    </app-alerta>
+  }
+
+  @case ('lista') {
+    @if (casos().length === 0) {
+      <app-estado-vacio
+        titulo="Todavía no tiene casos clínicos"
+        texto="La evolución se arma con las sesiones de cada caso. Abrí un caso desde la historia clínica."
+      >
+        <a class="boton boton--secundario" [routerLink]="rutaHistoria()">
+          Ir a la historia clínica
+        </a>
+      </app-estado-vacio>
+    } @else {
+      <app-para-hoy [items]="paraHoy()" />
+
+      <div class="evolucion__controles">
+        <app-problemas-del-paciente
+          [problemas]="problemas()"
+          [cantidadDeCasos]="casos().length"
+          [elegido]="clave()"
+          (elegidoChange)="elegirProblema($event)"
+        />
+      </div>
+
+      @if (clave() === HISTORIAL) {
+        <app-historial-completo
+          [casos]="casos()"
+          [problemas]="problemas()"
+          [hoy]="hoy"
+          (abrir)="elegirProblema($event)"
+        />
+      } @else if (caso(); as casoActual) {
+        <app-encabezado-del-caso
+          [caso]="casoActual"
+          [evolucion]="evolucion()"
+          [anioComparable]="anioComparable()"
+          [comparando]="comparando()"
+          (comparandoChange)="comparando.set($event)"
+        />
+
+        @switch (estadoDelCaso()?.tipo) {
+          @case ('lista') {
+            @if (comparando() && casoAnterior(); as anterior) {
+              @if (datosDeComparacion(); as datos) {
+                <app-comparar-episodios
+                  [comparacion]="datos"
+                  [casoActual]="casoActual"
+                  [casoAnterior]="anterior"
+                />
+              } @else if (errorDeComparacion(); as problema) {
+                <app-alerta tipo="error" titulo="No pudimos comparar los episodios">
+                  <p>{{ problema.mensaje }}</p>
+                  <p class="alerta__acciones">
+                    <button
+                      type="button"
+                      class="boton boton--secundario"
+                      (click)="reintentarComparacion()"
+                    >
+                      Reintentar
+                    </button>
+                  </p>
+                </app-alerta>
+              } @else {
+                <p class="estado estado--cargando" role="status">Comparando los episodios…</p>
+              }
+            } @else if (evolucion(); as evo) {
+              <app-como-viene [evolucion]="evo" [medidas]="medidas()" />
+
+              @if (desdeLaUltima(); as datos) {
+                <app-desde-la-ultima-sesion [datos]="datos" [titulo]="tituloDelCaso()" />
+              }
+
+              <section class="tarjeta" aria-labelledby="sesion-por-sesion-titulo">
+                <h2 id="sesion-por-sesion-titulo">Sesión por sesión</h2>
+                <app-sesion-por-sesion
+                  [sesiones]="sesionesDelGrafico()"
+                  [tratamientos]="tratamientos()"
+                  [huecos]="huecos()"
+                  [eventosDelPlan]="eventos()"
+                  [alEmpezar]="alEmpezar()"
+                  [referencia]="referencia()"
+                />
+              </section>
+
+              <details class="tarjeta evolucion__todas">
+                <summary>
+                  <span class="evolucion__todas-titulo">Todas las medidas</span>
+                  <span class="evolucion__todas-resumen">
+                    · {{ medidas().length }} {{ medidas().length === 1 ? 'medida' : 'medidas' }}
+                    con su tendencia · para reevaluar o informar
+                  </span>
+                </summary>
+                @if (medidas().length > 0) {
+                  <app-tabla-de-medidas
+                    [medidas]="medidas()"
+                    [huecos]="huecos()"
+                    [primeraSesion]="primeraSesion()"
+                    [ultimaSesion]="ultimaSesion()"
+                  />
+                } @else {
+                  <p class="estado estado--vacio">Todavía no hay dolor ni medidas registradas.</p>
+                }
+              </details>
+            }
+          }
+          @case ('error') {
+            <app-alerta tipo="error" titulo="No pudimos cargar la evolución del caso">
+              <p>{{ errorDelCaso()?.mensaje }}</p>
+              <p class="alerta__acciones">
+                <button type="button" class="boton boton--secundario" (click)="reintentarCaso()">
+                  Reintentar
+                </button>
+              </p>
+            </app-alerta>
+          }
+          @default {
+            <p class="estado estado--cargando" role="status">Cargando la evolución del caso…</p>
+          }
+        }
+      }
+    }
+  }
+}

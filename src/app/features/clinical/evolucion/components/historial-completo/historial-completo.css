@@ -1,0 +1,101 @@
+.historial__resumen {
+  margin: 0 0 var(--esp-5);
+  color: var(--color-texto-suave);
+}
+
+.historial__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-4);
+}
+
+.historial h2 {
+  margin: 0;
+}
+
+.historial__nota {
+  margin: var(--esp-1) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.historial__periodo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.historial__rotulo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* A 375 px la línea de tiempo se desplaza dentro de la tarjeta; la página no. */
+.historial__desplazable {
+  overflow-x: auto;
+}
+
+.historial__dibujo {
+  display: block;
+  width: 100%;
+  min-width: 44rem;
+  height: auto;
+}
+
+.historial__guia {
+  stroke: var(--color-borde-sutil);
+}
+
+.historial__eje {
+  fill: var(--color-texto-suave);
+  font-size: 11px;
+}
+
+.historial__problema {
+  fill: var(--color-texto);
+  font-size: 13px;
+}
+
+.historial__rotulo-caso {
+  fill: var(--color-texto);
+  font-size: 11px;
+}
+
+.historial__caso {
+  cursor: pointer;
+}
+
+.historial__caso:focus {
+  outline: none;
+}
+
+.historial__caso:focus-visible .historial__barra {
+  stroke: var(--color-foco);
+  stroke-width: 3;
+}
+
+.historial__barra {
+  fill: var(--color-seleccion);
+  stroke: var(--color-acento);
+}
+
+.historial__barra--abierta {
+  fill: var(--color-acento);
+}
+
+.historial__caso:hover .historial__barra {
+  stroke-width: 2;
+}
+
+.historial__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.historial__tabla th[scope='row'] .boton-texto {
+  text-align: left;
+}

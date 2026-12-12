@@ -1,0 +1,215 @@
+/*
+ * «Todas las medidas» (maqueta `tabla-m`): números centrados en cifras tabulares, la última en
+ * negrita del mismo tamaño, la fila entera abre el detalle (el botón del nombre se estira sobre la
+ * fila) y la fila abierta queda marcada con la selección.
+ */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.medidas td,
+.medidas th {
+  vertical-align: middle;
+}
+
+.medidas__numero {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.medidas thead .medidas__numero {
+  text-align: center;
+}
+
+.medidas__ultima {
+  font-weight: var(--peso-fuerte);
+}
+
+/*
+ * Título de grupo: una celda, no un encabezado. Con `th` (con o sin `scope`) axe no puede armar la
+ * grilla de encabezados y deja `th-has-data-cells` sin veredicto; el título igual va en negrita.
+ */
+.medidas__grupo td {
+  padding-top: var(--esp-6);
+  color: var(--color-texto);
+  font-weight: var(--peso-fuerte);
+  text-align: left;
+}
+
+.medidas__aclaracion {
+  margin-left: var(--esp-5);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-normal);
+}
+
+.medidas__fila {
+  position: relative;
+}
+
+.medidas__medida {
+  font-weight: var(--peso-normal);
+  text-align: left;
+}
+
+.medidas__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: var(--peso-medio);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* El botón cubre toda la fila: cualquier parte de ella abre el detalle con el puntero. */
+.medidas__boton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.medidas__chevron {
+  display: inline-block;
+  width: 1.125rem;
+  color: var(--color-texto-suave);
+  transition: transform 0.15s;
+}
+
+.medidas__boton[aria-expanded='true'] .medidas__chevron {
+  transform: rotate(90deg);
+}
+
+.medidas__detalle {
+  display: block;
+  margin-left: calc(1.125rem + var(--esp-2));
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.medidas__lectura > * {
+  display: block;
+}
+
+.medidas__suave {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* Empeora: color de peligro y peso; la palabra ya lo dice. */
+.medidas__empeora {
+  color: var(--color-peligro);
+  font-weight: var(--peso-medio);
+}
+
+.medidas__barra {
+  width: 8.75rem;
+  max-width: 100%;
+  height: 0.375rem;
+  margin-top: var(--esp-2);
+  overflow: hidden;
+  border: var(--borde-fino) solid var(--color-borde-control);
+  border-radius: 999px;
+  background: var(--color-superficie-sutil);
+}
+
+.medidas__barra-relleno {
+  display: block;
+  height: 100%;
+  background: var(--color-evolucion-plan);
+}
+
+.medidas__fila:hover > *,
+.medidas__fila--abierta > *,
+.medidas__abierta > td {
+  background: var(--color-hover);
+}
+
+.medidas__fila--abierta > * {
+  border-bottom-color: transparent;
+}
+
+.medidas__abierta > td {
+  padding: var(--esp-2) var(--esp-6) var(--esp-5);
+}
+
+.medidas__fechas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-8);
+  margin: 0 0 var(--esp-3);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.medidas__fechas strong {
+  color: var(--color-texto);
+  font-weight: var(--peso-fuerte);
+}
+
+.medidas__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-7);
+  margin-top: var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.medidas__muestra-inicio,
+.medidas__muestra-final {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-evolucion-serie);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.medidas__muestra-final {
+  background: var(--color-evolucion-serie);
+}
+
+.medidas__clave-meta::before {
+  content: '';
+  display: inline-block;
+  width: 1.125rem;
+  margin-right: var(--esp-3);
+  vertical-align: middle;
+  border-top: 2px dashed var(--color-evolucion-plan);
+}
+
+/* Apilada (teléfono): el nombre arriba, la tendencia debajo y el resto en dos columnas. */
+@media (max-width: 39.99rem) {
+  .medidas__medida,
+  .medidas__grupo td {
+    order: 0;
+    grid-column: 1 / -1;
+  }
+
+  .medidas__tendencia {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .medidas__numero,
+  .medidas__lectura {
+    order: 2;
+  }
+
+  .medidas__lectura {
+    grid-column: 1 / -1;
+  }
+
+  .medidas__numero {
+    text-align: left;
+  }
+}

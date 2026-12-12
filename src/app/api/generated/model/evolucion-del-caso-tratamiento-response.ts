@@ -10,11 +10,15 @@
 
 
 /**
- * Una practica realizada en el caso
+ * Una practica realizada en el caso. La lista viene ordenada por la primera sesion en que aparece
  */
 export interface EvolucionDelCasoTratamientoResponse { 
     practica?: string;
     practicaId?: number;
+    /**
+     * Fecha de la primera sesion en que aparece
+     */
+    primera?: string;
     sesiones?: number;
     ultima?: string;
 }

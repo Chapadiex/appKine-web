@@ -175,6 +175,8 @@ if (matchers.length < PROYECTOS.length || !alcanzado) {
 // dibuja el control entero, con sus botones - y +, por :focus-within. Y la caja de pregunta del
 // asistente y el buscador del panel de ayuda (23/11/2026): el recuadro entero lleva el anillo. Y el
 // importe de la carga de aranceles (04/12/2026): el recuadro con el signo $ lo dibuja por :focus-within.
+// Y cada caso del historial de la evolución del paciente (12/12/2026): es un grupo SVG y el foco lo
+// marca el trazo grueso de su barra con `--color-foco`, en `:focus-visible`.
 
 const OUTLINE_PERMITIDO = new Set([
   'src/app/app.css::.contenido:focus',
@@ -183,6 +185,7 @@ const OUTLINE_PERMITIDO = new Set([
   'src/app/features/asistente/components/charla-del-asistente/charla-del-asistente.css::.asistente__caja textarea',
   'src/app/features/manual/panel/panel-de-ayuda.css::.ayuda__buscador input',
   'src/app/features/contracting/pages/carga-de-aranceles/carga-de-aranceles-page.css::.aranceles__importe input:focus-visible',
+  'src/app/features/clinical/evolucion/components/historial-completo/historial-completo.css::.historial__caso:focus',
 ]);
 
 function hojas(directorio) {

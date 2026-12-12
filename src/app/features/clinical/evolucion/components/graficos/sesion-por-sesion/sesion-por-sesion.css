@@ -1,0 +1,288 @@
+/*
+ * «Sesión por sesión» (maqueta `graficoSesiones`). Los colores salen de los tokens: la serie de la
+ * evolución para el dolor, el violeta del plan, los cuatro de tratamientos y los neutros del
+ * sistema. Los tamaños de letra del dibujo están en unidades del viewBox (1100 de ancho), que en
+ * escritorio equivalen a píxeles.
+ */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.sesiones__herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4) var(--esp-6);
+  margin-bottom: var(--esp-4);
+}
+
+.sesiones__nota {
+  flex: 1 1 18rem;
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.sesiones__periodo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-left: auto;
+}
+
+.sesiones__ver {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.sesiones__aclaracion {
+  max-width: 90ch;
+  margin: 0 0 var(--esp-4);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+/* En pantallas angostas se desplaza el dibujo dentro de su marco, nunca la página. */
+.sesiones__marco {
+  overflow-x: auto;
+  padding-bottom: var(--esp-2);
+}
+
+.sesiones__lienzo {
+  position: relative;
+  min-width: 56rem;
+}
+
+.sesiones__dibujo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.sesiones__dibujo text {
+  fill: var(--color-texto-suave);
+  font-size: 11px;
+}
+
+.sesiones__fondo {
+  fill: var(--color-superficie-sutil);
+  opacity: 0.6;
+}
+
+.sesiones__hueco-fondo {
+  fill: var(--color-texto-suave);
+  opacity: 0.06;
+}
+
+.sesiones__hueco-rayas {
+  fill: none;
+  stroke: var(--color-texto-suave);
+  stroke-opacity: 0.35;
+  stroke-width: 1.4;
+}
+
+.sesiones__dibujo .sesiones__hueco-texto {
+  fill: var(--color-texto);
+  font-weight: var(--peso-medio);
+}
+
+.sesiones__vertical {
+  stroke: var(--color-texto-suave);
+  stroke-opacity: 0.18;
+}
+
+.sesiones__palito {
+  stroke: var(--color-borde-control);
+}
+
+.sesiones__dibujo .sesiones__fecha {
+  fill: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.sesiones__guia {
+  stroke: var(--color-borde-sutil);
+}
+
+.sesiones__piso {
+  stroke: var(--color-borde-control);
+  stroke-width: 1.6;
+}
+
+.sesiones__dibujo .sesiones__marca {
+  font-variant-numeric: tabular-nums;
+}
+
+.sesiones__dibujo .sesiones__titulo {
+  fill: var(--color-texto);
+  font-size: 13px;
+  font-weight: var(--peso-fuerte);
+}
+
+.sesiones__dibujo .sesiones__sentido {
+  fill: var(--color-exito);
+  font-size: 12px;
+  font-weight: var(--peso-fuerte);
+}
+
+.sesiones__al-empezar,
+.sesiones__referencia {
+  stroke: var(--color-texto-suave);
+  stroke-width: 1.4;
+}
+
+.sesiones__al-empezar {
+  stroke-dasharray: 6 4;
+}
+
+.sesiones__referencia {
+  stroke-width: 1.6;
+  stroke-dasharray: 2 4;
+}
+
+.sesiones__dibujo .sesiones__referencia-texto {
+  fill: var(--color-texto);
+}
+
+.sesiones__plan {
+  stroke: var(--color-evolucion-plan);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.sesiones__dibujo .sesiones__plan-texto {
+  fill: var(--color-evolucion-plan);
+  font-weight: var(--peso-medio);
+}
+
+.sesiones__linea {
+  fill: none;
+  stroke: var(--color-evolucion-serie);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sesiones__punto-dibujo {
+  fill: var(--color-evolucion-serie);
+  stroke: var(--color-superficie);
+  stroke-width: 1.5;
+}
+
+.sesiones__dibujo .sesiones__rotulo {
+  fill: var(--color-texto);
+  font-size: 12px;
+}
+
+.sesiones__dibujo .sesiones__total {
+  fill: var(--color-texto-suave);
+}
+
+.sesiones__dibujo .sesiones__refiere {
+  fill: var(--color-texto);
+  font-size: 10.5px;
+}
+
+.sesiones__dibujo .sesiones__refiere--igual {
+  fill: var(--color-texto-suave);
+}
+
+/* Solo «peor» se resalta: color de peligro y peso, para que no dependa del color. */
+.sesiones__dibujo .sesiones__refiere--peor {
+  fill: var(--color-peligro);
+  font-weight: var(--peso-fuerte);
+}
+
+.sesiones__forma {
+  stroke: none;
+}
+
+/* «Otros»: un aro, sin relleno, en el neutro. */
+.sesiones__forma-otros {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+/* Capa de botones sobre el dibujo: un blanco de 24 px en cada punto de dolor. */
+.sesiones__capa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sesiones__punto {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sesiones__globo {
+  position: absolute;
+  z-index: 1;
+  padding: var(--esp-3) var(--esp-4);
+  border: var(--borde-fino) solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-flotante);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Leyenda: una muestra del trazo antes de cada texto, como en la maqueta. */
+.sesiones__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3) var(--esp-7);
+  margin-top: var(--esp-3);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.sesiones__clave::before {
+  content: '';
+  display: inline-block;
+  width: 1.125rem;
+  height: 0;
+  margin-right: var(--esp-3);
+  vertical-align: middle;
+  border-top: 2px solid var(--color-evolucion-serie);
+}
+
+.sesiones__clave--al-empezar::before {
+  border-top: 2px dashed var(--color-texto-suave);
+}
+
+.sesiones__clave--referencia::before {
+  border-top: 2px dotted var(--color-texto-suave);
+}
+
+.sesiones__clave--plan::before {
+  width: 0;
+  height: 0.875rem;
+  border-top: 0;
+  border-left: 2px dashed var(--color-evolucion-plan);
+}
+
+.sesiones__clave--hueco::before {
+  height: 0.75rem;
+  border: var(--borde-fino) solid var(--color-borde);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-borde-control) 0 2px,
+    transparent 2px 6px
+  );
+}

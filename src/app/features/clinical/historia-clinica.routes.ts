@@ -53,6 +53,15 @@ export const routes: Routes = [
         title: 'AKINE - Historia clínica',
       },
       {
+        // Pestaña «Evolución» de la ficha (10/12/2026): la misma visita, el mismo motivo.
+        path: 'evolucion',
+        loadComponent: () =>
+          import('./evolucion/pages/evolucion-del-paciente-page').then(
+            (m) => m.EvolucionDelPacientePage,
+          ),
+        title: 'AKINE - Evolución del paciente',
+      },
+      {
         path: 'casos/:casoId',
         loadComponent: () =>
           import('./casos/pages/caso-detalle-page').then((m) => m.CasoDetallePage),

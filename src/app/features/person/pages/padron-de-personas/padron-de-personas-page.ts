@@ -13,6 +13,7 @@ import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacio
 import { EstadoDeListado } from '../../../../shared/utils/estado-de-listado';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
+import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
 import {
   FILAS_POR_PAGINA_INICIAL,
   Paginacion,
@@ -129,11 +130,18 @@ type TipoAccion = 'editar' | 'activar-perfil';
  * persona pertenezca a la organizacion, porque sin sede el evaluador deja afuera justamente a
  * quien hace este trabajo. La pantalla no lo explica en la interfaz —seria ruido— pero el mensaje
  * de "sin contexto" pide las dos cosas.
+ *
+ * <h2>5. "Mis pacientes" es de quien atiende</h2>
+ *
+ * <p>Quien atiende es quien tiene rol `PROFESIONAL` en el contexto (`GET /me`), el mismo rol que la
+ * agenda exige para dar turnos; un administrador que además atiende en la sede tiene ese vínculo y
+ * gobierna el contexto. No se usa `sesion:register`: el `ORG_ADMIN` lo tiene sin atender. La
+ * pantalla abre con ese filtro, así que la primera lectura espera a saber el rol.
  */
 type FiltroHistoria = 'TODOS' | 'CON_HISTORIA' | 'SIN_HISTORIA';
 
-/** Los filtros rápidos del padrón (05/12/2026). */
-type FiltroRapido = 'TODAS' | 'PACIENTES' | 'CON_HC' | 'SIN_PERFIL';
+/** Los filtros rápidos del padrón (05/12/2026). "Mis pacientes" es solo para quien atiende. */
+type FiltroRapido = 'MIOS' | 'TODAS' | 'PACIENTES' | 'CON_HC' | 'SIN_PERFIL';
 
 @Component({
   selector: 'app-padron-de-personas-page',
@@ -203,6 +211,11 @@ export class PadronDePersonasPage {
   }
   private readonly permisos = inject(PermissionsStore);
   private readonly router = inject(Router);
+  private readonly perfil = inject(PerfilPropioStore);
+
+  protected readonly atiende = computed(
+    () => this.perfil.perfil()?.context?.roleCode === 'PROFESIONAL',
+  );
 
   /** Query param `editar`: abre la edicion de esa persona (lo liga `withComponentInputBinding`). */
   readonly editar = input<string | undefined>(undefined);
@@ -275,6 +288,10 @@ export class PadronDePersonasPage {
   private readonly conteoHistoria = signal<{ con: number; sin: number } | null>(null);
   protected readonly cantidadConHistoria = computed(() => this.conteoHistoria()?.con ?? null);
 
+  /** El filtro "Mis pacientes": no es del embudo, lo elige su botón. */
+  protected readonly soloMios = signal(false);
+  protected readonly cantidadMios = signal<number | null>(null);
+
   /** Cuantos filtros del embudo estan fuera de su valor por defecto: el boton los cuenta. */
   protected readonly filtrosAvanzadosActivos = computed(
     () => Number(this.filtroEstado() !== 'ACTIVO') + Number(this.filtroTipo() !== 'TODAS'),
@@ -286,6 +303,8 @@ export class PadronDePersonasPage {
       this.filtrosAvanzadosActivos() > 0 ||
       this.filtroHistoria() !== 'TODOS',
   );
+  /** "Mis pacientes" sin búsqueda ni filtros: vacío significa que todavía no tiene ninguno. */
+  protected readonly sinPacientesPropios = computed(() => this.soloMios() && !this.hayFiltros());
 
   protected readonly pagina = signal(0);
 
@@ -404,6 +423,19 @@ export class PadronDePersonasPage {
       this.tenantContext.contextEpoch();
       untracked(() => {
         this.reiniciar();
+        this.estado.set({ tipo: 'cargando' });
+        this.perfil.asegurarCargado();
+      });
+    });
+    // La primera lectura espera al rol (quien atiende abre en "Mis pacientes"). Va aparte del
+    // efecto de arriba para que la llegada del perfil no cierre un panel ya abierto.
+    effect(() => {
+      this.tenantContext.contextEpoch();
+      if (!this.perfil.resuelto()) {
+        return;
+      }
+      untracked(() => {
+        this.soloMios.set(this.atiende());
         this.cargar();
       });
     });
@@ -450,22 +482,30 @@ export class PadronDePersonasPage {
   }
 
   protected cambiarTipo(valor: string): void {
+    // Los filtros rápidos son atajos de estos mismos filtros: elegir un tipo sale de "Mis pacientes".
+    this.soloMios.set(false);
     this.filtroTipo.set(valor as TipoDePersona);
     this.pagina.set(0);
     this.cargar();
   }
 
-  protected readonly filtrosRapidos: readonly { clave: FiltroRapido; etiqueta: string }[] = [
+  protected readonly filtrosRapidos = computed<
+    readonly { clave: FiltroRapido; etiqueta: string }[]
+  >(() => [
+    ...(this.atiende() ? [{ clave: 'MIOS', etiqueta: 'Mis pacientes' } as const] : []),
     { clave: 'TODAS', etiqueta: 'Todas' },
     { clave: 'PACIENTES', etiqueta: 'Pacientes' },
     { clave: 'CON_HC', etiqueta: 'Con HC' },
     { clave: 'SIN_PERFIL', etiqueta: 'No son pacientes' },
-  ];
+  ]);
 
   /** El filtro rápido que coincide con los filtros elegidos, o `null` si es otra combinación. */
   protected readonly filtroRapido = computed<FiltroRapido | null>(() => {
     const tipo = this.filtroTipo();
     const historia = this.filtroHistoria();
+    if (this.soloMios()) {
+      return tipo === 'TODAS' && historia === 'TODOS' ? 'MIOS' : null;
+    }
     if (historia === 'CON_HISTORIA') {
       return tipo === 'TODAS' ? 'CON_HC' : null;
     }
@@ -476,6 +516,7 @@ export class PadronDePersonasPage {
   });
 
   protected elegirRapido(clave: FiltroRapido): void {
+    this.soloMios.set(clave === 'MIOS');
     this.filtroTipo.set(clave === 'PACIENTES' || clave === 'SIN_PERFIL' ? clave : 'TODAS');
     this.filtroHistoria.set(clave === 'CON_HC' ? 'CON_HISTORIA' : 'TODOS');
     this.pagina.set(0);
@@ -519,6 +560,7 @@ export class PadronDePersonasPage {
     this.filtroEstado.set('ACTIVO');
     this.filtroTipo.set('TODAS');
     this.filtroHistoria.set('TODOS');
+    this.soloMios.set(false);
     this.pagina.set(0);
     this.cargar();
   }
@@ -537,12 +579,14 @@ export class PadronDePersonasPage {
   protected cargar(): void {
     this.estado.set({ tipo: 'cargando' });
     this.cargarConteoHistoria();
+    this.cargarCantidadMios();
     this.api
       .buscar({
         texto: this.texto(),
         estado: this.filtroEstado(),
         ...filtrosDeTipo(this.filtroTipo()),
         historia: this.filtroHistoria(),
+        mios: this.soloMios(),
         pagina: this.pagina(),
         tamano: this.porPagina(),
         sort: this.orden.sort(),
@@ -582,6 +626,41 @@ export class PadronDePersonasPage {
           r ? { con: r.con.totalElements ?? 0, sin: r.sin.totalElements ?? 0 } : null,
         ),
       );
+  }
+
+  /** La cantidad de "Mis pacientes", con la misma búsqueda y filtros que la de "Con HC". */
+  private cargarCantidadMios(): void {
+    if (!this.atiende()) {
+      this.cantidadMios.set(null);
+      return;
+    }
+    this.api
+      .buscar({
+        texto: this.texto(),
+        estado: this.filtroEstado(),
+        ...filtrosDeTipo(this.filtroTipo()),
+        mios: true,
+        pagina: 0,
+        tamano: 1,
+      })
+      .pipe(catchError(() => of(null)))
+      .subscribe((r) => this.cantidadMios.set(r ? (r.totalElements ?? 0) : null));
+  }
+
+  /** El tilde del avatar: solo fuera de "Mis pacientes", donde todos lo serían. */
+  protected esMarcado(persona: PersonaResponse): boolean {
+    return this.atiende() && !this.soloMios() && persona.esMiPaciente === true;
+  }
+
+  /**
+   * El globo del avatar es `position: fixed` para que la tabla con scroll no lo recorte: hay que
+   * darle las coordenadas al mostrarlo.
+   */
+  protected ubicarGlobo(evento: Event): void {
+    const avatar = evento.currentTarget as HTMLElement;
+    const caja = avatar.getBoundingClientRect();
+    avatar.style.setProperty('--globo-x', `${caja.left - 6}px`);
+    avatar.style.setProperty('--globo-y', `${caja.bottom + 8}px`);
   }
 
   /** Iniciales para el avatar de la fila. */
@@ -953,6 +1032,8 @@ export class PadronDePersonasPage {
     this.filtroEstado.set('ACTIVO');
     this.filtroTipo.set('TODAS');
     this.filtroHistoria.set('TODOS');
+    this.soloMios.set(false);
+    this.cantidadMios.set(null);
     this.pagina.set(0);
     this.porPagina.set(FILAS_POR_PAGINA_INICIAL);
     this.orden.reiniciar();
