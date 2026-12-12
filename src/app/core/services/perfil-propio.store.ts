@@ -38,6 +38,9 @@ export class PerfilPropioStore {
     readonly perfil: MyProfileResponse;
   } | null>(null);
 
+  /** Sello de la última consulta que falló: distingue "todavía no sé" de "no se pudo saber". */
+  private readonly fallido = signal<string | null>(null);
+
   /** Sello de la consulta en vuelo: con el mismo sello no sale otra. */
   private enVuelo: string | null = null;
 
@@ -46,6 +49,17 @@ export class PerfilPropioStore {
     const cache = this.cache();
     return cache !== null && cache.sello === this.sello() ? cache.perfil : null;
   });
+
+  /**
+   * `true` cuando ya no hay nada que esperar: hay perfil, la consulta falló o no hay sesión. Lo
+   * usan las pantallas que no pueden dibujar su estado inicial sin saber el rol.
+   */
+  readonly resuelto: Signal<boolean> = computed(
+    () =>
+      this.session.estado() === 'anonimo' ||
+      this.perfil() !== null ||
+      this.fallido() === this.sello(),
+  );
 
   /** La membership que gobierna el contexto (contrato 0.154.0): la de sede si la hay. */
   readonly membershipId: Signal<number | null> = computed(
@@ -75,7 +89,7 @@ export class PerfilPropioStore {
           }
         },
         // Silencio deliberado: sin perfil el pie muestra el centro, que es lo que mostraba.
-        error: () => undefined,
+        error: () => this.fallido.set(sello),
       });
   }
 }
