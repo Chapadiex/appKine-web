@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterRenderEffect,
   computed,
   input,
   linkedSignal,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 
@@ -157,6 +159,20 @@ export class SesionPorSesion {
   protected readonly marcasDeDolor = [0, 2, 4, 6, 8, 10];
 
   private readonly botones = viewChildren<ElementRef<HTMLButtonElement>>('punto');
+  private readonly marco = viewChild<ElementRef<HTMLElement>>('marco');
+
+  constructor() {
+    // En el teléfono el dibujo se desplaza de costado: la sesión abierta abajo se trae a la vista.
+    afterRenderEffect(() => {
+      const sesion = this.detalle()?.sesion;
+      const marco = this.marco()?.nativeElement;
+      if (!sesion || !marco || marco.scrollWidth <= marco.clientWidth) {
+        return;
+      }
+      const x = (sesion.izquierda / 100) * marco.scrollWidth;
+      marco.scrollLeft = Math.max(0, x - marco.clientWidth / 2);
+    });
+  }
 
   /** Sesiones presentes, ordenadas por fecha. */
   private readonly presentes = computed(() =>
