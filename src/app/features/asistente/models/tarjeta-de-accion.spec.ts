@@ -93,4 +93,27 @@ describe('motivoQueImpideConfirmar', () => {
       }),
     ).toBeNull();
   });
+
+  it('un turno necesita servicio, profesional (si hay opciones) y horario', () => {
+    const turno = {
+      ofertaId: 1,
+      profesionalId: 2,
+      profesionales: [{ id: 2, etiqueta: 'Laura' }],
+      inicio: '2026-12-16T13:00:00Z',
+    };
+
+    expect(motivoQueImpideConfirmar('TURNO', { turno })).toBeNull();
+    expect(motivoQueImpideConfirmar('TURNO', { turno: { ...turno, ofertaId: undefined } })).toBe(
+      'Elegí el servicio.',
+    );
+    expect(
+      motivoQueImpideConfirmar('TURNO', { turno: { ...turno, profesionalId: undefined } }),
+    ).toBe('Elegí el profesional.');
+    expect(motivoQueImpideConfirmar('TURNO', { turno: { ...turno, inicio: undefined } })).toBe(
+      'Elegí el horario.',
+    );
+    expect(
+      motivoQueImpideConfirmar('TURNO', { turno: { ...turno, observaciones: 'x'.repeat(501) } }),
+    ).toContain('500');
+  });
 });

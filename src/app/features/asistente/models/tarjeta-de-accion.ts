@@ -1,6 +1,9 @@
 import { ConfirmarAccion } from '../../../api/generated/model/confirmar-accion';
 import { ImputacionEnTarjeta } from '../../../api/generated/model/imputacion-en-tarjeta';
 
+/** Tope de las observaciones del turno (el mismo del servidor). */
+export const LARGO_DE_OBSERVACIONES = 500;
+
 /** Un importe sin el ruido de la coma flotante: 100,10 + 200,20 no es 300,30000000000007. */
 export function aCentavos(importe: number): number {
   return Math.round(importe * 100) / 100;
@@ -77,6 +80,21 @@ export function motivoQueImpideConfirmar(tipo: string, borrador: ConfirmarAccion
       return d?.telefono || d?.email || d?.documento || d?.fechaNacimiento
         ? null
         : 'No hay ningún dato para cambiar.';
+    }
+    case 'TURNO': {
+      const t = borrador.turno;
+      if (!t?.ofertaId) {
+        return 'Elegí el servicio.';
+      }
+      if (!t.profesionalId && (t.profesionales?.length ?? 0) > 0) {
+        return 'Elegí el profesional.';
+      }
+      if (!t.inicio) {
+        return 'Elegí el horario.';
+      }
+      return (t.observaciones?.length ?? 0) > LARGO_DE_OBSERVACIONES
+        ? `Las observaciones admiten hasta ${LARGO_DE_OBSERVACIONES} caracteres.`
+        : null;
     }
     default:
       return null;

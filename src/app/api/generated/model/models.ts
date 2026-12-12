@@ -630,6 +630,7 @@ export * from './tarjeta-de-atencion';
 export * from './tarjeta-de-llegada';
 export * from './tarjeta-de-paciente';
 export * from './tarjeta-de-pago';
+export * from './tarjeta-de-turno';
 export * from './terms-response';
 export * from './texto-consentimiento-ia-response';
 export * from './timeline-response';

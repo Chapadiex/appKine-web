@@ -12,6 +12,7 @@ import { TarjetaDeAtencion } from './tarjeta-de-atencion';
 import { TarjetaDeLlegada } from './tarjeta-de-llegada';
 import { TarjetaDePago } from './tarjeta-de-pago';
 import { TarjetaDePaciente } from './tarjeta-de-paciente';
+import { TarjetaDeTurno } from './tarjeta-de-turno';
 
 
 /**
@@ -23,5 +24,9 @@ export interface ConfirmarAccion {
     llegada?: TarjetaDeLlegada;
     paciente?: TarjetaDePaciente;
     pago?: TarjetaDePago;
+    /**
+     * El turno con el servicio, el profesional y el horario elegidos (inicio, el instante del horario). Observaciones hasta 500
+     */
+    turno?: TarjetaDeTurno;
 }
 

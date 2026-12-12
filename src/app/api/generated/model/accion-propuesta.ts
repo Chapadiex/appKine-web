@@ -12,6 +12,7 @@ import { TarjetaDeAtencion } from './tarjeta-de-atencion';
 import { TarjetaDeLlegada } from './tarjeta-de-llegada';
 import { TarjetaDePago } from './tarjeta-de-pago';
 import { TarjetaDePaciente } from './tarjeta-de-paciente';
+import { TarjetaDeTurno } from './tarjeta-de-turno';
 
 
 /**
@@ -38,6 +39,10 @@ export interface AccionPropuesta {
     tipo: AccionPropuestaTipoEnum;
     titulo: string;
     /**
+     * Un turno nuevo. Lo que falta elegir viaja en null con sus opciones al lado (servicio, profesional u horario); no es un bloqueo. Cada horario lleva como id el instante de inicio en milisegundos desde la epoca y como etiqueta la hora en la sede (HH:mm). horaPedida y avisoPorMail son de solo lectura
+     */
+    turno?: TarjetaDeTurno;
+    /**
      * Hasta cuando se puede confirmar
      */
     venceEn: string;
@@ -48,7 +53,8 @@ export enum AccionPropuestaTipoEnum {
     ATENCION = 'ATENCION',
     LLEGADA = 'LLEGADA',
     PACIENTE_ALTA = 'PACIENTE_ALTA',
-    PACIENTE_EDICION = 'PACIENTE_EDICION'
+    PACIENTE_EDICION = 'PACIENTE_EDICION',
+    TURNO = 'TURNO'
 };
 
 
