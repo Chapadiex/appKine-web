@@ -21,6 +21,11 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { fijarReloj, soltarReloj } from '../../../../core/testing/reloj';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { AgendaPage } from './agenda-page';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 
 const SEDE = '/api/v1/consultorios/3';
 const OPERATIVA = `${SEDE}/agenda/operativa`;
@@ -89,9 +94,11 @@ const MOVIDO = {
 describe('AgendaPage', () => {
   let httpMock: HttpTestingController;
   let angosta: boolean;
+  let enVivo: CambiosEnVivoFalso;
 
   beforeEach(async () => {
     angosta = false;
+    enVivo = new CambiosEnVivoFalso();
     vi.stubGlobal('matchMedia', () => ({
       matches: angosta,
       addEventListener: () => undefined,
@@ -104,6 +111,7 @@ describe('AgendaPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -1016,6 +1024,149 @@ describe('AgendaPage', () => {
 
       expect(texto(fixture)).toContain('No hay turnos para este día');
       expect(botones(fixture).filter((b) => b.endsWith('Nuevo turno')).length).toBeGreaterThan(1);
+    });
+  });
+
+  describe('en vivo', () => {
+    const NUEVO = {
+      profesionalNombre: 'Lopez, Maria',
+      turno: {
+        ...TURNO.turno,
+        id: 701,
+        inicio: local('10:00'),
+        fin: local('10:30'),
+        personaNombre: 'Strudel, Juan',
+      },
+    };
+
+    async function conAgenda(): Promise<ComponentFixture<AgendaPage>> {
+      const fixture = await montar();
+      leida().flush(AGENDA);
+      await asentar(fixture);
+      return fixture;
+    }
+
+    async function releer(fixture: ComponentFixture<AgendaPage>, agenda: object): Promise<void> {
+      await pasarLaEsperaDeEventos();
+      leida().flush(agenda);
+      await asentar(fixture);
+    }
+
+    const tarjeta = (fixture: ComponentFixture<AgendaPage>, nombre: string): HTMLElement =>
+      Array.from(raiz(fixture).querySelectorAll<HTMLElement>('button.turno')).find((b) =>
+        b.textContent?.includes(nombre),
+      )!;
+
+    const aviso = (fixture: ComponentFixture<AgendaPage>): string =>
+      (raiz(fixture).querySelector('app-aviso-en-vivo')?.textContent ?? '').replace(/\s+/g, ' ');
+
+    it('un alta ajena a la vista se marca con «Nuevo» y se avisa, sin vaciar la grilla', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', ids: [701] });
+      await pasarLaEsperaDeEventos();
+      fixture.detectChanges();
+      expect(texto(fixture)).not.toContain('Actualizando…');
+      expect(tarjeta(fixture, 'Perez, Ana')).toBeDefined();
+      leida().flush({ ...AGENDA, turnos: [TURNO, NUEVO] });
+      await asentar(fixture);
+
+      expect(tarjeta(fixture, 'Strudel, Juan').classList).toContain('recien');
+      expect(tarjeta(fixture, 'Strudel, Juan').textContent).toContain('Nuevo');
+      expect(tarjeta(fixture, 'Perez, Ana').classList).not.toContain('recien');
+      expect(aviso(fixture)).toContain('Turno nuevo: Strudel, Juan');
+      expect(aviso(fixture)).toContain(
+        'Miércoles 06/03 a las 10:00 con Lopez, Maria · Kinesiologia',
+      );
+      expect(aviso(fixture)).not.toContain('Ir al día');
+    });
+
+    it('lo propio se marca pero no se avisa', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', ids: [701], propio: true });
+      await releer(fixture, { ...AGENDA, turnos: [TURNO, NUEVO] });
+
+      expect(tarjeta(fixture, 'Strudel, Juan').classList).toContain('recien');
+      expect(aviso(fixture).trim()).toBe('');
+    });
+
+    it('un turno que cambió se marca sin etiqueta y sin aviso', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', tipo: 'cambio' });
+      await releer(fixture, {
+        ...AGENDA,
+        turnos: [
+          {
+            ...TURNO,
+            turno: {
+              ...TURNO.turno,
+              operativo: { ...TURNO.turno.operativo, estadoOperativo: 'PRESENTE' },
+            },
+          },
+        ],
+      });
+
+      expect(tarjeta(fixture, 'Perez, Ana').classList).toContain('recien');
+      expect(tarjeta(fixture, 'Perez, Ana').textContent).not.toContain('Nuevo');
+      expect(aviso(fixture).trim()).toBe('');
+    });
+
+    it('un alta de otro día se lee por id, se avisa y «Ir al día» navega', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', ids: [702] });
+      await releer(fixture, AGENDA);
+      httpMock
+        .expectOne(`${SEDE}/turnos/702`)
+        .flush({ ...NUEVO.turno, id: 702, inicio: local('10:00', '2030-03-08') });
+      await asentar(fixture);
+
+      expect(aviso(fixture)).toContain('Viernes 08/03 a las 10:00');
+      expect(aviso(fixture)).toContain('No está en el día que estás viendo.');
+      clic(fixture, 'Ir al día');
+      const pedido = leida();
+      expect(pedido.request.params.get('desde')).toBe('2030-03-08');
+      pedido.flush(AGENDA);
+    });
+
+    it('si el alta que no se ve no se puede leer, no hay aviso', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', ids: [702] });
+      await releer(fixture, AGENDA);
+      httpMock
+        .expectOne(`${SEDE}/turnos/702`)
+        .flush({ status: 403 }, { status: 403, statusText: 'F' });
+      await asentar(fixture);
+
+      expect(aviso(fixture).trim()).toBe('');
+    });
+
+    it('varias altas juntas van en un solo aviso y una sola relectura', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.emitir({ tema: 'turnos', ids: [701] });
+      enVivo.emitir({ tema: 'turnos', ids: [702] });
+      await releer(fixture, {
+        ...AGENDA,
+        turnos: [TURNO, NUEVO, { ...NUEVO, turno: { ...NUEVO.turno, id: 702 } }],
+      });
+
+      expect(aviso(fixture)).toContain('Entraron 2 turnos nuevos');
+      expect(raiz(fixture).querySelectorAll('button.turno.recien')).toHaveLength(2);
+    });
+
+    it('al reconectar relee en silencio, y un fallo deja lo que había', async () => {
+      const fixture = await conAgenda();
+
+      enVivo.reconectado.next();
+      leida().flush({ status: 500 }, { status: 500, statusText: 'E' });
+      await asentar(fixture);
+
+      expect(tarjeta(fixture, 'Perez, Ana')).toBeDefined();
+      expect(texto(fixture)).not.toContain('No pudimos leer la agenda');
     });
   });
 

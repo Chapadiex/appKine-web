@@ -221,12 +221,20 @@
                 'agenda-lista__turno ' +
                 claseDeTonoOperativo(turno.turno?.operativo?.estadoOperativo)
               "
+              [class.recien]="
+                nuevos.tiene(turno.turno?.id ?? 0) || cambiados.tiene(turno.turno?.id ?? 0)
+              "
               (click)="flujo.verTurno(turno.turno?.id ?? 0)"
             >
               <span class="agenda-lista__hora"
                 >{{ hora(turno.turno?.inicio) }} a {{ hora(turno.turno?.fin) }}</span
               >
-              <span class="agenda-lista__persona">{{ turno.turno?.personaNombre }}</span>
+              <span class="agenda-lista__persona"
+                >{{ turno.turno?.personaNombre }}
+                @if (nuevos.tiene(turno.turno?.id ?? 0)) {
+                  <span class="marca-nuevo">Nuevo</span>
+                }
+              </span>
               <span class="ayuda"
                 >{{ turno.turno?.ofertaNombre }} · {{ turno.profesionalNombre }}</span
               >
@@ -406,6 +414,10 @@
                   <button
                     type="button"
                     [class]="claseDeEstado(evento)"
+                    [class.recien]="
+                      nuevos.tiene(evento.turno?.turno?.id ?? 0) ||
+                      cambiados.tiene(evento.turno?.turno?.id ?? 0)
+                    "
                     [class.turno--sobreturno]="evento.turno?.turno?.operativo?.sobreturno"
                     [class.turno--seleccionado]="
                       turnoAbierto() !== null && evento.turno?.turno?.id === turnoAbierto()
@@ -435,7 +447,12 @@
                         }}</span>
                       </span>
                     </span>
-                    <span class="turno__persona">{{ evento.titulo }}</span>
+                    <span class="turno__persona"
+                      >{{ evento.titulo }}
+                      @if (nuevos.tiene(evento.turno?.turno?.id ?? 0)) {
+                        <span class="marca-nuevo">Nuevo</span>
+                      }
+                    </span>
                     @if (evento.turno; as turno) {
                       <span class="turno__linea">{{ lineaClinica(turno) }}</span>
                       <span class="turno__linea">{{ lineaDeRecurso(turno) }}</span>
@@ -540,6 +557,8 @@
     }
   }
 }
+
+<app-aviso-en-vivo [aviso]="aviso()" (cerrar)="aviso.set(null)" />
 
 <!--
   Dia sin turnos: que paso y que hacer, en una sola franja. Si tampoco hay horarios lo dice, porque

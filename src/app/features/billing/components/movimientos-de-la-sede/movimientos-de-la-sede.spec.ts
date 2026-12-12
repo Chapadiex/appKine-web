@@ -5,6 +5,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { MovimientosDeLaSede } from './movimientos-de-la-sede';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -60,8 +65,10 @@ const RESUMEN = {
  */
 describe('MovimientosDeLaSede', () => {
   let httpMock: HttpTestingController;
+  let enVivo: CambiosEnVivoFalso;
 
   beforeEach(async () => {
+    enVivo = new CambiosEnVivoFalso();
     await TestBed.configureTestingModule({
       imports: [MovimientosDeLaSede],
       providers: [
@@ -69,6 +76,7 @@ describe('MovimientosDeLaSede', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -82,6 +90,86 @@ describe('MovimientosDeLaSede', () => {
 
   afterEach(() => {
     httpMock.verify();
+  });
+
+  describe('en vivo', () => {
+    const NUEVO = {
+      movimiento: {
+        ...DE_COBRO.movimiento,
+        id: 3,
+        medio: 'EFECTIVO',
+        importe: 4500,
+        concepto: 'Cobro N.º 15',
+        registradoEn: '2026-10-07T16:02:00Z',
+      },
+      contraparte: { tipo: 'PACIENTE', id: 41, nombre: 'Strudel, Juan' },
+    };
+
+    async function releer(
+      fixture: ComponentFixture<MovimientosDeLaSede>,
+      filas: object[],
+    ): Promise<void> {
+      await pasarLaEsperaDeEventos();
+      responder(filas);
+      await estabilizar(fixture);
+    }
+
+    const raizDe = (fixture: ComponentFixture<MovimientosDeLaSede>): HTMLElement =>
+      fixture.nativeElement as HTMLElement;
+
+    const aviso = (fixture: ComponentFixture<MovimientosDeLaSede>): string =>
+      (raizDe(fixture).querySelector('app-aviso-en-vivo')?.textContent ?? '').replace(/\s+/g, ' ');
+
+    it('un cobro ajeno entra marcado y se avisa con importe y persona', async () => {
+      const fixture = await montar([DE_COBRO]);
+
+      enVivo.emitir({ tema: 'caja', ids: [3] });
+      await releer(fixture, [NUEVO, DE_COBRO]);
+
+      const filas = raizDe(fixture).querySelectorAll('tbody tr');
+      expect(filas[0].classList).toContain('recien');
+      expect(filas[0].querySelector('.marca-nuevo')?.textContent).toContain('Nuevo');
+      expect(filas[1].classList).not.toContain('recien');
+      expect(aviso(fixture)).toMatch(/Cobro nuevo: \$\s?4\.500,00 de Strudel, Juan/);
+      expect(aviso(fixture)).toContain('Efectivo');
+      expect(aviso(fixture)).not.toContain('Ver el movimiento');
+    });
+
+    it('fuera del filtro lo dice y «Ver el movimiento» abre su detalle', async () => {
+      const fixture = await montar([GASTO]);
+      elegirOpcion(fixture, '#movimientos-tipo', 'EGRESO');
+
+      enVivo.emitir({ tema: 'caja', ids: [3] });
+      await releer(fixture, [NUEVO, GASTO]);
+
+      expect(aviso(fixture)).toContain('No entra en el filtro que estás usando.');
+      boton(raizDe(fixture), 'Ver el movimiento').click();
+      fixture.detectChanges();
+      expect(raizDe(fixture).querySelector('app-panel-lateral')?.textContent).toContain(
+        'Cobro N.º 15',
+      );
+    });
+
+    it('lo propio y las reversiones no se avisan', async () => {
+      const fixture = await montar([GASTO]);
+      const reversion = {
+        movimiento: {
+          ...GASTO.movimiento,
+          id: 4,
+          tipo: 'REVERSION_DE_EGRESO',
+          tipoOrigen: 'REVERSION',
+          movimientoOrigenId: 2,
+        },
+      };
+
+      enVivo.emitir({ tema: 'caja', ids: [3], propio: true });
+      enVivo.emitir({ tema: 'caja', ids: [4] });
+      await releer(fixture, [NUEVO, reversion, GASTO]);
+
+      expect(raizDe(fixture).querySelectorAll('tbody tr.recien')).toHaveLength(2);
+      expect(raizDe(fixture).querySelectorAll('.marca-nuevo')).toHaveLength(1);
+      expect(aviso(fixture).trim()).toBe('');
+    });
   });
 
   it('lista todo lo que movió plata con quién, y el detalle enlaza a su cuenta', async () => {

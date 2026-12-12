@@ -46,6 +46,15 @@ export class TenantContextStore {
 
   readonly organizationId = computed(() => this.current()?.organizationId ?? null);
   readonly consultorioId = computed(() => this.current()?.consultorioId ?? null);
+  /**
+   * Organizacion y sede activas, o `null`. A diferencia de {@link contextEpoch} no avanza cuando el
+   * refresco del token vuelve a fijar el mismo contexto: la usan las pantallas que no pueden
+   * descartar lo que se esta escribiendo por eso (Caja y sus paneles).
+   */
+  readonly claveDeContexto = computed(() => {
+    const actual = this.current();
+    return actual === null ? null : `${actual.organizationId}:${actual.consultorioId ?? ''}`;
+  });
   readonly hasContext = computed(() => this.current() !== null);
   /** `true` cuando el contexto activo es de un centro sin acceso: solo se puede pagar. */
   readonly soloPago = computed(() => this.current()?.soloPago === true);

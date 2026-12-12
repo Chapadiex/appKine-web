@@ -14,8 +14,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Subscription, forkJoin, map } from 'rxjs';
+import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
 
 import { AgendaOperativa } from '../../../../api/generated/model/agenda-operativa';
 import { OfertaResponse } from '../../../../api/generated/model/oferta-response';
@@ -28,12 +29,17 @@ import {
   PERMISO_TURNO_MANAGE,
 } from '../../../../core/models/permisos';
 import { RUTA_HORARIOS } from '../../../../core/models/rutas';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
 import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import {
+  AvisoEnVivo,
+  AvisoFlotante,
+} from '../../../../shared/components/aviso-en-vivo/aviso-en-vivo';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { CabeceraDePagina } from '../../../../shared/components/cabecera-de-pagina/cabecera-de-pagina';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
@@ -42,6 +48,8 @@ import { Icono } from '../../../../shared/components/icono/icono';
 import { NavegadorDeFecha } from '../../../../shared/components/navegador-de-fecha/navegador-de-fecha';
 import { Pestanas } from '../../../../shared/components/pestanas/pestanas';
 import { PermisoDirective } from '../../../../shared/directives/permiso.directive';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
 import { SessionService } from '../../../../core/services/session.service';
 import { ErrorAgenda, nombreDeSede, traducirErrorAgenda } from '../../models/agenda-errors';
 import {
@@ -111,6 +119,22 @@ const ESTADOS = [
  */
 const A_REUBICAR = 'A_REUBICAR';
 
+/** Cuanto se juntan los eventos en vivo antes de releer. */
+const ESPERA_DE_EVENTOS_MS = 400;
+
+/** Lo que de un turno se ve en la agenda: si cambia, la tarjeta se marca. */
+function firmaDeTurno(turno: TurnoDeCalendario): string {
+  const t = turno.turno;
+  return [
+    t?.estado,
+    t?.operativo?.estadoOperativo,
+    t?.inicio,
+    t?.fin,
+    t?.profesionalId,
+    t?.espacioId,
+  ].join('|');
+}
+
 /**
  * La agenda operativa de la sede: dia o semana, por profesional o por box (TURNO - Tecnico §14, §52 a
  * §59).
@@ -130,6 +154,7 @@ const A_REUBICAR = 'A_REUBICAR';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Alerta,
+    AvisoEnVivo,
     Ayuda,
     CabeceraDePagina,
     EstadoVacio,
@@ -142,7 +167,11 @@ const A_REUBICAR = 'A_REUBICAR';
     RouterLink,
   ],
   templateUrl: './agenda-page.html',
-  styleUrls: ['./agenda-page.css', '../../estados-de-turno.css'],
+  styleUrls: [
+    './agenda-page.css',
+    '../../estados-de-turno.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class AgendaPage {
   private readonly api = inject(SchedulingApi);
@@ -237,6 +266,17 @@ export class AgendaPage {
   private fechaProvisoria = false;
   /** La agenda propia se preselecciona una sola vez: despues manda lo que elija el usuario. */
   private propiaPreseleccionada = false;
+
+  private readonly enVivo = inject(CambiosEnVivo);
+  /** Turnos que acaban de entrar (con etiqueta "Nuevo") o de cambiar (sin ella). */
+  protected readonly nuevos = new MarcasTemporales<number>();
+  protected readonly cambiados = new MarcasTemporales<number>();
+  protected readonly aviso = signal<AvisoFlotante | null>(null);
+  /** Altas anunciadas que esperan la relectura; `true` si hay que avisarlas (no son propias). */
+  private readonly altasPendientes = new Map<number, boolean>();
+  private pedidoDeAviso?: Subscription;
+  /** Que se pidio para la agenda en pantalla: solo se comparan dos lecturas de lo mismo. */
+  private lecturaEnPantalla = '';
 
   /**
    * Con `turno:manage` recortado a lo propio, el profesional opera solo sus turnos: las celdas libres
@@ -464,6 +504,18 @@ export class AgendaPage {
     destroyRef.onDestroy(() => {
       this.pedido?.unsubscribe();
       this.pedidoDeProximo?.unsubscribe();
+      this.olvidarLoEnVivo();
+    });
+
+    this.enVivo
+      .cambios('turnos')
+      .pipe(juntar(ESPERA_DE_EVENTOS_MS), takeUntilDestroyed())
+      .subscribe((lote) => this.alCambiarEnVivo(lote));
+    this.enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => this.cargar(true));
+    // Lo de una sede no puede quedar marcado ni avisado en otra.
+    effect(() => {
+      this.tenant.claveDeContexto();
+      untracked(() => this.olvidarLoEnVivo());
     });
 
     // La URL manda al entrar o al navegar; adentro de la pantalla se reescribe con replaceState.
@@ -596,22 +648,37 @@ export class AgendaPage {
     });
   }
 
-  /** Relee sin vaciar: la grilla sigue a la vista mientras llega la respuesta. */
-  protected cargar(): void {
+  /**
+   * Relee sin vaciar: la grilla sigue a la vista mientras llega la respuesta. En silencio (un cambio
+   * en vivo) tampoco muestra "Actualizando…" ni un error: queda lo que habia.
+   */
+  protected cargar(enSilencio = false): void {
     const consultorioId = this.tenant.consultorioId();
     if (consultorioId === null) {
       return;
     }
     const desde = this.primerDia();
     const hasta = this.finDeVentana();
+    // Con un pedido de la persona en vuelo, el que lo reemplaza responde por el.
+    const silencioso =
+      enSilencio && !this.cargando() && this.agenda() !== null && this.error() === null;
     this.pedido?.unsubscribe();
-    this.cargando.set(true);
-    this.error.set(null);
+    if (!silencioso) {
+      this.cargando.set(true);
+      this.error.set(null);
+    }
     this.ahora.set(new Date());
     const filtro = {
       profesionalId: this.profesionalId() ?? undefined,
       incluirCancelados: this.estadoElegido() === 'CANCELADO',
     };
+    const pedida = [
+      consultorioId,
+      desde,
+      hasta,
+      filtro.profesionalId,
+      filtro.incluirCancelados,
+    ].join('|');
     // El mes no entra en un pedido (la agenda operativa admite catorce dias): va en tramos, en
     // paralelo, y se une. Es la unica lectura que trae bloqueos y estado operativo a la vez.
     const lectura =
@@ -625,16 +692,150 @@ export class AgendaPage {
     this.pedido = lectura.subscribe({
       next: (agenda) => {
         this.cargando.set(false);
+        const previa = this.lecturaEnPantalla === pedida ? this.agenda() : null;
+        this.lecturaEnPantalla = pedida;
         this.agenda.set(agenda);
-        if (!this.alinearConLaSede(agenda.timezone)) {
+        if (silencioso) {
+          this.marcarCambiados(previa, agenda);
+        } else if (this.alinearConLaSede(agenda.timezone)) {
+          return;
+        } else {
           this.alLlegarLaAgenda();
         }
+        this.atenderAltas(consultorioId, agenda);
       },
       error: (error: unknown) => {
         this.cargando.set(false);
-        this.error.set(traducirErrorAgenda(error));
+        if (!silencioso) {
+          this.error.set(traducirErrorAgenda(error));
+        }
       },
     });
+  }
+
+  // -------------------------------------------------------------------------------------
+  // Cambios en vivo
+  // -------------------------------------------------------------------------------------
+
+  private alCambiarEnVivo(lote: readonly CambioEnVivo[]): void {
+    for (const cambio of lote) {
+      if (cambio.tipo === 'alta') {
+        for (const id of cambio.ids) {
+          this.altasPendientes.set(id, !cambio.propio);
+        }
+      }
+    }
+    this.cargar(true);
+  }
+
+  private olvidarLoEnVivo(): void {
+    this.pedidoDeAviso?.unsubscribe();
+    this.altasPendientes.clear();
+    this.nuevos.limpiar();
+    this.cambiados.limpiar();
+    this.aviso.set(null);
+  }
+
+  /** Esta dibujado en lo que se mira: dentro de la ventana, con los filtros, y no en el mes. */
+  private estaALaVista(turno: TurnoDeCalendario): boolean {
+    const dia = diaEnZona(turno.turno?.inicio, this.timezone());
+    return (
+      this.vistaEfectiva() !== 'mes' &&
+      dia >= this.primerDia() &&
+      dia < this.finDeVentana() &&
+      this.filtroDeTurno()(turno)
+    );
+  }
+
+  /** Los que ya estaban y cambiaron, o entraron a la ventana: marca sin etiqueta y sin aviso. */
+  private marcarCambiados(previa: AgendaOperativa | null, actual: AgendaOperativa): void {
+    if (previa === null) {
+      return;
+    }
+    const antes = new Map((previa.turnos ?? []).map((t) => [t.turno?.id, firmaDeTurno(t)]));
+    this.cambiados.marcar(
+      (actual.turnos ?? [])
+        .filter((t) => this.estaALaVista(t) && antes.get(t.turno?.id) !== firmaDeTurno(t))
+        .map((t) => t.turno?.id ?? 0)
+        .filter((id) => !this.altasPendientes.has(id)),
+    );
+  }
+
+  /** Marca las altas que se ven, lee las que no y avisa de las ajenas. */
+  private atenderAltas(consultorioId: number, agenda: AgendaOperativa): void {
+    if (this.altasPendientes.size === 0) {
+      return;
+    }
+    const altas = [...this.altasPendientes];
+    this.altasPendientes.clear();
+    const porId = new Map((agenda.turnos ?? []).map((t) => [t.turno?.id, t]));
+    this.nuevos.marcar(
+      altas.map(([id]) => id).filter((id) => porId.has(id) && this.estaALaVista(porId.get(id)!)),
+    );
+    const aAvisar = altas.filter(([, avisar]) => avisar).map(([id]) => id);
+    if (aAvisar.length === 0) {
+      return;
+    }
+    const lecturas = aAvisar.map((id) => {
+      const enAgenda = porId.get(id);
+      return enAgenda !== undefined
+        ? of(enAgenda)
+        : this.api.verTurno(consultorioId, id).pipe(
+            map((turno): TurnoDeCalendario => ({ turno })),
+            // Sin permiso para leerlo (o ya no esta): de ese no se avisa.
+            catchError(() => of(null)),
+          );
+    });
+    this.pedidoDeAviso?.unsubscribe();
+    this.pedidoDeAviso = forkJoin(lecturas).subscribe((turnos) => {
+      const leidos = turnos.filter((t) => t !== null);
+      if (leidos.length > 0) {
+        this.aviso.set(this.avisoDeAltas(leidos));
+      }
+    });
+  }
+
+  private avisoDeAltas(turnos: readonly TurnoDeCalendario[]): AvisoFlotante {
+    const fuera = turnos.filter((t) => !this.estaALaVista(t));
+    if (turnos.length > 1) {
+      return {
+        titulo: `Entraron ${turnos.length} turnos nuevos`,
+        detalle:
+          fuera.length === 0
+            ? 'Quedaron marcados en la agenda.'
+            : fuera.length === turnos.length
+              ? 'No están a la vista.'
+              : 'Algunos no están a la vista.',
+      };
+    }
+    const turno = turnos[0];
+    const t = turno.turno;
+    const zona = this.timezone();
+    const fecha = diaEnZona(t?.inicio, zona);
+    const profesional =
+      turno.profesionalNombre ??
+      t?.operativo?.profesionalNombre ??
+      this.profesionales().find((p) => p.id === t?.profesionalId)?.nombre;
+    const cuando = `${diaDeAviso(fecha)} a las ${this.hora(t?.inicio)}`;
+    let detalle = [profesional ? `${cuando} con ${profesional}` : cuando, t?.ofertaNombre]
+      .filter(Boolean)
+      .join(' · ');
+    const aviso = { titulo: `Turno nuevo: ${t?.personaNombre ?? 'sin nombre'}`, detalle };
+    if (fuera.length === 0) {
+      return aviso;
+    }
+    // En el dia que ya se mira, lo que lo esconde es un filtro: ir al dia no cambiaria nada.
+    if (this.vistaEfectiva() === 'dia' && fecha === this.fechaVisible()) {
+      return { ...aviso, detalle: `${detalle}. No entra en el filtro que estás usando.` };
+    }
+    if (this.vistaEfectiva() !== 'mes') {
+      detalle += `. No está en ${this.vistaEfectiva() === 'semana' ? 'la semana' : 'el día'} que estás viendo.`;
+    }
+    return {
+      ...aviso,
+      detalle,
+      accion: { etiqueta: 'Ir al día', ejecutar: () => this.abrirDia(fecha) },
+    };
   }
 
   /**
@@ -1039,6 +1240,16 @@ export class AgendaPage {
       profesionalId: this.profesionalId() ?? undefined,
     });
   }
+}
+
+/** "Martes 15/12", para decir en el aviso cuando es el turno. */
+function diaDeAviso(fecha: string): string {
+  const dia = new Date(`${fecha}T00:00:00Z`);
+  if (Number.isNaN(dia.getTime())) {
+    return '';
+  }
+  const semana = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: 'UTC' }).format(dia);
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
 }
 
 function numeroOVacio(valor: string): number | null {

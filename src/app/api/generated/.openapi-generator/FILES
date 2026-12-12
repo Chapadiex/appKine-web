@@ -31,6 +31,8 @@ api/caja.service.ts
 api/caja.serviceInterface.ts
 api/calendario-de-sede.service.ts
 api/calendario-de-sede.serviceInterface.ts
+api/cambios-en-vivo.service.ts
+api/cambios-en-vivo.serviceInterface.ts
 api/casos-clinicos.service.ts
 api/casos-clinicos.serviceInterface.ts
 api/catalogo-clinico.service.ts

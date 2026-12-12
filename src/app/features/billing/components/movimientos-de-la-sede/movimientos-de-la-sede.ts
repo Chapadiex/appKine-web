@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, Subscription } from 'rxjs';
@@ -33,11 +35,16 @@ import {
 import { ResumenDeMovimientos } from '../../../../api/generated/model/resumen-de-movimientos';
 import { PERMISO_COBRO_REGISTER, PERMISO_PACIENTE_READ } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
-import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import { DiaDeLaSede, hoyEnZona } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RegresoStore } from '../../../../core/services/regreso.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
+import {
+  AvisoEnVivo,
+  AvisoFlotante,
+} from '../../../../shared/components/aviso-en-vivo/aviso-en-vivo';
 import { Ayuda } from '../../../../shared/components/ayuda/ayuda';
 import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-vacio';
 import { Filtros } from '../../../../shared/components/filtros/filtros';
@@ -52,6 +59,8 @@ import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
 import { AltaDeEgreso } from '../alta-de-egreso/alta-de-egreso';
 import { EgresosPorPagar } from '../egresos-por-pagar/egresos-por-pagar';
 import { EgresoDetallePage } from '../../pages/egreso-detalle/egreso-detalle-page';
@@ -108,6 +117,10 @@ interface EnlaceDeDetalle {
   readonly ruta: readonly (string | number)[];
 }
 
+function esReversion(movimiento: MovimientoDeCaja): boolean {
+  return movimiento.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.REVERSION;
+}
+
 /** El servidor devuelve hasta 200; con más, se pide acotar las fechas. */
 const LIMITE_DEL_PERIODO = 200;
 
@@ -130,6 +143,7 @@ const LIMITE_DEL_PERIODO = 200;
 @Component({
   selector: 'app-movimientos-de-la-sede',
   imports: [
+    AvisoEnVivo,
     Ayuda,
     Alerta,
     EstadoVacio,
@@ -148,7 +162,12 @@ const LIMITE_DEL_PERIODO = 200;
     RegistroDeCobroPage,
   ],
   templateUrl: './movimientos-de-la-sede.html',
-  styleUrls: ['../../billing.css', '../../economia.css', './movimientos-de-la-sede.css'],
+  styleUrls: [
+    '../../billing.css',
+    '../../economia.css',
+    './movimientos-de-la-sede.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class MovimientosDeLaSede {
   private readonly caja = inject(CajaApi);
@@ -253,6 +272,16 @@ export class MovimientosDeLaSede {
       importe: (f) => (restaDelSaldo(f.movimiento?.tipo) ? -1 : 1) * (f.movimiento?.importe ?? 0),
     },
   });
+
+  // ------------------------------------------------------------------ En vivo
+
+  /** Filas que acaban de entrar; las de `nuevos` llevan ademas la etiqueta. */
+  protected readonly recien = new MarcasTemporales<number>();
+  protected readonly nuevos = new MarcasTemporales<number>();
+  protected readonly aviso = signal<AvisoFlotante | null>(null);
+  /** Altas anunciadas que esperan la relectura; `true` si hay que avisarlas (no son propias). */
+  private readonly altasPendientes = new Map<number, boolean>();
+  private pedidoDeAviso?: Subscription;
 
   // ------------------------------------------------------------------ Detalle
 
@@ -404,6 +433,14 @@ export class MovimientosDeLaSede {
   });
 
   constructor() {
+    const enVivo = inject(CambiosEnVivo);
+    enVivo
+      .cambios('caja')
+      .pipe(juntar(400), takeUntilDestroyed())
+      .subscribe((lote) => this.alCambiarEnVivo(lote));
+    enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => this.cargar(true));
+    inject(DestroyRef).onDestroy(() => this.olvidarLoEnVivo());
+
     if (this.reabrir !== null) {
       this.desde.set(this.reabrir.desde);
       this.fechasElegidas = true;
@@ -421,8 +458,9 @@ export class MovimientosDeLaSede {
     );
     effect(() => {
       // Cambiar de sede u organización no puede dejar movimientos de la anterior.
-      this.tenant.contextEpoch();
+      this.tenant.claveDeContexto();
       untracked(() => {
+        this.olvidarLoEnVivo();
         this.cancelarPedidosDelPanel();
         this.pedidoDeFinanciadores?.unsubscribe();
         this.enviandoManual.set(false);
@@ -460,7 +498,11 @@ export class MovimientosDeLaSede {
     return jornada !== null && jornada < hoy ? jornada : hoy;
   }
 
-  cargar(): void {
+  /**
+   * Lee el periodo. En silencio (un cambio en vivo) la tabla se queda como esta mientras llega, en
+   * la misma pagina, y un fallo no la vacia.
+   */
+  cargar(enSilencio = false): void {
     const consultorioId = this.tenant.consultorioId();
     const desde = this.desde();
     const hasta = this.hasta();
@@ -474,6 +516,7 @@ export class MovimientosDeLaSede {
       this.carga.set({ tipo: 'error', mensaje: 'La fecha desde no puede ser posterior a hasta.' });
       return;
     }
+    const silencioso = enSilencio && this.carga().tipo === 'listo';
     // Una relectura con la tabla a la vista no la desmonta: sólo la primera carga muestra el aviso.
     if (this.carga().tipo !== 'listo') {
       this.carga.set({ tipo: 'cargando' });
@@ -490,17 +533,151 @@ export class MovimientosDeLaSede {
       resumen: this.caja.resumenDeMovimientos(consultorioId, desde, hasta),
     }).subscribe({
       next: ({ lista, resumen }) => {
-        this.todos.set(lista);
+        if (silencioso) {
+          this.tabla.conservandoPagina(() => this.todos.set(lista));
+        } else {
+          this.todos.set(lista);
+        }
         this.resumen.set(resumen);
         this.carga.set({ tipo: 'listo' });
         this.reabrirAlVolver(lista);
+        this.atenderAltas(consultorioId, lista);
       },
       error: (error: unknown) => {
+        if (silencioso) {
+          return;
+        }
         this.todos.set([]);
         this.resumen.set(null);
         this.carga.set({ tipo: 'error', mensaje: traducirErrorCaja(error).mensaje });
       },
     });
+  }
+
+  // ------------------------------------------------------------------ Cambios en vivo
+
+  private alCambiarEnVivo(lote: readonly CambioEnVivo[]): void {
+    for (const cambio of lote) {
+      if (cambio.tipo === 'alta') {
+        for (const id of cambio.ids) {
+          this.altasPendientes.set(id, !cambio.propio);
+        }
+      }
+    }
+    this.cargar(true);
+  }
+
+  private olvidarLoEnVivo(): void {
+    this.pedidoDeAviso?.unsubscribe();
+    this.altasPendientes.clear();
+    this.recien.limpiar();
+    this.nuevos.limpiar();
+    this.aviso.set(null);
+  }
+
+  /** Marca las filas que entraron y avisa de las ajenas, esten o no a la vista. */
+  private atenderAltas(consultorioId: number, lista: readonly MovimientoDelPeriodo[]): void {
+    if (this.altasPendientes.size === 0) {
+      return;
+    }
+    const altas = new Map(this.altasPendientes);
+    this.altasPendientes.clear();
+    const entraron = lista.filter((f) => altas.has(f.movimiento?.id ?? 0));
+    this.recien.marcar(entraron.map((f) => f.movimiento!.id!));
+    this.nuevos.marcar(
+      entraron.filter((f) => !esReversion(f.movimiento!)).map((f) => f.movimiento!.id!),
+    );
+
+    const aAvisar = [...altas].filter(([, avisar]) => avisar).map(([id]) => id);
+    if (aAvisar.length === 0) {
+      return;
+    }
+    const avisar = (filas: readonly MovimientoDelPeriodo[]): void => {
+      // Una reversion no es algo nuevo: se marca, sin aviso.
+      const nuevas = filas.filter(
+        (f) => aAvisar.includes(f.movimiento?.id ?? 0) && !esReversion(f.movimiento!),
+      );
+      if (nuevas.length > 0) {
+        this.aviso.set(this.avisoDeAltas(nuevas));
+      }
+    };
+    this.pedidoDeAviso?.unsubscribe();
+    if (aAvisar.every((id) => lista.some((f) => f.movimiento?.id === id))) {
+      avisar(lista);
+      return;
+    }
+    // Quedo fuera de las fechas elegidas: se busca en las de la jornada, que es donde se asienta.
+    const hoy = this.dia.hoy();
+    this.pedidoDeAviso = this.caja
+      .movimientosDelPeriodo({
+        consultorioId,
+        desde: this.inicioDelPeriodo(hoy),
+        hasta: hoy,
+        limite: LIMITE_DEL_PERIODO,
+        desplazamiento: 0,
+      })
+      .subscribe({
+        next: (delDia) => {
+          const enPantalla = new Set(lista.map((f) => f.movimiento?.id));
+          avisar([...lista, ...delDia.filter((f) => !enPantalla.has(f.movimiento?.id))]);
+        },
+        error: () => avisar(lista),
+      });
+  }
+
+  private avisoDeAltas(filas: readonly MovimientoDelPeriodo[]): AvisoFlotante {
+    const aLaVista = new Set(this.filas().map((f) => f.movimiento?.id));
+    const fuera = filas.filter((f) => !aLaVista.has(f.movimiento?.id));
+    if (filas.length > 1) {
+      return {
+        titulo: `Entraron ${filas.length} movimientos nuevos`,
+        detalle:
+          fuera.length === 0
+            ? 'Quedaron marcados en la lista.'
+            : 'Algunos no entran en el filtro que estás usando.',
+      };
+    }
+    const fila = filas[0];
+    const m = fila.movimiento!;
+    const nombre = fila.contraparte?.nombre;
+    const titulo =
+      m.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.COBRO
+        ? `Cobro nuevo: ${this.importeDe(m)}${nombre ? ` de ${nombre}` : ''}`
+        : `${restaDelSaldo(m.tipo) ? 'Egreso' : 'Ingreso'} nuevo: ${this.importeDe(m)}`;
+    const detalle = [this.momentoDe(m.registradoEn), m.medio ? this.medioEnPalabras(m.medio) : '']
+      .filter(Boolean)
+      .join(' · ');
+    if (fuera.length === 0 && this.vista() === 'movimientos') {
+      return { titulo, detalle };
+    }
+    return {
+      titulo,
+      detalle: fuera.length === 0 ? detalle : `${detalle}. No entra en el filtro que estás usando.`,
+      accion: { etiqueta: 'Ver el movimiento', ejecutar: () => this.verDetalle(fila) },
+    };
+  }
+
+  private importeDe(movimiento: MovimientoDeCaja): string {
+    return importeEnPalabras(movimiento.importe, movimiento.moneda);
+  }
+
+  /** "Hoy a las 13:02", o con la fecha si fue otro dia. */
+  private momentoDe(instante: string | undefined): string {
+    const cuando = new Date(instante ?? '');
+    if (Number.isNaN(cuando.getTime())) {
+      return '';
+    }
+    const zona = this.dia.zona();
+    const hora = new Intl.DateTimeFormat('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: zona || undefined,
+    }).format(cuando);
+    const fecha = hoyEnZona(zona, cuando);
+    return fecha === this.dia.hoy()
+      ? `Hoy a las ${hora}`
+      : `${fecha.slice(8, 10)}/${fecha.slice(5, 7)} a las ${hora}`;
   }
 
   protected cambiarDesde(valor: string): void {

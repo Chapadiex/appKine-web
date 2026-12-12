@@ -8,7 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { AkineHttpError, ProblemDetail } from '../../../core/interceptors/error.interceptor';
 import { AuthTokenStore } from '../../../core/services/auth-token.store';
 import { SessionService } from '../../../core/services/session.service';
-import { leerEventosSse } from '../models/lector-sse';
+import { leerEventosSse } from '../../../core/sse/lector-sse';
 
 /** Lo que el servidor va contando durante una consulta, ya tipado. */
 export type EventoConsulta =

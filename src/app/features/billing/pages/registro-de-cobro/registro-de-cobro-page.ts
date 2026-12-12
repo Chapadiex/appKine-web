@@ -386,7 +386,7 @@ export class RegistroDeCobroPage {
       this.turnoDelPrepago();
       this.importeSugerido();
       this.monedaSugerida();
-      this.tenantContext.contextEpoch();
+      this.tenantContext.claveDeContexto();
       untracked(() => this.reiniciar());
     });
   }

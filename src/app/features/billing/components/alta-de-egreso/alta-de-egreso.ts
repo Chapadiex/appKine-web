@@ -113,7 +113,7 @@ export class AltaDeEgreso {
     });
 
     effect(() => {
-      this.tenantContext.contextEpoch();
+      this.tenantContext.claveDeContexto();
       untracked(() => {
         // Cambiar de organizacion no puede dejar colaboradores ni servicios de la anterior.
         this.colaboradores.set([]);

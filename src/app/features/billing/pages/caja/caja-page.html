@@ -227,24 +227,24 @@
     <dl class="cifras">
       <div class="cifras__heroe">
         <dt>Debería haber en el cajón</dt>
-        <dd>
+        <dd [class.recien]="marcadas.tiene('saldo')">
           {{ importe(abierta.saldoTeorico) }}
           <span class="cifras__nota">solo efectivo</span>
         </dd>
       </div>
       <div>
         <dt>Saldo inicial</dt>
-        <dd>{{ importe(abierta.saldoInicial) }}</dd>
+        <dd [class.recien]="marcadas.tiene('inicial')">{{ importe(abierta.saldoInicial) }}</dd>
       </div>
       @if (abierta.resumen; as r) {
         <!-- DP-45: lo que entro y salio en la jornada, neto de reversiones, como lo calcula el servidor. -->
         <div class="cifras__ingresos">
           <dt>Ingresos de la jornada</dt>
-          <dd>{{ importe(r.ingresos) }}</dd>
+          <dd [class.recien]="marcadas.tiene('ingresos')">{{ importe(r.ingresos) }}</dd>
         </div>
         <div class="cifras__egresos">
           <dt>Egresos de la jornada</dt>
-          <dd>{{ importe(r.egresos) }}</dd>
+          <dd [class.recien]="marcadas.tiene('egresos')">{{ importe(r.egresos) }}</dd>
         </div>
       }
     </dl>
@@ -253,7 +253,7 @@
         <span>Por medio de pago:</span>
         <ul>
           @for (total of abierta.totalesPorMedio; track total.medio) {
-            <li>
+            <li [class.recien]="marcadas.tiene('medio:' + total.medio)">
               {{ medioEnPalabras(total.medio) }} <b>{{ importe(total.total) }}</b>
             </li>
           }
@@ -319,7 +319,7 @@
               autocomplete="off"
               placeholder="0,00"
               [value]="saldoDeclarado()"
-              (input)="saldoDeclarado.set($any($event.target).value)"
+              (input)="contar($any($event.target).value)"
               (blur)="saldoDeclarado.set(importeConDecimales(saldoDeclarado()))"
             />
           </div>

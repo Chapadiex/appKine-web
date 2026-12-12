@@ -5,6 +5,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { CajaPage } from './caja-page';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
@@ -76,8 +81,10 @@ const DE_COBRO = {
 describe('CajaPage', () => {
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
+  let enVivo: CambiosEnVivoFalso;
 
   beforeEach(async () => {
+    enVivo = new CambiosEnVivoFalso();
     await TestBed.configureTestingModule({
       imports: [CajaPage],
       providers: [
@@ -85,6 +92,7 @@ describe('CajaPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
 
@@ -94,6 +102,90 @@ describe('CajaPage', () => {
 
   afterEach(() => {
     httpMock.verify();
+  });
+
+  describe('en vivo', () => {
+    const CON_MAS = {
+      ...JORNADA,
+      saldoTeorico: 6000.5,
+      resumen: { ...JORNADA.resumen, ingresos: 7200.5 },
+    };
+
+    async function releer(
+      fixture: ComponentFixture<CajaPage>,
+      jornada: object | null,
+    ): Promise<void> {
+      await pasarLaEsperaDeEventos();
+      httpMock
+        .expectOne(esJornadaAbierta)
+        .flush(jornada === null ? [] : [{ ...JORNADA, totalesPorMedio: [] }]);
+      if (jornada !== null) {
+        httpMock.expectOne(`${BASE}/jornadas/${JORNADA_ID}`).flush(jornada);
+      }
+      await responderMovimientos(fixture, []);
+    }
+
+    const elemento = (fixture: ComponentFixture<CajaPage>): HTMLElement =>
+      fixture.nativeElement as HTMLElement;
+
+    it('relee las cifras sin desmontar nada y marca las que cambiaron', async () => {
+      const fixture = await montarAbierta([]);
+
+      enVivo.emitir({ tema: 'caja', ids: [503] });
+      await releer(fixture, CON_MAS);
+
+      const marcadas = Array.from(elemento(fixture).querySelectorAll('dd.recien')).map((dd) =>
+        dd.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(marcadas).toHaveLength(2);
+      expect(marcadas[0]).toContain('6.000,50');
+      expect(marcadas[1]).toContain('7.200,50');
+    });
+
+    it('lo contado se manda contra el teórico que se veía al escribirlo', async () => {
+      const fixture = await montarAbierta([]);
+      apretar(fixture, 'Arquear y cerrar');
+      tipear(fixture, '#cierre-declarado', '1500,50');
+
+      enVivo.emitir({ tema: 'caja', ids: [503] });
+      await releer(fixture, CON_MAS);
+
+      // El panel sigue abierto y con lo escrito; la diferencia ya se ve contra el saldo nuevo.
+      expect(elemento(fixture).querySelector<HTMLInputElement>('#cierre-declarado')?.value).toBe(
+        '1500,50',
+      );
+      tipear(fixture, '#cierre-motivo', 'Falta contar');
+      apretar(fixture, 'Cerrar la caja');
+      const pedido = httpMock.expectOne((p) => p.url === `${BASE}/jornadas/${JORNADA_ID}/cierre`);
+      expect(pedido.request.body.saldoTeoricoEsperado).toBe(1500.5);
+      pedido.flush(
+        { type: 'https://akine.app/problems/caja-saldo-cambio', status: 409 },
+        { status: 409, statusText: 'C' },
+      );
+    });
+
+    it('si otro cierra la caja con el panel abierto, se aplica recién al cerrarlo', async () => {
+      const fixture = await montarAbierta([]);
+      apretar(fixture, 'Arquear y cerrar');
+
+      enVivo.emitir({ tema: 'caja', tipo: 'cambio' });
+      await releer(fixture, null);
+      expect(elemento(fixture).querySelector('#cierre-declarado')).not.toBeNull();
+
+      apretar(fixture, 'Seguir con la caja abierta');
+      await responderMovimientos(fixture, []);
+      expect(texto(fixture)).toContain('La caja está cerrada');
+    });
+
+    it('que el refresco del token vuelva a fijar la sede no cierra el panel', async () => {
+      const fixture = await montarAbierta([]);
+      apretar(fixture, 'Arquear y cerrar');
+
+      seleccionarSede();
+      fixture.detectChanges();
+
+      expect(elemento(fixture).querySelector('#cierre-declarado')).not.toBeNull();
+    });
   });
 
   it('sin jornada abierta ofrece abrir la caja y manda el saldo contado', async () => {
