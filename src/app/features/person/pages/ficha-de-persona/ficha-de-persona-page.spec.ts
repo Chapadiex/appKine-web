@@ -4,15 +4,30 @@ import {
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { Component, input, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { FichaDePersonaPage } from './ficha-de-persona-page';
 import { PrecargaDeFicha } from '../../services/precarga-de-ficha';
 import { ResumenDePersonaResponse } from '../../../../api/generated/model/resumen-de-persona-response';
-import { PERMISO_PACIENTE_MANAGE, PERMISO_TURNO_MANAGE } from '../../../../core/models/permisos';
+import {
+  PERMISO_COBRO_REGISTER,
+  PERMISO_HC_READ,
+  PERMISO_PACIENTE_MANAGE,
+  PERMISO_SESION_REGISTER,
+  PERMISO_TURNO_MANAGE,
+} from '../../../../core/models/permisos';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
+import {
+  AvisoDelResumen,
+  LineaDeTurnoDelResumen,
+  CARGADOR_DEL_RESUMEN_CLINICO,
+} from '../../../../core/resumen-clinico/resumen-clinico';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { FlujoDeTurnosStore } from '../../../../core/services/flujo-de-turnos.store';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -24,6 +39,24 @@ import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { CoberturaDelHitoResponseEstadoCredencialEnum } from '../../../../api/generated/model/cobertura-del-hito-response';
 import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
+
+/**
+ * El resumen clínico de verdad lo escribe la feature clinical y la ficha no lo importa (ADR-0004):
+ * acá lo reemplaza uno falso con las mismas entradas y el mismo `display: contents`.
+ */
+@Component({
+  selector: 'app-resumen-clinico-falso',
+  template: '<section class="clinico-falso">Resumen clínico</section>',
+  styles: ':host { display: contents; }',
+})
+class ResumenClinicoFalso {
+  readonly personaId = input.required<number>();
+  readonly avisosExtra = input<readonly AvisoDelResumen[]>([]);
+  readonly financiador = input<string | null>(null);
+  readonly urlDelResumen = input('');
+  readonly turno = input<LineaDeTurnoDelResumen | undefined>(undefined);
+  readonly alVerElTurno = input<() => void>(() => undefined);
+}
 
 const PERSONA = 7;
 const RESUMEN = `/api/v1/personas/${PERSONA}/resumen`;
@@ -138,10 +171,18 @@ describe('FichaDePersonaPage', () => {
   let tenantContext: TenantContextStore;
   let permisos: PermissionsStore;
 
+  /** Quién mira la ficha: la membresía 9, que es la del profesional de los turnos de prueba. */
+  const perfilFalso = { membershipId: signal<number | null>(9), asegurarCargado: vi.fn() };
+  const cargador = vi.fn<() => Promise<unknown>>();
+
   beforeEach(async () => {
+    cargador.mockReset();
+    cargador.mockImplementation(() => Promise.resolve(ResumenClinicoFalso));
     await TestBed.configureTestingModule({
       imports: [FichaDePersonaPage],
       providers: [
+        { provide: CARGADOR_DEL_RESUMEN_CLINICO, useValue: cargador },
+        { provide: PerfilPropioStore, useValue: perfilFalso },
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
@@ -506,6 +547,349 @@ describe('FichaDePersonaPage', () => {
   });
 
   // -------------------------------------------------------------------------------------
+  // 3c. Resumen según el rol (maqueta del 11/12/2026)
+  // -------------------------------------------------------------------------------------
+
+  describe('vista del profesional (hc:read)', () => {
+    const PERMISOS_PRO = [PERMISO_HC_READ, PERMISO_TURNO_MANAGE, PERMISO_SESION_REGISTER];
+    const TURNO_PROPIO = {
+      profesionalNombre: 'Olmedo, Omar',
+      turno: {
+        id: 501,
+        inicio: '2030-03-04T18:30:00Z',
+        ofertaNombre: 'Sesión de kinesiología',
+        profesionalId: 9,
+        estado: 'CONFIRMADO',
+      },
+    };
+
+    async function montarProfesional(turnos: readonly object[] = [TURNO_PROPIO]) {
+      vi.spyOn(TestBed.inject(DiaDeLaSede), 'hoy').mockReturnValue('2030-03-04');
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_PRO);
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos });
+      await estabilizar(fixture);
+      return fixture;
+    }
+
+    it('pinta la grilla: el resumen clínico por el cargador del token y sin tarjeta de turno', async () => {
+      const fixture = await montarProfesional();
+      const raiz = fixture.nativeElement as HTMLElement;
+
+      expect(cargador).toHaveBeenCalledTimes(1);
+      const grilla = raiz.querySelector('.ficha-resumen--profesional');
+      expect(grilla?.querySelector('.clinico-falso')).not.toBeNull();
+      // El turno es una línea dentro del caso (maqueta del 12/12/2026): no hay tarjeta.
+      expect(raiz.querySelector('.ficha-resumen__turno')).toBeNull();
+      // Recepción no está acá: ni contacto, ni documentos, ni saldo.
+      expect(raiz.querySelector('[aria-labelledby="titulo-dato-contacto"]')).toBeNull();
+      expect(raiz.querySelector('[aria-labelledby="titulo-dato-documentos"]')).toBeNull();
+    });
+
+    it('le pasa al resumen clínico la persona, el financiador, el aviso de la credencial y su URL', async () => {
+      const fixture = await montarProfesional();
+      const clinico = fixture.debugElement.query(By.directive(ResumenClinicoFalso))
+        .componentInstance as ResumenClinicoFalso;
+
+      expect(clinico.personaId()).toBe(PERSONA);
+      expect(clinico.financiador()).toBe('OSDE');
+      expect(clinico.urlDelResumen()).toBe(`/pacientes/${PERSONA}`);
+      expect(clinico.avisosExtra()).toEqual([
+        {
+          texto: 'Credencial de la obra social vencida',
+          requiereAccion: true,
+          ruta: ['/pacientes', PERSONA, 'coberturas'],
+        },
+      ]);
+      // La credencial vencida va a «Para hoy»: no se repite en «Para completar».
+      const pendientes =
+        (fixture.nativeElement as HTMLElement).querySelector('.ficha-pendientes')?.textContent ??
+        '';
+      expect(pendientes).not.toContain('Credencial');
+    });
+
+    const clinicoDe = (fixture: ComponentFixture<FichaDePersonaPage>) =>
+      fixture.debugElement.query(By.directive(ResumenClinicoFalso))
+        .componentInstance as ResumenClinicoFalso;
+
+    it('el turno de hoy le llega al resumen clínico como «Turno de hoy», y «Ver el turno» lo abre', async () => {
+      const fixture = await montarProfesional();
+      const clinico = clinicoDe(fixture);
+
+      expect(clinico.turno()).toEqual({
+        tipo: 'turno',
+        rotulo: 'Turno de hoy',
+        cuando: 'Hoy · 18:30',
+      });
+      const flujo = vi.spyOn(TestBed.inject(FlujoDeTurnosStore), 'verTurno');
+      clinico.alVerElTurno()();
+      expect(flujo).toHaveBeenCalledWith(501, undefined);
+      // Reprogramar y cancelar son de recepción.
+      expect(rotulosDeBoton(fixture)).not.toContain('Reprogramar');
+      expect(rotulosDeBoton(fixture)).not.toContain('Cancelar');
+    });
+
+    it('sin turno hoy le llega «Próximo turno» con el día; sin turnos, «sin-turno»', async () => {
+      const conProximo = await montarProfesional([
+        {
+          profesionalNombre: 'Lopez, Maria',
+          turno: { ...TURNO_PROPIO.turno, inicio: '2030-03-07T18:30:00Z', profesionalId: 4 },
+        },
+      ]);
+      expect(clinicoDe(conProximo).turno()).toEqual({
+        tipo: 'turno',
+        rotulo: 'Próximo turno',
+        cuando: 'Jue 07/03 · 18:30',
+      });
+    });
+
+    it('sin turnos el resumen clínico recibe «sin-turno»', async () => {
+      const fixture = await montarProfesional([]);
+      expect(clinicoDe(fixture).turno()).toEqual({ tipo: 'sin-turno' });
+    });
+
+    it('con turno hoy con él, «Atender» abre la atención del turno y vuelve al Resumen', async () => {
+      const fixture = await montarProfesional();
+
+      const atender = enlaceA(fixture, 'Atender');
+      expect(atender?.getAttribute('href')).toBe('/atencion/turnos/501');
+      expect(estadoAlTocar(atender)).toEqual({
+        origen: { texto: 'Volver al Resumen', url: `/pacientes/${PERSONA}` },
+      });
+      expect(enlaceA(fixture, 'Atender sin turno')).toBeNull();
+    });
+
+    it('con turno hoy pero de otro profesional, ofrece «Atender sin turno»', async () => {
+      const fixture = await montarProfesional([
+        { ...TURNO_PROPIO, turno: { ...TURNO_PROPIO.turno, profesionalId: 4 } },
+      ]);
+
+      expect(enlaceA(fixture, 'Atender sin turno')?.getAttribute('href')).toBe(
+        '/atencion/sin-turno',
+      );
+      expect(enlaceA(fixture, 'Atender')).toBeNull();
+    });
+
+    it('sin turnos ofrece «Atender sin turno», y «Nuevo turno» queda a su lado como secundario', async () => {
+      const fixture = await montarProfesional([]);
+
+      expect(enlaceA(fixture, 'Atender sin turno')).not.toBeNull();
+      const nuevo = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === 'Nuevo turno');
+      expect(nuevo?.classList).toContain('boton--secundario');
+      // «Cobrar» es de recepción.
+      expect(enlaceA(fixture, 'Cobrar')).toBeNull();
+    });
+
+    it('sin sesion:register no ofrece atender', async () => {
+      vi.spyOn(TestBed.inject(DiaDeLaSede), 'hoy').mockReturnValue('2030-03-04');
+      const fixture = await montar(RESUMEN_COMPLETO, [PERMISO_HC_READ, PERMISO_TURNO_MANAGE]);
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+
+      expect(enlaceA(fixture, 'Atender')).toBeNull();
+      expect(enlaceA(fixture, 'Atender sin turno')).toBeNull();
+    });
+
+    it('los botones de la cabecera esperan a saber si hay turno hoy: no cambian de lugar', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_PRO);
+
+      expect(rotulosDeBoton(fixture)).not.toContain('Nuevo turno');
+      expect(enlaceA(fixture, 'Atender sin turno')).toBeNull();
+
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+      expect(rotulosDeBoton(fixture)).toContain('Nuevo turno');
+    });
+
+    it('mientras baja el resumen clínico dice que está cargando; si falla, deja reintentar', async () => {
+      cargador.mockRejectedValueOnce(new Error('chunk'));
+      const fixture = await montarProfesional();
+
+      expect(texto(fixture)).toContain('No pudimos cargar el resumen clínico');
+      expect(fixture.nativeElement.querySelector('.clinico-falso')).toBeNull();
+
+      apretar(fixture, 'Reintentar');
+      await estabilizar(fixture);
+      expect(fixture.nativeElement.querySelector('.clinico-falso')).not.toBeNull();
+    });
+
+    it('«Para completar» sigue con los pendientes de datos', async () => {
+      vi.spyOn(TestBed.inject(DiaDeLaSede), 'hoy').mockReturnValue('2030-03-04');
+      const fixture = await montar(
+        { ...RESUMEN_COMPLETO, persona: { ...PACIENTE, telefono: undefined } },
+        PERMISOS_PRO,
+      );
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+
+      expect(texto(fixture)).toContain('Falta el teléfono');
+      expect(enlaceA(fixture, 'Completar')?.getAttribute('href')).toBe(
+        `/pacientes?editar=${PERSONA}`,
+      );
+    });
+
+    it('una persona que no es paciente ve la vista de recepción y no baja lo clínico', async () => {
+      const fixture = await montar(
+        { ...RESUMEN_COMPLETO, persona: { ...PACIENTE, esPaciente: false } },
+        PERMISOS_PRO,
+      );
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+
+      expect(cargador).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.ficha-resumen--profesional')).toBeNull();
+      expect(texto(fixture)).toContain('Contacto');
+    });
+  });
+
+  describe('vista de recepción (sin hc:read)', () => {
+    const PERMISOS_REC = [PERMISO_TURNO_MANAGE, PERMISO_COBRO_REGISTER, PERMISO_PACIENTE_MANAGE];
+
+    it('no baja el resumen clínico ni muestra nada clínico', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_REC);
+
+      expect(cargador).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.ficha-resumen--profesional')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.clinico-falso')).toBeNull();
+    });
+
+    it('reúne turno, cobertura, contacto, documentos y saldo, y deja el portal al final', async () => {
+      const fixture = await montar(
+        {
+          ...RESUMEN_COMPLETO,
+          persona: { ...PACIENTE, email: 'ana@ejemplo.com' },
+          seccionesOmitidas: [],
+          secciones: [
+            ...RESUMEN_COMPLETO.secciones,
+            {
+              seccion: 'economia',
+              indicadores: [{ clave: 'deuda-total', etiqueta: 'Deuda', importe: 0, moneda: 'ARS' }],
+              hitos: [],
+            },
+          ],
+        },
+        PERMISOS_REC,
+      );
+      httpMock.expectOne(PROXIMOS).flush({
+        timezone: 'UTC',
+        turnos: [
+          {
+            profesionalNombre: 'Lopez, Maria',
+            turno: {
+              id: 501,
+              inicio: '2030-03-04T12:00:00Z',
+              ofertaNombre: 'Kinesiologia',
+              profesionalId: 4,
+            },
+          },
+        ],
+      });
+      await estabilizar(fixture);
+      const titulos = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.ficha-resumen h2'),
+      ).map((h) => h.textContent?.trim());
+
+      expect(titulos).toEqual([
+        'Próximo turno',
+        'Cobertura',
+        'Contacto',
+        'Documentos',
+        'Saldo',
+        'Portal del paciente',
+      ]);
+      const contacto = (fixture.nativeElement as HTMLElement).querySelector(
+        '[aria-labelledby="titulo-dato-contacto"]',
+      );
+      expect(contacto?.textContent).toContain('351-5550000');
+      expect(contacto?.textContent).toContain('ana@ejemplo.com');
+      httpMock.match((p) => p.url.includes('/portal'));
+    });
+
+    it('el turno ofrece reprogramar y cancelar con el flujo existente', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_REC);
+      httpMock.expectOne(PROXIMOS).flush({
+        timezone: 'UTC',
+        turnos: [
+          {
+            profesionalNombre: 'Lopez, Maria',
+            turno: { id: 501, inicio: '2030-03-04T12:00:00Z', profesionalId: 4 },
+          },
+        ],
+      });
+      await estabilizar(fixture);
+      const flujo = TestBed.inject(FlujoDeTurnosStore);
+
+      apretar(fixture, 'Reprogramar');
+      expect(flujo.solicitud()).toEqual({ tipo: 'detalle', turnoId: 501, vista: 'reprogramar' });
+      apretar(fixture, 'Cancelar');
+      expect(flujo.solicitud()).toEqual({ tipo: 'detalle', turnoId: 501, vista: 'cancelar' });
+    });
+
+    it('«Cobrar» está en la cabecera, junto a «Nuevo turno», y lleva al cobro con origen', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_REC);
+
+      const cobrar = enlaceA(fixture, 'Cobrar');
+      expect(cobrar?.getAttribute('href')).toBe(`/pacientes/${PERSONA}/cuenta-corriente/cobrar`);
+      expect(estadoAlTocar(cobrar)).toEqual({
+        origen: { texto: 'Volver al Resumen', url: `/pacientes/${PERSONA}` },
+      });
+      expect(rotulosDeBoton(fixture)).toContain('Nuevo turno');
+      expect(enlaceA(fixture, 'Atender sin turno')).toBeNull();
+    });
+
+    it('sin cobro:register no ofrece «Cobrar»', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, [PERMISO_TURNO_MANAGE]);
+
+      expect(enlaceA(fixture, 'Cobrar')).toBeNull();
+    });
+
+    it('todo enlace hacia otra pantalla vuelve al Resumen', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_REC);
+      const esperado = { origen: { texto: 'Volver al Resumen', url: `/pacientes/${PERSONA}` } };
+      const enlaces = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[href^="/"]'),
+      ).filter((a) => a.closest('app-cabecera-de-ficha-vista, .cabecera-ficha') === null);
+
+      // La banda lleva pestañas y menú, que NO pasan origen; el resto de la ficha sí.
+      expect(enlaces.map((a) => a.textContent?.trim())).toEqual(
+        expect.arrayContaining(['Coberturas', 'Datos', 'Ver documentos', 'Completar']),
+      );
+      for (const enlace of enlaces) {
+        expect(estadoAlTocar(enlace), enlace.textContent ?? '').toEqual(esperado);
+      }
+    });
+
+    it('la cobertura suma copago y credencial con lo que trae el padrón, y ofrece cargar la credencial vencida', async () => {
+      const fixture = await montar(RESUMEN_COMPLETO, PERMISOS_REC);
+      httpMock
+        .match((p) => p.url.endsWith('/coberturas'))
+        .forEach((pedido) =>
+          pedido.flush([
+            {
+              id: 11,
+              principal: true,
+              numeroAfiliado: '41157656753',
+              copago: 3500,
+              moneda: 'ARS',
+              credencialVencida: true,
+              credencialVigenciaHasta: '2026-11-30',
+            },
+          ]),
+        );
+      await estabilizar(fixture);
+      const tarjeta = (fixture.nativeElement as HTMLElement).querySelector(
+        '[aria-labelledby="titulo-dato-cobertura"]',
+      );
+
+      expect(tarjeta?.textContent).toContain('41157656753');
+      expect(tarjeta?.textContent).toContain('3.500');
+      expect(tarjeta?.textContent).toContain('Vencida el');
+      expect(tarjeta?.textContent).toContain('Cargar credencial');
+    });
+  });
+
+  // -------------------------------------------------------------------------------------
   // 4. Errores
   // -------------------------------------------------------------------------------------
 
@@ -640,6 +1024,17 @@ describe('FichaDePersonaPage', () => {
     return Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     ).map((boton) => (boton.textContent ?? '').trim());
+  }
+
+  /**
+   * El `state` con el que navega el enlace al tocarlo: ahí viaja el origen del «Volver a …». Se
+   * toca el enlace de verdad, así que sirve también para los de la banda fija, que viven aparte.
+   */
+  function estadoAlTocar(enlace: Element | null): unknown {
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    navegar.mockClear();
+    (enlace as HTMLAnchorElement).click();
+    return (navegar.mock.calls[0]?.[1] as { state?: unknown } | undefined)?.state;
   }
 
   function texto(fixture: ComponentFixture<FichaDePersonaPage>): string {

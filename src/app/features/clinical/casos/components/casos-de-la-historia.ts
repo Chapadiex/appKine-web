@@ -12,6 +12,10 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
+import {
+  AbrirCasoClinicoRequestLateralidadEnum,
+  AbrirCasoClinicoRequestZonaEnum,
+} from '../../../../api/generated/model/abrir-caso-clinico-request';
 import { CasoClinico } from '../../../../api/generated/model/caso-clinico';
 import { CasoProfesional } from '../../../../api/generated/model/caso-profesional';
 import { IntegranteDelEquipoRolEnum } from '../../../../api/generated/model/integrante-del-equipo';
@@ -19,7 +23,15 @@ import { OfertaResponse } from '../../../../api/generated/model/oferta-response'
 import { ProfesionalHabilitado } from '../../../../api/generated/model/profesional-habilitado';
 import { AkineHttpError } from '../../../../core/interceptors/error.interceptor';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
-import { ESTADOS_DE_CASO, ROLES_EN_CASO, esVigente } from '../../models/etiquetas-de-casos';
+import {
+  ESTADOS_DE_CASO,
+  LADOS_DEL_CASO,
+  ROLES_EN_CASO,
+  ZONAS_DEL_CASO,
+  esVigente,
+  zonaDelCaso,
+  zonaTieneLado,
+} from '../../models/etiquetas-de-casos';
 import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
 import { fechaYHora, rotulo } from '../../models/etiquetas-de-historia';
 import { SedeClinicaApi, ofertaElegible } from '../../services/sede-clinica-api';
@@ -36,6 +48,7 @@ import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import { conOrigen } from '../../../../shared/navegacion/origen';
 
 /** Que casos muestra el listado: el filtro "Mostrar" de la toolbar. */
 type FiltroDeEstado = 'TODOS' | 'ACTIVOS' | 'CERRADOS';
@@ -74,12 +87,19 @@ export class CasosDeLaHistoria {
   private readonly contexto = inject(TenantContextStore);
   private readonly router = inject(Router);
   protected readonly visita = inject(VisitaClinica);
+  /** Los casos abren su página con «Volver a la Historia clínica». */
+  protected origen(): ReturnType<typeof conOrigen> {
+    return conOrigen('Volver a la Historia clínica', this.visita.rutaHistoria());
+  }
 
   readonly historiaClinicaId = input.required<number>();
   /** Se abrio un caso: la historia relee lo que depende de los casos (el filtro del timeline). */
   readonly cambiaron = output<void>();
 
   protected readonly fechaYHora = fechaYHora;
+  protected readonly zonaDelCaso = zonaDelCaso;
+  protected readonly zonas = Object.entries(ZONAS_DEL_CASO) as [string, string][];
+  protected readonly ladosDelCaso = Object.entries(LADOS_DEL_CASO) as [string, string][];
 
   protected readonly casos = signal<readonly CasoClinico[]>([]);
   protected readonly cargando = signal(true);
@@ -104,6 +124,7 @@ export class CasosDeLaHistoria {
     // Busca por todo lo que muestra la fila: caso y actividad, diagnostico, equipo, fechas y estado.
     const lista = filtrarPorBusqueda(porEstado, this.busqueda(), (caso) => [
       `Caso ${caso.numeroCaso ?? ''} ${this.nombreDeOferta(caso)}`,
+      zonaDelCaso(caso),
       caso.diagnosticoPresuntivo,
       caso.estado === 'CERRADO' ? '—' : this.equipoDe(caso),
       fechaYHora(caso.abiertoEn),
@@ -119,6 +140,7 @@ export class CasosDeLaHistoria {
   protected readonly tabla = tablaLocal(this.visibles, {
     columnas: {
       caso: (caso) => caso.numeroCaso,
+      zona: (caso) => zonaDelCaso(caso),
       diagnostico: (caso) => caso.diagnosticoPresuntivo,
       abierto: (caso) => caso.abiertoEn,
       cerrado: (caso) => caso.cerradoEn,
@@ -134,6 +156,10 @@ export class CasosDeLaHistoria {
   protected readonly ofertaId = signal<number | null>(null);
   protected readonly diagnostico = signal('');
   protected readonly objetivo = signal('');
+  /** Zona obligatoria en un caso nuevo (D2); el lado, solo si la zona lo tiene. */
+  protected readonly zona = signal('');
+  protected readonly lado = signal('');
+  protected readonly zonaConLado = computed(() => zonaTieneLado(this.zona()));
   protected readonly responsableId = signal<number | null>(null);
   protected readonly intento = signal(false);
   protected readonly guardando = signal(false);
@@ -143,6 +169,7 @@ export class CasosDeLaHistoria {
 
   protected readonly faltaOferta = computed(() => this.ofertaId() === null);
   protected readonly faltaDiagnostico = computed(() => this.diagnostico().trim() === '');
+  protected readonly faltaZona = computed(() => this.zona() === '');
 
   private pedido: Subscription | null = null;
   private pedidoDeProfesionales: Subscription | null = null;
@@ -203,6 +230,12 @@ export class CasosDeLaHistoria {
       .subscribe((lista) => this.profesionales.set(lista.filter((p) => !p.deletedAt)));
   }
 
+  protected elegirZona(valor: string): void {
+    this.zona.set(valor);
+    if (!zonaTieneLado(valor)) this.lado.set(valor === '' ? '' : 'NO_APLICA');
+    else if (this.lado() === 'NO_APLICA') this.lado.set('');
+  }
+
   protected elegirResponsable(valor: string): void {
     this.responsableId.set(valor === '' ? null : Number(valor));
   }
@@ -216,10 +249,11 @@ export class CasosDeLaHistoria {
   protected abrir(confirmaPosibleDuplicado: boolean): void {
     this.intento.set(true);
     const ofertaId = this.ofertaId();
-    if (ofertaId === null || this.faltaDiagnostico()) return;
+    if (ofertaId === null || this.faltaDiagnostico() || this.faltaZona()) return;
 
     const objetivo = this.objetivo().trim();
     const responsable = this.responsableId();
+    const lado = this.lado();
     this.guardando.set(true);
     this.errorDeAlta.set(null);
     this.api
@@ -228,6 +262,8 @@ export class CasosDeLaHistoria {
         {
           ofertaId,
           diagnosticoPresuntivo: this.diagnostico().trim(),
+          zona: this.zona() as AbrirCasoClinicoRequestZonaEnum,
+          ...(lado === '' ? {} : { lateralidad: lado as AbrirCasoClinicoRequestLateralidadEnum }),
           ...(objetivo === '' ? {} : { objetivoTerapeutico: objetivo }),
           ...(responsable === null
             ? {}

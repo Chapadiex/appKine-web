@@ -27,6 +27,10 @@ export interface AbrirCasoClinicoRequest {
      */
     equipo?: Array<IntegranteDelEquipo>;
     /**
+     * Lado del caso (0.239.0). Opcional; NO_APLICA en la columna, el torax o lo general
+     */
+    lateralidad?: AbrirCasoClinicoRequestLateralidadEnum;
+    /**
      * A donde se quiere llegar. Opcional: se suele definir despues de la primera evaluacion
      */
     objetivoTerapeutico?: string;
@@ -34,5 +38,39 @@ export interface AbrirCasoClinicoRequest {
      * Oferta que motiva el caso. Tiene que existir en la sede del contexto y estar vigente (RN-M10-006)
      */
     ofertaId: number;
+    /**
+     * Region del cuerpo del caso (0.239.0). Obligatoria en los casos nuevos: es lo que permite comparar un episodio con el anterior de la misma zona
+     */
+    zona: AbrirCasoClinicoRequestZonaEnum;
 }
+export enum AbrirCasoClinicoRequestLateralidadEnum {
+    IZQUIERDA = 'IZQUIERDA',
+    DERECHA = 'DERECHA',
+    BILATERAL = 'BILATERAL',
+    NO_APLICA = 'NO_APLICA'
+};
+export enum AbrirCasoClinicoRequestZonaEnum {
+    CABEZA_ATM = 'CABEZA_ATM',
+    CERVICAL = 'CERVICAL',
+    DORSAL = 'DORSAL',
+    LUMBAR = 'LUMBAR',
+    SACRO_COXIS = 'SACRO_COXIS',
+    TORAX = 'TORAX',
+    ABDOMEN_PELVIS = 'ABDOMEN_PELVIS',
+    HOMBRO = 'HOMBRO',
+    BRAZO = 'BRAZO',
+    CODO = 'CODO',
+    ANTEBRAZO = 'ANTEBRAZO',
+    MUNECA_MANO = 'MUNECA_MANO',
+    CADERA = 'CADERA',
+    MUSLO = 'MUSLO',
+    RODILLA = 'RODILLA',
+    PIERNA = 'PIERNA',
+    TOBILLO_PIE = 'TOBILLO_PIE',
+    HEMICUERPO = 'HEMICUERPO',
+    GENERAL = 'GENERAL',
+    OTRA = 'OTRA'
+};
+
+
 

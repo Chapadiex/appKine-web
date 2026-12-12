@@ -27,7 +27,7 @@ test.describe('Evolución del paciente', () => {
 
     // Abre en el problema que se está tratando, con «Para hoy» arriba.
     const paraHoy = page.getByRole('region', { name: 'Para hoy' });
-    await expect(paraHoy).toContainText('Autorización: quedan 2 autorizadas');
+    await expect(paraHoy).toContainText('OSDE: quedan 2 autorizadas');
     const problemas = page.getByRole('group', { name: 'Problema' });
     await expect(problemas.getByRole('button', { name: /Rodilla derecha/ })).toHaveAttribute(
       'aria-pressed',
@@ -35,11 +35,19 @@ test.describe('Evolución del paciente', () => {
     );
     await expect(page.getByRole('heading', { name: 'Caso 4 · Gonalgia, recaída' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Cómo viene' })).toBeVisible();
+    // La función es el LEFS y la meta, la de la flexión de rodilla.
+    await expect(
+      page.getByRole('heading', { name: 'Función · LEFS (cuestionario de miembro inferior)' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Meta · Flexión de rodilla' })).toBeVisible();
+    await expect(
+      page.getByRole('progressbar', { name: 'Avance hacia la meta de Flexión de rodilla' }).first(),
+    ).toHaveAttribute('aria-valuenow', '77');
     await expect(page.getByRole('heading', { name: 'Desde la última sesión' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sesión por sesión' })).toBeVisible();
 
     // Cambiar de problema.
-    await problemas.getByRole('button', { name: /Lumbar/ }).click();
+    await problemas.getByRole('button', { name: /Columna lumbar/ }).click();
     await expect(page.getByRole('heading', { name: 'Caso 1 · Lumbalgia mecánica' })).toBeVisible();
     await expect(paraHoy).toContainText('Reevaluar hoy');
     await problemas.getByRole('button', { name: /Rodilla derecha/ }).click();
@@ -49,6 +57,15 @@ test.describe('Evolución del paciente', () => {
 
     // «Todas las medidas» y una fila abierta.
     await page.getByText('Todas las medidas', { exact: true }).click();
+    // Agrupada como en la maqueta, con la aclaración de las actividades en «Función».
+    const titulos = page.locator('.medidas__titulo-de-grupo');
+    await expect(titulos).toHaveText([
+      /Función\s*Las actividades las elige el paciente: 0 = no puede, 10 = como antes/,
+      'Dolor',
+      'Movilidad',
+      'Fuerza',
+      'Edema',
+    ]);
     const fila = page.getByRole('button', { name: /Flexión de rodilla/ });
     await expect(fila).toHaveAttribute('aria-expanded', 'false');
     await fila.click();

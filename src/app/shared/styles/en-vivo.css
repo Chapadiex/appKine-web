@@ -1,0 +1,51 @@
+/*
+ * Lo que acaba de entrar o cambiar en una pantalla en vivo: fondo y borde verde agua que se apagan
+ * solos a los 6 segundos (la clase la pone y la saca `MarcasTemporales`). Sin fotograma final: cada
+ * elemento vuelve a sus propios colores. Con movimiento reducido la marca queda fija.
+ */
+.recien {
+  animation: recien 6s ease-out;
+}
+
+tr.recien {
+  animation-name: recien-fila;
+}
+
+.marca-nuevo {
+  display: inline-block;
+  margin-left: var(--esp-3);
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio-sm);
+  background: var(--color-accion-fondo);
+  color: var(--color-accion-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+}
+
+@keyframes recien {
+  0%,
+  70% {
+    background: color-mix(in srgb, var(--color-acento) 18%, var(--color-superficie));
+    box-shadow: 0 0 0 2px var(--color-acento);
+  }
+}
+
+@keyframes recien-fila {
+  0%,
+  70% {
+    background: color-mix(in srgb, var(--color-acento) 18%, var(--color-superficie));
+    box-shadow: inset 3px 0 0 var(--color-acento);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recien {
+    animation: none;
+    background: color-mix(in srgb, var(--color-acento) 18%, var(--color-superficie)) !important;
+    box-shadow: 0 0 0 2px var(--color-acento) !important;
+  }
+
+  tr.recien {
+    box-shadow: inset 3px 0 0 var(--color-acento) !important;
+  }
+}

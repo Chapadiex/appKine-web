@@ -24,7 +24,7 @@ export interface EvolucionDeLaPersonaCaso {
      */
     cerradoEn?: string;
     /**
-     * El caso cerrado mas reciente, anterior a este, con el mismo problema. Ausente si no hay
+     * El caso cerrado mas reciente, anterior a este, con el mismo problema: misma zona y lado si los dos tienen zona; si no, el mismo texto de problema. Ausente si no hay
      */
     comparableCon?: number;
     /**
@@ -44,7 +44,7 @@ export interface EvolucionDeLaPersonaCaso {
      */
     estado?: string;
     /**
-     * Lado del problema
+     * Lado del caso; si no tiene zona, el del dolor en sus sesiones. Ausente si no aplica
      */
     lateralidad?: EvolucionDeLaPersonaCasoLateralidadEnum;
     /**
@@ -60,7 +60,7 @@ export interface EvolucionDeLaPersonaCaso {
      */
     numeroCaso?: number;
     /**
-     * Zona y lado mas frecuentes del dolor en sus sesiones
+     * La zona y el lado del caso como se leen. Si el caso no tiene zona, la zona y el lado mas frecuentes del dolor en sus sesiones. Ausente si no hay ninguno
      */
     problema?: string;
     /**
@@ -72,14 +72,36 @@ export interface EvolucionDeLaPersonaCaso {
      */
     sesiones?: number;
     /**
-     * Zona del caso. Todavia ausente
+     * Zona del caso. Ausente si el caso no tiene zona cargada
      */
-    zona?: string;
+    zona?: EvolucionDeLaPersonaCasoZonaEnum;
 }
 export enum EvolucionDeLaPersonaCasoLateralidadEnum {
     IZQUIERDA = 'IZQUIERDA',
     DERECHA = 'DERECHA',
     BILATERAL = 'BILATERAL'
+};
+export enum EvolucionDeLaPersonaCasoZonaEnum {
+    CABEZA_ATM = 'CABEZA_ATM',
+    CERVICAL = 'CERVICAL',
+    DORSAL = 'DORSAL',
+    LUMBAR = 'LUMBAR',
+    SACRO_COXIS = 'SACRO_COXIS',
+    TORAX = 'TORAX',
+    ABDOMEN_PELVIS = 'ABDOMEN_PELVIS',
+    HOMBRO = 'HOMBRO',
+    BRAZO = 'BRAZO',
+    CODO = 'CODO',
+    ANTEBRAZO = 'ANTEBRAZO',
+    MUNECA_MANO = 'MUNECA_MANO',
+    CADERA = 'CADERA',
+    MUSLO = 'MUSLO',
+    RODILLA = 'RODILLA',
+    PIERNA = 'PIERNA',
+    TOBILLO_PIE = 'TOBILLO_PIE',
+    HEMICUERPO = 'HEMICUERPO',
+    GENERAL = 'GENERAL',
+    OTRA = 'OTRA'
 };
 
 

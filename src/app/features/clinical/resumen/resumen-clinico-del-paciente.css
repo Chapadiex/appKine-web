@@ -1,0 +1,130 @@
+:host {
+  display: contents;
+}
+
+/*
+ * Anchos en la grilla de seis columnas de la ficha: caso 4 y «Para hoy» 2; antecedentes y casos
+ * anteriores 3 y 3; lo que queda solo, las 6. Dos columnas en pantallas medianas, una en el celular.
+ */
+.ancho-completo {
+  grid-column: 1 / -1;
+}
+
+.ancho-caso {
+  grid-column: span 4;
+}
+
+.ancho-hoy {
+  grid-column: span 2;
+}
+
+.ancho-mitad {
+  grid-column: span 3;
+}
+
+@media (max-width: 64rem) {
+  .ancho-caso,
+  .ancho-hoy {
+    grid-column: 1 / -1;
+  }
+
+  .ancho-mitad {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ancho-mitad {
+    grid-column: 1 / -1;
+  }
+}
+
+.resumen__caso {
+  align-self: stretch;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.resumen__caso h2 {
+  margin-bottom: 0;
+}
+
+.resumen__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-4);
+}
+
+.resumen__nota,
+.resumen__aviso {
+  margin: var(--esp-3) 0 0;
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}
+
+.resumen__caso > .estado {
+  margin-top: var(--esp-5);
+}
+
+.resumen__cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--esp-5) var(--esp-8);
+  margin: var(--esp-6) 0 0;
+}
+
+.resumen__cifra {
+  min-width: 0;
+}
+
+.resumen__cifra dt {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.resumen__cifra dd {
+  margin: 0;
+}
+
+.resumen__valor {
+  margin-top: var(--esp-2);
+  font-size: var(--tipo-xl);
+  font-weight: var(--peso-semi);
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.resumen__ultima {
+  margin: var(--esp-6) 0 0;
+  overflow: hidden;
+  font-size: var(--tipo-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resumen__cobertura {
+  margin: var(--esp-3) 0 0;
+}
+
+.resumen__detalle-suave {
+  color: var(--color-texto-suave);
+}
+
+.resumen__nada {
+  margin: var(--esp-3) 0 0;
+}
+
+.resumen__acciones {
+  margin: var(--esp-5) 0 0;
+}
+
+.resumen__linea-vacia {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-1);
+  font-size: var(--tipo-sm);
+}

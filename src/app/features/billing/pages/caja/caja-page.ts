@@ -1,7 +1,17 @@
-import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { of, switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 
 import { CajaApi } from '../../services/caja-api';
 import { JornadaCaja } from '../../../../api/generated/model/jornada-caja';
@@ -29,6 +39,22 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { MovimientosDeLaSede } from '../../components/movimientos-de-la-sede/movimientos-de-la-sede';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
+
+/** Las cifras de la banda que se marcan cuando un cambio en vivo las mueve. */
+function cifrasDe(jornada: JornadaCaja): Readonly<Record<string, number | undefined>> {
+  return {
+    saldo: jornada.saldoTeorico,
+    inicial: jornada.saldoInicial,
+    ingresos: jornada.resumen?.ingresos,
+    egresos: jornada.resumen?.egresos,
+    ...Object.fromEntries(
+      (jornada.totalesPorMedio ?? []).map((t) => [`medio:${t.medio}`, t.total]),
+    ),
+  };
+}
 
 /** Seccion de la pantalla donde se hizo una operacion: su rechazo se muestra ahi. */
 type OperacionDeCaja = 'abrir' | 'cierre';
@@ -80,7 +106,12 @@ type EstadoCaja =
     MovimientosDeLaSede,
   ],
   templateUrl: './caja-page.html',
-  styleUrls: ['../../billing.css', '../../economia.css', './caja-page.css'],
+  styleUrls: [
+    '../../billing.css',
+    '../../economia.css',
+    './caja-page.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class CajaPage {
   protected readonly pestanas = pestanasDeEconomia(inject(PermissionsStore));
@@ -113,6 +144,19 @@ export class CajaPage {
   // Apertura
   protected readonly moneda = signal('ARS');
   protected readonly saldoInicial = signal('');
+
+  /** Las cifras que acaba de mover un cambio en vivo. */
+  protected readonly marcadas = new MarcasTemporales<string>();
+  /**
+   * Lo leido en vivo que desarmaria lo que se esta escribiendo (la caja se cerro con un panel
+   * abierto): espera a que se cierre.
+   */
+  private estadoEnEspera: EstadoCaja | null = null;
+  /**
+   * El teorico que la persona tenia a la vista al escribir lo contado. Si despues entra plata en
+   * vivo, el cierre se rechaza igual que antes en vez de registrar una diferencia que no existe.
+   */
+  private teoricoAlContar: number | null = null;
 
   // Arqueo
   protected readonly saldoDeclarado = signal('');
@@ -162,9 +206,18 @@ export class CajaPage {
   );
 
   constructor() {
+    const enVivo = inject(CambiosEnVivo);
+    enVivo
+      .cambios('caja')
+      .pipe(juntar(400), takeUntilDestroyed())
+      .subscribe(() => this.releerEnVivo());
+    enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => this.releerEnVivo());
+    inject(DestroyRef).onDestroy(() => this.marcadas.limpiar());
+
     effect(() => {
-      this.tenantContext.contextEpoch();
+      this.tenantContext.claveDeContexto();
       untracked(() => {
+        this.marcadas.limpiar();
         this.cierre.set(null);
         this.limpiarFormularios();
         this.cargar();
@@ -181,13 +234,14 @@ export class CajaPage {
    * Cambiar de sede no pasa por aca: ahi {@link cargar} descarta lo que se estaba mostrando.
    */
   protected recargar(): void {
+    this.teoricoAlContar = null;
     this.cargar(true);
     this.movimientosDeLaSede()?.cargar();
   }
 
   /** Registrar abre el panel de la tabla: un solo lugar para cargar ingresos y egresos. */
   protected registrar(): void {
-    this.panel.set(null);
+    this.cerrarPanel();
     this.movimientosDeLaSede()?.abrirPanel();
   }
 
@@ -200,6 +254,7 @@ export class CajaPage {
     const consultorioId = this.tenantContext.consultorioId();
     const generacion = ++this.generacion;
     this.error.set(null);
+    this.estadoEnEspera = null;
 
     if (consultorioId === null) {
       this.estado.set({
@@ -217,38 +272,97 @@ export class CajaPage {
     } else {
       this.estado.set({ tipo: 'cargando' });
     }
-    this.api
-      .jornadaAbierta(consultorioId)
-      .pipe(
-        switchMap((abiertas) => {
-          const id = abiertas[0]?.id;
-          if (id === undefined) {
-            return of(null);
-          }
-          return this.api.verJornada(consultorioId, id);
-        }),
-      )
-      .subscribe({
-        next: (jornada) => {
-          if (generacion !== this.generacion) {
-            return;
-          }
+    this.leerJornada(consultorioId).subscribe({
+      next: (jornada) => {
+        if (generacion !== this.generacion) {
+          return;
+        }
+        this.actualizando.set(false);
+        this.estado.set(jornada === null ? { tipo: 'cerrada' } : { tipo: 'abierta', jornada });
+      },
+      error: (error: unknown) => {
+        if (generacion !== this.generacion) {
+          return;
+        }
+        this.actualizando.set(false);
+        const traducido = traducirErrorCaja(error);
+        this.estado.set({
+          tipo: 'error',
+          mensaje: traducido.mensaje,
+          faltaContexto: traducido.accion === 'elegir-contexto',
+        });
+      },
+    });
+  }
+
+  private leerJornada(consultorioId: number): Observable<JornadaCaja | null> {
+    return this.api.jornadaAbierta(consultorioId).pipe(
+      switchMap((abiertas) => {
+        const id = abiertas[0]?.id;
+        if (id === undefined) {
+          return of(null);
+        }
+        return this.api.verJornada(consultorioId, id);
+      }),
+    );
+  }
+
+  // -------------------------------------------------------------------------------------
+  // Cambios en vivo
+  // -------------------------------------------------------------------------------------
+
+  /** Relee las cifras sin avisar de la carga, sin errores y sin tocar lo que se esta escribiendo. */
+  private releerEnVivo(): void {
+    const consultorioId = this.tenantContext.consultorioId();
+    const tipo = this.estado().tipo;
+    if (consultorioId === null) {
+      return;
+    }
+    if (tipo !== 'abierta' && tipo !== 'cerrada') {
+      this.cargar();
+      return;
+    }
+    const generacion = ++this.generacion;
+    this.leerJornada(consultorioId).subscribe({
+      next: (jornada) => {
+        if (generacion !== this.generacion) {
+          return;
+        }
+        this.actualizando.set(false);
+        this.aplicarEnVivo(jornada === null ? { tipo: 'cerrada' } : { tipo: 'abierta', jornada });
+      },
+      error: () => {
+        if (generacion === this.generacion) {
           this.actualizando.set(false);
-          this.estado.set(jornada === null ? { tipo: 'cerrada' } : { tipo: 'abierta', jornada });
-        },
-        error: (error: unknown) => {
-          if (generacion !== this.generacion) {
-            return;
-          }
-          this.actualizando.set(false);
-          const traducido = traducirErrorCaja(error);
-          this.estado.set({
-            tipo: 'error',
-            mensaje: traducido.mensaje,
-            faltaContexto: traducido.accion === 'elegir-contexto',
-          });
-        },
-      });
+        }
+      },
+    });
+  }
+
+  private aplicarEnVivo(nuevo: EstadoCaja): void {
+    const desarmaElPanel = nuevo.tipo === 'cerrada' && this.panel() !== null;
+    const desarmaLaApertura =
+      nuevo.tipo === 'abierta' && this.cerrada() && this.saldoInicial() !== '';
+    if (desarmaElPanel || desarmaLaApertura) {
+      this.estadoEnEspera = nuevo;
+      return;
+    }
+    this.estadoEnEspera = null;
+    const antes = this.jornada();
+    this.estado.set(nuevo);
+    if (nuevo.tipo === 'abierta' && antes !== null && antes.id === nuevo.jornada.id) {
+      const previas = cifrasDe(antes);
+      this.marcadas.marcar(
+        Object.entries(cifrasDe(nuevo.jornada))
+          .filter(([clave, valor]) => previas[clave] !== valor)
+          .map(([clave]) => clave),
+      );
+    }
+  }
+
+  protected contar(valor: string): void {
+    this.saldoDeclarado.set(valor);
+    this.teoricoAlContar = this.jornada()?.saldoTeorico ?? null;
   }
 
   // -------------------------------------------------------------------------------------
@@ -289,7 +403,7 @@ export class CajaPage {
     const consultorioId = this.tenantContext.consultorioId();
     const jornada = this.jornada();
     const declarado = centavosDeTexto(this.saldoDeclarado());
-    const teorico = jornada?.saldoTeorico;
+    const teorico = this.teoricoAlContar ?? jornada?.saldoTeorico;
     if (
       consultorioId === null ||
       jornada?.id === undefined ||
@@ -376,6 +490,10 @@ export class CajaPage {
   protected cerrarPanel(): void {
     this.error.set(null);
     this.panel.set(null);
+    if (this.estadoEnEspera !== null) {
+      this.estado.set(this.estadoEnEspera);
+      this.estadoEnEspera = null;
+    }
   }
 
   private iniciarEnvio(): void {
@@ -385,6 +503,8 @@ export class CajaPage {
 
   private fallar(error: unknown, en: OperacionDeCaja): void {
     this.enviando.set(false);
+    // El rechazo ya obliga a mirar de nuevo: el proximo intento usa el teorico vigente.
+    this.teoricoAlContar = null;
     this.error.set({ ...traducirErrorCaja(error), en });
   }
 
@@ -400,5 +520,7 @@ export class CajaPage {
     this.saldoInicial.set('');
     this.saldoDeclarado.set('');
     this.motivoDiferencia.set('');
+    this.teoricoAlContar = null;
+    this.estadoEnEspera = null;
   }
 }

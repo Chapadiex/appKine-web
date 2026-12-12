@@ -87,4 +87,43 @@ describe('TendenciaMini', () => {
     },
     TIMEOUT_AXE,
   );
+
+  it('con mínimo y máximo (actividad de 0 a 10) usa ese rango completo (P4)', () => {
+    const puntos: PuntoDeSerie[] = [
+      { x: '2026-10-05', y: 0 },
+      { x: '2026-12-07', y: 10 },
+    ];
+    const html = montar({ puntos, nombre: 'Correr', unidad: '/10', minimo: 0, maximo: 10 })
+      .nativeElement as HTMLElement;
+    // 0 abajo del todo y 10 arriba del todo, menos el aire (alto 38, aire 6).
+    expect(Number(html.querySelector('.tendencia__inicio')!.getAttribute('cy'))).toBeCloseTo(32, 5);
+    expect(Number(html.querySelector('.tendencia__final')!.getAttribute('cy'))).toBeCloseTo(6, 5);
+
+    const medio = montar({
+      puntos: [
+        { x: '2026-10-05', y: 4 },
+        { x: '2026-12-07', y: 6 },
+      ],
+      nombre: 'Correr',
+      minimo: 0,
+      maximo: 10,
+    }).nativeElement as HTMLElement;
+    // Un 4 de 10 queda al 40 % del alto útil, no estirado a todo el dibujo.
+    expect(Number(medio.querySelector('.tendencia__inicio')!.getAttribute('cy'))).toBeCloseTo(
+      32 - 0.4 * 26,
+      5,
+    );
+  });
+
+  it('con solo el mínimo, el aire no lo pasa: el 0 queda en el borde de abajo', () => {
+    const html = montar({
+      puntos: [
+        { x: '2026-10-05', y: 0 },
+        { x: '2026-12-07', y: 3 },
+      ],
+      nombre: 'Escala',
+      minimo: 0,
+    }).nativeElement as HTMLElement;
+    expect(Number(html.querySelector('.tendencia__inicio')!.getAttribute('cy'))).toBeCloseTo(32, 5);
+  });
 });
