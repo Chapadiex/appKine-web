@@ -1,0 +1,417 @@
+<section class="tarjeta" aria-labelledby="titulo-metas-y-actividades">
+  <div class="titulo-con-ayuda titulo-con-ayuda--seccion">
+    <h2 id="titulo-metas-y-actividades">Metas y actividades</h2>
+    <app-ayuda titulo="Metas y actividades">
+      <p>
+        Las metas dicen a qué valor se quiere llegar en una medida del examen físico. Las
+        actividades son las que el paciente quiere recuperar. Las dos se ven en la evolución del
+        paciente.
+      </p>
+    </app-ayuda>
+  </div>
+
+  @if (cargando()) {
+    <p class="estado estado--cargando" role="status">Cargando las metas y las actividades…</p>
+  } @else if (sinPermiso()) {
+    <p class="estado estado--vacio">No tenés permiso para ver las metas y las actividades.</p>
+  } @else if (error() && bloqueDelError() === null) {
+    <app-alerta tipo="error" titulo="No pudimos leer las metas y las actividades">
+      <p>{{ error()!.mensaje }}</p>
+      <p class="alerta__acciones">
+        <button type="button" class="boton boton--secundario" (click)="reintentar()">
+          Reintentar
+        </button>
+      </p>
+    </app-alerta>
+  } @else {
+    <div class="metas-y-actividades">
+      <!-- Metas ----------------------------------------------------------------------- -->
+      <div class="metas-y-actividades__bloque" role="group" aria-labelledby="titulo-metas">
+        <div class="metas-y-actividades__titulo">
+          <h3 id="titulo-metas">Metas</h3>
+          @if (activo() && metaEnEdicion() === null) {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              *akinePermiso="permisoEscritura"
+              (click)="nuevaMeta()"
+            >
+              <app-icono nombre="agregar" />
+              Agregar meta
+            </button>
+          }
+        </div>
+
+        @if (bloqueDelError() === 'metas' && metaEnEdicion() === null) {
+          <ng-container *ngTemplateOutlet="rechazo" />
+        }
+
+        @if (metas().length === 0) {
+          <p class="estado estado--vacio">Sin metas cargadas.</p>
+        } @else {
+          <ul class="metas-y-actividades__lista" aria-label="Metas del caso">
+            @for (meta of metas(); track meta.id) {
+              <li class="metas-y-actividades__fila">
+                <div class="metas-y-actividades__dato">
+                  <span class="metas-y-actividades__nombre">{{ meta.definicionNombre }}</span>
+                  <span class="metas-y-actividades__detalle">
+                    {{ ladoDe(meta) }} · Meta: <b>{{ valorDe(meta) }}</b>
+                    @if (meta.fechaObjetivo) {
+                      · Para el {{ diaEnPalabras(meta.fechaObjetivo) }}
+                    }
+                  </span>
+                </div>
+                @if (activo()) {
+                  @if (metaAQuitar() === meta.id) {
+                    <div
+                      class="metas-y-actividades__confirmar"
+                      role="group"
+                      [attr.aria-label]="'Quitar la meta de ' + meta.definicionNombre"
+                    >
+                      <span>¿Quitar la meta?</span>
+                      <button
+                        type="button"
+                        class="boton boton--peligro boton--chico"
+                        [disabled]="enVuelo()"
+                        (click)="quitarMeta(meta)"
+                      >
+                        Sí, quitar
+                      </button>
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        (click)="metaAQuitar.set(null)"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="metas-y-actividades__acciones" *akinePermiso="permisoEscritura">
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        [attr.aria-label]="'Editar la meta de ' + meta.definicionNombre"
+                        (click)="editarMeta(meta)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="boton boton--secundario boton--chico"
+                        [attr.aria-label]="'Quitar la meta de ' + meta.definicionNombre"
+                        (click)="confirmarQuitarMeta(meta)"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (metaEnEdicion(); as enEdicion) {
+          <form
+            class="metas-y-actividades__formulario"
+            aria-labelledby="titulo-formulario-meta"
+            (submit)="$event.preventDefault(); guardarMeta()"
+          >
+            <h4 id="titulo-formulario-meta">
+              {{ esMetaNueva() ? 'Nueva meta' : 'Editar la meta' }}
+            </h4>
+            @if (bloqueDelError() === 'metas') {
+              <ng-container *ngTemplateOutlet="rechazo" />
+            }
+            <div class="campo campo--6">
+              <label for="meta-medida">Medida</label>
+              @if (esMetaNueva()) {
+                <select
+                  id="meta-medida"
+                  [value]="definicionId() ?? ''"
+                  [attr.aria-invalid]="
+                    (intentoMeta() && faltaMedida()) || !!errorDeCampo('definicionId')
+                  "
+                  [attr.aria-describedby]="
+                    (intentoMeta() && faltaMedida()) || errorDeCampo('definicionId')
+                      ? 'meta-medida-error'
+                      : null
+                  "
+                  (change)="elegirMedida($any($event.target).value)"
+                >
+                  <option value="">Elegí una medida</option>
+                  @for (medida of medidas(); track medida.id) {
+                    <option [value]="medida.id" [selected]="medida.id === definicionId()">
+                      {{ nombreDeMedida(medida) }}
+                    </option>
+                  }
+                </select>
+                @if (intentoMeta() && faltaMedida()) {
+                  <p id="meta-medida-error" class="campo__error">Elegí la medida de la meta.</p>
+                } @else if (errorDeCampo('definicionId'); as mensaje) {
+                  <p id="meta-medida-error" class="campo__error">{{ mensaje }}</p>
+                }
+              } @else {
+                <input
+                  id="meta-medida"
+                  type="text"
+                  [value]="$any(enEdicion).definicionNombre"
+                  aria-describedby="meta-medida-ayuda"
+                  disabled
+                />
+                <p id="meta-medida-ayuda" class="ayuda">
+                  La medida y el lado no se cambian: sacá la meta y cargá otra.
+                </p>
+              }
+            </div>
+            <div class="campo campo--3">
+              <label for="meta-lado">Lado</label>
+              <select
+                id="meta-lado"
+                [value]="ladoDeMeta()"
+                [disabled]="!esMetaNueva()"
+                (change)="ladoDeMeta.set($any($event.target).value)"
+              >
+                @for (lado of lados; track lado[0]) {
+                  <option [value]="lado[0]" [selected]="lado[0] === ladoDeMeta()">
+                    {{ lado[1] }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="campo campo--3">
+              <label for="meta-valor">
+                Valor buscado{{ unidadDeMeta() ? ' (' + unidadDeMeta() + ')' : '' }}
+              </label>
+              <input
+                id="meta-valor"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="valorDeMeta()"
+                [attr.aria-invalid]="(intentoMeta() && valorInvalido()) || !!errorDeCampo('valor')"
+                [attr.aria-describedby]="
+                  (intentoMeta() && valorInvalido()) || errorDeCampo('valor')
+                    ? 'meta-valor-error'
+                    : rangoDeMeta()
+                      ? 'meta-valor-ayuda'
+                      : null
+                "
+                (input)="valorDeMeta.set($any($event.target).value)"
+              />
+              @if (intentoMeta() && valorInvalido()) {
+                <p id="meta-valor-error" class="campo__error">Falta el valor, o no es un número.</p>
+              } @else if (errorDeCampo('valor'); as mensaje) {
+                <p id="meta-valor-error" class="campo__error">{{ mensaje }}</p>
+              } @else if (rangoDeMeta()) {
+                <p id="meta-valor-ayuda" class="ayuda">{{ rangoDeMeta() }}</p>
+              }
+            </div>
+            <div class="campo campo--4">
+              <label for="meta-fecha">Para cuándo (opcional)</label>
+              <input
+                id="meta-fecha"
+                type="date"
+                [value]="fechaDeMeta()"
+                [attr.aria-invalid]="!!errorDeCampo('fechaObjetivo')"
+                [attr.aria-describedby]="errorDeCampo('fechaObjetivo') ? 'meta-fecha-error' : null"
+                (input)="fechaDeMeta.set($any($event.target).value)"
+              />
+              @if (errorDeCampo('fechaObjetivo'); as mensaje) {
+                <p id="meta-fecha-error" class="campo__error">{{ mensaje }}</p>
+              }
+            </div>
+            <div class="acciones">
+              <button type="submit" class="boton" [disabled]="enVuelo()">
+                {{ enVuelo() ? 'Guardando…' : 'Guardar la meta' }}
+              </button>
+              <button type="button" class="boton boton--secundario" (click)="cancelarMeta()">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <!-- Actividades del paciente ------------------------------------------------------ -->
+      <div
+        class="metas-y-actividades__bloque"
+        role="group"
+        aria-labelledby="titulo-actividades-del-caso"
+      >
+        <div class="metas-y-actividades__titulo">
+          <div class="titulo-con-ayuda">
+            <h3 id="titulo-actividades-del-caso">Actividades del paciente</h3>
+            <app-ayuda titulo="Actividades del paciente">
+              <p>
+                Actividades que el paciente eligió; en cada sesión se registra cuánto puede hacerlas
+                de 0 (no puede) a 10 (como antes).
+              </p>
+            </app-ayuda>
+          </div>
+          <span class="metas-y-actividades__cuenta">
+            {{ actividades().length }} de {{ maximo }}
+          </span>
+        </div>
+
+        @if (bloqueDelError() === 'actividades') {
+          <ng-container *ngTemplateOutlet="rechazo" />
+        }
+
+        @if (actividades().length === 0) {
+          <p class="estado estado--vacio">Sin actividades cargadas.</p>
+        } @else {
+          <ul class="metas-y-actividades__lista" aria-label="Actividades del paciente">
+            @for (actividad of actividades(); track actividad.id) {
+              <li class="metas-y-actividades__fila">
+                @if (actividadEnEdicion() === actividad.id) {
+                  <form
+                    class="metas-y-actividades__edicion formulario--libre"
+                    (submit)="$event.preventDefault(); guardarActividad(actividad)"
+                  >
+                    <label class="visualmente-oculto" [for]="'actividad-editar-' + actividad.id">
+                      Nombre de la actividad
+                    </label>
+                    <input
+                      [id]="'actividad-editar-' + actividad.id"
+                      type="text"
+                      autocomplete="off"
+                      [attr.maxlength]="largoDeActividad"
+                      [value]="nombreEditado()"
+                      [attr.aria-invalid]="!!errorDeCampo('nombre')"
+                      (input)="nombreEditado.set($any($event.target).value)"
+                    />
+                    <button
+                      type="submit"
+                      class="boton boton--chico"
+                      [disabled]="enVuelo() || nombreEditado().trim() === ''"
+                    >
+                      Guardar
+                    </button>
+                    <button
+                      type="button"
+                      class="boton boton--secundario boton--chico"
+                      (click)="cancelarActividad()"
+                    >
+                      Cancelar
+                    </button>
+                    @if (errorDeCampo('nombre'); as mensaje) {
+                      <p class="campo__error">{{ mensaje }}</p>
+                    }
+                  </form>
+                } @else {
+                  <span class="metas-y-actividades__nombre">{{ actividad.nombre }}</span>
+                  @if (activo()) {
+                    @if (actividadAQuitar() === actividad.id) {
+                      <div
+                        class="metas-y-actividades__confirmar"
+                        role="group"
+                        [attr.aria-label]="'Quitar la actividad ' + actividad.nombre"
+                      >
+                        <span>¿Quitar la actividad?</span>
+                        <button
+                          type="button"
+                          class="boton boton--peligro boton--chico"
+                          [disabled]="enVuelo()"
+                          (click)="quitarActividad(actividad)"
+                        >
+                          Sí, quitar
+                        </button>
+                        <button
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          (click)="actividadAQuitar.set(null)"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="metas-y-actividades__acciones" *akinePermiso="permisoEscritura">
+                        <button
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [attr.aria-label]="'Editar la actividad ' + actividad.nombre"
+                          (click)="editarActividad(actividad)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="boton boton--secundario boton--chico"
+                          [attr.aria-label]="'Quitar la actividad ' + actividad.nombre"
+                          (click)="confirmarQuitarActividad(actividad)"
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    }
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (activo()) {
+          <div *akinePermiso="permisoEscritura">
+            @if (completas()) {
+              <p class="ayuda">
+                Ya hay {{ maximo }} actividades, el máximo. Sacá una para cargar otra.
+              </p>
+            } @else {
+              <form
+                class="metas-y-actividades__alta"
+                (submit)="$event.preventDefault(); agregarActividad()"
+              >
+                <div class="campo campo--8">
+                  <label for="actividad-nueva">Nueva actividad</label>
+                  <input
+                    id="actividad-nueva"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Por ejemplo, subir escaleras"
+                    [attr.maxlength]="largoDeActividad"
+                    [value]="nuevaActividad()"
+                    [attr.aria-invalid]="
+                      (intentoActividad() && faltaNombre()) ||
+                      (actividadEnEdicion() === null && !!errorDeCampo('nombre'))
+                    "
+                    [attr.aria-describedby]="
+                      (intentoActividad() && faltaNombre()) ||
+                      (actividadEnEdicion() === null && errorDeCampo('nombre'))
+                        ? 'actividad-nueva-error'
+                        : null
+                    "
+                    (input)="nuevaActividad.set($any($event.target).value)"
+                  />
+                  @if (intentoActividad() && faltaNombre()) {
+                    <p id="actividad-nueva-error" class="campo__error">
+                      Escribí el nombre de la actividad.
+                    </p>
+                  } @else if (actividadEnEdicion() === null && errorDeCampo('nombre'); as mensaje) {
+                    <p id="actividad-nueva-error" class="campo__error">{{ mensaje }}</p>
+                  }
+                </div>
+                <div class="campo campo--4 campo--accion">
+                  <button type="submit" class="boton boton--secundario" [disabled]="enVuelo()">
+                    <app-icono nombre="agregar" />
+                    Agregar
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<!-- El rechazo de una escritura, arriba del bloque que la mando (UX-12). -->
+<ng-template #rechazo>
+  @if (error(); as problema) {
+    <app-alerta [tipo]="tipoDelRechazo()" titulo="No pudimos guardar el cambio">
+      <p>{{ problema.mensaje }}</p>
+    </app-alerta>
+  }
+</ng-template>

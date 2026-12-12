@@ -39,6 +39,7 @@ import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { Alerta } from '../../../../shared/components/alerta/alerta';
 import { AvisosStore } from '../../../../core/services/avisos.store';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'editar' | 'baja';
@@ -104,6 +105,7 @@ type EstadoDeCoberturas =
 @Component({
   selector: 'app-coberturas-del-paciente-page',
   imports: [
+    VolverAlOrigen,
     Alerta,
     CabeceraDeFicha,
     Ayuda,

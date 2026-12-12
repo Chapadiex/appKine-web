@@ -97,8 +97,8 @@
           >
             <table class="tabla">
               <caption class="visualmente-oculto">
-                Medidas del examen físico con su tipo, unidad, rango, sentido de mejora y de quién
-                son
+                Medidas del examen físico con su tipo, unidad, rango, grupo, sentido de mejora,
+                cambio importante y de quién son
               </caption>
               <thead>
                 <tr>
@@ -106,6 +106,7 @@
                   <th scope="col" appOrdenable [tabla]="tabla" columna="codigo">Código</th>
                   <th scope="col" appOrdenable [tabla]="tabla" columna="tipo">Tipo</th>
                   <th scope="col">Unidad y rango</th>
+                  <th scope="col" appOrdenable [tabla]="tabla" columna="grupo">Grupo</th>
                   <th scope="col">Sentido de mejora</th>
                   <th scope="col">De quién es</th>
                   <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
@@ -124,9 +125,13 @@
                         —
                       }
                     </td>
+                    <td>{{ grupoEnPalabras(d.grupo) }}</td>
                     <td>
                       @if (d.tipo === 'NUMERICO' || d.tipo === 'ESCALA') {
                         {{ sentidoEnPalabras(d.mejoraCuando) }}
+                        @if (cambioImportanteEnPalabras(d); as cambio) {
+                          <span class="ayuda">Cambio importante: {{ cambio }}</span>
+                        }
                       } @else {
                         No aplica
                       }
@@ -217,6 +222,18 @@
         }
       </div>
 
+      <div class="campo campo--4">
+        <label for="medida-grupo">Grupo</label>
+        <select id="medida-grupo" formControlName="grupo" aria-describedby="medida-grupo-ayuda">
+          @for (grupo of grupos; track grupo[0]) {
+            <option [value]="grupo[0]">{{ grupo[1] }}</option>
+          }
+        </select>
+        <p class="ayuda" id="medida-grupo-ayuda">
+          Ordena las medidas en la evolución del paciente.
+        </p>
+      </div>
+
       @if (esNumerica()) {
         <div class="campo campo--4">
           <label for="medida-unidad">Unidad</label>
@@ -248,6 +265,22 @@
           <p class="ayuda" id="medida-sentido-ayuda">
             Con él, la evolución del caso avisa cuando la medida va en contra. Sin él, la serie se
             muestra y no se califica.
+          </p>
+        </div>
+
+        <div class="campo campo--6">
+          <label for="medida-cambio">Cambio importante (opcional)</label>
+          <input
+            id="medida-cambio"
+            type="text"
+            inputmode="decimal"
+            formControlName="cambioImportante"
+            aria-describedby="medida-cambio-ayuda"
+          />
+          <p class="ayuda" id="medida-cambio-ayuda">
+            Diferencia a partir de la cual el cambio se considera importante para el paciente{{
+              unidadElegida() ? ', en ' + unidadElegida() : ''
+            }}.
           </p>
         </div>
       }

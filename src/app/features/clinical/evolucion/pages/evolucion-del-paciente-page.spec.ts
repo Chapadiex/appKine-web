@@ -1,10 +1,11 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
+import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
@@ -16,6 +17,7 @@ import {
   PERSONA_LUCAS,
   PERSONA_MARTA,
 } from '../pruebas/datos-de-prueba';
+import { coincideLaMedida } from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
 import { EvolucionDelPacientePage } from './evolucion-del-paciente-page';
 
 const PERSONA = 12;
@@ -74,6 +76,11 @@ describe('EvolucionDelPacientePage', () => {
     http
       .match((r) => r.url.endsWith('/me/permissions'))
       .forEach((r) => r.flush({ permissions: [] }));
+    // Las actividades se piden cuando un caso no trae función; acá no son lo que se prueba.
+    http
+      .match((r) => r.url.endsWith('/actividades'))
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -207,27 +214,27 @@ describe('EvolucionDelPacientePage', () => {
     const fixture = await abrirConDatos();
     const t = texto(fixture);
     expect(t).toContain('Para hoy');
-    expect(t).toContain('Autorización: quedan 2 autorizadas');
+    expect(t).toContain('OSDE: quedan 2 autorizadas');
     expect(chip(fixture, 'Rodilla derecha').getAttribute('aria-pressed')).toBe('true');
     expect(t).toContain('Caso 4 · Gonalgia, recaída');
     expect(t).toContain('Cómo viene');
     expect(t).toContain('Desde la última sesión');
     expect(t).toContain('Sesión por sesión');
     expect(t).toContain('Todas las medidas');
-    expect(t).toContain('3 medidas con su tendencia');
+    expect(t).toContain('7 medidas con su tendencia');
     // La banda dice de quién es, con lo que trajo la historia.
     expect(t).toContain('Gómez, Marta');
   });
 
   it('cambiar de problema lee ese caso una vez; «Para hoy» sigue siendo del caso abierto', async () => {
     const fixture = await abrirConDatos();
-    chip(fixture, 'Lumbar').click();
+    chip(fixture, 'Columna lumbar').click();
     await estabilizar(fixture);
     const lumbar = http.expectOne(delCaso(10));
     lumbar.flush({ ...EVOLUCION_LUCAS, casoId: 10, desdeLaUltimaSesion: null });
     await estabilizar(fixture);
     expect(texto(fixture)).toContain('Caso 1 · Lumbalgia mecánica');
-    expect(texto(fixture)).toContain('Autorización: quedan 2 autorizadas');
+    expect(texto(fixture)).toContain('OSDE: quedan 2 autorizadas');
     // Un caso cerrado no tiene «Desde la última sesión»: es para atender.
     expect(texto(fixture)).not.toContain('Desde la última sesión');
 
@@ -289,6 +296,31 @@ describe('EvolucionDelPacientePage', () => {
     ).toBeNull();
   });
 
+  it('sin función ni metas cargadas, ofrece cargarlas en el caso solo con permiso de escritura', async () => {
+    const sinPermiso = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+    expect(texto(sinPermiso)).toContain('Sin datos de función cargados');
+    expect(
+      (sinPermiso.nativeElement as HTMLElement).querySelector('.como-viene__cargar'),
+    ).toBeNull();
+    sinPermiso.destroy();
+  });
+
+  it('con permiso de escritura, el vacío lleva al detalle del caso abierto', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockImplementation(
+      (permiso) => permiso === 'hc:read' || permiso === 'hc:write',
+    );
+    const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+    const enlaces = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
+        '.como-viene__cargar',
+      ),
+    );
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
+      `/historia-clinica/personas/${PERSONA}/casos/70`,
+      `/historia-clinica/personas/${PERSONA}/casos/70`,
+    ]);
+  });
+
   it('si falla la evolución del caso, lo dice ahí y deja reintentar', async () => {
     const fixture = await montar();
     http.expectOne(HISTORIA_POR_PERSONA).flush(HISTORIA);
@@ -320,4 +352,104 @@ describe('EvolucionDelPacientePage', () => {
     },
     TIMEOUT_AXE,
   );
+
+  describe('función sin valores en sesiones cerradas (P7)', () => {
+    const actividades = `/api/v1/consultorios/3/casos/${EVOLUCION_LUCAS.casoId}/actividades`;
+
+    it('con actividades cargadas y sin valores dice eso, sin ofrecer cargarlas', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      const pedido = http.expectOne(actividades);
+      expect(pedido.request.method).toBe('GET');
+      pedido.flush([{ id: 5, casoId: EVOLUCION_LUCAS.casoId, nombre: 'Correr', orden: 1 }]);
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain(
+        'Actividades cargadas; todavía sin valores en sesiones cerradas',
+      );
+      expect(texto(fixture)).not.toContain('Sin datos de función cargados');
+      expect(texto(fixture)).not.toContain('Cargarlos en el caso');
+    });
+
+    it('sin actividades sigue diciendo que no hay datos de función', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      http.expectOne(actividades).flush([]);
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Sin datos de función cargados');
+    });
+
+    it('si la lectura de actividades falla, queda como sin datos de función', async () => {
+      const fixture = await abrirConDatos(PERSONA_LUCAS, EVOLUCION_LUCAS);
+      http.expectOne(actividades).flush(NO_ENCONTRADO, { status: 404, statusText: 'Not Found' });
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Sin datos de función cargados');
+    });
+
+    it('con la función en la evolución no pide las actividades', async () => {
+      await abrirConDatos();
+      http.expectNone((r) => r.url.endsWith('/actividades'));
+    });
+  });
+
+  describe('enlaces profundos', () => {
+    async function conEnlace(
+      consulta: string,
+    ): Promise<ComponentFixture<EvolucionDelPacientePage>> {
+      await TestBed.inject(Router).navigateByUrl(`/${consulta}`);
+      const fixture = await montar();
+      document.body.appendChild(fixture.nativeElement);
+      http
+        .expectOne(HISTORIA_POR_PERSONA)
+        .flush({ ...HISTORIA, id: PERSONA_MARTA.historiaClinicaId });
+      await estabilizar(fixture);
+      http.expectOne(delaPersona(PERSONA_MARTA.historiaClinicaId!)).flush(PERSONA_MARTA);
+      await estabilizar(fixture);
+      http.expectOne(delCaso(EVOLUCION_MARTA.casoId!)).flush(EVOLUCION_MARTA);
+      await estabilizar(fixture);
+      await estabilizar(fixture);
+      return fixture;
+    }
+
+    it('?seccion=sesiones lleva el foco a «Sesión por sesión»', async () => {
+      const fixture = await conEnlace('?seccion=sesiones');
+      expect(document.activeElement?.id).toBe('sesion-por-sesion-titulo');
+      fixture.nativeElement.remove();
+    });
+
+    it('?medida= abre «Todas las medidas» con esa fila desplegada y con el foco', async () => {
+      const fixture = await conEnlace('?medida=LEFS');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(true);
+      const fila = raiz.querySelector<HTMLButtonElement>('[data-medida="LEFS-NO_APLICA"]');
+      expect(fila?.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(fila);
+      raiz.remove();
+    });
+
+    it('una medida que no existe abre «Todas las medidas» sin desplegar ninguna fila', async () => {
+      const fixture = await conEnlace('?medida=NO_EXISTE');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(true);
+      expect(raiz.querySelectorAll('[aria-expanded="true"][data-medida]').length).toBe(0);
+      raiz.remove();
+    });
+
+    it('sin parámetros no mueve el foco ni abre nada', async () => {
+      const fixture = await conEnlace('');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(false);
+      expect(document.activeElement?.id).not.toBe('sesion-por-sesion-titulo');
+      raiz.remove();
+    });
+
+    it('coincideLaMedida acepta la clave con o sin guion final y sin mayúsculas', () => {
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEFS')).toBe(true);
+      expect(coincideLaMedida('LEFS-', 'lefs-')).toBe(true);
+      expect(coincideLaMedida('GONIO_RODILLA_FLEXION-DERECHA', 'GONIO_RODILLA_FLEXION')).toBe(true);
+      expect(
+        coincideLaMedida('GONIO_RODILLA_FLEXION-IZQUIERDA', 'gonio_rodilla_flexion-izquierda'),
+      ).toBe(true);
+      expect(coincideLaMedida('dolor', 'dolor')).toBe(true);
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEFS-DERECHA')).toBe(false);
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEF')).toBe(false);
+    });
+  });
 });

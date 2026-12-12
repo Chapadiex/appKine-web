@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { ActividadesDelCasoService } from '../../../api/generated/api/actividades-del-caso.service';
 import { EvolucionDelCasoService } from '../../../api/generated/api/evolucion-del-caso.service';
 import { EvolucionDelPacienteService } from '../../../api/generated/api/evolucion-del-paciente.service';
+import { ActividadDelCasoResponse } from '../../../api/generated/model/actividad-del-caso-response';
 import { EvolucionDeEpisodiosResponse } from '../../../api/generated/model/evolucion-de-episodios-response';
 import { EvolucionDeLaPersonaResponse } from '../../../api/generated/model/evolucion-de-la-persona-response';
 import { EvolucionDelCasoResponse } from '../../../api/generated/model/evolucion-del-caso-response';
@@ -18,6 +20,7 @@ import { Justificacion, motivoDeAcceso } from '../services/historia-clinica-api'
 export class EvolucionDelPacienteApi {
   private readonly caso = inject(EvolucionDelCasoService);
   private readonly paciente = inject(EvolucionDelPacienteService);
+  private readonly actividades = inject(ActividadesDelCasoService);
 
   /** Los casos de la historia, con su resumen: chips, historial y comparación. */
   deLaPersona(
@@ -56,6 +59,22 @@ export class EvolucionDelPacienteApi {
       consultorioId,
       casoId,
       con,
+      ...motivoDeAcceso(justificacion),
+    });
+  }
+
+  /**
+   * Las actividades vivas del caso. La evolución solo trae las que tienen algún valor en sesiones
+   * cerradas: esta lectura distingue «sin actividades» de «actividades sin valores todavía».
+   */
+  actividadesDelCaso(
+    consultorioId: number,
+    casoId: number,
+    justificacion: Justificacion,
+  ): Observable<ActividadDelCasoResponse[]> {
+    return this.actividades.listarActividadesDelCaso({
+      consultorioId,
+      casoId,
       ...motivoDeAcceso(justificacion),
     });
   }

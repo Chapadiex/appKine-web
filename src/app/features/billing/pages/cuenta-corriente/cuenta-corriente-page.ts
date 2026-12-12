@@ -57,6 +57,7 @@ import { EstadoVacio } from '../../../../shared/components/estado-vacio/estado-v
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { Importe } from '../../../../shared/directives/importe.directive';
 import { RegistroDeCobroPage } from '../registro-de-cobro/registro-de-cobro-page';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 /** En cual de los tres estados esta el listado. No es paginado: el backend devuelve un array. */
 type EstadoCuenta =
@@ -112,6 +113,7 @@ type EstadoCuenta =
 @Component({
   selector: 'app-cuenta-corriente-page',
   imports: [
+    VolverAlOrigen,
     Importe,
     PanelLateral,
     Alerta,

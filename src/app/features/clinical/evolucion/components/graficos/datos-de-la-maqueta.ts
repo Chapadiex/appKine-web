@@ -216,7 +216,7 @@ export function marta(): CasoDeLaMaqueta {
           clave: 'flexion',
           nombre: 'Flexión de rodilla',
           detalle: '° · mejora cuando sube',
-          grupo: 'Movilidad, fuerza y edema',
+          grupo: 'Movilidad',
           unidad: '°',
           mejoraCuando: 'SUBE',
           tomas: [
@@ -236,7 +236,7 @@ export function marta(): CasoDeLaMaqueta {
           clave: 'perimetro',
           nombre: 'Perímetro de rodilla',
           detalle: 'cm · mejora cuando baja',
-          grupo: 'Movilidad, fuerza y edema',
+          grupo: 'Edema',
           unidad: 'cm',
           mejoraCuando: 'BAJA',
           tomas: [
@@ -255,7 +255,7 @@ export function marta(): CasoDeLaMaqueta {
           clave: 'cuadriceps',
           nombre: 'Fuerza de cuádriceps',
           detalle: 'Escala de 0 a 5 · mejora cuando sube',
-          grupo: 'Movilidad, fuerza y edema',
+          grupo: 'Fuerza',
           unidad: '/5',
           mejoraCuando: 'SUBE',
           tomas: [
@@ -332,7 +332,7 @@ export function lucas(): CasoDeLaMaqueta {
           clave: 'dorsiflexion',
           nombre: 'Dorsiflexión de tobillo',
           detalle: '° · mejora cuando sube',
-          grupo: 'Movilidad, fuerza y edema',
+          grupo: 'Movilidad',
           unidad: '°',
           mejoraCuando: 'SUBE',
           tomas: [
@@ -349,7 +349,7 @@ export function lucas(): CasoDeLaMaqueta {
           clave: 'perimetro',
           nombre: 'Perímetro de tobillo',
           detalle: 'cm · mejora cuando baja',
-          grupo: 'Movilidad, fuerza y edema',
+          grupo: 'Edema',
           unidad: 'cm',
           mejoraCuando: 'BAJA',
           tomas: [

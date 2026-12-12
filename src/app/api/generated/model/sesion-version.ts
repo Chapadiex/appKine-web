@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ActividadEnVersion } from './actividad-en-version';
 import { TratamientoEnVersion } from './tratamiento-en-version';
 import { MedicionEnVersion } from './medicion-en-version';
 
@@ -15,6 +16,10 @@ import { MedicionEnVersion } from './medicion-en-version';
  * Una version del contenido de una sesion cerrada. Inmutable. La 1 es lo que se asento al cerrar; cada enmienda agrega la siguiente
  */
 export interface SesionVersion { 
+    /**
+     * Los valores de las actividades del caso **de esta version** (0.239.0). Foto inmutable, con el nombre de la actividad de ese momento
+     */
+    actividades?: Array<ActividadEnVersion>;
     /**
      * Escala 0 a 10
      */

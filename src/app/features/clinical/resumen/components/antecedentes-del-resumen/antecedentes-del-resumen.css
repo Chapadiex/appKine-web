@@ -1,0 +1,101 @@
+:host {
+  /* Todas las tarjetas de una fila miden lo mismo (pedido del 11/12/2026). */
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tarjeta {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.antecedentes__lista {
+  margin: 0;
+  padding-left: var(--esp-7);
+  font-size: var(--tipo-sm);
+}
+
+.antecedentes__lista li + li {
+  margin-top: var(--esp-3);
+}
+
+.antecedentes__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-5);
+}
+
+/* El sistema le saca el margen al h2 hijo directo de la cabecera; acá va dentro del título. */
+.antecedentes__titulo h2 {
+  margin: 0;
+}
+
+/* Igual que el «+N» de «Casos anteriores». */
+.antecedentes__mas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--esp-5);
+  border: var(--borde-fino) solid var(--color-acento);
+  border-radius: 999px;
+  background: var(--color-seleccion);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  text-decoration: none;
+}
+
+.antecedentes__cuerpo--columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--esp-8);
+}
+
+@media (max-width: 40rem) {
+  .antecedentes__cuerpo--columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.antecedentes__subtitulo {
+  margin: 0 0 var(--esp-2);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-semi);
+}
+
+/* Las precauciones llevan un punto ámbar, como lo que pide atención en «Para hoy». */
+.antecedentes__lista--precauciones {
+  margin-bottom: var(--esp-4);
+  padding-left: 0;
+  list-style: none;
+}
+
+.antecedentes__lista--precauciones li {
+  position: relative;
+  padding-left: var(--esp-6);
+}
+
+.antecedentes__lista--precauciones li::before {
+  content: '';
+  position: absolute;
+  top: 0.45em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-aviso);
+}
+
+.antecedentes__origen {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.antecedentes__vacio {
+  margin: 0 0 var(--esp-3);
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-sm);
+}

@@ -1,0 +1,74 @@
+:host {
+  /* Todas las tarjetas de una fila miden lo mismo (pedido del 11/12/2026). */
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tarjeta {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+/* El chip «+N» queda junto al título, no a la derecha. */
+.tarjeta__cabecera {
+  justify-content: flex-start;
+  gap: var(--esp-5);
+}
+
+.casos__mas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--esp-5);
+  border: var(--borde-fino) solid var(--color-acento);
+  border-radius: 999px;
+  background: var(--color-seleccion);
+  color: var(--color-texto);
+  font-size: var(--tipo-xs);
+  font-weight: var(--peso-fuerte);
+  text-decoration: none;
+}
+
+.casos__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.casos__lista li + li {
+  border-top: var(--borde-fino) solid var(--color-borde-sutil);
+}
+
+.casos__renglon {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-5);
+  padding: var(--esp-5) var(--esp-3);
+  color: inherit;
+  font-size: var(--tipo-sm);
+  text-decoration: none;
+  border-radius: var(--radio-md);
+}
+
+.casos__renglon:hover {
+  background: var(--color-superficie-sutil);
+}
+
+.casos__texto {
+  display: grid;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.casos__detalle {
+  color: var(--color-texto-suave);
+  font-size: var(--tipo-xs);
+}
+
+.casos__ir {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-texto-suave);
+}

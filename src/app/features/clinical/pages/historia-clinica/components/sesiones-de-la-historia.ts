@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { EventoClinicoResponse } from '../../../../../api/generated/model/evento-clinico-response';
@@ -18,6 +18,7 @@ import { EstadoVacio } from '../../../../../shared/components/estado-vacio/estad
 import { Icono } from '../../../../../shared/components/icono/icono';
 import { traducirErrorHistoria } from '../../../models/historia-errors';
 import { HistoriaClinicaApi, Justificacion } from '../../../services/historia-clinica-api';
+import { conOrigen } from '../../../../../shared/navegacion/origen';
 
 /** Filtro fijo del timeline: solo las sesiones. */
 const SOLO_SESIONES = { casoId: null, origenes: ['SESION' as const], desde: null, hasta: null };
@@ -89,6 +90,11 @@ function aLista(evento: EventoClinicoResponse, ahora: Date): SesionDeLaLista | n
 })
 export class SesionesDeLaHistoria {
   private readonly api = inject(HistoriaClinicaApi);
+  private readonly router = inject(Router);
+  /** La atención se abre con «Volver a la Historia clínica». */
+  protected origen(): ReturnType<typeof conOrigen> {
+    return conOrigen('Volver a la Historia clínica', this.router.url);
+  }
 
   readonly historiaClinicaId = input.required<number>();
   readonly justificacion = input<Justificacion>(null);
