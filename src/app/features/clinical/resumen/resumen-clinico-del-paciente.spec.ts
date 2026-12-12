@@ -188,6 +188,78 @@ describe('ResumenClinicoDelPaciente', () => {
     expect(casos.textContent).toContain('+3');
   });
 
+  it('el turno es una línea dentro del caso y «Ver el turno» lo abre', async () => {
+    const alVerElTurno = vi.fn();
+    const fixture = await conDatos(PERSONA_MARTA, EVOLUCION_MARTA, {
+      turno: { tipo: 'turno', rotulo: 'Próximo turno', cuando: 'Jue 17/12 · 15:30' },
+      alVerElTurno,
+    });
+    const linea = raiz(fixture).querySelector('.resumen__caso app-linea-de-turno')!;
+    expect(linea.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Próximo turno: jue 17/12 · 15:30 · Ver el turno',
+    );
+    linea.querySelector('button')!.click();
+    expect(alVerElTurno).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('turno', {
+      tipo: 'turno',
+      rotulo: 'Turno de hoy',
+      cuando: 'Hoy · 15:30',
+    });
+    await estabilizar(fixture);
+    expect(texto(fixture)).toContain('Turno de hoy: 15:30');
+
+    fixture.componentRef.setInput('turno', { tipo: 'sin-turno' });
+    await estabilizar(fixture);
+    expect(raiz(fixture).querySelector('app-linea-de-turno p')?.textContent?.trim()).toBe(
+      'Sin turno próximo',
+    );
+
+    fixture.componentRef.setInput('turno', undefined);
+    await estabilizar(fixture);
+    expect(raiz(fixture).querySelector('app-linea-de-turno p')).toBeNull();
+  });
+
+  it('lo vacío no ocupa una tarjeta: sin antecedentes, los casos anteriores van a todo el ancho', async () => {
+    const fixture = await conDatos(PERSONA_MARTA, EVOLUCION_MARTA);
+    expect(raiz(fixture).querySelector('app-antecedentes-del-resumen')).toBeNull();
+    const casos = raiz(fixture).querySelector('app-casos-anteriores-del-resumen')!;
+    expect(casos.classList).toContain('ancho-completo');
+    expect(raiz(fixture).querySelector('.resumen__linea-vacia')).toBeNull();
+  });
+
+  it('con antecedentes y casos anteriores, cada uno a media pantalla', async () => {
+    const fixture = await conDatos(PERSONA_MARTA, EVOLUCION_MARTA, {}, [
+      { tipo: 'QUIRURGICO', descripcion: 'apendicectomía', anio: 2012 },
+    ]);
+    expect(raiz(fixture).querySelector('app-antecedentes-del-resumen')?.classList).toContain(
+      'ancho-mitad',
+    );
+    expect(raiz(fixture).querySelector('app-casos-anteriores-del-resumen')?.classList).toContain(
+      'ancho-mitad',
+    );
+  });
+
+  it('sin caso, sin pendientes, sin antecedentes ni casos anteriores: una tarjeta y una línea', async () => {
+    vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockImplementation(
+      (permiso) => permiso === 'hc:write',
+    );
+    const fixture = await montar({ turno: { tipo: 'sin-turno' } });
+    http.expectOne(HISTORIA).flush({ id: 90 });
+    await estabilizar(fixture);
+    http.expectOne('/api/v1/consultorios/3/historias/90/evolucion').flush({ casos: [] });
+    await estabilizar(fixture);
+    const caso = raiz(fixture).querySelector('.resumen__caso')!;
+    expect(caso.classList).toContain('ancho-completo');
+    expect(caso.textContent).toContain('Sin turno próximo');
+    expect(raiz(fixture).querySelector('app-para-hoy-del-resumen')).toBeNull();
+    expect(raiz(fixture).querySelectorAll('.tarjeta')).toHaveLength(1);
+    const linea = raiz(fixture).querySelector('.resumen__linea-vacia')!;
+    expect(linea.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Sin antecedentes ni casos anteriores · Agregar antecedente',
+    );
+  });
+
   it('sin caso abierto lo dice y, con permiso de escritura, ofrece abrir uno en la historia', async () => {
     vi.spyOn(TestBed.inject(PermissionsStore), 'tiene').mockImplementation(
       (permiso) => permiso === 'hc:write',
@@ -199,7 +271,7 @@ describe('ResumenClinicoDelPaciente', () => {
       .expectOne('/api/v1/consultorios/3/historias/90/evolucion')
       .flush({ historiaClinicaId: 90, casos: PERSONA_MARTA.casos!.slice(1) });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('Sin caso abierto');
+    expect(texto(fixture)).toContain('Sin caso en tratamiento');
     const abrir = raiz(fixture).querySelector<HTMLAnchorElement>('.resumen__caso a')!;
     expect(abrir.textContent?.trim()).toBe('Abrir un caso');
     expect(abrir.getAttribute('href')).toBe(`/historia-clinica/personas/${PERSONA}`);
@@ -211,7 +283,7 @@ describe('ResumenClinicoDelPaciente', () => {
     await estabilizar(fixture);
     http.expectOne('/api/v1/consultorios/3/historias/90/evolucion').flush({ casos: [] });
     await estabilizar(fixture);
-    expect(texto(fixture)).toContain('Sin caso abierto');
+    expect(texto(fixture)).toContain('Sin caso en tratamiento');
     expect(raiz(fixture).querySelector('.resumen__caso a')).toBeNull();
   });
 

@@ -116,22 +116,19 @@
   }
 
   <!--
-    Resumen según el rol (maqueta del 11/12/2026). El profesional ve el resumen clínico y, a su lado,
-    el turno; recepción ve turno, cobertura, contacto, documentos y saldo, sin nada clínico. Cada
+    Resumen según el rol (maqueta del 11/12/2026). El profesional ve el resumen clínico, con el turno
+    como una línea dentro del caso; recepción ve turno, cobertura, contacto, documentos y saldo, sin nada clínico. Cada
     tarjeta lleva su acción al pie, separada por una línea; todo enlace a otra pantalla pasa el
     origen para ofrecer «Volver al Resumen».
   -->
   @if (vistaProfesional()) {
     <!--
-      Grilla del profesional: la ficha define las áreas y el componente clínico (host `contents`)
-      ubica solo sus tarjetas en «caso», «hoy», «antecedentes» y «casos».
+      Grilla del profesional: seis columnas; el componente clínico (host `contents`) ubica sus
+      tarjetas con el ancho que corresponde a lo que haya. El turno es una línea dentro del caso.
     -->
     <div class="ficha-resumen ficha-resumen--profesional">
-      @if (componenteClinico(); as clinico) {
-        <ng-container
-          [ngComponentOutlet]="clinico"
-          [ngComponentOutletInputs]="entradasClinicas()"
-        />
+      @if (componenteClinico()) {
+        <ng-container #anclaClinica />
       } @else if (errorDelComponenteClinico()) {
         <app-alerta
           class="ficha-resumen__estado"
@@ -150,9 +147,6 @@
         </app-alerta>
       } @else {
         <p class="estado estado--cargando ficha-resumen__estado">Cargando el resumen clínico...</p>
-      }
-      @if (!omitida(seccionTurnos) && !sinProximos()) {
-        <ng-container *ngTemplateOutlet="tarjetaDeTurno" />
       }
       <ng-container *ngTemplateOutlet="tarjetaDePortal" />
     </div>
@@ -339,22 +333,60 @@
 
   <!-- Próximo turno o turno de hoy. Sin `turno:read` la sección viene omitida y no se pinta. -->
   <ng-template #tarjetaDeTurno>
-    @if (vistaProfesional()) {
-      <!-- Profesional: la misma tarjeta que las clínicas de al lado (título y enlace arriba). -->
-      <section class="tarjeta ficha-resumen__turno" aria-labelledby="titulo-dato-turno">
-        <div class="tarjeta__cabecera">
-          <h2 id="titulo-dato-turno">{{ tituloDelTurno() }}</h2>
-          @if (turnoMostrado(); as fila) {
-            <button type="button" class="enlace" (click)="verTurno(fila.turno?.id)">
-              Ver el turno
+    <section class="ficha-dato ficha-resumen__turno" aria-labelledby="titulo-dato-turno">
+      <div class="ficha-dato__cabecera">
+        <span class="ficha-dato__icono"><app-icono nombre="calendario" /></span>
+        <h2 id="titulo-dato-turno">{{ tituloDelTurno() }}</h2>
+      </div>
+      <div class="ficha-dato__cuerpo">
+        @if (turnoMostrado(); as fila) {
+          <p class="ficha-dato__valor">{{ cuandoEnCorto(fila.turno?.inicio) }}</p>
+          <p class="ficha-dato__detalle ficha-dato__detalle--libre">
+            {{ detalleDelTurno(fila) }}
+          </p>
+          @if (turnosRestantes() > 0) {
+            <span class="marca-estado marca-estado--info ficha-dato__marca"
+              >y {{ turnosRestantes() }} más</span
+            >
+          }
+        } @else if (errorDeProximos()) {
+          <p class="ficha-dato__vacio">No pudimos leer los turnos.</p>
+        } @else if (proximos()) {
+          <p class="ficha-dato__vacio">Sin turnos próximos</p>
+        } @else {
+          <p class="ficha-dato__vacio">Cargando…</p>
+        }
+      </div>
+      @if (turnoMostrado(); as fila) {
+        <div class="ficha-dato__pie">
+          <button
+            type="button"
+            class="boton boton--secundario boton--chico"
+            (click)="verTurno(fila.turno?.id)"
+          >
+            Ver el turno
+          </button>
+          @if (!vistaProfesional()) {
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              *akinePermiso="permisoTurnos"
+              (click)="verTurno(fila.turno?.id, 'reprogramar')"
+            >
+              Reprogramar
+            </button>
+            <button
+              type="button"
+              class="boton boton--secundario boton--chico"
+              *akinePermiso="permisoTurnos"
+              (click)="verTurno(fila.turno?.id, 'cancelar')"
+            >
+              Cancelar
             </button>
           }
         </div>
-        @if (turnoMostrado(); as fila) {
-          <p class="ficha-dato__valor">{{ cuandoEnCorto(fila.turno?.inicio) }}</p>
-          <p class="ficha-dato__detalle ficha-dato__detalle--libre">{{ detalleDelTurno(fila) }}</p>
-        } @else if (errorDeProximos()) {
-          <p class="ficha-dato__vacio">No pudimos leer los turnos.</p>
+      } @else if (errorDeProximos()) {
+        <div class="ficha-dato__pie">
           <button
             type="button"
             class="boton boton--secundario boton--chico"
@@ -362,78 +394,9 @@
           >
             Reintentar
           </button>
-        } @else if (proximos()) {
-          <p class="ficha-dato__vacio">Sin turnos próximos</p>
-        } @else {
-          <p class="ficha-dato__vacio">Cargando…</p>
-        }
-      </section>
-    } @else {
-      <section class="ficha-dato ficha-resumen__turno" aria-labelledby="titulo-dato-turno">
-        <div class="ficha-dato__cabecera">
-          <span class="ficha-dato__icono"><app-icono nombre="calendario" /></span>
-          <h2 id="titulo-dato-turno">{{ tituloDelTurno() }}</h2>
         </div>
-        <div class="ficha-dato__cuerpo">
-          @if (turnoMostrado(); as fila) {
-            <p class="ficha-dato__valor">{{ cuandoEnCorto(fila.turno?.inicio) }}</p>
-            <p class="ficha-dato__detalle ficha-dato__detalle--libre">
-              {{ detalleDelTurno(fila) }}
-            </p>
-            @if (turnosRestantes() > 0) {
-              <span class="marca-estado marca-estado--info ficha-dato__marca"
-                >y {{ turnosRestantes() }} más</span
-              >
-            }
-          } @else if (errorDeProximos()) {
-            <p class="ficha-dato__vacio">No pudimos leer los turnos.</p>
-          } @else if (proximos()) {
-            <p class="ficha-dato__vacio">Sin turnos próximos</p>
-          } @else {
-            <p class="ficha-dato__vacio">Cargando…</p>
-          }
-        </div>
-        @if (turnoMostrado(); as fila) {
-          <div class="ficha-dato__pie">
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              (click)="verTurno(fila.turno?.id)"
-            >
-              Ver el turno
-            </button>
-            @if (!vistaProfesional()) {
-              <button
-                type="button"
-                class="boton boton--secundario boton--chico"
-                *akinePermiso="permisoTurnos"
-                (click)="verTurno(fila.turno?.id, 'reprogramar')"
-              >
-                Reprogramar
-              </button>
-              <button
-                type="button"
-                class="boton boton--secundario boton--chico"
-                *akinePermiso="permisoTurnos"
-                (click)="verTurno(fila.turno?.id, 'cancelar')"
-              >
-                Cancelar
-              </button>
-            }
-          </div>
-        } @else if (errorDeProximos()) {
-          <div class="ficha-dato__pie">
-            <button
-              type="button"
-              class="boton boton--secundario boton--chico"
-              (click)="cargarProximos()"
-            >
-              Reintentar
-            </button>
-          </div>
-        }
-      </section>
-    }
+      }
+    </section>
   </ng-template>
 
   <!-- El portal del paciente: no está en la maqueta, y se queda en el lugar donde menos estorba. -->

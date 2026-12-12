@@ -1,5 +1,4 @@
 :host {
-  grid-area: hoy;
   /* Todas las tarjetas de una fila miden lo mismo (pedido del 11/12/2026). */
   align-self: stretch;
   display: flex;

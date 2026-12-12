@@ -1,6 +1,18 @@
 import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-portal';
-import { Component, Type, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  ComponentRef,
+  Type,
+  ViewContainerRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
@@ -12,6 +24,7 @@ import {
   AvisoDelResumen,
   CARGADOR_DEL_RESUMEN_CLINICO,
   EntradasDelResumenClinico,
+  LineaDeTurnoDelResumen,
 } from '../../../../core/resumen-clinico/resumen-clinico';
 import { conOrigen } from '../../../../shared/navegacion/origen';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
@@ -150,7 +163,6 @@ interface ConteoPorCategoria {
     AccionesDeFila,
     Alerta,
     Icono,
-    NgComponentOutlet,
     NgTemplateOutlet,
     PanelLateral,
     CabeceraDeFicha,
@@ -504,12 +516,35 @@ export class FichaDePersonaPage {
         ]
       : [],
   );
+  /** El turno del profesional va como una línea dentro del caso, no como tarjeta. */
+  private readonly lineaDeTurno = computed<LineaDeTurnoDelResumen | undefined>(() => {
+    if (this.omitida(SECCION_TURNOS) || this.sinProximos()) {
+      return undefined;
+    }
+    if (this.errorDeProximos()) {
+      return { tipo: 'error' };
+    }
+    if (this.proximos() === null) {
+      return undefined;
+    }
+    const fila = this.turnoMostrado();
+    return fila
+      ? {
+          tipo: 'turno',
+          rotulo: this.tituloDelTurno(),
+          cuando: this.cuandoEnCorto(fila.turno?.inicio),
+        }
+      : { tipo: 'sin-turno' };
+  });
+
   protected readonly entradasClinicas = computed<Record<string, unknown>>(() => {
     const entradas: EntradasDelResumenClinico = {
       personaId: this.personaIdNumerico(),
       avisosExtra: this.avisosDeCobertura(),
       financiador: this.financiadorDeLaCobertura(),
       urlDelResumen: this.urlDelResumen(),
+      turno: this.lineaDeTurno(),
+      alVerElTurno: () => this.verTurno(this.turnoMostrado()?.turno?.id),
     };
     return { ...entradas };
   });
@@ -517,6 +552,38 @@ export class FichaDePersonaPage {
   /** El resumen clínico: lo carga el puente del token, sin que person importe de clinical. */
   protected readonly componenteClinico = signal<Type<unknown> | null>(null);
   protected readonly errorDelComponenteClinico = signal(false);
+
+  /**
+   * Dónde va el resumen clínico. Se crea a mano y no con `NgComponentOutlet`: esa directiva no la
+   * usa nadie más y su código cae en el bundle inicial, que está al límite del presupuesto.
+   */
+  private readonly anclaClinica = viewChild('anclaClinica', { read: ViewContainerRef });
+  private instanciaClinica: ComponentRef<unknown> | null = null;
+
+  private tipoMontado: Type<unknown> | null = null;
+
+  private readonly montaElResumenClinico = effect(() => {
+    const ancla = this.anclaClinica();
+    const tipo = this.componenteClinico();
+    const entradas = this.entradasClinicas();
+    untracked(() => {
+      if (!ancla || !tipo) {
+        this.instanciaClinica?.destroy();
+        this.instanciaClinica = null;
+        this.tipoMontado = null;
+        return;
+      }
+      if (this.instanciaClinica === null || this.tipoMontado !== tipo) {
+        this.instanciaClinica?.destroy();
+        ancla.clear();
+        this.instanciaClinica = ancla.createComponent(tipo);
+        this.tipoMontado = tipo;
+      }
+      for (const [clave, valor] of Object.entries(entradas)) {
+        this.instanciaClinica.setInput(clave, valor);
+      }
+    });
+  });
 
   protected cargarComponenteClinico(): void {
     if (this.cargadorClinico === null) {

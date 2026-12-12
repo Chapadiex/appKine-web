@@ -1,22 +1,14 @@
 /*
- * Resumen del profesional (maqueta del 11/12/2026). La ficha define la grilla y pone la tarjeta del
- * turno en su área; el componente clínico tiene `display: contents` y ubica sus cuatro tarjetas en
- * «caso», «hoy», «antecedentes» y «casos». Una columna en el celular, en el orden de la maqueta.
+ * Resumen del profesional (maqueta del 12/12/2026). Seis columnas: el componente clínico tiene
+ * `display: contents` y cada tarjeta toma el ancho que le toca según lo que haya (lo vacío no ocupa
+ * una tarjeta). Dos columnas en pantallas medianas y una en el celular.
  */
 .ficha-resumen--profesional {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas:
-    'caso caso hoy'
-    'turno antecedentes casos'
-    'portal . .';
-}
-
-.ficha-resumen--profesional > .ficha-resumen__turno {
-  grid-area: turno;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .ficha-resumen--profesional > .ficha-resumen__portal {
-  grid-area: portal;
+  grid-column: span 2;
 }
 
 .ficha-resumen__estado {
@@ -40,24 +32,16 @@
 @media (max-width: 64rem) {
   .ficha-resumen--profesional {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'caso caso'
-      'hoy turno'
-      'antecedentes casos'
-      'portal portal';
+  }
+
+  .ficha-resumen--profesional > .ficha-resumen__portal {
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 40rem) {
   .ficha-resumen--profesional {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'caso'
-      'hoy'
-      'turno'
-      'antecedentes'
-      'casos'
-      'portal';
   }
 }
 
@@ -65,14 +49,4 @@
 .ficha-dato__detalle--libre {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-/* «Ver el turno» abre el panel del turno (no navega): es un botón que se ve como los enlaces de
-   las tarjetas vecinas («Ver todos», «Abrir el caso»). */
-.ficha-resumen__turno button.enlace {
-  border: 0;
-  background: none;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
 }

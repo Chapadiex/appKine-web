@@ -19,6 +19,14 @@ export interface AntecedenteDelResumen {
   /** «Quirúrgico», «Familiar», … ya con mayúscula inicial. */
   readonly tipo: string;
   readonly texto: string;
+  /**
+   * Cambia lo que se puede hacer en la sesión: una alergia o una condición médica de la lista
+   * (marcapasos, embarazo, cáncer, epilepsia, cardiopatía, anticoagulado, osteoporosis).
+   */
+  readonly precaucion: boolean;
+  readonly esAlergia: boolean;
+  /** Lo cargó el paciente en su formulario de ingreso. */
+  readonly declarado: boolean;
 }
 
 /** Un renglón de «Casos anteriores»: nombre arriba, «mm/aaaa → mm/aaaa · N sesiones · alta» abajo. */

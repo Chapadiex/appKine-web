@@ -25,6 +25,7 @@ import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
 import {
   AvisoDelResumen,
+  LineaDeTurnoDelResumen,
   CARGADOR_DEL_RESUMEN_CLINICO,
 } from '../../../../core/resumen-clinico/resumen-clinico';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
@@ -53,6 +54,8 @@ class ResumenClinicoFalso {
   readonly avisosExtra = input<readonly AvisoDelResumen[]>([]);
   readonly financiador = input<string | null>(null);
   readonly urlDelResumen = input('');
+  readonly turno = input<LineaDeTurnoDelResumen | undefined>(undefined);
+  readonly alVerElTurno = input<() => void>(() => undefined);
 }
 
 const PERSONA = 7;
@@ -568,14 +571,15 @@ describe('FichaDePersonaPage', () => {
       return fixture;
     }
 
-    it('pinta la grilla: el resumen clínico por el cargador del token y el turno en su área', async () => {
+    it('pinta la grilla: el resumen clínico por el cargador del token y sin tarjeta de turno', async () => {
       const fixture = await montarProfesional();
       const raiz = fixture.nativeElement as HTMLElement;
 
       expect(cargador).toHaveBeenCalledTimes(1);
       const grilla = raiz.querySelector('.ficha-resumen--profesional');
       expect(grilla?.querySelector('.clinico-falso')).not.toBeNull();
-      expect(grilla?.querySelector('.ficha-resumen__turno')).not.toBeNull();
+      // El turno es una línea dentro del caso (maqueta del 12/12/2026): no hay tarjeta.
+      expect(raiz.querySelector('.ficha-resumen__turno')).toBeNull();
       // Recepción no está acá: ni contacto, ni documentos, ni saldo.
       expect(raiz.querySelector('[aria-labelledby="titulo-dato-contacto"]')).toBeNull();
       expect(raiz.querySelector('[aria-labelledby="titulo-dato-documentos"]')).toBeNull();
@@ -603,35 +607,44 @@ describe('FichaDePersonaPage', () => {
       expect(pendientes).not.toContain('Credencial');
     });
 
-    it('el turno de hoy se rotula «Turno de hoy», dice «con vos» y no repite al profesional', async () => {
-      const fixture = await montarProfesional();
-      const tarjeta = (fixture.nativeElement as HTMLElement).querySelector(
-        '[aria-labelledby="titulo-dato-turno"]',
-      );
+    const clinicoDe = (fixture: ComponentFixture<FichaDePersonaPage>) =>
+      fixture.debugElement.query(By.directive(ResumenClinicoFalso))
+        .componentInstance as ResumenClinicoFalso;
 
-      expect(tarjeta?.textContent).toContain('Turno de hoy');
-      expect(tarjeta?.textContent).toContain('Hoy · 18:30');
-      expect(tarjeta?.textContent).toContain('Sesión de kinesiología · con vos · Sede Centro');
-      expect(tarjeta?.textContent).not.toContain('Olmedo');
+    it('el turno de hoy le llega al resumen clínico como «Turno de hoy», y «Ver el turno» lo abre', async () => {
+      const fixture = await montarProfesional();
+      const clinico = clinicoDe(fixture);
+
+      expect(clinico.turno()).toEqual({
+        tipo: 'turno',
+        rotulo: 'Turno de hoy',
+        cuando: 'Hoy · 18:30',
+      });
+      const flujo = vi.spyOn(TestBed.inject(FlujoDeTurnosStore), 'verTurno');
+      clinico.alVerElTurno()();
+      expect(flujo).toHaveBeenCalledWith(501, undefined);
       // Reprogramar y cancelar son de recepción.
       expect(rotulosDeBoton(fixture)).not.toContain('Reprogramar');
       expect(rotulosDeBoton(fixture)).not.toContain('Cancelar');
     });
 
-    it('sin turno hoy es «Próximo turno», con el día y el nombre de quien atiende', async () => {
-      const fixture = await montarProfesional([
+    it('sin turno hoy le llega «Próximo turno» con el día; sin turnos, «sin-turno»', async () => {
+      const conProximo = await montarProfesional([
         {
           profesionalNombre: 'Lopez, Maria',
           turno: { ...TURNO_PROPIO.turno, inicio: '2030-03-07T18:30:00Z', profesionalId: 4 },
         },
       ]);
-      const tarjeta = (fixture.nativeElement as HTMLElement).querySelector(
-        '[aria-labelledby="titulo-dato-turno"]',
-      );
+      expect(clinicoDe(conProximo).turno()).toEqual({
+        tipo: 'turno',
+        rotulo: 'Próximo turno',
+        cuando: 'Jue 07/03 · 18:30',
+      });
+    });
 
-      expect(tarjeta?.textContent).toContain('Próximo turno');
-      expect(tarjeta?.textContent).toContain('Jue 07/03 · 18:30');
-      expect(tarjeta?.textContent).toContain('Lopez, Maria');
+    it('sin turnos el resumen clínico recibe «sin-turno»', async () => {
+      const fixture = await montarProfesional([]);
+      expect(clinicoDe(fixture).turno()).toEqual({ tipo: 'sin-turno' });
     });
 
     it('con turno hoy con él, «Atender» abre la atención del turno y vuelve al Resumen', async () => {

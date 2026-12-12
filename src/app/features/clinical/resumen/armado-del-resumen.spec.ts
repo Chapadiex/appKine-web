@@ -1,4 +1,8 @@
-import { AntecedenteResponseTipoEnum } from '../../../api/generated/model/antecedente-response';
+import {
+  AntecedenteResponseTipoEnum,
+  AntecedenteResponseCodigoEnum,
+  AntecedenteResponseOrigenEnum,
+} from '../../../api/generated/model/antecedente-response';
 import {
   EVOLUCION_LUCAS,
   EVOLUCION_MARTA,
@@ -166,9 +170,43 @@ describe('armado del resumen clínico', () => {
         { tipo: AntecedenteResponseTipoEnum.ALERGIA, descripcion: 'penicilina', vigente: false },
       ]),
     ).toEqual([
-      { tipo: 'Quirúrgico', texto: 'apendicectomía (2012)' },
-      { tipo: 'Familiar', texto: 'hermano con hernia de disco' },
+      {
+        tipo: 'Quirúrgico',
+        texto: 'apendicectomía (2012)',
+        precaucion: false,
+        esAlergia: false,
+        declarado: false,
+      },
+      {
+        tipo: 'Familiar',
+        texto: 'hermano con hernia de disco',
+        precaucion: false,
+        esAlergia: false,
+        declarado: false,
+      },
     ]);
     expect(antecedentesDelResumen(undefined)).toEqual([]);
+  });
+
+  it('las alergias y las condiciones de la lista son precauciones; lo declarado se marca', () => {
+    const r = antecedentesDelResumen([
+      { tipo: AntecedenteResponseTipoEnum.ALERGIA, descripcion: 'penicilina' },
+      {
+        tipo: AntecedenteResponseTipoEnum.MEDICO,
+        codigo: AntecedenteResponseCodigoEnum.MARCAPASOS,
+        descripcion: 'marcapasos',
+      },
+      {
+        tipo: AntecedenteResponseTipoEnum.MEDICO,
+        codigo: AntecedenteResponseCodigoEnum.DIABETES,
+        descripcion: 'diabetes',
+        origen: AntecedenteResponseOrigenEnum.DECLARADO,
+      },
+    ]);
+    expect(r.map((a) => [a.precaucion, a.esAlergia, a.declarado])).toEqual([
+      [true, true, false],
+      [true, false, false],
+      [false, false, true],
+    ]);
   });
 });

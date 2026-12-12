@@ -1,5 +1,10 @@
 import { ActividadDelCasoResponse } from '../../../api/generated/model/actividad-del-caso-response';
-import { AntecedenteResponse } from '../../../api/generated/model/antecedente-response';
+import {
+  AntecedenteResponse,
+  AntecedenteResponseCodigoEnum,
+  AntecedenteResponseOrigenEnum,
+  AntecedenteResponseTipoEnum,
+} from '../../../api/generated/model/antecedente-response';
 import { EvolucionDeLaPersonaCaso } from '../../../api/generated/model/evolucion-de-la-persona-caso';
 import { EvolucionDelCasoItemParaHoyClaveEnum } from '../../../api/generated/model/evolucion-del-caso-item-para-hoy';
 import { EvolucionDelCasoMedicionResponse } from '../../../api/generated/model/evolucion-del-caso-medicion-response';
@@ -138,11 +143,28 @@ export function antecedentesDelResumen(
 ): AntecedenteDelResumen[] {
   return (antecedentes ?? [])
     .filter((a) => a.vigente !== false && !a.deletedAt && (a.descripcion ?? '').trim() !== '')
-    .map((a) => ({
-      tipo: a.tipo ? TIPOS_DE_ANTECEDENTE[a.tipo] : 'Otro',
-      texto: [a.descripcion?.trim(), a.anio ? `(${a.anio})` : null].filter(Boolean).join(' '),
-    }));
+    .map((a) => {
+      const esAlergia = a.tipo === AntecedenteResponseTipoEnum.ALERGIA;
+      return {
+        tipo: a.tipo ? TIPOS_DE_ANTECEDENTE[a.tipo] : 'Otro',
+        texto: [a.descripcion?.trim(), a.anio ? `(${a.anio})` : null].filter(Boolean).join(' '),
+        precaucion: esAlergia || (a.codigo !== undefined && CODIGOS_DE_PRECAUCION.has(a.codigo)),
+        esAlergia,
+        declarado: a.origen === AntecedenteResponseOrigenEnum.DECLARADO,
+      };
+    });
 }
+
+/** Condiciones médicas que cambian lo que se puede hacer en la sesión (electroterapia, carga, calor). */
+const CODIGOS_DE_PRECAUCION: ReadonlySet<AntecedenteResponseCodigoEnum> = new Set([
+  AntecedenteResponseCodigoEnum.MARCAPASOS,
+  AntecedenteResponseCodigoEnum.EMBARAZO,
+  AntecedenteResponseCodigoEnum.CANCER,
+  AntecedenteResponseCodigoEnum.EPILEPSIA,
+  AntecedenteResponseCodigoEnum.CARDIOPATIA,
+  AntecedenteResponseCodigoEnum.ANTICOAGULADO,
+  AntecedenteResponseCodigoEnum.OSTEOPOROSIS,
+]);
 
 /** «11 de 14» del texto «Sesión 11 de 14 del plan» que escribe el servidor. */
 function sesionesDelPlan(

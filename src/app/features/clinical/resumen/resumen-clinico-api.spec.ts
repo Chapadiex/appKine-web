@@ -73,7 +73,15 @@ describe('ResumenClinicoApi', () => {
     ).datos;
     expect(datos.caso.casoId).toBe(40);
     expect(datos.casosAnteriores).toHaveLength(3);
-    expect(datos.antecedentes).toEqual([{ tipo: 'Quirúrgico', texto: 'apendicectomía (2012)' }]);
+    expect(datos.antecedentes).toEqual([
+      {
+        tipo: 'Quirúrgico',
+        texto: 'apendicectomía (2012)',
+        precaucion: false,
+        esAlergia: false,
+        declarado: false,
+      },
+    ]);
   });
 
   it('sin caso abierto no pide la evolución ni las actividades', () => {

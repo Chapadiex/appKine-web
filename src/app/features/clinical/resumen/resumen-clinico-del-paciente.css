@@ -2,8 +2,44 @@
   display: contents;
 }
 
+/*
+ * Anchos en la grilla de seis columnas de la ficha: caso 4 y «Para hoy» 2; antecedentes y casos
+ * anteriores 3 y 3; lo que queda solo, las 6. Dos columnas en pantallas medianas, una en el celular.
+ */
+.ancho-completo {
+  grid-column: 1 / -1;
+}
+
+.ancho-caso {
+  grid-column: span 4;
+}
+
+.ancho-hoy {
+  grid-column: span 2;
+}
+
+.ancho-mitad {
+  grid-column: span 3;
+}
+
+@media (max-width: 64rem) {
+  .ancho-caso,
+  .ancho-hoy {
+    grid-column: 1 / -1;
+  }
+
+  .ancho-mitad {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ancho-mitad {
+    grid-column: 1 / -1;
+  }
+}
+
 .resumen__caso {
-  grid-area: caso;
   align-self: stretch;
   min-width: 0;
   margin-bottom: 0;
@@ -73,4 +109,22 @@
 
 .resumen__cobertura {
   margin: var(--esp-3) 0 0;
+}
+
+.resumen__detalle-suave {
+  color: var(--color-texto-suave);
+}
+
+.resumen__nada {
+  margin: var(--esp-3) 0 0;
+}
+
+.resumen__acciones {
+  margin: var(--esp-5) 0 0;
+}
+
+.resumen__linea-vacia {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-1);
+  font-size: var(--tipo-sm);
 }

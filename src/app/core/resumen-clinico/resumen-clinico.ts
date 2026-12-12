@@ -5,9 +5,9 @@ import { InjectionToken, Type } from '@angular/core';
  * feature importe de la otra (ADR-0004, regla 4). El token trae su cargador por defecto; la ficha lo
  * pinta con `NgComponentOutlet` y le pasa las entradas de `EntradasDelResumenClinico`.
  *
- * Maquetación: el componente clínico tiene `:host { display: contents }` y sus cuatro tarjetas se
- * ubican solas en la grilla de la ficha con `grid-area`: `caso`, `hoy`, `antecedentes` y `casos`.
- * La ficha define la grilla y pone la tarjeta del turno en el área `turno`.
+ * Maquetación: el componente clínico tiene `:host { display: contents }` y sus tarjetas se ubican
+ * en la grilla de seis columnas de la ficha, cada una con su ancho según lo que haya: lo vacío no
+ * ocupa una tarjeta. El turno va como una línea dentro del caso.
  */
 export interface AvisoDelResumen {
   readonly texto: string;
@@ -17,6 +17,19 @@ export interface AvisoDelResumen {
   readonly ruta: readonly (string | number)[];
   readonly query?: Readonly<Record<string, string>>;
 }
+
+/**
+ * El turno del paciente, como una línea dentro del caso (el profesional no tiene tarjeta de turno).
+ * `undefined` (cargando o sin permiso de turnos): no se pinta.
+ */
+export type LineaDeTurnoDelResumen =
+  | {
+      readonly tipo: 'turno';
+      readonly rotulo: 'Próximo turno' | 'Turno de hoy';
+      readonly cuando: string;
+    }
+  | { readonly tipo: 'sin-turno' }
+  | { readonly tipo: 'error' };
 
 export interface EntradasDelResumenClinico {
   readonly personaId: number;
@@ -29,6 +42,9 @@ export interface EntradasDelResumenClinico {
   readonly financiador: string | null;
   /** URL de la ficha, para el «Volver al Resumen» de los destinos. */
   readonly urlDelResumen: string;
+  readonly turno: LineaDeTurnoDelResumen | undefined;
+  /** «Ver el turno»: abre el panel del turno, que maneja la ficha. */
+  readonly alVerElTurno: () => void;
 }
 
 // El cargador vive acá y no en app.config.ts: así el token solo entra en el chunk de la ficha y no
