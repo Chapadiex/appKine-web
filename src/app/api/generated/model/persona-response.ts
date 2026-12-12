@@ -30,6 +30,10 @@ export interface PersonaResponse {
      */
     email?: string;
     /**
+     * Si es «mi paciente» del actor en la sede del contexto: el actor tiene un turno reservado o confirmado con ella en la sede (aunque todavia no tenga historia clinica), o atendio o inicio una sesion suya en la sede. Solo lo informa la busqueda del padron; en las demas respuestas viaja null
+     */
+    esMiPaciente?: boolean;
+    /**
      * Si la persona tiene perfil clinico VIGENTE en esta organizacion. Derivado, no una columna. false no significa que nunca lo tuvo: puede haberlo tenido y estar dado de baja
      */
     esPaciente?: boolean;
