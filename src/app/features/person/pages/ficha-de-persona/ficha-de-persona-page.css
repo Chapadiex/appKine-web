@@ -1,0 +1,52 @@
+/*
+ * Resumen del profesional (maqueta del 12/12/2026). Seis columnas: el componente clínico tiene
+ * `display: contents` y cada tarjeta toma el ancho que le toca según lo que haya (lo vacío no ocupa
+ * una tarjeta). Dos columnas en pantallas medianas y una en el celular.
+ */
+.ficha-resumen--profesional {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ficha-resumen--profesional > .ficha-resumen__portal {
+  grid-column: span 2;
+}
+
+.ficha-resumen__estado {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+}
+
+/* Las tarjetas del portal y del resto de la grilla no llevan margen propio: lo da el `gap`. */
+.ficha-resumen ::ng-deep .tarjeta {
+  margin: 0;
+}
+
+/* El pie con varias acciones las deja juntas, y baja de renglón si no entran. */
+.ficha-dato__pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+@media (max-width: 64rem) {
+  .ficha-resumen--profesional {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ficha-resumen--profesional > .ficha-resumen__portal {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ficha-resumen--profesional {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* «Sesión de kinesiología · Olmedo, Omar · Sede Centro» baja de renglón en vez de cortarse. */
+.ficha-dato__detalle--libre {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

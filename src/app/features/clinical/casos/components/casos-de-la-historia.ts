@@ -48,6 +48,7 @@ import { Filtros } from '../../../../shared/components/filtros/filtros';
 import { ColumnaOrdenable } from '../../../../shared/components/tabla/columna-ordenable';
 import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
+import { conOrigen } from '../../../../shared/navegacion/origen';
 
 /** Que casos muestra el listado: el filtro "Mostrar" de la toolbar. */
 type FiltroDeEstado = 'TODOS' | 'ACTIVOS' | 'CERRADOS';
@@ -86,6 +87,10 @@ export class CasosDeLaHistoria {
   private readonly contexto = inject(TenantContextStore);
   private readonly router = inject(Router);
   protected readonly visita = inject(VisitaClinica);
+  /** Los casos abren su página con «Volver a la Historia clínica». */
+  protected origen(): ReturnType<typeof conOrigen> {
+    return conOrigen('Volver a la Historia clínica', this.visita.rutaHistoria());
+  }
 
   readonly historiaClinicaId = input.required<number>();
   /** Se abrio un caso: la historia relee lo que depende de los casos (el filtro del timeline). */

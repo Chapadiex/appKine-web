@@ -1,5 +1,17 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { HistoriaClinicaResponse } from '../../../../api/generated/model/historia-clinica-response';
@@ -21,7 +33,10 @@ import { ComoViene } from '../components/como-viene/como-viene';
 import { DesdeLaUltimaSesion } from '../components/desde-la-ultima-sesion/desde-la-ultima-sesion';
 import { EncabezadoDelCaso } from '../components/encabezado-del-caso/encabezado-del-caso';
 import { SesionPorSesion } from '../components/graficos/sesion-por-sesion/sesion-por-sesion';
-import { TablaDeMedidas } from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
+import {
+  TablaDeMedidas,
+  coincideLaMedida,
+} from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
 import { HistorialCompleto } from '../components/historial-completo/historial-completo';
 import { ParaHoy } from '../components/para-hoy/para-hoy';
 import { ProblemasDelPaciente } from '../components/problemas-del-paciente/problemas-del-paciente';
@@ -45,6 +60,8 @@ import {
   problemasDelPaciente,
   tituloDelCaso,
 } from '../modelos/evolucion-vista';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
+import { conOrigen } from '../../../../shared/navegacion/origen';
 
 type Estado =
   | { readonly tipo: 'cargando' }
@@ -90,6 +107,7 @@ type EstadoDeComparacion =
 @Component({
   selector: 'app-evolucion-del-paciente-page',
   imports: [
+    VolverAlOrigen,
     Alerta,
     Ayuda,
     CabeceraDeFicha,
@@ -115,10 +133,31 @@ export class EvolucionDelPacientePage {
   private readonly contexto = inject(TenantContextStore);
   private readonly visita = inject(VisitaClinica);
   private readonly permisos = inject(PermissionsStore);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  // --- Enlaces profundos (`?seccion=sesiones`, `?medida=<clave>`) -----------------------------
+  private readonly parametros = toSignal(this.ruta.queryParamMap, {
+    initialValue: this.ruta.snapshot.queryParamMap,
+  });
+  /** La medida pedida por el enlace: se abre su fila en «Todas las medidas». */
+  protected readonly medidaPedida = computed(() => this.parametros().get('medida'));
+  private readonly seccionPedida = computed(() => this.parametros().get('seccion'));
+  /** «Todas las medidas» está plegado salvo que un enlace pida una medida o la abra la persona. */
+  protected readonly todasAbiertas = signal(false);
+  /** El enlace ya atendido: no se vuelve a llevar el foco si cambia otra cosa de la pantalla. */
+  private enlaceAtendido: string | null = null;
 
   protected readonly HISTORIAL = HISTORIAL;
   protected readonly hoy = hoyIso();
   protected readonly rutaHistoria = this.visita.rutaHistoria;
+  protected readonly origenEvolucion = computed(() =>
+    conOrigen(
+      'Volver a Evolución',
+      `/historia-clinica/personas/${this.visita.personaId() ?? ''}/evolucion`,
+    ),
+  );
 
   protected readonly estado = signal<Estado>({ tipo: 'cargando' });
   /** La clave del problema elegido, o `HISTORIAL`. `null`: el primero de la lista. */
@@ -315,6 +354,29 @@ export class EvolucionDelPacientePage {
       this.pedidosDeActividades.forEach((p) => p.unsubscribe());
     });
 
+    // Enlace profundo: cuando la evolución del caso está en pantalla, se lleva a la sección o a la
+    // medida pedida (scroll y foco). Una vez por enlace.
+    effect(() => {
+      const medida = this.medidaPedida();
+      const seccion = this.seccionPedida();
+      const hay = this.evolucion() !== null && this.clave() !== HISTORIAL && !this.comparando();
+      const enlace = medida
+        ? `medida:${medida}`
+        : seccion === 'sesiones'
+          ? 'seccion:sesiones'
+          : null;
+      if (!hay || enlace === null || enlace === this.enlaceAtendido) {
+        return;
+      }
+      this.enlaceAtendido = enlace;
+      untracked(() => {
+        if (medida) {
+          this.todasAbiertas.set(true);
+        }
+        afterNextRender(() => this.llevarA(medida, seccion), { injector: this.injector });
+      });
+    });
+
     // Otra persona, otro contexto o un motivo recién declarado: se relee todo desde cero.
     effect(() => {
       this.visita.personaId();
@@ -355,6 +417,21 @@ export class EvolucionDelPacientePage {
       }
       untracked(() => this.cargarComparacion(caso, con));
     });
+  }
+
+  /** Scroll y foco al destino de un enlace profundo: la fila de la medida o «Sesión por sesión». */
+  private llevarA(medida: string | null, seccion: string | null): void {
+    const raiz = this.anfitrion.nativeElement;
+    let destino: HTMLElement | null = null;
+    if (medida) {
+      const botones = Array.from(raiz.querySelectorAll<HTMLElement>('[data-medida]'));
+      destino = botones.find((b) => coincideLaMedida(b.dataset['medida'] ?? '', medida)) ?? null;
+      destino ??= raiz.querySelector<HTMLElement>('.evolucion__todas > summary');
+    } else if (seccion === 'sesiones') {
+      destino = raiz.querySelector<HTMLElement>('#sesion-por-sesion-titulo');
+    }
+    destino?.focus({ preventScroll: true });
+    destino?.scrollIntoView?.({ block: 'center' });
   }
 
   protected elegirProblema(clave: string | null): void {

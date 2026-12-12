@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 
 import { provideApi } from '../../../../api/generated/provide-api';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
@@ -17,6 +17,7 @@ import {
   PERSONA_LUCAS,
   PERSONA_MARTA,
 } from '../pruebas/datos-de-prueba';
+import { coincideLaMedida } from '../components/graficos/tabla-de-medidas/tabla-de-medidas';
 import { EvolucionDelPacientePage } from './evolucion-del-paciente-page';
 
 const PERSONA = 12;
@@ -385,6 +386,70 @@ describe('EvolucionDelPacientePage', () => {
     it('con la función en la evolución no pide las actividades', async () => {
       await abrirConDatos();
       http.expectNone((r) => r.url.endsWith('/actividades'));
+    });
+  });
+
+  describe('enlaces profundos', () => {
+    async function conEnlace(
+      consulta: string,
+    ): Promise<ComponentFixture<EvolucionDelPacientePage>> {
+      await TestBed.inject(Router).navigateByUrl(`/${consulta}`);
+      const fixture = await montar();
+      document.body.appendChild(fixture.nativeElement);
+      http
+        .expectOne(HISTORIA_POR_PERSONA)
+        .flush({ ...HISTORIA, id: PERSONA_MARTA.historiaClinicaId });
+      await estabilizar(fixture);
+      http.expectOne(delaPersona(PERSONA_MARTA.historiaClinicaId!)).flush(PERSONA_MARTA);
+      await estabilizar(fixture);
+      http.expectOne(delCaso(EVOLUCION_MARTA.casoId!)).flush(EVOLUCION_MARTA);
+      await estabilizar(fixture);
+      await estabilizar(fixture);
+      return fixture;
+    }
+
+    it('?seccion=sesiones lleva el foco a «Sesión por sesión»', async () => {
+      const fixture = await conEnlace('?seccion=sesiones');
+      expect(document.activeElement?.id).toBe('sesion-por-sesion-titulo');
+      fixture.nativeElement.remove();
+    });
+
+    it('?medida= abre «Todas las medidas» con esa fila desplegada y con el foco', async () => {
+      const fixture = await conEnlace('?medida=LEFS');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(true);
+      const fila = raiz.querySelector<HTMLButtonElement>('[data-medida="LEFS-NO_APLICA"]');
+      expect(fila?.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(fila);
+      raiz.remove();
+    });
+
+    it('una medida que no existe abre «Todas las medidas» sin desplegar ninguna fila', async () => {
+      const fixture = await conEnlace('?medida=NO_EXISTE');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(true);
+      expect(raiz.querySelectorAll('[aria-expanded="true"][data-medida]').length).toBe(0);
+      raiz.remove();
+    });
+
+    it('sin parámetros no mueve el foco ni abre nada', async () => {
+      const fixture = await conEnlace('');
+      const raiz = fixture.nativeElement as HTMLElement;
+      expect(raiz.querySelector<HTMLDetailsElement>('.evolucion__todas')?.open).toBe(false);
+      expect(document.activeElement?.id).not.toBe('sesion-por-sesion-titulo');
+      raiz.remove();
+    });
+
+    it('coincideLaMedida acepta la clave con o sin guion final y sin mayúsculas', () => {
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEFS')).toBe(true);
+      expect(coincideLaMedida('LEFS-', 'lefs-')).toBe(true);
+      expect(coincideLaMedida('GONIO_RODILLA_FLEXION-DERECHA', 'GONIO_RODILLA_FLEXION')).toBe(true);
+      expect(
+        coincideLaMedida('GONIO_RODILLA_FLEXION-IZQUIERDA', 'gonio_rodilla_flexion-izquierda'),
+      ).toBe(true);
+      expect(coincideLaMedida('dolor', 'dolor')).toBe(true);
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEFS-DERECHA')).toBe(false);
+      expect(coincideLaMedida('LEFS-NO_APLICA', 'LEF')).toBe(false);
     });
   });
 });

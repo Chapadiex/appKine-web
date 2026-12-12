@@ -71,7 +71,9 @@
         } @else {
           <p class="como-viene__vacio">Sin datos de función cargados</p>
           @if (cargarEn(); as ruta) {
-            <a class="como-viene__cargar" [routerLink]="ruta">Cargarlos en el caso</a>
+            <a class="como-viene__cargar" [routerLink]="ruta" [state]="origen()"
+              >Cargarlos en el caso</a
+            >
           }
         }
       }
@@ -112,7 +114,9 @@
         <h3 id="indicador-meta" class="como-viene__titulo">Meta</h3>
         <p class="como-viene__vacio">Sin metas cargadas</p>
         @if (cargarEn(); as ruta) {
-          <a class="como-viene__cargar" [routerLink]="ruta">Cargarlas en el caso</a>
+          <a class="como-viene__cargar" [routerLink]="ruta" [state]="origen()"
+            >Cargarlas en el caso</a
+          >
         }
       }
     </article>

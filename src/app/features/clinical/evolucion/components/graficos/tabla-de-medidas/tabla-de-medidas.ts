@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { GraficoDeMedida } from '../grafico-de-medida/grafico-de-medida';
 import { TendenciaMini } from '../tendencia-mini/tendencia-mini';
@@ -58,6 +66,12 @@ export class TablaDeMedidas {
   /** Fecha ISO de la última sesión del caso. */
   readonly ultimaSesion = input<string | null>(null);
 
+  /**
+   * Enlace profundo (`?medida=`): la medida que se abre al llegar. Acepta la clave de la fila o el
+   * código con o sin el lado; ver {@link coincideLaMedida}.
+   */
+  readonly abrir = input<string | null>(null);
+
   private readonly prefijo = idUnico('medida');
   /** Claves de las filas abiertas. */
   protected readonly abiertas = signal<ReadonlySet<string>>(new Set());
@@ -73,6 +87,20 @@ export class TablaDeMedidas {
     const hasta = Math.max(dia(ultima) + 4, dia(primera) + 28);
     return { desde: isoDeDia(desde), hasta: isoDeDia(hasta) };
   });
+
+  constructor() {
+    effect(() => {
+      const pedida = this.abrir();
+      const medidas = this.medidas();
+      if (pedida === null) {
+        return;
+      }
+      const fila = medidas.find((m) => coincideLaMedida(m.clave, pedida));
+      if (fila) {
+        untracked(() => this.abiertas.update((a) => new Set(a).add(fila.clave)));
+      }
+    });
+  }
 
   protected readonly grupos = computed<GrupoDeMedidas[]>(() => {
     const medidas = this.medidas();
@@ -152,4 +180,17 @@ function armarFila(m: MedidaDeLaTabla, idDetalle: string): FilaDeMedida {
 
 function isoDeDia(n: number): string {
   return new Date(n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * ¿La medida pedida en `?medida=` es esta fila? La clave de la fila es `<código>-<lateralidad>`
+ * («GONIO_RODILLA_FLEXION-DERECHA», «LEFS-NO_APLICA»), o `dolor`. Se acepta esa clave exacta, el
+ * código solo («LEFS», «ACTIVIDAD_11»: la primera fila de ese código) y sin distinguir mayúsculas,
+ * para que quien arma el enlace no tenga que conocer el lado.
+ */
+export function coincideLaMedida(clave: string, pedida: string): boolean {
+  const normal = (s: string) => s.trim().replace(/-+$/, '').toLowerCase();
+  const fila = normal(clave);
+  const buscada = normal(pedida);
+  return fila === buscada || fila === `${buscada}-no_aplica` || fila.startsWith(`${buscada}-`);
 }
