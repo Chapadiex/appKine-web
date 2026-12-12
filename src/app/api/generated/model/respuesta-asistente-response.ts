@@ -9,6 +9,7 @@
  */
 import { AccionPropuesta } from './accion-propuesta';
 import { InterpretacionDto } from './interpretacion-dto';
+import { FuenteDelAsistente } from './fuente-del-asistente';
 import { LlamadaDeHerramientaDelAsistente } from './llamada-de-herramienta-del-asistente';
 import { OpcionDePersonaDelAsistente } from './opcion-de-persona-del-asistente';
 
@@ -34,6 +35,10 @@ export interface RespuestaAsistenteResponse {
      * Los datos detras del texto, una fila por elemento. Las claves dependen de la herramienta; los instantes van en ISO-8601
      */
     filas: Array<{ [key: string]: any; }>;
+    /**
+     * Los pasajes de la bibliografia del centro que respaldan la respuesta; vacio si no se uso la bibliografia
+     */
+    fuentes: Array<FuenteDelAsistente>;
     /**
      * Las herramientas que llamo el asistente para responder, en orden, con su entrada: para mostrar como lo resolvio. Tambien en las propuestas de accion, que terminan con la llamada a proponer_accion
      */

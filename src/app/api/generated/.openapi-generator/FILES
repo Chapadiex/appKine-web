@@ -514,6 +514,7 @@ model/franja-de-agenda.ts
 model/franja-fuera-de-horario-response.ts
 model/franja-resuelta-response.ts
 model/fuente-de-consulta-response.ts
+model/fuente-del-asistente.ts
 model/funcion-ia-response.ts
 model/funciones-ia-response.ts
 model/grant-platform-role-request.ts
