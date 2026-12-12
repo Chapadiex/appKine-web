@@ -258,7 +258,7 @@ export class EgresoDetallePage {
 
     effect(() => {
       this.egresoId();
-      this.tenantContext.contextEpoch();
+      this.tenantContext.claveDeContexto();
       untracked(() => {
         // Un egreso de otra organizacion en pantalla es una fuga de tenant.
         this.egreso.set(null);
