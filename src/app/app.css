@@ -264,7 +264,15 @@
   padding: 0;
 }
 
-/* Portal del paciente: trae su propio shell, sin los márgenes del equipo (ya va sin barra). */
+/*
+ * Portal del paciente: trae su propio shell, sin la barra lateral del equipo ni sus márgenes.
+ * `conBarraLateral` le saca la columna, pero la barra igual se monta: en teléfono queda oculta como
+ * panel, y en escritorio ocupaba toda la pantalla y empujaba el portal hacia abajo.
+ */
+.shell--portal ::ng-deep app-navegacion-principal {
+  display: none;
+}
+
 .shell--portal .contenido {
   max-width: none;
   margin: 0;
