@@ -816,6 +816,7 @@ model/tarjeta-de-atencion.ts
 model/tarjeta-de-llegada.ts
 model/tarjeta-de-paciente.ts
 model/tarjeta-de-pago.ts
+model/tarjeta-de-turno.ts
 model/terms-response.ts
 model/texto-consentimiento-ia-response.ts
 model/timeline-response.ts

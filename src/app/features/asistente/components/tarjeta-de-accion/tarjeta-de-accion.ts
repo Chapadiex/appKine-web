@@ -18,6 +18,7 @@ import { Dictado } from '../../../../shared/dictado/dictado.directive';
 import { formatearHora } from '../../../../shared/utils/instantes';
 import { traducirErrorAsistente } from '../../models/asistente-errors';
 import {
+  LARGO_DE_OBSERVACIONES,
   aCentavos,
   motivoQueImpideConfirmar,
   sumaDeImputaciones,
@@ -63,6 +64,7 @@ export class TarjetaDeAccion {
 
   protected readonly id = `accion-${++siguienteId}`;
   protected readonly medios = MEDIOS;
+  protected readonly largoDeObservaciones = LARGO_DE_OBSERVACIONES;
 
   /** La copia que se edita: el bloque del tipo de la acción. */
   protected readonly borrador = linkedSignal<ConfirmarAccion>(() => {
@@ -73,6 +75,7 @@ export class TarjetaDeAccion {
       atencion: a.atencion,
       llegada: a.llegada,
       paciente: a.paciente,
+      turno: a.turno,
     });
   });
   // Atados a la acción, igual que el borrador: otra acción en la misma tarjeta arranca de cero.
@@ -101,6 +104,33 @@ export class TarjetaDeAccion {
     aCentavos((this.borrador().pago?.total ?? 0) - this.imputado()),
   );
   protected readonly esAlta = computed(() => this.accion().tipo === 'PACIENTE_ALTA');
+
+  /** El turno tal como llegó: lo que ya venía elegido no se cambia desde la tarjeta. */
+  protected readonly turnoPropuesto = computed(() => this.accion().turno);
+  /** Si el servidor ya fijó al profesional (lo pidió quien confirma o lo nombró), el campo es fijo. */
+  protected readonly profesionalFijo = computed(() => {
+    const t = this.turnoPropuesto();
+    return t?.profesionalId != null && (t.profesionales?.length ?? 0) <= 1;
+  });
+  protected readonly nombreDelProfesional = computed(() => {
+    const t = this.borrador().turno;
+    return t?.profesionales?.find((o) => o.id === t.profesionalId)?.etiqueta ?? '';
+  });
+  /** El horario elegido en milisegundos, como el id de cada opción de `horarios`. */
+  protected readonly inicioElegido = computed(() => {
+    const inicio = this.borrador().turno?.inicio;
+    return inicio ? Date.parse(inicio) : null;
+  });
+  protected readonly horarioFueraDeLaLista = computed(() => {
+    const t = this.borrador().turno;
+    const ms = this.inicioElegido();
+    return ms !== null && !(t?.horarios ?? []).some((h) => h.id === ms);
+  });
+  /** La hora pedida estaba tomada: se avisa junto al campo, no es un bloqueo. */
+  protected readonly horaOcupada = computed(() => {
+    const t = this.turnoPropuesto();
+    return t && !t.inicio && t.horaPedida ? t.horaPedida : null;
+  });
 
   /** Por qué no se puede confirmar todavía, o `null`. Los bloqueos del servidor mandan. */
   protected readonly falta = computed(() =>
@@ -226,6 +256,24 @@ export class TarjetaDeAccion {
   protected confirmarDuplicado(evento: Event): void {
     const confirmaPosibleDuplicado = (evento.target as HTMLInputElement).checked;
     this.borrador.update((b) => ({ ...b, paciente: { ...b.paciente, confirmaPosibleDuplicado } }));
+  }
+
+  // --- Turno ------------------------------------------------------------------------------------
+
+  protected elegirEnTurno(campo: 'ofertaId' | 'profesionalId', evento: Event): void {
+    const valor = Number((evento.target as HTMLSelectElement).value) || undefined;
+    this.borrador.update((b) => ({ ...b, turno: { ...b.turno, [campo]: valor } }));
+  }
+
+  protected elegirHorario(evento: Event): void {
+    const ms = Number((evento.target as HTMLSelectElement).value);
+    const inicio = Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : undefined;
+    this.borrador.update((b) => ({ ...b, turno: { ...b.turno, inicio } }));
+  }
+
+  protected cambiarObservaciones(evento: Event): void {
+    const observaciones = (evento.target as HTMLTextAreaElement).value.trim() || undefined;
+    this.borrador.update((b) => ({ ...b, turno: { ...b.turno, observaciones } }));
   }
 
   // --- Confirmar y descartar --------------------------------------------------------------------
