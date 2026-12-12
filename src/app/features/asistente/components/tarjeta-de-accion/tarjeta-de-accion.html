@@ -12,6 +12,9 @@
         }
       </ul>
     }
+    @if (turnoPropuesto()?.avisoPorMail) {
+      <p class="accion__nota">{{ turnoPropuesto()?.nombre }} recibe el aviso del turno por mail.</p>
+    }
     @if (r.enlace) {
       <a class="accion__enlace" [routerLink]="r.enlace">Ver lo que se grabó</a>
     }
@@ -304,6 +307,86 @@
             />
             Es otra persona: darla de alta igual
           </label>
+        }
+      }
+      @if (borrador().turno; as t) {
+        <p class="accion__dato">Turno para {{ t.nombre }}</p>
+        <div class="campo">
+          <label [for]="id + '-servicio'">Servicio</label>
+          @if ((t.ofertas?.length ?? 0) > 1) {
+            <select [id]="id + '-servicio'" (change)="elegirEnTurno('ofertaId', $event)">
+              <option value="" [selected]="!t.ofertaId">Elegí el servicio…</option>
+              @for (o of t.ofertas; track o.id) {
+                <option [value]="o.id" [selected]="o.id === t.ofertaId">{{ o.etiqueta }}</option>
+              }
+            </select>
+          } @else {
+            <input
+              [id]="id + '-servicio'"
+              type="text"
+              readonly
+              [value]="t.ofertas?.[0]?.etiqueta ?? ''"
+            />
+          }
+        </div>
+        @if (profesionalFijo() || (t.profesionales?.length ?? 0) > 0) {
+          <div class="campo">
+            <label [for]="id + '-profesional'">Profesional</label>
+            @if (profesionalFijo()) {
+              <input
+                [id]="id + '-profesional'"
+                type="text"
+                readonly
+                [value]="nombreDelProfesional()"
+              />
+            } @else {
+              <select [id]="id + '-profesional'" (change)="elegirEnTurno('profesionalId', $event)">
+                <option value="" [selected]="!t.profesionalId">Elegí el profesional…</option>
+                @for (o of t.profesionales; track o.id) {
+                  <option [value]="o.id" [selected]="o.id === t.profesionalId">
+                    {{ o.etiqueta }}
+                  </option>
+                }
+              </select>
+            }
+          </div>
+        }
+        <div class="campo">
+          <label [for]="id + '-dia'">Día</label>
+          <input [id]="id + '-dia'" type="date" readonly [value]="t.fecha ?? ''" />
+        </div>
+        <div class="campo" [class.campo--error]="horaOcupada()">
+          <label [for]="id + '-hora'">Hora</label>
+          <select [id]="id + '-hora'" (change)="elegirHorario($event)">
+            @if (horarioFueraDeLaLista()) {
+              <option [value]="inicioElegido()" selected>{{ hora(t.inicio) }}</option>
+            }
+            <option value="" [selected]="inicioElegido() === null">Elegí el horario…</option>
+            @for (h of t.horarios; track h.id) {
+              <option [value]="h.id" [selected]="h.id === inicioElegido()">{{ h.etiqueta }}</option>
+            }
+          </select>
+          @if (horaOcupada(); as pedida) {
+            <span class="accion__nota" [id]="id + '-ocupada'">
+              Las {{ pedida }} que pediste ya están ocupadas.
+            </span>
+          }
+        </div>
+        <div class="campo">
+          <label [for]="id + '-observaciones'"
+            >Observaciones <span class="accion__nota">(opcional)</span></label
+          >
+          <textarea
+            [id]="id + '-observaciones'"
+            appDictado
+            rows="2"
+            [attr.maxlength]="largoDeObservaciones"
+            [value]="t.observaciones ?? ''"
+            (input)="cambiarObservaciones($event)"
+          ></textarea>
+        </div>
+        @if (turnoPropuesto()?.avisoPorMail) {
+          <p class="accion__nota">{{ t.nombre }} recibe el aviso del turno por mail.</p>
         }
       }
     </fieldset>

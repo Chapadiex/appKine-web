@@ -130,3 +130,10 @@
   width: 100%;
   box-sizing: border-box;
 }
+
+.campo--error select {
+  border-color: var(--color-peligro);
+}
+.campo--error .accion__nota {
+  color: var(--color-peligro-texto);
+}

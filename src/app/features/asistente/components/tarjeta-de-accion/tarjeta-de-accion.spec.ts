@@ -121,6 +121,27 @@ function alta(): AccionPropuesta {
   });
 }
 
+function turno(t: Partial<NonNullable<AccionPropuesta['turno']>> = {}): AccionPropuesta {
+  return accion({
+    id: 60,
+    tipo: AccionPropuestaTipoEnum.TURNO,
+    titulo: 'Agendar un turno',
+    turno: {
+      personaId: 7,
+      nombre: 'Juan Strudel',
+      ofertaId: 1,
+      ofertas: [{ id: 1, etiqueta: 'Kinesiología · 45 min' }],
+      profesionalId: 21,
+      profesionales: [{ id: 21, etiqueta: 'Laura Gómez' }],
+      fecha: '2026-12-16',
+      inicio: '2026-12-16T13:00:00Z',
+      horarios: [],
+      avisoPorMail: true,
+      ...t,
+    },
+  });
+}
+
 function noVigente(): AkineHttpError {
   return new AkineHttpError(
     409,
@@ -660,8 +681,114 @@ describe('TarjetaDeAccion', () => {
     });
   });
 
+  describe('turno', () => {
+    it('horario libre: se confirma tal cual con el bloque turno', () => {
+      montar(turno());
+
+      expect(texto()).toContain('Turno para Juan Strudel');
+      expect(control<HTMLInputElement>('Profesional').readOnly).toBe(true);
+      expect(control<HTMLInputElement>('Profesional').value).toBe('Laura Gómez');
+      expect(texto()).toContain('Juan Strudel recibe el aviso del turno por mail.');
+      expect(boton('Confirmar').disabled).toBe(false);
+      pulsar('Confirmar');
+      expect(confirmaciones[0].cuerpo.turno).toMatchObject({
+        ofertaId: 1,
+        profesionalId: 21,
+        inicio: '2026-12-16T13:00:00Z',
+      });
+    });
+
+    it('horario ocupado: avisa junto al campo, pide elegir y no bloquea', () => {
+      const libre = Date.parse('2026-12-16T12:00:00Z');
+      montar(
+        turno({
+          inicio: undefined,
+          horaPedida: '10:00',
+          horarios: [
+            { id: libre, etiqueta: '09:00' },
+            { id: Date.parse('2026-12-16T14:30:00Z'), etiqueta: '11:30' },
+          ],
+        }),
+      );
+
+      expect(texto()).toContain('Las 10:00 que pediste ya están ocupadas.');
+      expect(texto()).toContain('Elegí el horario.');
+      expect(el().querySelector('[role="alert"]')).toBeNull();
+      expect(boton('Confirmar').disabled).toBe(true);
+
+      elegir('Hora', String(libre));
+      expect(boton('Confirmar').disabled).toBe(false);
+      pulsar('Confirmar');
+      expect(confirmaciones[0].cuerpo.turno?.inicio).toBe('2026-12-16T12:00:00.000Z');
+    });
+
+    it('falta el profesional: se elige entre las opciones antes de confirmar', () => {
+      montar(
+        turno({
+          profesionalId: undefined,
+          profesionales: [
+            { id: 21, etiqueta: 'Laura Gómez' },
+            { id: 22, etiqueta: 'Martín Ruiz' },
+          ],
+        }),
+      );
+
+      expect(texto()).toContain('Elegí el profesional.');
+      expect(boton('Confirmar').disabled).toBe(true);
+      elegir('Profesional', '22');
+      expect(boton('Confirmar').disabled).toBe(false);
+      pulsar('Confirmar');
+      expect(confirmaciones[0].cuerpo.turno?.profesionalId).toBe(22);
+    });
+
+    it('falta el servicio: se elige entre las ofertas', () => {
+      montar(
+        turno({
+          ofertaId: undefined,
+          ofertas: [
+            { id: 1, etiqueta: 'Kinesiología · 45 min' },
+            { id: 2, etiqueta: 'Fisioterapia · 30 min' },
+          ],
+        }),
+      );
+
+      expect(boton('Confirmar').disabled).toBe(true);
+      elegir('Servicio', '2');
+      pulsar('Confirmar');
+      expect(confirmaciones[0].cuerpo.turno?.ofertaId).toBe(2);
+    });
+
+    it('las observaciones viajan y tienen tope', () => {
+      montar(turno());
+      expect(control<HTMLTextAreaElement>('Observaciones').maxLength).toBe(500);
+      escribir('Observaciones', 'Llega con muletas');
+      pulsar('Confirmar');
+      expect(confirmaciones[0].cuerpo.turno?.observaciones).toBe('Llega con muletas');
+    });
+
+    it('confirmado: muestra el texto, el aviso por mail y el enlace a la agenda', () => {
+      siguiente = () =>
+        of({
+          ...CONFIRMADA,
+          texto: 'Turno reservado: martes 16/12 a las 10:00 con Laura Gómez.',
+          enlace: '/agenda?fecha=2026-12-16&turno=812',
+        });
+      montar(turno());
+      pulsar('Confirmar');
+
+      expect(texto()).toContain('Turno reservado: martes 16/12 a las 10:00 con Laura Gómez.');
+      expect(texto()).toContain('Juan Strudel recibe el aviso del turno por mail.');
+      expect(el().querySelector('a')?.textContent).toContain('Ver lo que se grabó');
+    });
+
+    it('sin correo no hay línea de aviso', () => {
+      montar(turno({ avisoPorMail: false }));
+      expect(texto()).not.toContain('recibe el aviso');
+    });
+  });
+
   it('cada control tiene su etiqueta y cada botón su texto', () => {
-    for (const a of [pago(), asistencia(), atencion(), alta()]) {
+    for (const a of [pago(), asistencia(), atencion(), alta(), turno()]) {
       montar(a);
       if (a.asistencia) {
         elegir('Clase', '1');
