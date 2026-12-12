@@ -169,6 +169,7 @@
                   <tr
                     class="fila--con-detalle"
                     [class.fila--seleccionada]="esDetalle(fila)"
+                    [class.recien]="recien.tiene(fila.movimiento?.id ?? 0)"
                     (click)="verDetalle(fila)"
                   >
                     <td class="celda-fecha" data-rotulo="Fecha y hora">
@@ -189,6 +190,9 @@
                       >
                         {{ fila.contraparte?.nombre ?? fila.movimiento?.concepto }}
                       </button>
+                      @if (nuevos.tiene(fila.movimiento?.id ?? 0)) {
+                        <span class="marca-nuevo">Nuevo</span>
+                      }
                       @if (fila.contraparte?.nombre) {
                         <span class="celda-secundaria">{{ fila.movimiento?.concepto }}</span>
                       }
@@ -234,6 +238,8 @@
     </div>
   }
 </section>
+
+<app-aviso-en-vivo [aviso]="aviso()" (cerrar)="aviso.set(null)" />
 
 <!-- ================================== Detalle ================================== -->
 
@@ -355,7 +361,7 @@
         </p>
       }
 
-      @if (sePuedeRevertir()) {
+      @if (sePuedeRevertir() || revirtiendo()) {
         @if (!revirtiendo()) {
           <div class="acciones">
             <button type="button" class="boton boton--secundario" (click)="pedirReversion()">

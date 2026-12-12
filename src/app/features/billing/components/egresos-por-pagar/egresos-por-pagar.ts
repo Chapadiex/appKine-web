@@ -173,7 +173,7 @@ export class EgresosPorPagar {
     );
 
     effect(() => {
-      this.tenantContext.contextEpoch();
+      this.tenantContext.claveDeContexto();
       // Cambiar de organizacion no puede dejar egresos de la anterior.
       untracked(() => this.recargar());
     });
