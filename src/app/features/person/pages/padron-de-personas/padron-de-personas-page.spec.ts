@@ -12,7 +12,9 @@ import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
 import { ContratacionResponse } from '../../../../api/generated/model/contratacion-response';
-import { WritableSignal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
+import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
+import { MyProfileResponse } from '../../../../api/generated/model/my-profile-response';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 
@@ -87,8 +89,13 @@ describe('PadronDePersonasPage', () => {
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
   let permisos: PermissionsStore;
+  /** Rol del contexto y si ya se sabe; por defecto, quien mira no atiende. */
+  let perfil: WritableSignal<MyProfileResponse | null>;
+  let perfilResuelto: WritableSignal<boolean>;
 
   beforeEach(async () => {
+    perfil = signal<MyProfileResponse | null>(null);
+    perfilResuelto = signal(true);
     await TestBed.configureTestingModule({
       imports: [PadronDePersonasPage],
       providers: [
@@ -96,6 +103,10 @@ describe('PadronDePersonasPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        {
+          provide: PerfilPropioStore,
+          useValue: { perfil, resuelto: perfilResuelto, asegurarCargado: () => undefined },
+        },
       ],
     }).compileComponents();
 
@@ -800,8 +811,165 @@ describe('PadronDePersonasPage', () => {
   );
 
   // -------------------------------------------------------------------------------------
+  // Mis pacientes
+  // -------------------------------------------------------------------------------------
+
+  const MIA = { ...PACIENTE, esMiPaciente: true };
+
+  it('quien no atiende no ve "Mis pacientes", ni la marca, ni manda mios', async () => {
+    const fixture = await montar();
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    expect(botonPorTexto(fixture, 'Mis pacientes')).toBeNull();
+    expect(raiz.querySelector('.padron-persona__avatar--mio')).toBeNull();
+    expect(raiz.textContent).not.toContain('Mis pacientes');
+  });
+
+  it('espera a saber el rol antes de leer, para abrir en el filtro que corresponde', async () => {
+    perfilResuelto.set(false);
+    const fixture = crear();
+    httpMock.expectNone(esListado());
+
+    atender();
+    perfilResuelto.set(true);
+    await responder(fixture, [MIA]);
+  });
+
+  it('quien atiende abre en "Mis pacientes", primero, con su cantidad y sin marcas', async () => {
+    atender();
+    const fixture = crear();
+
+    const listado = httpMock.expectOne(esListado());
+    expect(listado.request.params.get('mios')).toBe('true');
+    listado.flush({ ...PAGINA, content: [MIA], totalElements: 1 });
+    const cantidad = httpMock.expectOne(
+      (p: HttpRequest<unknown>) =>
+        esConteo()(p) && p.params.get('mios') === 'true' && !p.params.has('historia'),
+    );
+    cantidad.flush({ content: [], page: 0, size: 1, totalElements: 6, totalPages: 6 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const primero = raiz.querySelector('.padron-rapido') as HTMLButtonElement;
+    expect(primero.textContent?.replace(/\s+/g, ' ').trim()).toBe('✓ Mis pacientes 6');
+    expect(primero.getAttribute('aria-pressed')).toBe('true');
+    expect(primero.querySelector('.padron-tilde')?.getAttribute('aria-hidden')).toBe('true');
+    expect(raiz.querySelector('.padron-persona__avatar--mio')).toBeNull();
+  });
+
+  it('en "Todas" marca solo a los propios, con un globo que lo explica', async () => {
+    atender();
+    const fixture = await montarConMios();
+
+    abrir(fixture, 'Todas');
+    const todas = httpMock.expectOne(esListado());
+    expect(todas.request.params.has('mios')).toBe(false);
+    todas.flush({ ...PAGINA, content: [MIA, SIN_PERFIL] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const marcados = raiz.querySelectorAll<HTMLElement>('.padron-persona__avatar--mio');
+    expect(marcados.length).toBe(1);
+    expect(marcados[0].getAttribute('tabindex')).toBe('0');
+    expect(marcados[0].getAttribute('aria-describedby')).toBe('mi-paciente-11');
+    const globo = raiz.querySelector('#mi-paciente-11');
+    expect(globo?.getAttribute('role')).toBe('tooltip');
+    expect(globo?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Mi paciente. Atendiste a esta persona en esta sede o tenés un turno con ella.',
+    );
+  });
+
+  it('"Limpiar filtros" deja "Todas"', async () => {
+    atender();
+    const fixture = await montarConMios();
+    escribirYCambiar(fixture, '#padron-busqueda', 'Nadie');
+    const busqueda = httpMock.expectOne(esListado());
+    expect(busqueda.request.params.get('mios')).toBe('true');
+    busqueda.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Con búsqueda no es "todavía no tenés": es que no coincide.
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.textContent).toContain('No hay personas que coincidan');
+    abrir(fixture, 'Limpiar filtros');
+    const limpia = httpMock.expectOne(esListado());
+    expect(limpia.request.params.has('mios')).toBe(false);
+    limpia.flush(PAGINA);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(botonPorTexto(fixture, 'Todas')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('sin pacientes propios lo dice y ofrece ver a todas las personas', async () => {
+    atender();
+    const fixture = crear();
+    await responder(fixture, []);
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const vacio = raiz.querySelector('app-estado-vacio');
+    expect(vacio?.textContent).toContain('Todavía no tenés pacientes en esta sede');
+    expect(vacio?.textContent).toContain(
+      'Aparecen acá cuando tenés un turno con alguien o lo atendés.',
+    );
+
+    abrir(fixture, 'Ver todas las personas');
+    const todas = httpMock.expectOne(esListado());
+    expect(todas.request.params.has('mios')).toBe(false);
+    todas.flush(PAGINA);
+  });
+
+  it(
+    'con la marca en el avatar no tiene violaciones de accesibilidad',
+    async () => {
+      atender();
+      const fixture = await montarConMios();
+      abrir(fixture, 'Todas');
+      await responder(fixture, [MIA]);
+      await esperarSinViolaciones(fixture.nativeElement);
+    },
+    TIMEOUT_AXE,
+  );
+
+  // -------------------------------------------------------------------------------------
   // Apoyo
   // -------------------------------------------------------------------------------------
+
+  function atender(): void {
+    perfil.set({ context: { roleCode: 'PROFESIONAL' } });
+  }
+
+  function crear(): ComponentFixture<PadronDePersonasPage> {
+    tenantContext.select({
+      organizationId: 1,
+      organizationName: 'Centro Belgrano',
+      consultorioId: 3,
+      consultorioName: 'Sede Centro',
+    });
+    permisos.cargar().subscribe();
+    httpMock.expectOne(RUTA_PERMISOS_EFECTIVOS).flush({ permissions: [PERMISO_PACIENTE_MANAGE] });
+    const fixture = TestBed.createComponent(PadronDePersonasPage);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  async function responder(
+    fixture: ComponentFixture<PadronDePersonasPage>,
+    content: object[],
+  ): Promise<void> {
+    fixture.detectChanges();
+    httpMock.expectOne(esListado()).flush({ ...PAGINA, content, totalElements: content.length });
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function montarConMios(): Promise<ComponentFixture<PadronDePersonasPage>> {
+    const fixture = crear();
+    await responder(fixture, [MIA]);
+    return fixture;
+  }
 
   async function montar(): Promise<ComponentFixture<PadronDePersonasPage>> {
     tenantContext.select({
@@ -839,13 +1007,13 @@ describe('PadronDePersonasPage', () => {
       peticion.method === 'GET' && peticion.url === PERSONAS && !esConteo()(peticion);
   }
 
-  /** Los dos pedidos de una fila que cuentan personas con y sin historia clinica. */
+  /** Los pedidos de una fila que cuentan: con y sin historia clinica, y "Mis pacientes". */
   function esConteo() {
     return (peticion: HttpRequest<unknown>) =>
       peticion.method === 'GET' &&
       peticion.url === PERSONAS &&
       peticion.params.get('size') === '1' &&
-      peticion.params.has('historia');
+      (peticion.params.has('historia') || peticion.params.has('mios'));
   }
 
   function esAlta() {

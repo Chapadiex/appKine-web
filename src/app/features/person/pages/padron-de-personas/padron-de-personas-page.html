@@ -28,6 +28,14 @@
       Se busca por documento, apellido, nombre, teléfono o número de afiliado, sin puntos ni
       guiones. Sin texto, se lista el padron completo ordenado por apellido.
     </p>
+    @if (atiende()) {
+      <p>
+        <b>Mis pacientes</b> <span class="padron-tilde" aria-hidden="true">✓</span> son los que
+        atendiste en esta sede o con quienes tenés un turno reservado o confirmado acá. Su historia
+        clínica se abre directo. En «Todas», el tilde en el avatar los marca. Para abrir la historia
+        de otro paciente del centro, te pedimos un motivo y el acceso queda registrado.
+      </p>
+    }
   </app-ayuda>
   <!-- La accion principal de la pantalla, en la fila del titulo y a la derecha (plan §3.1). -->
   <div cabeceraAcciones *akinePermiso="permisoManage">
@@ -78,14 +86,20 @@
       cuando se conoce. El tipo fino y el estado siguen en "Filtros".
     -->
     <div filtro-frecuente class="padron-rapidos" role="group" aria-label="Filtros rápidos">
-      @for (rapido of filtrosRapidos; track rapido.clave) {
+      @for (rapido of filtrosRapidos(); track rapido.clave) {
         <button
           type="button"
           class="padron-rapido"
           [attr.aria-pressed]="filtroRapido() === rapido.clave"
           (click)="elegirRapido(rapido.clave)"
         >
+          @if (rapido.clave === 'MIOS') {
+            <span class="padron-tilde" aria-hidden="true">✓</span>
+          }
           {{ rapido.etiqueta }}
+          @if (rapido.clave === 'MIOS' && cantidadMios() !== null) {
+            <span class="padron-rapido__cantidad">{{ cantidadMios() }}</span>
+          }
           @if (rapido.clave === 'CON_HC' && cantidadConHistoria() !== null) {
             <span class="padron-rapido__cantidad">{{ cantidadConHistoria() }}</span>
           }
@@ -139,6 +153,15 @@
         }
       </p>
     </app-alerta>
+  } @else if (personas().length === 0 && sinPacientesPropios()) {
+    <app-estado-vacio
+      titulo="Todavía no tenés pacientes en esta sede"
+      texto="Aparecen acá cuando tenés un turno con alguien o lo atendés."
+    >
+      <button type="button" class="boton boton--secundario" (click)="elegirRapido('TODAS')">
+        Ver todas las personas
+      </button>
+    </app-estado-vacio>
   } @else if (personas().length === 0 && !hayFiltros()) {
     <app-estado-vacio
       titulo="Todavía no hay personas en el padrón"
@@ -183,9 +206,25 @@
               <!-- Nombre arriba y documento abajo, con avatar (13/11/2026). -->
               <td>
                 <div class="padron-persona">
-                  <span class="padron-persona__avatar" aria-hidden="true">{{
-                    iniciales(persona)
-                  }}</span>
+                  @if (esMarcado(persona)) {
+                    <span
+                      class="padron-persona__avatar padron-persona__avatar--mio"
+                      tabindex="0"
+                      [attr.aria-describedby]="'mi-paciente-' + persona.id"
+                      (mouseenter)="ubicarGlobo($event)"
+                      (focus)="ubicarGlobo($event)"
+                    >
+                      {{ iniciales(persona) }}
+                      <span class="padron-globo" role="tooltip" id="mi-paciente-{{ persona.id }}">
+                        <b>Mi paciente.</b> Atendiste a esta persona en esta sede o tenés un turno
+                        con ella.
+                      </span>
+                    </span>
+                  } @else {
+                    <span class="padron-persona__avatar" aria-hidden="true">{{
+                      iniciales(persona)
+                    }}</span>
+                  }
                   <div class="padron-persona__texto">
                     <a class="padron-persona__nombre" [routerLink]="['/pacientes', persona.id]">{{
                       nombreCompleto(persona)

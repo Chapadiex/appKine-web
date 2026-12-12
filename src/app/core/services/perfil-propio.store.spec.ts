@@ -98,4 +98,21 @@ describe('PerfilPropioStore', () => {
   function elegir(consultorioId: number): void {
     tenant.select({ organizationId: 1, organizationName: 'Centro Kine', consultorioId });
   }
+
+  it('queda resuelto sin sesión, con perfil o con la consulta fallida', () => {
+    expect(store.resuelto()).toBe(true); // anonimo: no hay nada que esperar
+
+    autenticar();
+    elegir(10);
+    expect(store.resuelto()).toBe(false);
+    store.asegurarCargado();
+    httpMock.expectOne(ME).flush(ANA);
+    expect(store.resuelto()).toBe(true);
+
+    elegir(20);
+    expect(store.resuelto()).toBe(false);
+    store.asegurarCargado();
+    httpMock.expectOne(ME).flush(null, { status: 500, statusText: 'Error' });
+    expect(store.resuelto()).toBe(true);
+  });
 });
