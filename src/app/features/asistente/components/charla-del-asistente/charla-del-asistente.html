@@ -12,7 +12,7 @@
         <p class="asistente__saludo">¿Qué querés saber de la sede?</p>
         <p class="asistente__saludo-ayuda">Probá con una de estas o escribí la tuya.</p>
         <div class="asistente__sugerencias" role="group" aria-label="Preguntas de ejemplo">
-          @for (s of sugerencias; track s) {
+          @for (s of sugerencias(); track s) {
             <button type="button" class="asistente__sugerencia" (click)="usarSugerencia(s)">
               <span>{{ s }}</span>
               <app-icono nombre="flecha-derecha" />
@@ -75,6 +75,14 @@
                   <li>{{ a }}</li>
                 }
               </ul>
+            }
+            @if (r.fuentes.length > 0) {
+              <app-fuentes-de-bibliografia
+                class="asistente__fuentes"
+                [fuentes]="r.fuentes"
+                [puedeAbrirLibros]="puedeAbrirLibros()"
+                [abiertas]="true"
+              />
             }
             @if (m.tabla; as tabla) {
               <details class="asistente__datos">

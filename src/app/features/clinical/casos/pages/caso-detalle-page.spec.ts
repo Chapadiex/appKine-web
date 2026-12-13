@@ -68,6 +68,12 @@ describe('CasoDetallePage', () => {
     httpMock
       .match((r) => r.url.endsWith('/evolucion'))
       .forEach((r) => r.flush({ status: 404 }, { status: 404, statusText: 'N' }));
+    // Las metas y las actividades del caso (0.239.0) tambien se piden aparte.
+    httpMock
+      .match((r) => /\/casos\/\d+\/(metas|actividades)$/.test(r.url))
+      .forEach((r) => {
+        if (!r.cancelled) r.flush([]);
+      });
     httpMock.verify();
   });
 
@@ -178,6 +184,69 @@ describe('CasoDetallePage', () => {
       tipo: 'nuevo',
       contexto: { origen: 'CASO', personaId: 12, casoId: 9, ofertaId: undefined },
     });
+  });
+
+  it('un caso viejo sin zona lo dice, y editarla manda zona y lado juntos', async () => {
+    const fixture = await cargado();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="caso-zona"]')
+        ?.textContent,
+    ).toContain('Sin zona');
+    expect(texto(fixture)).toContain('Cargar la zona');
+
+    const elegir = (selector: string, valor: string) => {
+      const select = (fixture.nativeElement as HTMLElement).querySelector(
+        selector,
+      ) as HTMLSelectElement;
+      select.value = valor;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    // Una zona axial no tiene lado: el campo se apaga.
+    elegir('#caso-editar-zona', 'LUMBAR');
+    expect(
+      (
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '#caso-editar-lado',
+        ) as HTMLSelectElement
+      ).disabled,
+    ).toBe(true);
+    elegir('#caso-editar-zona', 'RODILLA');
+    elegir('#caso-editar-lado', 'BILATERAL');
+    clic(fixture, 'Guardar cambios');
+
+    const edicion = httpMock.expectOne((r) => r.url === CASO && r.method === 'PATCH');
+    expect(edicion.request.body).toEqual({
+      diagnosticoPresuntivo: 'Lumbalgia',
+      zona: 'RODILLA',
+      lateralidad: 'BILATERAL',
+      expectedVersion: 3,
+    });
+    edicion.flush({ ...caso(4), zona: 'RODILLA', lateralidad: 'BILATERAL' });
+    httpMock.expectOne(`${CASO}/eventos`).flush([]);
+    await estabilizar(fixture);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="caso-zona"]')
+        ?.textContent,
+    ).toContain('Rodilla · Ambos lados');
+  });
+
+  it('editar sin tocar la zona manda la que tenía, con su lado: no se pierde', async () => {
+    const fixture = await cargado({ ...caso(3), zona: 'CERVICAL', lateralidad: 'NO_APLICA' });
+    expect(texto(fixture)).toContain('Columna cervical');
+    escribir(fixture, '#caso-editar-objetivo', 'Sin dolor al girar');
+    clic(fixture, 'Guardar cambios');
+    const edicion = httpMock.expectOne((r) => r.url === CASO && r.method === 'PATCH');
+    expect(edicion.request.body).toEqual({
+      diagnosticoPresuntivo: 'Lumbalgia',
+      objetivoTerapeutico: 'Sin dolor al girar',
+      zona: 'CERVICAL',
+      lateralidad: 'NO_APLICA',
+      expectedVersion: 3,
+    });
+    edicion.flush(caso(4));
+    httpMock.expectOne(`${CASO}/eventos`).flush([]);
+    await estabilizar(fixture);
   });
 
   it('un caso cerrado no ofrece dar turnos', async () => {

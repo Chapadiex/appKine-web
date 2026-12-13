@@ -85,4 +85,47 @@ describe('GraficoDeMedida', () => {
     },
     TIMEOUT_AXE,
   );
+
+  describe('eje de una medida con mínimo y máximo (P4)', () => {
+    const marcasDelEje = (html: HTMLElement) =>
+      [...html.querySelectorAll('.medida__marca[text-anchor="end"]')].map((n) =>
+        n.textContent?.trim(),
+      );
+    const actividad = (minimo: number | null, maximo: number | null): MedidaDeLaTabla => {
+      const base = marta().medidas.find((m) => m.esActividad)!;
+      const puntos = [
+        { x: '2026-10-05', y: 0 },
+        { x: '2026-10-26', y: 3 },
+        { x: '2026-12-07', y: 6 },
+      ];
+      return { ...base, puntos, minimo, maximo };
+    };
+
+    it('una actividad de 0 a 10 usa el rango completo: sin −2 y con el 10', () => {
+      const html = montar(actividad(0, 10));
+      expect(marcasDelEje(html)).toEqual(['0', '2', '4', '6', '8', '10']);
+    });
+
+    it('sin rango declarado el eje sale de los valores (puede bajar de 0)', () => {
+      const marcas = marcasDelEje(montar(actividad(null, null)));
+      expect(marcas[0]).toBe('-2');
+    });
+
+    it('con solo el mínimo, el eje no baja de él', () => {
+      const marcas = marcasDelEje(montar(actividad(0, null)));
+      expect(marcas[0]).toBe('0');
+      expect(marcas.map(Number).every((v) => v >= 0)).toBe(true);
+    });
+
+    it('ningún punto queda fuera del área del dibujo', () => {
+      const html = montar(actividad(0, 10));
+      const ys = [...html.querySelectorAll('.medida__punto')].map((c) =>
+        Number(c.getAttribute('cy')),
+      );
+      // Área útil: de 12 (arriba) a 190 − 26 (abajo).
+      expect(ys.every((y) => y >= 12 && y <= 164)).toBe(true);
+      // El 0 queda sobre la base.
+      expect(ys[0]).toBeCloseTo(164, 5);
+    });
+  });
 });

@@ -51,6 +51,7 @@ import {
   ordenDeServidor,
 } from '../../../../shared/components/tabla/orden-de-servidor';
 import { ListarAdjuntosDePersonaRequestParams } from '../../../../api/generated/api/adjuntos.serviceInterface';
+import { VolverAlOrigen } from '../../../../shared/components/volver-al-origen/volver-al-origen';
 
 /** Operacion abierta sobre una fila. Solo una a la vez. */
 type TipoAccion = 'reclasificar' | 'baja';
@@ -109,6 +110,7 @@ type TipoAccion = 'reclasificar' | 'baja';
 @Component({
   selector: 'app-documentos-de-persona-page',
   imports: [
+    VolverAlOrigen,
     Alerta,
     VisorDeDocumento,
     CabeceraDeFicha,

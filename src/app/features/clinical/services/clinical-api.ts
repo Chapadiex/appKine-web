@@ -5,6 +5,9 @@ import {
   CasoAdministrativoResponse,
   CasoAdministrativoResponseEstadoEnum,
 } from '../../../api/generated/model/caso-administrativo-response';
+import { ActividadDeLaSesionResponse } from '../../../api/generated/model/actividad-de-la-sesion-response';
+import { ActividadesDeSesionService } from '../../../api/generated/api/actividades-de-sesion.service';
+import { ValorDeActividadRequest } from '../../../api/generated/model/valor-de-actividad-request';
 import { CerrarSesion } from '../../../api/generated/model/cerrar-sesion';
 import { ComparacionDeMediciones } from '../../../api/generated/model/comparacion-de-mediciones';
 import { ContextoDeProximaSesion } from '../../../api/generated/model/contexto-de-proxima-sesion';
@@ -109,6 +112,7 @@ export interface CuentaDeLaAtencion {
 export class ClinicalApi {
   private readonly sesiones = inject(SesionesService);
   private readonly mediciones = inject(MedicionesDeSesionService);
+  private readonly actividadesDeSesion = inject(ActividadesDeSesionService);
   private readonly definiciones = inject(DefinicionesDeMedicionService);
   private readonly tratamientos = inject(TratamientosRealizadosService);
   private readonly ofertas = inject(ServiciosYOfertasService);
@@ -319,6 +323,30 @@ export class ClinicalApi {
     return this.definiciones
       .searchMedicionDefiniciones({ estado: 'ACTIVO', size: 100 })
       .pipe(map((pagina) => pagina.content ?? []));
+  }
+
+  /** Los valores 0-10 de las actividades del caso en esta sesion (0.239.0). Se lee tambien cerrada. */
+  actividadesDe(
+    consultorioId: number,
+    sesionId: number,
+  ): Observable<ActividadDeLaSesionResponse[]> {
+    return this.actividadesDeSesion.listarActividadesDeLaSesion({ consultorioId, sesionId });
+  }
+
+  /**
+   * Reemplazo completo: la actividad que no viene pierde su valor. Solo en BORRADOR; cerrada, se
+   * corrige por enmienda.
+   */
+  registrarActividades(
+    consultorioId: number,
+    sesionId: number,
+    valores: ValorDeActividadRequest[],
+  ): Observable<ActividadDeLaSesionResponse[]> {
+    return this.actividadesDeSesion.registrarActividadesDeLaSesion({
+      consultorioId,
+      sesionId,
+      actividadesDeLaSesionRequest: { valores },
+    });
   }
 
   /** Mediciones de la sesion con el informe de completitud. Se lee tambien cerrada. */

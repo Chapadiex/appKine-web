@@ -41,31 +41,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.consulta__fuentes {
-  margin-top: var(--esp-2);
-  font-size: var(--tipo-sm);
-}
-.consulta__fuentes summary {
-  cursor: pointer;
-  font-weight: var(--peso-semi);
-}
-.consulta__fuentes ul {
-  margin: var(--esp-2) 0 0;
-  padding-left: var(--esp-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-}
-.consulta__paginas {
-  margin-left: var(--esp-2);
-  color: var(--color-texto-suave);
-}
-.consulta__extracto {
-  margin: var(--esp-1) 0 0;
-  color: var(--color-texto-suave);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .consulta__caja {
   display: flex;
   flex-direction: column;
