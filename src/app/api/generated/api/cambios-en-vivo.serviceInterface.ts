@@ -28,7 +28,7 @@ export interface CambiosEnVivoServiceInterface {
 
     /**
      * Cambios en vivo de la sede
-     * Stream SSE. Al conectar llega &#x60;listo&#x60; (data &#x60;{}&#x60;); despues, &#x60;cambio&#x60; con data &#x60;{\&quot;tema\&quot;:\&quot;turnos\&quot;|\&quot;caja\&quot;,\&quot;tipo\&quot;:\&quot;alta\&quot;|\&quot;cambio\&quot;,\&quot;ids\&quot;:[...],\&quot;cuentaId\&quot;:n|null}&#x60; cada vez que se graba un turno, una llegada, un movimiento de caja o la jornada. Sin datos de negocio: la pantalla vuelve a pedir lo suyo. Comentarios de latido cada 25 s; el servidor corta a los 30 minutos y el cliente se reconecta. Solo llegan los temas que la cuenta puede ver en la sede.
+     * Stream SSE. Al conectar llega &#x60;listo&#x60; (data &#x60;{}&#x60;); despues, &#x60;cambio&#x60; con data &#x60;{\&quot;tema\&quot;:\&quot;turnos\&quot;|\&quot;caja\&quot;|\&quot;cobros\&quot;,\&quot;tipo\&quot;:\&quot;alta\&quot;|\&quot;cambio\&quot;,\&quot;ids\&quot;:[...],\&quot;personaIds\&quot;:[...],\&quot;cuentaId\&quot;:n|null}&#x60; cada vez que se graba un turno, una llegada, un movimiento de caja, la jornada o un cobro (alta al registrarlo, cambio al anularlo). &#x60;personaIds&#x60; son los pacientes afectados (turnos y cobros). Sin datos de negocio: la pantalla vuelve a pedir lo suyo. Comentarios de latido cada 25 s; el servidor corta a los 30 minutos y el cliente se reconecta. Solo llegan los temas que la cuenta puede ver en la sede: turnos con &#x60;turno:read&#x60;, caja con &#x60;caja:operate&#x60;, cobros con &#x60;cobro:register&#x60;.
      * @endpoint get /api/v1/consultorios/{consultorioId}/cambios
 * @param requestParameters
      */

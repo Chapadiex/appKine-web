@@ -1,9 +1,27 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
-import { catchError, concat, of, tap } from 'rxjs';
+import { Subscription, catchError, concat, filter, forkJoin, of, tap } from 'rxjs';
 
+import { avisoDeCobros } from '../../../../core/models/avisos-en-vivo';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  AvisoEnVivo,
+  AvisoFlotante,
+} from '../../../../shared/components/aviso-en-vivo/aviso-en-vivo';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
 import { BillingApi } from '../../services/billing-api';
 import { ConfirmacionConMotivo } from '../../../../shared/components/confirmacion-con-motivo/confirmacion-con-motivo';
 import { Cobro } from '../../../../api/generated/model/cobro';
@@ -128,9 +146,14 @@ type EstadoCuenta =
     ConfirmacionConMotivo,
     PermisoDirective,
     RegistroDeCobroPage,
+    AvisoEnVivo,
   ],
   templateUrl: './cuenta-corriente-page.html',
-  styleUrls: ['../../billing.css', './cuenta-corriente.css'],
+  styleUrls: [
+    '../../billing.css',
+    './cuenta-corriente.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class CuentaCorrientePage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -200,7 +223,7 @@ export class CuentaCorrientePage {
     const objetivo = this.objetivo();
     return objetivo === null
       ? null
-      : (this.tabla.visibles().find((obligacion) => obligacion.id === objetivo.id) ?? null);
+      : (this.obligaciones().find((obligacion) => obligacion.id === objetivo.id) ?? objetivo);
   });
 
   protected readonly enviando = signal(false);
@@ -349,7 +372,7 @@ export class CuentaCorrientePage {
     const imputando = this.imputando();
     return imputando === null
       ? null
-      : (this.conSaldoAFavor().find((cobro) => cobro.id === imputando.id) ?? null);
+      : (this.conSaldoAFavor().find((cobro) => cobro.id === imputando.id) ?? imputando);
   });
   /** Importe tipeado por deuda, por id de obligacion. Vacio = esa deuda no se toca. */
   protected readonly importesDeImputacion = signal<Readonly<Record<number, string>>>({});
@@ -402,7 +425,40 @@ export class CuentaCorrientePage {
     return null;
   });
 
+  // ------------------------------------------------------------------ En vivo
+
+  /** Deudas y cobros que acaban de entrar o cambiar; `nuevos` son los cobros con etiqueta. */
+  protected readonly deudasMarcadas = new MarcasTemporales<number>();
+  protected readonly cobrosMarcados = new MarcasTemporales<number>();
+  protected readonly nuevos = new MarcasTemporales<number>();
+  protected readonly situacionMarcada = new MarcasTemporales<'situacion'>();
+  protected readonly aviso = signal<AvisoFlotante | null>(null);
+  /** Altas anunciadas que esperan la relectura; `true` si hay que avisarlas (no son propias). */
+  private readonly altasPendientes = new Map<number, boolean>();
+  private pedidos = new Subscription();
+
   constructor() {
+    const enVivo = inject(CambiosEnVivo);
+    enVivo
+      .cambios('cobros')
+      .pipe(
+        filter((c) => c.personaIds.includes(Number(this.personaId()))),
+        juntar(400),
+        takeUntilDestroyed(),
+      )
+      .subscribe((lote) => this.alCambiarEnVivo(lote));
+    enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => this.releer());
+    inject(DestroyRef).onDestroy(() => {
+      this.pedidos.unsubscribe();
+      this.olvidarLoEnVivo();
+    });
+    // Lo de una persona o una sede no puede quedar marcado ni avisado en otra.
+    effect(() => {
+      this.personaId();
+      this.tenantContext.claveDeContexto();
+      untracked(() => this.olvidarLoEnVivo());
+    });
+
     effect(() => {
       // Depende de la ruta y del contexto: cambiar de sede o de organizacion invalida todo lo que
       // hay abierto y todo lo que hay listado.
@@ -421,6 +477,8 @@ export class CuentaCorrientePage {
   // -------------------------------------------------------------------------------------
 
   protected cargar(): void {
+    this.pedidos.unsubscribe();
+    this.pedidos = new Subscription();
     const consultorioId = this.tenantContext.consultorioId();
     const personaId = this.numeroDePersona();
     if (consultorioId === null || personaId === null) {
@@ -443,12 +501,17 @@ export class CuentaCorrientePage {
       .subscribe((ficha) => this.persona.set(ficha));
 
     // Los cobros, para el saldo a favor. Tambien en paralelo y sin voltear la deuda si fallan.
-    this.api
-      .cobrosDeLaPersona(consultorioId, personaId)
-      .pipe(catchError(() => of(null)))
-      .subscribe((cobros) => this.cobros.set(cobros));
+    this.pedidos.add(
+      this.api
+        .cobrosDeLaPersona(consultorioId, personaId)
+        .pipe(catchError(() => of(null)))
+        .subscribe((cobros) => {
+          this.cobros.set(cobros);
+          this.atenderAltas(cobros);
+        }),
+    );
 
-    this.api.deLaPersona(consultorioId, personaId).subscribe({
+    const deudas = this.api.deLaPersona(consultorioId, personaId).subscribe({
       next: (obligaciones) => {
         this.estado.set({ tipo: 'listo', obligaciones });
         this.cargarFechasDeClases(consultorioId, obligaciones);
@@ -462,6 +525,104 @@ export class CuentaCorrientePage {
         });
       },
     });
+    this.pedidos.add(deudas);
+  }
+
+  // ------------------------------------------------------------------ Cambios en vivo
+
+  private alCambiarEnVivo(lote: readonly CambioEnVivo[]): void {
+    for (const cambio of lote) {
+      if (cambio.tipo === 'alta') {
+        for (const id of cambio.ids) {
+          this.altasPendientes.set(id, !cambio.propio);
+        }
+      }
+    }
+    this.releer();
+  }
+
+  /**
+   * Relee deudas y cobros sin desmontar nada: ni "Cargando", ni paneles cerrados, ni otra pagina.
+   * Marca lo que cambio. Un fallo deja la pantalla como esta.
+   */
+  private releer(): void {
+    const consultorioId = this.tenantContext.consultorioId();
+    const personaId = this.numeroDePersona();
+    if (this.estado().tipo !== 'listo' || consultorioId === null || personaId === null) {
+      this.cargar();
+      return;
+    }
+    this.pedidos.unsubscribe();
+    this.pedidos = forkJoin({
+      obligaciones: this.api.deLaPersona(consultorioId, personaId),
+      cobros: this.api.cobrosDeLaPersona(consultorioId, personaId).pipe(catchError(() => of(null))),
+    }).subscribe({
+      next: ({ obligaciones, cobros }) => this.aplicar(consultorioId, obligaciones, cobros),
+      error: () => undefined,
+    });
+  }
+
+  private aplicar(
+    consultorioId: number,
+    obligaciones: readonly Obligacion[],
+    cobros: readonly Cobro[] | null,
+  ): void {
+    const deudasAntes = new Map(this.obligaciones().map((o) => [o.id, firmaDeDeuda(o)]));
+    const cobrosAntes = this.cobros();
+    const situacionAntes = this.situacion()?.texto;
+
+    this.tabla.conservandoPagina(() => this.estado.set({ tipo: 'listo', obligaciones }));
+    this.cargarFechasDeClases(consultorioId, obligaciones, true);
+    this.deudasMarcadas.marcar(
+      obligaciones.filter((o) => deudasAntes.get(o.id) !== firmaDeDeuda(o)).map((o) => o.id!),
+    );
+    if (this.situacion()?.texto !== situacionAntes) {
+      this.situacionMarcada.marcar(['situacion']);
+    }
+
+    if (cobros === null) {
+      return;
+    }
+    this.tablaAFavor.conservandoPagina(() => this.cobros.set(cobros));
+    if (cobrosAntes !== null) {
+      const antes = new Map(cobrosAntes.map((c) => [c.id, c.saldoAFavor]));
+      this.cobrosMarcados.marcar(
+        cobros.filter((c) => antes.get(c.id) !== c.saldoAFavor).map((c) => c.id!),
+      );
+    }
+    this.atenderAltas(cobros);
+  }
+
+  /** Etiqueta lo que entro y avisa de lo ajeno. */
+  private atenderAltas(cobros: readonly Cobro[] | null): void {
+    if (cobros === null || this.altasPendientes.size === 0) {
+      return;
+    }
+    const altas = new Map(this.altasPendientes);
+    this.altasPendientes.clear();
+    const entraron = cobros.filter((c) => altas.has(c.id!) && !estaAnulado(c));
+    this.cobrosMarcados.marcar(entraron.map((c) => c.id!));
+    this.nuevos.marcar(entraron.map((c) => c.id!));
+    const ajenos = entraron.filter((c) => altas.get(c.id!));
+    if (ajenos.length > 0) {
+      this.aviso.set(
+        avisoDeCobros(
+          ajenos,
+          (c) => importeEnPalabras(c.total, c.moneda),
+          this.diaDeLaSede.zona(),
+          this.diaDeLaSede.hoy(),
+        ),
+      );
+    }
+  }
+
+  private olvidarLoEnVivo(): void {
+    this.altasPendientes.clear();
+    this.deudasMarcadas.limpiar();
+    this.cobrosMarcados.limpiar();
+    this.nuevos.limpiar();
+    this.situacionMarcada.limpiar();
+    this.aviso.set(null);
   }
 
   /**
@@ -469,12 +630,19 @@ export class CuentaCorrientePage {
    * clase puede ser de otra sede del centro); la sede activa solo si la obligacion no la trae.
    * Su fallo no voltea nada: ver BillingApi.
    */
-  private cargarFechasDeClases(consultorioId: number, obligaciones: readonly Obligacion[]): void {
+  private cargarFechasDeClases(
+    consultorioId: number,
+    obligaciones: readonly Obligacion[],
+    enSilencio = false,
+  ): void {
     const clases = obligaciones
       .filter(esDeClase)
       .filter((o): o is Obligacion & { claseId: number } => o.claseId !== undefined)
       .map((o) => ({ claseId: o.claseId, consultorioId: o.consultorioId ?? consultorioId }));
-    this.inicioDeClases.set({});
+    // En una relectura las fechas ya puestas se quedan hasta que llegan las nuevas.
+    if (!enSilencio) {
+      this.inicioDeClases.set({});
+    }
     if (clases.length === 0) {
       return;
     }
@@ -677,8 +845,18 @@ export class CuentaCorrientePage {
     this.cargar();
   }
 
+  /** Tras un cobro registrado en el panel: en silencio, para marcar lo que movio. */
+  protected alRegistrarCobro(): void {
+    this.releer();
+  }
+
   private numeroDePersona(): number | null {
     const id = Number(this.personaId());
     return Number.isFinite(id) && id > 0 ? id : null;
   }
+}
+
+/** Lo que se ve de una deuda y puede cambiar por un cobro. */
+function firmaDeDeuda(deuda: Obligacion): string {
+  return [deuda.estado, deuda.saldo, deuda.importeOriginal].join('|');
 }

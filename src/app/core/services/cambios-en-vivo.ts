@@ -8,14 +8,16 @@ import { PerfilPropioStore } from './perfil-propio.store';
 import { SessionService } from './session.service';
 import { TenantContextStore } from './tenant-context.store';
 
-export type TemaEnVivo = 'turnos' | 'caja';
+export type TemaEnVivo = 'turnos' | 'caja' | 'cobros';
 
 /** Algo se grabo en la sede: lo mando el servidor por el stream de cambios. */
 export interface CambioEnVivo {
   readonly tema: TemaEnVivo;
   readonly tipo: 'alta' | 'cambio';
-  /** Ids de turno o de movimiento de caja; puede venir vacio. */
+  /** Ids de turno, de movimiento de caja o de cobro; puede venir vacio. */
   readonly ids: readonly number[];
+  /** Personas afectadas (turnos y cobros); vacio si no viene. */
+  readonly personaIds: readonly number[];
   readonly cuentaId: number | null;
   /** Lo hizo la cuenta de esta sesion: la pantalla se actualiza, pero no se avisa. */
   readonly propio: boolean;
@@ -173,16 +175,22 @@ export class CambiosEnVivo {
     }
     const tema = cuerpo?.['tema'];
     const tipo = cuerpo?.['tipo'];
-    if ((tema !== 'turnos' && tema !== 'caja') || (tipo !== 'alta' && tipo !== 'cambio')) {
+    if (
+      (tema !== 'turnos' && tema !== 'caja' && tema !== 'cobros') ||
+      (tipo !== 'alta' && tipo !== 'cambio')
+    ) {
       return;
     }
-    const ids = Array.isArray(cuerpo['ids'])
-      ? cuerpo['ids'].filter((id): id is number => typeof id === 'number')
-      : [];
+    const ids = numeros(cuerpo['ids']);
+    const personaIds = numeros(cuerpo['personaIds']);
     const cuentaId = typeof cuerpo['cuentaId'] === 'number' ? cuerpo['cuentaId'] : null;
     const propio = cuentaId !== null && cuentaId === this.perfil.perfil()?.accountId;
-    this.eventos.next({ tema, tipo, ids, cuentaId, propio });
+    this.eventos.next({ tema, tipo, ids, personaIds, cuentaId, propio });
   }
+}
+
+function numeros(valor: unknown): number[] {
+  return Array.isArray(valor) ? valor.filter((n): n is number => typeof n === 'number') : [];
 }
 
 function esperar(ms: number, signal: AbortSignal): Promise<void> {

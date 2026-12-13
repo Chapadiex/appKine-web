@@ -12,7 +12,14 @@ export class CambiosEnVivoFalso {
   }
 
   emitir(cambio: Partial<CambioEnVivo> & Pick<CambioEnVivo, 'tema'>): void {
-    this.eventos.next({ tipo: 'alta', ids: [], cuentaId: null, propio: false, ...cambio });
+    this.eventos.next({
+      tipo: 'alta',
+      ids: [],
+      personaIds: [],
+      cuentaId: null,
+      propio: false,
+      ...cambio,
+    });
   }
 }
 

@@ -12,10 +12,13 @@ import { LineaDeTurnoDelResumen } from '../../../../../core/resumen-clinico/resu
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (turno(); as t) {
-      <p class="turno">
+      <p class="turno" [class.recien]="t.tipo === 'turno' && t.recien">
         @switch (t.tipo) {
           @case ('turno') {
             <span class="suave">{{ t.rotulo }}:</span>{{ ' ' }}<b class="cuando">{{ cuando() }}</b>
+            @if (t.nuevo) {
+              <span class="marca-nuevo">Nuevo</span>
+            }
             ·
             <button type="button" class="enlace" (click)="alVerElTurno()()">Ver el turno</button>
           }
@@ -29,6 +32,7 @@ import { LineaDeTurnoDelResumen } from '../../../../../core/resumen-clinico/resu
       </p>
     }
   `,
+  styleUrl: '../../../../../shared/styles/en-vivo.css',
   styles: `
     :host {
       display: block;
