@@ -27,6 +27,9 @@ export type LineaDeTurnoDelResumen =
       readonly tipo: 'turno';
       readonly rotulo: 'Próximo turno' | 'Turno de hoy';
       readonly cuando: string;
+      /** Acaba de cambiar en vivo (marca) o de entrar («Nuevo»). */
+      readonly recien?: boolean;
+      readonly nuevo?: boolean;
     }
   | { readonly tipo: 'sin-turno' }
   | { readonly tipo: 'error' };

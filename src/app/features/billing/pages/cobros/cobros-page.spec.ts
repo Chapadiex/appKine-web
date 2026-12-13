@@ -11,6 +11,11 @@ import { provideRouter } from '@angular/router';
 import { CobrosPage } from './cobros-page';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { PERMISO_CAJA_OPERATE, PERMISO_COBRO_REGISTER } from '../../../../core/models/permisos';
@@ -63,11 +68,13 @@ const CON_SALDO = {
  * voltee el listado.
  */
 describe('CobrosPage', () => {
+  let enVivo: CambiosEnVivoFalso;
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
   let permisos: PermissionsStore;
 
   beforeEach(async () => {
+    enVivo = new CambiosEnVivoFalso();
     await TestBed.configureTestingModule({
       imports: [CobrosPage],
       providers: [
@@ -75,6 +82,7 @@ describe('CobrosPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
 
@@ -394,4 +402,56 @@ describe('CobrosPage', () => {
   function esListado() {
     return (p: HttpRequest<unknown>) => p.method === 'GET' && p.urlWithParams === LISTADO;
   }
+
+  describe('en vivo', () => {
+    const NUEVO = {
+      ...COBRO,
+      id: 5009,
+      comprobanteNumero: 143,
+      cobradoEn: new Date().toISOString(),
+    };
+    const raiz = (fixture: ComponentFixture<CobrosPage>) => fixture.nativeElement as HTMLElement;
+
+    async function emitir(
+      fixture: ComponentFixture<CobrosPage>,
+      personaIds: number[],
+      tipo: 'alta' | 'cambio' = 'alta',
+    ): Promise<void> {
+      enVivo.emitir({ tema: 'cobros', tipo, ids: [NUEVO.id], personaIds });
+      await pasarLaEsperaDeEventos();
+      fixture.detectChanges();
+    }
+
+    it('un cobro nuevo entra marcado, con «Nuevo» y aviso; el de otra persona no', async () => {
+      const fixture = await montar([COBRO]);
+      await emitir(fixture, [PERSONA + 1]);
+      httpMock.expectNone(esListado());
+
+      await emitir(fixture, [PERSONA]);
+      expect(texto(fixture)).not.toContain('Cargando los cobros');
+      responder(httpMock.expectOne(esListado()), [NUEVO, COBRO]);
+      await estabilizar(fixture);
+
+      expect(raiz(fixture).querySelectorAll('tr.recien')).toHaveLength(1);
+      expect(raiz(fixture).querySelector('tr.recien .marca-nuevo')?.textContent).toBe('Nuevo');
+      expect(raiz(fixture).querySelector('app-aviso-en-vivo')?.textContent).toContain(
+        'Cobro nuevo: $',
+      );
+    });
+
+    it('una anulación se marca sin aviso, también al volver de un corte', async () => {
+      const fixture = await montar([COBRO]);
+      await emitir(fixture, [PERSONA], 'cambio');
+      responder(httpMock.expectOne(esListado()), [{ ...COBRO, estado: 'ANULADO' }]);
+      await estabilizar(fixture);
+
+      expect(raiz(fixture).querySelector('tr.recien')?.textContent).toContain('Anulado');
+      expect(raiz(fixture).querySelector('.aviso-en-vivo')).toBeNull();
+
+      enVivo.reconectado.next();
+      responder(httpMock.expectOne(esListado()), [COBRO]);
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Vigente');
+    });
+  });
 });

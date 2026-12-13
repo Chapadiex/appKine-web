@@ -34,6 +34,11 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { AvisosStore } from '../../../../core/services/avisos.store';
@@ -167,6 +172,7 @@ const RESUMEN_COMPLETO = {
  * </ol>
  */
 describe('FichaDePersonaPage', () => {
+  let enVivo: CambiosEnVivoFalso;
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
   let permisos: PermissionsStore;
@@ -176,6 +182,7 @@ describe('FichaDePersonaPage', () => {
   const cargador = vi.fn<() => Promise<unknown>>();
 
   beforeEach(async () => {
+    enVivo = new CambiosEnVivoFalso();
     cargador.mockReset();
     cargador.mockImplementation(() => Promise.resolve(ResumenClinicoFalso));
     await TestBed.configureTestingModule({
@@ -187,6 +194,7 @@ describe('FichaDePersonaPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
 
@@ -1040,4 +1048,118 @@ describe('FichaDePersonaPage', () => {
   function texto(fixture: ComponentFixture<FichaDePersonaPage>): string {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
+
+  describe('en vivo', () => {
+    const COBROS = (p: HttpRequest<unknown>): boolean => p.url === '/api/v1/consultorios/3/cobros';
+    const TURNO = '/api/v1/consultorios/3/turnos/900';
+    const PERMISOS = [PERMISO_PACIENTE_MANAGE, PERMISO_COBRO_REGISTER, PERMISO_TURNO_MANAGE];
+    const conDeuda = (importe: number) => ({
+      ...RESUMEN_COMPLETO,
+      seccionesOmitidas: [],
+      secciones: [
+        {
+          seccion: 'economia',
+          indicadores: [{ clave: 'deuda-total', importe, moneda: 'ARS' }],
+          hitos: [],
+        },
+      ],
+    });
+    const proximo = (id: number, inicio: string) => ({
+      turno: { id, inicio, estado: 'CONFIRMADO', ofertaNombre: 'Kinesiología' },
+    });
+    const raiz = (fixture: ComponentFixture<FichaDePersonaPage>) =>
+      fixture.nativeElement as HTMLElement;
+    const aviso = (fixture: ComponentFixture<FichaDePersonaPage>) =>
+      raiz(fixture).querySelector('app-aviso-en-vivo')?.textContent?.trim() ?? '';
+
+    async function abrir(): Promise<ComponentFixture<FichaDePersonaPage>> {
+      const fixture = await montar(conDeuda(5000), PERMISOS);
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+      return fixture;
+    }
+
+    async function emitir(
+      fixture: ComponentFixture<FichaDePersonaPage>,
+      cambio: Parameters<CambiosEnVivoFalso['emitir']>[0],
+    ): Promise<void> {
+      enVivo.emitir({ personaIds: [PERSONA], ...cambio });
+      await pasarLaEsperaDeEventos();
+      fixture.detectChanges();
+    }
+
+    it('un cobro ajeno relee el saldo, lo marca y avisa', async () => {
+      const fixture = await abrir();
+      await emitir(fixture, { tema: 'cobros', ids: [91] });
+
+      httpMock.expectOne(RESUMEN).flush(conDeuda(2000));
+      httpMock.expectOne(COBROS).flush([
+        {
+          id: 91,
+          total: 3000,
+          moneda: 'ARS',
+          estado: 'VIGENTE',
+          cobradoEn: new Date().toISOString(),
+          medios: [{ medio: 'TRANSFERENCIA', importe: 3000 }],
+        },
+      ]);
+      await estabilizar(fixture);
+
+      expect(raiz(fixture).querySelector('.ficha-dato__valor.recien')?.textContent).toContain(
+        '2.000,00',
+      );
+      expect(aviso(fixture)).toContain('Cobro nuevo: $');
+      expect(aviso(fixture)).toContain('Transferencia');
+    });
+
+    it('un turno nuevo entra en la tarjeta con «Nuevo» y avisa con día y hora', async () => {
+      const fixture = await abrir();
+      await emitir(fixture, { tema: 'turnos', ids: [900] });
+
+      httpMock.expectOne(RESUMEN).flush(conDeuda(5000));
+      httpMock
+        .expectOne(PROXIMOS)
+        .flush({ timezone: 'UTC', turnos: [proximo(900, '2030-03-07T15:30:00Z')] });
+      httpMock.expectOne(TURNO).flush({
+        id: 900,
+        inicio: '2030-03-07T15:30:00Z',
+        ofertaNombre: 'Kinesiología',
+      });
+      await estabilizar(fixture);
+
+      const tarjeta = raiz(fixture).querySelector('.ficha-resumen__turno');
+      expect(tarjeta?.classList).toContain('recien');
+      expect(tarjeta?.querySelector('.marca-nuevo')?.textContent).toBe('Nuevo');
+      expect(aviso(fixture)).toContain('Turno nuevo: Jueves 07/03 a las 15:30');
+    });
+
+    it('un turno que cambia se marca sin aviso, y lo de otra persona no hace nada', async () => {
+      const fixture = await abrir();
+      await emitir(fixture, { tema: 'turnos', ids: [900], personaIds: [PERSONA + 1] });
+      await emitir(fixture, { tema: 'cobros', ids: [91], personaIds: [] });
+      httpMock.expectNone(RESUMEN);
+
+      await emitir(fixture, { tema: 'turnos', tipo: 'cambio', ids: [900] });
+      httpMock.expectOne(RESUMEN).flush(conDeuda(5000));
+      httpMock
+        .expectOne(PROXIMOS)
+        .flush({ timezone: 'UTC', turnos: [proximo(900, '2030-03-07T16:00:00Z')] });
+      await estabilizar(fixture);
+
+      expect(raiz(fixture).querySelector('.ficha-resumen__turno')?.classList).toContain('recien');
+      expect(raiz(fixture).querySelector('.marca-nuevo')).toBeNull();
+      expect(aviso(fixture)).toBe('');
+    });
+
+    it('al reconectar relee el resumen y los turnos', async () => {
+      const fixture = await abrir();
+
+      enVivo.reconectado.next();
+
+      httpMock.expectOne(RESUMEN).flush(conDeuda(5000));
+      httpMock.expectOne(PROXIMOS).flush({ timezone: 'UTC', turnos: [] });
+      await estabilizar(fixture);
+      expect(texto(fixture)).toContain('Sin turnos próximos');
+    });
+  });
 });

@@ -36,7 +36,7 @@ import { ResumenDeMovimientos } from '../../../../api/generated/model/resumen-de
 import { PERMISO_COBRO_REGISTER, PERMISO_PACIENTE_READ } from '../../../../core/models/permisos';
 import { AvisosStore } from '../../../../core/services/avisos.store';
 import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
-import { DiaDeLaSede, hoyEnZona } from '../../../../core/services/dia-de-la-sede';
+import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RegresoStore } from '../../../../core/services/regreso.store';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
@@ -59,6 +59,7 @@ import { PieDeTabla } from '../../../../shared/components/tabla/pie-de-tabla';
 import { tablaLocal } from '../../../../shared/components/tabla/tabla-local';
 import { coincideConBusqueda } from '../../../../shared/utils/busqueda-local';
 import { nuevaClaveDeIntento } from '../../../../shared/utils/clave-de-intento';
+import { momentoEnPalabras } from '../../../../core/models/avisos-en-vivo';
 import { juntar } from '../../../../shared/utils/juntar';
 import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
 import { AltaDeEgreso } from '../alta-de-egreso/alta-de-egreso';
@@ -644,7 +645,10 @@ export class MovimientosDeLaSede {
       m.tipoOrigen === MovimientoDeCajaTipoOrigenEnum.COBRO
         ? `Cobro nuevo: ${this.importeDe(m)}${nombre ? ` de ${nombre}` : ''}`
         : `${restaDelSaldo(m.tipo) ? 'Egreso' : 'Ingreso'} nuevo: ${this.importeDe(m)}`;
-    const detalle = [this.momentoDe(m.registradoEn), m.medio ? this.medioEnPalabras(m.medio) : '']
+    const detalle = [
+      momentoEnPalabras(m.registradoEn, this.dia.zona(), this.dia.hoy()),
+      m.medio ? this.medioEnPalabras(m.medio) : '',
+    ]
       .filter(Boolean)
       .join(' · ');
     if (fuera.length === 0 && this.vista() === 'movimientos') {
@@ -659,25 +663,6 @@ export class MovimientosDeLaSede {
 
   private importeDe(movimiento: MovimientoDeCaja): string {
     return importeEnPalabras(movimiento.importe, movimiento.moneda);
-  }
-
-  /** "Hoy a las 13:02", o con la fecha si fue otro dia. */
-  private momentoDe(instante: string | undefined): string {
-    const cuando = new Date(instante ?? '');
-    if (Number.isNaN(cuando.getTime())) {
-      return '';
-    }
-    const zona = this.dia.zona();
-    const hora = new Intl.DateTimeFormat('es-AR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZone: zona || undefined,
-    }).format(cuando);
-    const fecha = hoyEnZona(zona, cuando);
-    return fecha === this.dia.hoy()
-      ? `Hoy a las ${hora}`
-      : `${fecha.slice(8, 10)}/${fecha.slice(5, 7)} a las ${hora}`;
   }
 
   protected cambiarDesde(valor: string): void {

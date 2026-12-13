@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -10,6 +11,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, filter } from 'rxjs';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
@@ -34,6 +37,14 @@ import {
 } from '../../models/operaciones-de-cobro';
 
 import { filtrarPorBusqueda } from '../../../../shared/utils/busqueda-local';
+import { avisoDeCobros } from '../../../../core/models/avisos-en-vivo';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  AvisoEnVivo,
+  AvisoFlotante,
+} from '../../../../shared/components/aviso-en-vivo/aviso-en-vivo';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
 import { BillingApi } from '../../services/billing-api';
 import { FacturaDelCobro } from '../../components/factura-del-cobro/factura-del-cobro';
 import { Cobro } from '../../../../api/generated/model/cobro';
@@ -113,9 +124,15 @@ interface OperacionAbierta {
     ConfirmacionConMotivo,
     PermisoDirective,
     AccionesDeFila,
+    AvisoEnVivo,
   ],
   templateUrl: './cobros-page.html',
-  styleUrls: ['../../billing.css', '../cuenta-corriente/cuenta-corriente.css', './cobros-page.css'],
+  styleUrls: [
+    '../../billing.css',
+    '../cuenta-corriente/cuenta-corriente.css',
+    './cobros-page.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class CobrosPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -176,7 +193,7 @@ export class CobrosPage {
     const abierta = this.operacion();
     return abierta === null
       ? null
-      : (this.tabla.visibles().find((cobro) => cobro.id === abierta.cobro.id) ?? null);
+      : (this.cobros().find((cobro) => cobro.id === abierta.cobro.id) ?? abierta.cobro);
   });
   protected readonly enviando = signal(false);
   protected readonly errorOperacion = signal<ErrorCobro | null>(null);
@@ -267,7 +284,38 @@ export class CobrosPage {
     () => this.estado().tipo === 'listo' && this.cobros().length === 0,
   );
 
+  // ------------------------------------------------------------------ En vivo
+
+  /** Cobros que acaban de entrar o cambiar; `nuevos` llevan ademas la etiqueta. */
+  protected readonly recien = new MarcasTemporales<number>();
+  protected readonly nuevos = new MarcasTemporales<number>();
+  protected readonly aviso = signal<AvisoFlotante | null>(null);
+  /** Altas anunciadas que esperan la relectura; `true` si hay que avisarlas (no son propias). */
+  private readonly altasPendientes = new Map<number, boolean>();
+  private pedido?: Subscription;
+
   constructor() {
+    const enVivo = inject(CambiosEnVivo);
+    enVivo
+      .cambios('cobros')
+      .pipe(
+        filter((c) => c.personaIds.includes(Number(this.personaId()))),
+        juntar(400),
+        takeUntilDestroyed(),
+      )
+      .subscribe((lote) => this.alCambiarEnVivo(lote));
+    enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => this.cargar(true));
+    inject(DestroyRef).onDestroy(() => {
+      this.pedido?.unsubscribe();
+      this.olvidarLoEnVivo();
+    });
+    // Lo de una persona o una sede no puede quedar marcado ni avisado en otra.
+    effect(() => {
+      this.personaId();
+      this.tenantContext.claveDeContexto();
+      untracked(() => this.olvidarLoEnVivo());
+    });
+
     effect(() => {
       this.personaId();
       this.tenantContext.contextEpoch();
@@ -280,7 +328,8 @@ export class CobrosPage {
     });
   }
 
-  protected cargar(): void {
+  /** En silencio (un cambio en vivo) la tabla se queda como esta mientras llega y ante un fallo. */
+  protected cargar(enSilencio = false): void {
     const consultorioId = this.tenantContext.consultorioId();
     const personaId = this.numeroDePersona();
     if (consultorioId === null || personaId === null) {
@@ -294,10 +343,24 @@ export class CobrosPage {
       return;
     }
 
-    this.estado.set({ tipo: 'cargando' });
-    this.api.cobrosDeLaPersona(consultorioId, personaId).subscribe({
-      next: (cobros) => this.estado.set({ tipo: 'listo', cobros }),
+    const silencioso = enSilencio && this.estado().tipo === 'listo';
+    if (!silencioso) {
+      this.estado.set({ tipo: 'cargando' });
+    }
+    this.pedido?.unsubscribe();
+    this.pedido = this.api.cobrosDeLaPersona(consultorioId, personaId).subscribe({
+      next: (cobros) => {
+        if (silencioso) {
+          this.aplicarEnVivo(cobros);
+        } else {
+          this.estado.set({ tipo: 'listo', cobros });
+        }
+        this.atenderAltas(cobros);
+      },
       error: (error: unknown) => {
+        if (silencioso) {
+          return;
+        }
         const traducido = traducirErrorCobro(error);
         this.estado.set({
           tipo: 'error',
@@ -306,6 +369,70 @@ export class CobrosPage {
         });
       },
     });
+  }
+
+  // ------------------------------------------------------------------ Cambios en vivo
+
+  private alCambiarEnVivo(lote: readonly CambioEnVivo[]): void {
+    for (const cambio of lote) {
+      if (cambio.tipo === 'alta') {
+        for (const id of cambio.ids) {
+          this.altasPendientes.set(id, !cambio.propio);
+        }
+      }
+    }
+    this.cargar(true);
+  }
+
+  /** Misma pagina, comprobante y panel abiertos; marca lo que cambio. */
+  private aplicarEnVivo(cobros: readonly Cobro[]): void {
+    const antes = new Map(this.cobros().map((c) => [c.id, firmaDeCobro(c)]));
+    const abierto = this.comprobante();
+    const aLaVista = this.tabla.visibles().some((c) => c.id === abierto?.id);
+    this.tabla.conservandoPagina(() => this.estado.set({ tipo: 'listo', cobros }));
+    this.recien.marcar(cobros.filter((c) => antes.get(c.id) !== firmaDeCobro(c)).map((c) => c.id!));
+
+    const fresco = cobros.find((c) => c.id === abierto?.id);
+    if (abierto === null || fresco === undefined) {
+      return;
+    }
+    if (firmaDeCobro(fresco) !== firmaDeCobro(abierto)) {
+      this.comprobante.set(fresco);
+    }
+    // Una fila nueva puede correr la abierta de pagina: se la sigue, no se cierra.
+    if (aLaVista) {
+      this.tabla.mostrar(this.cobros().find((c) => c.id === fresco.id)!);
+    }
+  }
+
+  /** Etiqueta lo que entro y avisa de lo ajeno. */
+  private atenderAltas(cobros: readonly Cobro[]): void {
+    if (this.altasPendientes.size === 0) {
+      return;
+    }
+    const altas = new Map(this.altasPendientes);
+    this.altasPendientes.clear();
+    const entraron = cobros.filter((c) => altas.has(c.id!) && !estaAnulado(c));
+    this.recien.marcar(entraron.map((c) => c.id!));
+    this.nuevos.marcar(entraron.map((c) => c.id!));
+    const ajenos = entraron.filter((c) => altas.get(c.id!));
+    if (ajenos.length > 0) {
+      this.aviso.set(
+        avisoDeCobros(
+          ajenos,
+          (c) => this.importe(c, c.total),
+          this.diaDeLaSede.zona(),
+          this.diaDeLaSede.hoy(),
+        ),
+      );
+    }
+  }
+
+  private olvidarLoEnVivo(): void {
+    this.altasPendientes.clear();
+    this.recien.limpiar();
+    this.nuevos.limpiar();
+    this.aviso.set(null);
   }
 
   /** Abre el comprobante releyendolo del servidor. Cerrar y volver a abrir vuelve a releer. */
@@ -486,7 +613,8 @@ export class CobrosPage {
     this.enviando.set(false);
     this.cerrarOperacion();
     this.avisos.exito(titulo, { descripcion });
-    this.cargar();
+    // En silencio: lo propio tambien queda marcado.
+    this.cargar(true);
   }
 
   private fallar(error: unknown, operacion: OperacionDeCobro): void {
@@ -517,4 +645,9 @@ export class CobrosPage {
     const id = Number(this.personaId());
     return Number.isFinite(id) && id > 0 ? id : null;
   }
+}
+
+/** Lo que se ve de un cobro y puede cambiar. */
+function firmaDeCobro(cobro: Cobro): string {
+  return [cobro.estado, cobro.total, cobro.saldoAFavor, cobro.imputaciones?.length].join('|');
 }

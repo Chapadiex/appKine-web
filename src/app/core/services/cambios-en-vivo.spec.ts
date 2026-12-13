@@ -133,6 +133,24 @@ describe('CambiosEnVivo', () => {
     ]);
   });
 
+  it('acepta el tema cobros y expone las personas; sin ellas, lista vacía', async () => {
+    const stream = new Stream();
+    respuestas.push(stream.respuesta);
+    const cobros: CambioEnVivo[] = [];
+    servicio.cambios('cobros').subscribe((c) => cobros.push(c));
+    await correr();
+
+    stream.mandar(LISTO);
+    stream.mandar(cambio({ tema: 'cobros', tipo: 'alta', ids: [91008], personaIds: [8387] }));
+    stream.mandar(cambio({ tema: 'cobros', tipo: 'cambio', ids: [91008] }));
+    await correr();
+
+    expect(cobros.map((c) => [c.tipo, c.personaIds])).toEqual([
+      ['alta', [8387]],
+      ['cambio', []],
+    ]);
+  });
+
   it('reconecta con esperas crecientes y avisa al volver, no la primera vez', async () => {
     const primero = new Stream();
     const vuelta = new Stream();

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { TurnosService } from '../../../api/generated/api/turnos.service';
+import { TurnoDelDia } from '../../../api/generated/model/turno-del-dia';
 import { TurnosDePersona } from '../../../api/generated/model/turnos-de-persona';
 
 /** Cuantos turnos muestra el 360 en "Proximos turnos". */
@@ -25,5 +26,10 @@ export class TurnosDePersonaApi {
       soloFuturos: true,
       size: CANTIDAD_DE_PROXIMOS,
     });
+  }
+
+  /** Uno solo, para decir en el aviso en vivo cuando es el turno que entro. */
+  ver(consultorioId: number, turnoId: number): Observable<TurnoDelDia> {
+    return this.turnos.verTurno({ consultorioId, turnoId });
   }
 }

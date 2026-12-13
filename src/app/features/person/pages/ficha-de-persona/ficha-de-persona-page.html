@@ -97,7 +97,7 @@
     <app-alerta tipo="advertencia" titulo="Para completar">
       <ul class="ficha-pendientes">
         @for (pendiente of pendientes(); track pendiente.texto) {
-          <li>
+          <li [class.recien]="pendiente.accion === 'Cobrar' && marcadas.tiene('saldo')">
             {{ pendiente.texto }}
             @if (pendiente.ruta) {
               ·
@@ -305,7 +305,11 @@
             <h2 id="titulo-dato-saldo">Saldo</h2>
           </div>
           <div class="ficha-dato__cuerpo">
-            <p class="ficha-dato__valor" [class.ficha-dato__valor--alerta]="deuda() > 0">
+            <p
+              class="ficha-dato__valor"
+              [class.ficha-dato__valor--alerta]="deuda() > 0"
+              [class.recien]="marcadas.tiene('saldo')"
+            >
               {{ deudaEnPalabras() }}
             </p>
             @if (deuda() > 0) {
@@ -333,14 +337,23 @@
 
   <!-- Próximo turno o turno de hoy. Sin `turno:read` la sección viene omitida y no se pinta. -->
   <ng-template #tarjetaDeTurno>
-    <section class="ficha-dato ficha-resumen__turno" aria-labelledby="titulo-dato-turno">
+    <section
+      class="ficha-dato ficha-resumen__turno"
+      aria-labelledby="titulo-dato-turno"
+      [class.recien]="turnoMarcado()"
+    >
       <div class="ficha-dato__cabecera">
         <span class="ficha-dato__icono"><app-icono nombre="calendario" /></span>
         <h2 id="titulo-dato-turno">{{ tituloDelTurno() }}</h2>
       </div>
       <div class="ficha-dato__cuerpo">
         @if (turnoMostrado(); as fila) {
-          <p class="ficha-dato__valor">{{ cuandoEnCorto(fila.turno?.inicio) }}</p>
+          <p class="ficha-dato__valor">
+            {{ cuandoEnCorto(fila.turno?.inicio) }}
+            @if (turnoEsNuevo()) {
+              <span class="marca-nuevo">Nuevo</span>
+            }
+          </p>
           <p class="ficha-dato__detalle ficha-dato__detalle--libre">
             {{ detalleDelTurno(fila) }}
           </p>
@@ -490,3 +503,5 @@
     </app-panel-lateral>
   }
 }
+
+<app-aviso-en-vivo [aviso]="aviso()" (cerrar)="aviso.set(null)" />

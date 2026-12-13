@@ -14,6 +14,11 @@ import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { RUTA_PERMISOS_EFECTIVOS } from '../../../../core/testing/rutas-api';
 import { TIMEOUT_AXE, esperarSinViolaciones } from '../../../../core/testing/axe';
 import { TenantContextStore } from '../../../../core/services/tenant-context.store';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  CambiosEnVivoFalso,
+  pasarLaEsperaDeEventos,
+} from '../../../../core/testing/cambios-en-vivo-falso';
 import { errorInterceptor } from '../../../../core/interceptors/error.interceptor';
 import { provideApi } from '../../../../api/generated/provide-api';
 import { crearConCabeceraDeFichaFija } from '../../../../layout/cabecera-de-ficha-fija/cabecera-de-ficha-fija.testing';
@@ -42,6 +47,8 @@ const ANTICIPO = {
   imputaciones: [],
   version: 0,
 };
+
+const ahora = (): string => new Date().toISOString();
 
 const PENDIENTE = {
   id: 9001,
@@ -76,11 +83,13 @@ const PENDIENTE = {
  * </ol>
  */
 describe('CuentaCorrientePage', () => {
+  let enVivo: CambiosEnVivoFalso;
   let httpMock: HttpTestingController;
   let tenantContext: TenantContextStore;
   let permisos: PermissionsStore;
 
   beforeEach(async () => {
+    enVivo = new CambiosEnVivoFalso();
     await TestBed.configureTestingModule({
       imports: [CuentaCorrientePage],
       providers: [
@@ -88,6 +97,7 @@ describe('CuentaCorrientePage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideApi(''),
+        { provide: CambiosEnVivo, useValue: enVivo },
       ],
     }).compileComponents();
 
@@ -738,4 +748,83 @@ describe('CuentaCorrientePage', () => {
       p.method === 'DELETE' &&
       p.url === `/api/v1/consultorios/${CONSULTORIO}/obligaciones/${PENDIENTE.id}`;
   }
+
+  describe('en vivo', () => {
+    const NUEVO = { ...ANTICIPO, id: 5003, total: 3000, saldoAFavor: 500, cobradoEn: ahora() };
+    const PAGADA = { ...PENDIENTE, estado: 'PARCIAL', saldo: 6000 };
+
+    async function cobrar(
+      fixture: ComponentFixture<CuentaCorrientePage>,
+      cambio: Partial<CambioEnVivo> = {},
+    ): Promise<void> {
+      enVivo.emitir({ tema: 'cobros', ids: [NUEVO.id], personaIds: [PERSONA], ...cambio });
+      await pasarLaEsperaDeEventos();
+      fixture.detectChanges();
+    }
+
+    async function releido(
+      fixture: ComponentFixture<CuentaCorrientePage>,
+      obligaciones: object[],
+      cobros: object[],
+    ): Promise<void> {
+      httpMock.expectOne(esCobros()).flush(cobros);
+      httpMock.expectOne(esListado()).flush(obligaciones);
+      await estabilizar(fixture);
+    }
+
+    const raiz = (fixture: ComponentFixture<CuentaCorrientePage>) =>
+      fixture.nativeElement as HTMLElement;
+
+    it('un cobro ajeno de esta persona relee sin «Cargando», marca lo que movió y avisa', async () => {
+      const fixture = await montar([PENDIENTE]);
+      await cobrar(fixture);
+      expect(texto(fixture)).not.toContain('Cargando pagos y saldos');
+
+      await releido(fixture, [PAGADA], [NUEVO]);
+
+      expect(raiz(fixture).querySelectorAll('tbody tr.recien')).toHaveLength(2);
+      expect(raiz(fixture).querySelector('tr.recien .marca-nuevo')?.textContent).toBe('Nuevo');
+      const aviso = raiz(fixture).querySelector('app-aviso-en-vivo')?.textContent ?? '';
+      expect(aviso).toContain('Cobro nuevo: $');
+      expect(aviso).toContain('3.000,00');
+      expect(aviso).toContain('Hoy a las');
+      expect(aviso).toContain('Efectivo');
+    });
+
+    it('lo propio se marca sin aviso, y lo de otra persona no hace nada', async () => {
+      const fixture = await montar([PENDIENTE]);
+      await cobrar(fixture, { personaIds: [PERSONA + 1] });
+      httpMock.expectNone(esListado());
+
+      await cobrar(fixture, { propio: true });
+      await releido(fixture, [PAGADA], [NUEVO]);
+
+      expect(raiz(fixture).querySelector('.marca-nuevo')).not.toBeNull();
+      expect(raiz(fixture).querySelector('.aviso-en-vivo')).toBeNull();
+    });
+
+    it('una anulación se marca sin aviso y no cierra el panel que se está escribiendo', async () => {
+      const fixture = await montar([PAGADA], [NUEVO]);
+      apretar(fixture, 'Anular');
+      escribirEn(fixture, `#anular-${PENDIENTE.id}`, 'Cargado dos veces');
+
+      await cobrar(fixture, { tipo: 'cambio' });
+      await releido(fixture, [PENDIENTE], []);
+
+      expect(raiz(fixture).querySelector('tbody tr.recien')).not.toBeNull();
+      expect(raiz(fixture).querySelector('.aviso-en-vivo')).toBeNull();
+      expect(
+        (raiz(fixture).querySelector(`#anular-${PENDIENTE.id}`) as HTMLTextAreaElement).value,
+      ).toBe('Cargado dos veces');
+    });
+
+    it('al reconectar relee en silencio', async () => {
+      const fixture = await montar([PENDIENTE]);
+
+      enVivo.reconectado.next();
+
+      await releido(fixture, [PENDIENTE], []);
+      expect(texto(fixture)).toContain('Kinesiologia - sesión');
+    });
+  });
 });

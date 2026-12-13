@@ -2,6 +2,7 @@ import { AccesoAlPortal } from '../../components/acceso-al-portal/acceso-al-port
 import {
   Component,
   ComponentRef,
+  DestroyRef,
   Type,
   ViewContainerRef,
   computed,
@@ -12,13 +13,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { AccionesDeFila } from '../../../../shared/components/acciones-de-fila/acciones-de-fila';
 import { PanelLateral } from '../../../../shared/components/panel-lateral/panel-lateral';
 import { cabeceraDePersona } from '../../../../core/services/cabecera-de-persona';
 import { CabeceraDeFicha } from '../../../../shared/components/cabecera-de-ficha/cabecera-de-ficha';
 import { RouterLink } from '@angular/router';
-import { Subscription, catchError, of } from 'rxjs';
+import { Subscription, catchError, filter, forkJoin, of } from 'rxjs';
 
 import {
   AvisoDelResumen,
@@ -26,6 +28,16 @@ import {
   EntradasDelResumenClinico,
   LineaDeTurnoDelResumen,
 } from '../../../../core/resumen-clinico/resumen-clinico';
+import { avisoDeCobros } from '../../../../core/models/avisos-en-vivo';
+import { CambioEnVivo, CambiosEnVivo } from '../../../../core/services/cambios-en-vivo';
+import {
+  AvisoEnVivo,
+  AvisoFlotante,
+} from '../../../../shared/components/aviso-en-vivo/aviso-en-vivo';
+import { juntar } from '../../../../shared/utils/juntar';
+import { MarcasTemporales } from '../../../../shared/utils/marcas-temporales';
+import { CobrosDePersonaApi } from '../../services/cobros-de-persona-api';
+import { TurnoDelDia } from '../../../../api/generated/model/turno-del-dia';
 import { conOrigen } from '../../../../shared/navegacion/origen';
 import { PermissionsStore } from '../../../../core/services/permissions.store';
 import { PerfilPropioStore } from '../../../../core/services/perfil-propio.store';
@@ -77,7 +89,7 @@ import {
   coberturaDelResumen,
   credencialEnPalabras,
 } from '../../models/etiquetas-de-cobertura';
-import { DiaDeLaSede } from '../../../../core/services/dia-de-la-sede';
+import { DiaDeLaSede, hoyEnZona } from '../../../../core/services/dia-de-la-sede';
 import { CoberturaResponse } from '../../../../api/generated/model/cobertura-response';
 import { CoberturasApi } from '../../services/coberturas-api';
 import { ContratacionStore } from '../../../../core/services/contratacion.store';
@@ -169,9 +181,14 @@ interface ConteoPorCategoria {
     RouterLink,
     ConfirmacionConMotivo,
     PermisoDirective,
+    AvisoEnVivo,
   ],
   templateUrl: './ficha-de-persona-page.html',
-  styleUrls: ['../../person.css', './ficha-de-persona-page.css'],
+  styleUrls: [
+    '../../person.css',
+    './ficha-de-persona-page.css',
+    '../../../../shared/styles/en-vivo.css',
+  ],
 })
 export class FichaDePersonaPage {
   private readonly diaDeLaSede = inject(DiaDeLaSede);
@@ -211,6 +228,7 @@ export class FichaDePersonaPage {
   }
   private readonly api = inject(PersonApi);
   private readonly turnosDePersona = inject(TurnosDePersonaApi);
+  private readonly cobrosDePersona = inject(CobrosDePersonaApi);
   private readonly avisos = inject(AvisosStore);
   private readonly precarga = inject(PrecargaDeFicha);
   private readonly tenantContext = inject(TenantContextStore);
@@ -272,6 +290,17 @@ export class FichaDePersonaPage {
   /** Sin sede o sin `turno:read` no hay próximo turno que mostrar: la tarjeta no aparece. */
   protected readonly sinProximos = signal(false);
   private pedidoDeProximos: Subscription | null = null;
+  private pedidoDeResumen: Subscription | null = null;
+
+  // ------------------------------------------------------------------ En vivo
+
+  /** Lo que acaba de mover un cambio en vivo. */
+  protected readonly marcadas = new MarcasTemporales<'saldo' | 'turno'>();
+  private readonly turnosNuevos = new MarcasTemporales<number>();
+  protected readonly aviso = signal<AvisoFlotante | null>(null);
+  /** Separados: un turno y un cobro que entran juntos no se cancelan el aviso. */
+  private avisoDeCobroPendiente?: Subscription;
+  private avisoDeTurnoPendiente?: Subscription;
 
   protected readonly resumen = signal<ResumenDePersonaResponse | null>(null);
   protected readonly cargando = signal(true);
@@ -462,6 +491,15 @@ export class FichaDePersonaPage {
     Math.max(0, (this.proximos()?.turnos?.length ?? 0) - 1),
   );
 
+  /** El turno de la tarjeta acaba de entrar. */
+  protected readonly turnoEsNuevo = computed(() => {
+    const id = this.turnoMostrado()?.turno?.id;
+    return id !== undefined && this.turnosNuevos.tiene(id);
+  });
+  protected readonly turnoMarcado = computed(
+    () => this.marcadas.tiene('turno') || this.turnoEsNuevo(),
+  );
+
   private readonly indicadorDeDeuda = computed(
     () => this.seccion('economia')?.indicadores?.find((i) => i.clave === 'deuda-total') ?? null,
   );
@@ -533,6 +571,8 @@ export class FichaDePersonaPage {
           tipo: 'turno',
           rotulo: this.tituloDelTurno(),
           cuando: this.cuandoEnCorto(fila.turno?.inicio),
+          ...(this.turnoMarcado() ? { recien: true } : {}),
+          ...(this.turnoEsNuevo() ? { nuevo: true } : {}),
         }
       : { tipo: 'sin-turno' };
   });
@@ -655,6 +695,30 @@ export class FichaDePersonaPage {
   protected readonly rutaPases = computed(() => `/pacientes/${this.personaId()}/pases` as const);
 
   constructor() {
+    const enVivo = inject(CambiosEnVivo);
+    const deEstaPersona = filter((c: CambioEnVivo) =>
+      c.personaIds.includes(this.personaIdNumerico()),
+    );
+    enVivo
+      .cambios('cobros')
+      .pipe(deEstaPersona, juntar(400), takeUntilDestroyed())
+      .subscribe((lote) => this.alCambiarCobros(lote));
+    enVivo
+      .cambios('turnos')
+      .pipe(deEstaPersona, juntar(400), takeUntilDestroyed())
+      .subscribe((lote) => this.alCambiarTurnos(lote));
+    enVivo.reconectado.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.releerResumen();
+      this.cargarProximos(true);
+    });
+    inject(DestroyRef).onDestroy(() => this.olvidarLoEnVivo());
+    // Lo de una persona o una sede no puede quedar marcado ni avisado en otra.
+    effect(() => {
+      this.personaId();
+      this.tenantContext.claveDeContexto();
+      untracked(() => this.olvidarLoEnVivo());
+    });
+
     effect(() => {
       // Las dos dependencias son explicitas: la persona de la URL y el contexto de trabajo.
       // Cambiar de organizacion con la ficha abierta tiene que recargar, no dejar el nombre viejo
@@ -694,7 +758,7 @@ export class FichaDePersonaPage {
       }
       untracked(() => {
         this.releerResumen();
-        this.cargarProximos();
+        this.cargarProximos(true);
       });
     });
   }
@@ -715,7 +779,8 @@ export class FichaDePersonaPage {
     this.faltaContexto.set(false);
 
     // En la primera carga el resumen ya puede venir pedido desde la ruta (AKINE-LCP).
-    (this.precarga.tomar(id) ?? this.api.resumen(id)).subscribe({
+    this.pedidoDeResumen?.unsubscribe();
+    this.pedidoDeResumen = (this.precarga.tomar(id) ?? this.api.resumen(id)).subscribe({
       next: (resumen) => {
         this.resumen.set(resumen);
         this.cargando.set(false);
@@ -754,12 +819,16 @@ export class FichaDePersonaPage {
     return formatearInstante(inicio, this.proximos()?.timezone) ?? 'Sin fecha';
   }
 
-  protected cargarProximos(): void {
+  /** En silencio (un cambio en vivo) la tarjeta se queda como esta mientras llega y ante un fallo. */
+  protected cargarProximos(enSilencio = false): void {
     const id = this.identificador();
     const consultorioId = this.tenantContext.consultorioId();
+    const silencioso = enSilencio && this.proximos() !== null;
     this.pedidoDeProximos?.unsubscribe();
-    this.errorDeProximos.set(false);
-    this.sinProximos.set(false);
+    if (!silencioso) {
+      this.errorDeProximos.set(false);
+      this.sinProximos.set(false);
+    }
     if (id === null || consultorioId === null) {
       this.proximos.set(null);
       this.sinProximos.set(true);
@@ -767,8 +836,18 @@ export class FichaDePersonaPage {
     }
 
     this.pedidoDeProximos = this.turnosDePersona.proximos(consultorioId, id).subscribe({
-      next: (proximos) => this.proximos.set(proximos),
+      next: (proximos) => {
+        const antes = this.firmaDelTurno();
+        this.proximos.set(proximos);
+        if (silencioso && this.firmaDelTurno() !== antes) {
+          this.marcadas.marcar(['turno']);
+        }
+      },
       error: (error: unknown) => {
+        // Un corte no vacia la tarjeta; haber perdido el permiso, si.
+        if (silencioso && !esSinPermiso(error)) {
+          return;
+        }
         this.proximos.set(null);
         this.errorDeProximos.set(!esSinPermiso(error));
         this.sinProximos.set(esSinPermiso(error));
@@ -776,14 +855,132 @@ export class FichaDePersonaPage {
     });
   }
 
+  /** Sin "Cargando" ni mover el scroll: se cambia lo que vino y se marca el saldo si se movio. */
   private releerResumen(): void {
     const id = this.identificador();
+    if (this.cargando()) {
+      // Lo que esta en vuelo puede ser anterior al cambio: se vuelve a pedir.
+      this.cargar();
+      return;
+    }
     if (id !== null) {
-      this.api.resumen(id).subscribe({
-        next: (resumen) => this.resumen.set(resumen),
+      this.pedidoDeResumen?.unsubscribe();
+      this.pedidoDeResumen = this.api.resumen(id).subscribe({
+        next: (resumen) => {
+          const antes = this.resumen() === null ? null : this.deuda();
+          this.resumen.set(resumen);
+          if (antes !== null && this.deuda() !== antes) {
+            this.marcadas.marcar(['saldo']);
+          }
+        },
         error: () => undefined, // La ficha ya esta en pantalla: un indicador viejo no la tira.
       });
     }
+  }
+
+  // -------------------------------------------------------------------------------------
+  // Cambios en vivo
+  // -------------------------------------------------------------------------------------
+
+  private alCambiarCobros(lote: readonly CambioEnVivo[]): void {
+    this.releerResumen();
+    const ajenos = lote.filter((c) => c.tipo === 'alta' && !c.propio).flatMap((c) => c.ids);
+    const consultorioId = this.tenantContext.consultorioId();
+    const id = this.identificador();
+    if (ajenos.length === 0 || consultorioId === null || id === null) {
+      return;
+    }
+    this.avisoDeCobroPendiente?.unsubscribe();
+    this.avisoDeCobroPendiente = this.cobrosDePersona
+      .listar(consultorioId, id)
+      .pipe(catchError(() => of([])))
+      .subscribe((cobros) => {
+        const entraron = cobros.filter((c) => ajenos.includes(c.id!) && c.estado !== 'ANULADO');
+        if (entraron.length > 0) {
+          this.aviso.set(
+            avisoDeCobros(
+              entraron,
+              (c) => importeEnPalabras(c.total, c.moneda),
+              this.diaDeLaSede.zona(),
+              this.diaDeLaSede.hoy(),
+            ),
+          );
+        }
+      });
+  }
+
+  private alCambiarTurnos(lote: readonly CambioEnVivo[]): void {
+    this.releerResumen();
+    this.cargarProximos(true);
+    const altas = lote.filter((c) => c.tipo === 'alta');
+    this.turnosNuevos.marcar(altas.flatMap((c) => c.ids));
+    const ajenos = altas.filter((c) => !c.propio).flatMap((c) => c.ids);
+    const consultorioId = this.tenantContext.consultorioId();
+    if (ajenos.length === 0 || consultorioId === null) {
+      return;
+    }
+    this.avisoDeTurnoPendiente?.unsubscribe();
+    this.avisoDeTurnoPendiente = forkJoin(
+      ajenos.map((turnoId) =>
+        // Sin permiso para leerlo (o ya no esta): de ese no se avisa.
+        this.turnosDePersona.ver(consultorioId, turnoId).pipe(catchError(() => of(null))),
+      ),
+    ).subscribe((turnos) => {
+      const leidos = turnos.filter((t) => t !== null);
+      if (leidos.length > 0) {
+        this.aviso.set(this.avisoDeTurnos(leidos));
+      }
+    });
+  }
+
+  private avisoDeTurnos(turnos: readonly TurnoDelDia[]): AvisoFlotante {
+    if (turnos.length > 1) {
+      return {
+        titulo: `Entraron ${turnos.length} turnos nuevos`,
+        detalle: 'La ficha ya está actualizada.',
+      };
+    }
+    const turno = turnos[0];
+    const profesional = turno.operativo?.profesionalNombre;
+    return {
+      titulo: `Turno nuevo: ${this.diaYHora(turno.inicio)}`,
+      detalle: [profesional ? `Con ${profesional}` : null, turno.ofertaNombre]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  /** «Jueves 17/12 a las 15:30», como el aviso de la agenda, en la zona de la sede. */
+  private diaYHora(inicio: string | undefined): string {
+    const zona = this.proximos()?.timezone || this.diaDeLaSede.zona() || undefined;
+    const cuando = new Date(inicio ?? '');
+    if (Number.isNaN(cuando.getTime())) {
+      return 'sin fecha';
+    }
+    const semana = cuando.toLocaleDateString('es-AR', { weekday: 'long', timeZone: zona });
+    const [, mes, dia] = hoyEnZona(zona ?? '', cuando).split('-');
+    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia}/${mes} a las ${formatearHora(inicio, zona)}`;
+  }
+
+  /** Lo que la tarjeta del turno dice; si cambia en una relectura, se marca. */
+  private firmaDelTurno(): string {
+    const fila = this.turnoMostrado();
+    return [
+      fila?.turno?.id,
+      fila?.turno?.inicio,
+      fila?.turno?.estado,
+      fila?.turno?.ofertaNombre,
+      fila?.profesionalNombre,
+      this.turnosRestantes(),
+    ].join('|');
+  }
+
+  private olvidarLoEnVivo(): void {
+    this.avisoDeCobroPendiente?.unsubscribe();
+    this.avisoDeTurnoPendiente?.unsubscribe();
+    this.marcadas.limpiar();
+    this.turnosNuevos.limpiar();
+    this.aviso.set(null);
   }
 
   // -------------------------------------------------------------------------------------

@@ -94,8 +94,16 @@
           </thead>
           <tbody>
             @for (cobro of tabla.visibles(); track cobro.id) {
-              <tr [class.fila--seleccionada]="cobroEnOperacion()?.id === cobro.id">
-                <td>N.º {{ cobro.comprobanteNumero }}</td>
+              <tr
+                [class.fila--seleccionada]="cobroEnOperacion()?.id === cobro.id"
+                [class.recien]="recien.tiene(cobro.id ?? 0)"
+              >
+                <td>
+                  N.º {{ cobro.comprobanteNumero }}
+                  @if (nuevos.tiene(cobro.id ?? 0)) {
+                    <span class="marca-nuevo">Nuevo</span>
+                  }
+                </td>
                 <td>{{ instanteEnPalabras(cobro.cobradoEn) }}</td>
                 <td class="importe">{{ importe(cobro, cobro.total) }}</td>
                 <td class="tabla__col--secundaria">{{ mediosDelCobro(cobro) }}</td>
@@ -476,3 +484,5 @@
     </app-panel-lateral>
   }
 }
+
+<app-aviso-en-vivo [aviso]="aviso()" (cerrar)="aviso.set(null)" />
