@@ -187,7 +187,7 @@ jobs:
 
       - name: Analisis SonarQube
         if: steps.config.outputs.activo == 'true'
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >-
             -Dsonar.projectKey=akine-web
